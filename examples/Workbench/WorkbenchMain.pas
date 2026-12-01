@@ -199,7 +199,7 @@ const
     'Keine', 'Netto', '1 Skonto', '2 Skonti', '3 Skonti');
 
   { the cases of btCreateCaseClick, in this order }
-  CasesEN: array[0..24] of string = (
+  CasesEN: array[0..25] of string = (
     'Small business regulation',
     'Reverse charge (13b UStG)',
     'Exchange part tax',
@@ -224,8 +224,9 @@ const
     'BT-29/46 identifier and GLN',
     'Base quantity 0.001',
     'Collective invoice (EXTENDED only)',
-    'Title line groups (EXTENDED only)');
-  CasesDE: array[0..24] of string = (
+    'Title line groups (EXTENDED only)',
+    'Sub lines over three levels');
+  CasesDE: array[0..25] of string = (
     'Kleinunternehmerregelung',
     '#p13b UStG',
     'Austauschteilesteuer',
@@ -250,7 +251,8 @@ const
     'BT-29/46 Kennung und GLN',
     'Basismenge 0,001',
     'Sammelrechnung (nur EXTENDED)',
-    'Titel/Positionsgruppen (nur EXTENDED)');
+    'Titel/Positionsgruppen (nur EXTENDED)',
+    'Unterpositionen mehrstufig');
 
   SeverityEN: array[TLandrixEInvoiceDiagnosticSeverity] of string = ('info', 'warning', 'error');
   SeverityDE: array[TLandrixEInvoiceDiagnosticSeverity] of string = ('Hinweis', 'Warnung', 'Fehler');
@@ -787,8 +789,9 @@ begin
       21: ScenarioPartyIdentifierGLN(Inv, True, True, False);
       22: ScenarioBaseQuantityDecimals(Inv);
       23: ScenarioCollectiveInvoiceDeliveryNotes(Inv);
+      24: ScenarioTitleLineGroupsExtended(Inv);
     else
-      ScenarioTitleLineGroupsExtended(Inv);
+      ScenarioSubLinesThreeLevels(Inv);
     end;
   except
     Inv.Free;

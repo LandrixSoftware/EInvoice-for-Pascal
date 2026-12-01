@@ -267,7 +267,7 @@ begin
   State.Files := 0;
   State.Failed := 0;
   RunAllScenarios(GoldenSink, @State, ScenarioAttachmentDir);
-  CheckEquals(44, State.Files, 'UBL outputs');
+  CheckEquals(46, State.Files, 'UBL outputs');
   CheckEquals(0, State.Failed, IntToStr(State.Files) + ' UBL outputs, differences to the golden files');
 end;
 
@@ -332,7 +332,7 @@ begin
   finally
     FindClose(SR);
   end;
-  CheckEquals(44, Files, 'UBL golden files');
+  CheckEquals(46, Files, 'UBL golden files');
   CheckEquals(0, Failed, IntToStr(Files) + ' UBL golden files, failed read round trips');
 end;
 
@@ -687,6 +687,83 @@ begin
     Check(Pos('<cac:SubInvoiceLine>', Xml) = 0, 'no sub line element');
     Check(Pos('<cbc:ID>1.1</cbc:ID>', Xml) > 0, 'sub line written as a line');
   finally
+    Invoice.Free;
+    D.Free;
+  end;
+end;
+
+{ Lines, modules and module parts read back from the XRechnung UBL and the
+  Factur-X EXTENDED output: every level keeps its own sub lines and values;
+  a parent line without an item identifier must not take the one of its
+  first sub line. }
+procedure CheckThreeLevels(Back: TLandrixInvoice; const ASyntax: string);
+var
+  Line, Module: TLandrixInvoiceLine;
+begin
+  CheckEquals(2, Integer(Back.InvoiceLines.Count), ASyntax + ': top level lines');
+  Line := Back.InvoiceLines[0];
+  CheckEqualsInvoiceStr('01', Line.ID, ASyntax + ': line ID');
+  CheckEqualsInvoiceStr('', Line.SellersItemIdentification, ASyntax + ': line has no item identifier');
+  CheckEqualsInvoiceStr('Waschrinne', Line.Name, ASyntax + ': line name');
+  Check(Line.Quantity = 1, ASyntax + ': line quantity');
+  CheckEqualsInt64(583810, Round(Line.GrossPriceAmount * 100), ASyntax + ': line gross price');
+  CheckEqualsInt64(583810, Round(Line.LineAmount * 100), ASyntax + ': line amount');
+  CheckEquals(5, Integer(Line.SubInvoiceLines.Count), ASyntax + ': sub lines of 01');
+  CheckEquals(6, Integer(Line.SubInvoiceLines[0].SubInvoiceLines.Count), ASyntax + ': parts of 01.01');
+  CheckEqualsInvoiceStr('01.01.01', Line.SubInvoiceLines[0].SubInvoiceLines[0].ID, ASyntax + ': first part ID');
+  { the note is set on the first part only }
+  CheckEqualsInvoiceStr('Kante poliert', Line.SubInvoiceLines[0].SubInvoiceLines[0].Note, ASyntax + ': part note');
+  CheckEqualsInvoiceStr('', Line.SubInvoiceLines[0].Note, ASyntax + ': module has no note');
+  CheckEqualsInvoiceStr('', Line.Note, ASyntax + ': line has no note');
+  Module := Line.SubInvoiceLines[1];
+  CheckEqualsInvoiceStr('01.02', Module.ID, ASyntax + ': module ID');
+  CheckEqualsInvoiceStr('999', Module.SellersItemIdentification, ASyntax + ': module item identifier');
+  CheckEqualsInvoiceStr('Modul Waschrinne', Module.Name, ASyntax + ': module name');
+  CheckEqualsInt64(191280, Round(Module.GrossPriceAmount * 100), ASyntax + ': module gross price');
+  Check(Module.Quantity = 2, ASyntax + ': module quantity');
+  CheckEqualsInt64(382560, Round(Module.LineAmount * 100), ASyntax + ': module amount');
+  CheckEquals(6, Integer(Module.SubInvoiceLines.Count), ASyntax + ': parts of 01.02');
+  CheckEqualsInvoiceStr('01.02.06', Module.SubInvoiceLines[5].ID, ASyntax + ': difference line ID');
+  Check(Module.SubInvoiceLines[5].Quantity = -2, ASyntax + ': difference quantity');
+  CheckEqualsInt64(-474580, Round(Module.SubInvoiceLines[5].LineAmount * 100), ASyntax + ': difference amount');
+  CheckEquals(0, Integer(Module.SubInvoiceLines[0].SubInvoiceLines.Count), ASyntax + ': parts have no sub lines');
+  CheckEquals(0, Integer(Line.SubInvoiceLines[2].SubInvoiceLines.Count), ASyntax + ': 01.03 has no sub lines');
+  CheckEqualsInvoiceStr('02', Back.InvoiceLines[1].ID, ASyntax + ': second line');
+  CheckEquals(0, Integer(Back.InvoiceLines[1].SubInvoiceLines.Count), ASyntax + ': second line has no sub lines');
+end;
+
+{ Sub lines over three levels (ScenarioSubLinesThreeLevels) survive the
+  round trip through XRechnung UBL and Factur-X EXTENDED. }
+procedure TestSubLinesThreeLevels;
+var
+  Invoice, Back: TLandrixInvoice;
+  D: TLandrixEInvoiceDiagnostics;
+  Spec: TLandrixEInvoiceSpec;
+  Xml: TLandrixXmlUtf8;
+  Root: string;
+begin
+  D := TLandrixEInvoiceDiagnostics.Create;
+  Invoice := TLandrixInvoice.Create;
+  Back := TLandrixInvoice.Create;
+  try
+    ScenarioSubLinesThreeLevels(Invoice);
+    Invoice.InvoiceLines[0].SubInvoiceLines[0].SubInvoiceLines[0].Note := 'Kante poliert';
+    Check(LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.XRechnung('3.0', esy_UBL), Spec), 'UBL spec');
+    Xml := MapAndWrite(Invoice, Spec, D);
+    ReadAndMap(Xml, Back, D, Root);
+    CheckEquals(0, D.CountOf(edk_NotMapped), 'UBL: nothing lost: ' + string(D.ToText));
+    CheckThreeLevels(Back, 'UBL');
+    D.Clear;
+    Back.Free;
+    Back := nil;
+    Back := TLandrixInvoice.Create;
+    Check(LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.ZUGFeRD('2.5', epr_Extended), Spec), 'CII spec');
+    Xml := InvoiceToCIIXml(Invoice, Spec, D);
+    Check(CIIToInvoice(Xml, Back, D), 'CII read');
+    CheckEquals(0, D.CountOf(edk_NotMapped), 'CII: nothing lost: ' + string(D.ToText));
+    CheckThreeLevels(Back, 'CII');
+  finally
+    Back.Free;
     Invoice.Free;
     D.Free;
   end;
@@ -1449,6 +1526,7 @@ begin
   RegisterTest('MapUBL.Periods', TestPeriods);
   RegisterTest('MapUBL.BlankValues', TestBlankValues);
   RegisterTest('MapUBL.ReviewCases', TestReviewCases);
+  RegisterTest('MapUBL.SubLinesThreeLevels', TestSubLinesThreeLevels);
 end;
 
 end.

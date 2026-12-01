@@ -10,6 +10,10 @@ Supported invoice standards are documented per release.
 ## [Unreleased]
 
 ### Added
+- Example scenario `UnterpositionenMehrstufig` (`ScenarioSubLinesThreeLevels`), as in XRechnung-for-Delphi: sub lines
+  over three levels (line, module, module part) with a negative difference line, written for XRechnung UBL, ZUGFeRD
+  EXTENDED and Peppol (flat there); the business case examples now write 114 files, Workbench offers the case. A test
+  reads three levels back from UBL and CII and checks that a parent line keeps only its own values.
 - `tools/upstream-check.py`: reports upstream releases newer than the pinned versions (CEN EN 16931
   artefacts, KoSIT configurations, Schematron, visualization and validator, Peppol BIS, the ZUGFeRD
   configuration, Mustang, veraPDF, qpdf, the JRE, commonmark.js, Unicode CLDR, LandrixXML) through the

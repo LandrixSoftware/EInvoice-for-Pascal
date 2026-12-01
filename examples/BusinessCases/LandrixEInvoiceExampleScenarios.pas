@@ -16,7 +16,7 @@
   business cases (overall example, credit note, reverse charge, small
   business regulation, direct debit, payment card, corrected invoice, title
   line groups and more), and RunAllScenarios, which writes every case for
-  the targets it fits (111 output files). BusinessCases.dpr writes them
+  the targets it fits (114 output files). BusinessCases.dpr writes them
   through the facade; the test runner compares them with the golden files
   of XRechnung-for-Delphi (one call of ASave per output file, same order,
   same file names, same per-target changes).
@@ -45,7 +45,7 @@ type
     const AFileName: string; AData: Pointer);
 
 { Replays the golden file sequence and calls ASave once per output file
-  (111 calls). AAttachmentDir is the folder with attachment.pdf/.png/.jpg/.csv
+  (114 calls). AAttachmentDir is the folder with attachment.pdf/.png/.jpg/.csv
   and ends with a path delimiter. }
 procedure RunAllScenarios(ASave: TScenarioSave; AData: Pointer; const AAttachmentDir: string);
 
@@ -71,6 +71,7 @@ procedure ScenarioCorrectedInvoice(AInvoice: TLandrixInvoice);
 procedure ScenarioThirdPartyPaymentBGDEX09(AInvoice: TLandrixInvoice; AUseCharges: Boolean);
 procedure ScenarioTitleLineGroups(AInvoice: TLandrixInvoice);
 procedure ScenarioTitleLineGroupsExtended(AInvoice: TLandrixInvoice);
+procedure ScenarioSubLinesThreeLevels(AInvoice: TLandrixInvoice);
 procedure ScenarioFourDecimalPlaces(AInvoice: TLandrixInvoice);
 procedure ScenarioBaseQuantityDecimals(AInvoice: TLandrixInvoice);
 procedure ScenarioPeppolEndpointSchemeID(AInvoice: TLandrixInvoice;
@@ -1433,6 +1434,73 @@ begin
   end;
 end;
 
+{ A standard rate line with quantity, unit price and amount, appended to
+  ALines; a markdown is a negative quantity with a positive price, since
+  prices must not be negative (BR-27/BR-28). }
+function AddPricedLine(ALines: TLandrixInvoiceLines; const AID, AName, AItemID: TLandrixEInvoiceString;
+  AQuantity: Double; APrice, AAmount: Currency): TLandrixInvoiceLine;
+begin
+  Result := ALines.AddInvoiceLine;
+  Result.ID := AID;
+  Result.Name := AName;
+  Result.SellersItemIdentification := AItemID;
+  Result.Quantity := AQuantity;
+  Result.UnitCode := UnitOf('Stk');
+  Result.TaxPercent := 19;
+  Result.TaxCategory := idtfcc_S_StandardRate;
+  Result.GrossPriceAmount := APrice;
+  Result.NetPriceAmount := APrice;
+  Result.LineAmount := AAmount;
+end;
+
+{ Sub lines over three levels (line, module, module part), as a calculation
+  with item modules produces them; XRechnung UBL, Peppol and ZUGFeRD/Factur-X
+  EXTENDED only. Every level carries its own absolute quantity (module 01.02
+  has quantity 2, its parts twice the quantity), the amount of a parent line
+  is the sum of its direct sub lines (BR-FXEXT-08 per level), and the
+  difference to the catalogue price is a sub line of its own with a negative
+  quantity. Line IDs are unique in the invoice, since CII refers to the
+  parent line by its ID (BT-X-304). }
+procedure ScenarioSubLinesThreeLevels(AInvoice: TLandrixInvoice);
+var
+  Line, Module: TLandrixInvoiceLine;
+begin
+  ScenarioTitleLineGroups(AInvoice);
+  AInvoice.InvoiceLines.Clear;
+  AInvoice.TaxAmountSubtotals.Clear;
+
+  Line := AddPricedLine(AInvoice.InvoiceLines, '01', 'Waschrinne', '', 1, 5838.10, 5838.10);
+
+  Module := AddPricedLine(Line.SubInvoiceLines, '01.01', 'Modul Waschrinne', '999', 1, 1912.80, 1912.80);
+  AddPricedLine(Module.SubInvoiceLines, '01.01.01', 'Einfachkante', 'C-K01-3', 1, 1255.70, 1255.70);
+  AddPricedLine(Module.SubInvoiceLines, '01.01.02', 'Schuerze buendig', 'C-WTS0000-3', 1, 556.95, 556.95);
+  AddPricedLine(Module.SubInvoiceLines, '01.01.03', 'Waschbecken', 'C-FIVE0800-3', 1, 2429.05, 2429.05);
+  AddPricedLine(Module.SubInvoiceLines, '01.01.04', 'Unterbau', 'FI00861', 1, 0, 0);
+  AddPricedLine(Module.SubInvoiceLines, '01.01.05', 'Bohrung', 'SE00100', 2, 22, 44);
+  AddPricedLine(Module.SubInvoiceLines, '01.01.06', 'Kalkulationsdifferenz zum Katalogpreis', '', -1,
+    2372.90, -2372.90);
+
+  Module := AddPricedLine(Line.SubInvoiceLines, '01.02', 'Modul Waschrinne', '999', 2, 1912.80, 3825.60);
+  AddPricedLine(Module.SubInvoiceLines, '01.02.01', 'Einfachkante', 'C-K01-3', 2, 1255.70, 2511.40);
+  AddPricedLine(Module.SubInvoiceLines, '01.02.02', 'Schuerze buendig', 'C-WTS0000-3', 2, 556.95, 1113.90);
+  AddPricedLine(Module.SubInvoiceLines, '01.02.03', 'Waschbecken', 'C-FIVE0800-3', 2, 2429.05, 4858.10);
+  AddPricedLine(Module.SubInvoiceLines, '01.02.04', 'Unterbau', 'FI00861', 2, 0, 0);
+  AddPricedLine(Module.SubInvoiceLines, '01.02.05', 'Bohrung', 'SE00100', 4, 22, 88);
+  AddPricedLine(Module.SubInvoiceLines, '01.02.06', 'Kalkulationsdifferenz zum Katalogpreis', '', -2,
+    2372.90, -4745.80);
+
+  AddPricedLine(Line.SubInvoiceLines, '01.03', 'Konsole verzinkt 400 mm', '0016039-0', 3, 12.50, 37.50);
+  AddPricedLine(Line.SubInvoiceLines, '01.04', 'Konsole verzinkt 550 mm', '0016041-0', 3, 14.80, 44.40);
+  AddPricedLine(Line.SubInvoiceLines, '01.05', 'Aluwinkel', '0016049-0', 2, 8.90, 17.80);
+
+  AddPricedLine(AInvoice.InvoiceLines, '02', 'Verpackung/Transport', 'VERSAND40', 1, 150, 150);
+
+  { UBL sums the top level lines, CII EXTENDED the DETAIL lines: both give
+    5838.10 + 150.00 }
+  AddTaxSubtotal(AInvoice, 19, idtfcc_S_StandardRate, 5988.10, 1137.74);
+  SetTotals(AInvoice, 1137.74, 5988.10, 5988.10, 7125.84, 7125.84);
+end;
+
 { Net price with four decimal places. }
 procedure ScenarioFourDecimalPlaces(AInvoice: TLandrixInvoice);
 begin
@@ -1702,6 +1770,13 @@ begin
     Renew;
     ScenarioTitleLineGroupsExtended(Inv);
     Save(ZUGFeRDExtended, 'TitelPositionsgruppenExtended-ciiextended-25.xml');
+
+    Renew;
+    ScenarioSubLinesThreeLevels(Inv);
+    Save(XRechnungUBL, 'UnterpositionenMehrstufig-ubl-30x.xml');
+    Save(ZUGFeRDExtended, 'UnterpositionenMehrstufig-ciiextended-25.xml');
+    PeppolAddresses;
+    Save(Peppol, 'UnterpositionenMehrstufig-ubl-peppol.xml');
   finally
     Inv.Free;
   end;

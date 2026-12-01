@@ -29,7 +29,7 @@ zeigt die Kompatibilitätsschicht in Aktion.
    Delphi 2009, `WideString` unter Delphi 6 bis 2007, `UnicodeString` unter Free Pascal. Unter
    Free Pascal `_Error` und Dateinamen als `TXRechnungString` deklarieren.
 5. **Den Java-Helper ersetzen** durch die nativen Funktionen ([Tabelle](#prüfen-und-anzeigen)).
-6. **Die Ausgabe vergleichen.** Die Tests vergleichen die Ausgabe mit den 111 Beispieldateien von
+6. **Die Ausgabe vergleichen.** Die Tests vergleichen die Ausgabe mit den 114 Beispieldateien von
    XRechnung-for-Delphi; sie weicht gewollt in zwei Punkten ab: Factur-X EXTENDED schreibt jede
    Objektkennung (BT-18), und Positionsgruppen werden flach geschrieben, wo das Ziel keine hat
    (Peppol BIS, XRechnung CII, Factur-X unter EXTENDED, UBL-Gutschriften; siehe

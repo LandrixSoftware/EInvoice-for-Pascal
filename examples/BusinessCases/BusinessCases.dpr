@@ -24,7 +24,7 @@
          (defaults: business-cases, the folder attachments next to the
          program or in the current folder)
 
-  Exit code 0 when all 111 files were written. }
+  Exit code 0 when all 114 files were written. }
 
 program BusinessCases;
 
@@ -106,6 +106,6 @@ begin
   Run.Failed := 0;
   RunAllScenarios(SaveCase, @Run, AttachmentFolder);
   WriteLn(Run.Written, ' files written to ', Folder, ', ', Run.Failed, ' refused');
-  if (Run.Failed > 0) or (Run.Written <> 111) then
+  if (Run.Failed > 0) or (Run.Written <> 114) then
     ExitCode := 1;
 end.
