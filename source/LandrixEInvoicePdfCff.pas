@@ -128,6 +128,14 @@ type
     { the glyphs }
     FGlyphCount: Integer;
     FGidNames: array of AnsiString;
+    { the glyph IDs with a name (0 to FNameCount - 1), the bytes of the names
+      and the longest }
+    FNameCount: Integer;
+    FNameBytes: Int64;
+    FMaxNameLen: Integer;
+    { the glyph IDs ordered by name, then glyph ID (built on first use) }
+    FSorted: array of Integer;
+    FSortedDone: Boolean;
     FEncKind: Integer;
     FEncoding: array[0..255] of Integer;
     FCidGid: array of Integer;
@@ -165,6 +173,7 @@ type
     function ActualWidth(AGid: Integer; AHasNum: Boolean; const ANum: TLandrixEInvoicePdfCffNum;
       var AKind: TLandrixEInvoicePdfCffWidthKind): Single;
     function GetCidCount: Integer;
+    procedure SortNames;
   public
     { Reads AData (the decoded program); ASmall: veraPDF holds it in memory
       (shorter than LandrixEInvoicePdfFontMemoryLimit bytes); ASubset: the
@@ -199,6 +208,47 @@ type
       Charstring-Bytes). }
     property Work: Int64 read FWork;
     property CidCount: Integer read GetCidCount;
+    { For a font that is not CID-keyed: the glyph a name of the charset
+      leads to (where several glyphs have the name, the last), -1 for a
+      name the charset does not have.
+      DE: Fuer eine nicht CID-basierte Schrift: die Glyphe, zu der ein Name
+      des Charsets fuehrt (haben mehrere Glyphen den Namen, die letzte), -1
+      fuer einen Namen, den das Charset nicht hat. }
+    function GidOfName(const AName: AnsiString): Integer;
+    { For a font that is not CID-keyed: the name the program's own encoding
+      gives ACode (Standard or Expert by the predefined tables, else the
+      charset name of the glyph the encoding gives), .notdef where it gives
+      none.
+      DE: Fuer eine nicht CID-basierte Schrift: der Name, den die eigene
+      Kodierung des Programms ACode gibt (Standard oder Expert ueber die
+      vordefinierten Tabellen, sonst der Charset-Name der Glyphe, die die
+      Kodierung gibt), .notdef, wo sie keinen gibt. }
+    function BuiltinName(ACode: Integer): AnsiString;
+    { For a font that is not CID-keyed with an encoding of its own: the
+      glyph ACode (0 to 255) leads to (one more than the encoding entry,
+      also for a code the encoding leaves out); -1 for the Standard or
+      Expert encoding or another code.
+      DE: Fuer eine nicht CID-basierte Schrift mit eigener Kodierung: die
+      Glyphe, zu der ACode (0 bis 255) fuehrt (eins mehr als der Eintrag
+      der Kodierung, auch fuer einen Code, den die Kodierung auslaesst); -1
+      fuer die Kodierung Standard oder Expert oder einen anderen Code. }
+    function CodeGid(ACode: Integer): Integer;
+    { For a CID-keyed font: the glyph of ACid in the charset, -1 none.
+      DE: Fuer eine CID-basierte Schrift: die Glyphe von ACid im Charset,
+      -1 keine. }
+    function CidGid(ACid: Integer): Integer;
+    { A CID-keyed font whose charset format is unknown: veraPDF then takes
+      the CID as the glyph ID, and no CID other than 0 belongs to the font.
+      DE: Eine CID-basierte Schrift mit unbekanntem Charset-Format: veraPDF
+      nimmt dann die CID als Glyph-ID, und keine CID ausser 0 gehoert zur
+      Schrift. }
+    property CidsAsGlyphs: Boolean read FDefaultCharset;
+    { The bytes of all charset names and the longest name (the cost of the
+      name lookups).
+      DE: Die Bytes aller Charset-Namen und der laengste Name (die Kosten
+      der Namenssuche). }
+    property NameBytes: Int64 read FNameBytes;
+    property MaxNameLen: Integer read FMaxNameLen;
   end;
 
 const
@@ -1122,6 +1172,11 @@ var
     if AGid >= Integer(Length(FGidNames)) then
       SetLength(FGidNames, 2 * AGid + 16);
     FGidNames[AGid] := AName;
+    if AGid >= FNameCount then
+      FNameCount := AGid + 1;
+    Inc(FNameBytes, Length(AName));
+    if Length(AName) > FMaxNameLen then
+      FMaxNameLen := Length(AName);
     Inc(FWork);
     if FWork > LandrixEInvoicePdfCffMaxWork then
       R.Undecided('CFF program too large');
@@ -1129,6 +1184,9 @@ var
 
 begin
   FGidNames := nil;
+  FNameCount := 0;
+  FNameBytes := 0;
+  FMaxNameLen := 0;
   SetName(0, '.notdef');
   if (FCharsetOffset >= 0) and (FCharsetOffset <= 2) then
   begin
@@ -1774,6 +1832,135 @@ begin
         Break;
       end;
   end;
+end;
+
+{ The order of two names by their bytes: below 0, 0 or above 0. }
+function CompareBytes(const A, B: AnsiString): Integer;
+var
+  I, N: Integer;
+begin
+  N := Length(A);
+  if Length(B) < N then
+    N := Length(B);
+  for I := 1 to N do
+    if A[I] <> B[I] then
+    begin
+      Result := Ord(A[I]) - Ord(B[I]);
+      Exit;
+    end;
+  Result := Length(A) - Length(B);
+end;
+
+{ Orders the glyph IDs 0 to FNameCount - 1 by name (byte order), then by
+  glyph ID (a merge sort, stable). }
+procedure TLandrixEInvoicePdfCffProgram.SortNames;
+var
+  Tmp: array of Integer;
+  Width, Lo, Mid, Hi, I, J, K: Integer;
+begin
+  FSortedDone := True;
+  SetLength(FSorted, FNameCount);
+  Tmp := nil;
+  SetLength(Tmp, FNameCount);
+  for I := 0 to FNameCount - 1 do
+    FSorted[I] := I;
+  Width := 1;
+  while Width < FNameCount do
+  begin
+    Lo := 0;
+    while Lo < FNameCount do
+    begin
+      Mid := Lo + Width;
+      if Mid > FNameCount then
+        Mid := FNameCount;
+      Hi := Mid + Width;
+      if Hi > FNameCount then
+        Hi := FNameCount;
+      I := Lo;
+      J := Mid;
+      K := Lo;
+      while (I < Mid) or (J < Hi) do
+      begin
+        if (J >= Hi) or ((I < Mid) and (CompareBytes(FGidNames[FSorted[I]], FGidNames[FSorted[J]]) <= 0)) then
+        begin
+          Tmp[K] := FSorted[I];
+          Inc(I);
+        end
+        else
+        begin
+          Tmp[K] := FSorted[J];
+          Inc(J);
+        end;
+        Inc(K);
+      end;
+      Lo := Hi;
+    end;
+    for I := 0 to FNameCount - 1 do
+      FSorted[I] := Tmp[I];
+    Width := 2 * Width;
+  end;
+end;
+
+function TLandrixEInvoicePdfCffProgram.GidOfName(const AName: AnsiString): Integer;
+var
+  Lo, Hi, Mid, C: Integer;
+begin
+  Result := -1;
+  if FIsCid then
+    Exit;
+  if not FSortedDone then
+    SortNames;
+  { the last entry with the name: the highest glyph ID }
+  Lo := 0;
+  Hi := FNameCount - 1;
+  while Lo <= Hi do
+  begin
+    Mid := (Lo + Hi) div 2;
+    C := CompareBytes(FGidNames[FSorted[Mid]], AName);
+    if C <= 0 then
+    begin
+      if C = 0 then
+        Result := FSorted[Mid];
+      Lo := Mid + 1;
+    end
+    else
+      Hi := Mid - 1;
+  end;
+end;
+
+function TLandrixEInvoicePdfCffProgram.BuiltinName(ACode: Integer): AnsiString;
+var
+  Gid: Integer;
+begin
+  Result := '.notdef';
+  if (ACode < 0) or (ACode > 255) then
+    Exit;
+  case FEncKind of
+    0:
+      Result := LandrixEInvoicePdfCffString(LandrixEInvoicePdfCffEncodingSid(False, ACode));
+    1:
+      Result := LandrixEInvoicePdfCffString(LandrixEInvoicePdfCffEncodingSid(True, ACode));
+  else
+    begin
+      Gid := FEncoding[ACode] + 1;
+      if Gid < FNameCount then
+        Result := FGidNames[Gid];
+    end;
+  end;
+end;
+
+function TLandrixEInvoicePdfCffProgram.CodeGid(ACode: Integer): Integer;
+begin
+  Result := -1;
+  if (FEncKind = 2) and (ACode >= 0) and (ACode <= 255) then
+    Result := FEncoding[ACode] + 1;
+end;
+
+function TLandrixEInvoicePdfCffProgram.CidGid(ACid: Integer): Integer;
+begin
+  Result := -1;
+  if (ACid >= 0) and (ACid < Integer(Length(FCidGid))) then
+    Result := FCidGid[ACid];
 end;
 
 function TLandrixEInvoicePdfCffProgram.Width(AGid: Integer; out AKind: TLandrixEInvoicePdfCffWidthKind): Single;

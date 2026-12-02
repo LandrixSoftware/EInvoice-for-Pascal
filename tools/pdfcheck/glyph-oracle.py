@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Observes how veraPDF finds the glyphs of simple TrueType fonts, for the
-observed entries of tools/fonts/encodings.json.
+observed entries of tools/fonts/encodings.json, and of fonts with a CFF
+program.
 
 The script writes small PDFs with one simple TrueType font, a two-glyph
 TrueType program and the text "a" (or one other code), runs veraPDF 1.30.4
@@ -19,6 +20,14 @@ under PDF/A-3b and reads whether 6.2.11.4.1-2 (the glyph is present) or
 - .notdef: a code whose name is .notdef, a (3,1) cmap that maps U+0000 to
   glyph 1 of another width; the widths agree exactly when veraPDF looks
   .notdef up as U+0000.
+- CFF: Type 1 fonts with a Type1C program and Type 0 fonts with a
+  CIDFontType0C program (glyph 1 "a"), each with the set of the three glyph
+  rules (6.2.11.4.1-2, 6.2.11.5-1, 6.2.11.8-1) that must fail: glyph names
+  from the font's encoding or the program's own (Standard or a format 0
+  encoding of the program), glyph widths, a name the charset lacks, CIDs of
+  a CID-keyed charset and glyph IDs of a program that is not CID-keyed, a
+  name twice in the charset, and
+  the names of a Type 1 font without a program.
 
 Exit code 0 when every observation matches encodings.json, 1 otherwise.
 Needs addons/java-tools/install-tools.ps1 (veraPDF 1.30.4, Java runtime).
@@ -130,6 +139,143 @@ def pdf(font_extra, text, program, flags=32, first=97, widths="500 500"):
     return out
 
 
+GLYPH_RULES = ("6.2.11.4.1-2", "6.2.11.5-1", "6.2.11.8-1")
+W500 = b"\xf8\x88\x0e"
+W700 = b"\xf9\x50\x0e"
+W600 = b"\xf8\xec\x0e"
+
+
+def cff_index(items):
+    if not items:
+        return be16(0)
+    out = be16(len(items)) + b"\x02"
+    off = 1
+    data = b""
+    for it in items:
+        out += be16(off)
+        off += len(it)
+        data += it
+    return out + be16(off) + data
+
+
+def cff29(v):
+    return b"\x1d" + be32(v)
+
+
+def cff(charstrings, ids, cid=False, encoding=None):
+    """A CFF program: the charstrings, for glyphs 1 on the string IDs (cid
+    False, charset format 0) or CIDs (cid True: ROS, one font DICT for all
+    glyphs); encoding: the bytes of an encoding of the program's own (after
+    all else)."""
+    head = b"\x01\x00\x04\x04" + cff_index([b"A"])
+    ros = b"\xf7\x00\xf7\x00\x8b\x0c\x1e" if cid else b""
+    top_len = len(ros) + 12 + (14 if cid else 0) + (6 if encoding is not None else 0)
+    base = len(head) + len(cff_index([bytes(top_len)])) + 4
+    cs = cff_index(charstrings)
+    charset = b"\x00" + b"".join(be16(i) for i in ids)
+    fdsel = b"\x03" + be16(1) + be16(0) + b"\x00" + be16(len(charstrings))
+    fdarr = cff_index([b""])
+    cs_at = base
+    charset_at = cs_at + len(cs)
+    fdsel_at = charset_at + len(charset)
+    fdarr_at = fdsel_at + len(fdsel)
+    enc_at = fdarr_at + len(fdarr) if cid else fdsel_at
+    top = ros + cff29(charset_at) + b"\x0f" + cff29(cs_at) + b"\x11"
+    if cid:
+        top += cff29(fdarr_at) + b"\x0c\x24" + cff29(fdsel_at) + b"\x0c\x25"
+    if encoding is not None:
+        top += cff29(enc_at) + b"\x10"
+    assert len(top) == top_len
+    out = head + cff_index([top]) + be16(0) + be16(0) + cs + charset
+    if cid:
+        out += fdsel + fdarr
+    if encoding is not None:
+        out += encoding
+    return out
+
+
+def pdf_with(text, font_objs):
+    """A one-page PDF showing text with font 5 0 R; font_objs are the
+    objects 5, 6, ..."""
+    content = b"BT /F1 12 Tf 10 10 Td " + text + b" Tj ET"
+    objs = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << /Font << /F1 5 0 R >> >> "
+        b"/Contents 4 0 R >>",
+        b"<< /Length %d >>\nstream\n" % len(content) + content + b"\nendstream",
+    ] + font_objs
+    out = b"%PDF-1.7\n%\xe2\xe3\xcf\xd3\n"
+    offsets = []
+    for i, o in enumerate(objs, 1):
+        offsets.append(len(out))
+        out += b"%d 0 obj\n" % i + o + b"\nendobj\n"
+    xref = len(out)
+    out += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objs) + 1)
+    for o in offsets:
+        out += b"%010d 00000 n \n" % o
+    out += b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objs) + 1, xref)
+    return out
+
+
+DESC = (b"<< /Type /FontDescriptor /FontName /Probe /Flags 32 /FontBBox [0 0 1000 1000] /ItalicAngle 0 "
+        b"/Ascent 800 /Descent -200 /CapHeight 700 /StemV 80%s >>")
+
+
+def stream(data, extra):
+    return b"<< /Length %d%s >>\nstream\n" % (len(data), extra) + data + b"\nendstream"
+
+
+def type1(text, program, enc=b"", first=97, widths=b"500"):
+    """A simple Type 1 font with the Type1C program (none if None)."""
+    font = (b"<< /Type /Font /Subtype /Type1 /BaseFont /Probe " + enc +
+            b" /FirstChar %d /LastChar %d /Widths [%s] /FontDescriptor 6 0 R >>" % (
+                first, first + len(widths.split()) - 1, widths))
+    if program is None:
+        return pdf_with(text, [font, DESC % b""])
+    return pdf_with(text, [font, DESC % b" /FontFile3 7 0 R", stream(program, b" /Subtype /Type1C")])
+
+
+def type0(text, program):
+    """A Type 0 font, Identity-H over a CIDFontType0 font with the
+    CIDFontType0C program, /DW 500."""
+    return pdf_with(text, [
+        b"<< /Type /Font /Subtype /Type0 /BaseFont /Probe /Encoding /Identity-H /DescendantFonts [8 0 R] >>",
+        DESC % b" /FontFile3 7 0 R", stream(program, b" /Subtype /CIDFontType0C"),
+        b"<< /Type /Font /Subtype /CIDFontType0 /BaseFont /Probe /CIDSystemInfo << /Registry (Adobe) "
+        b"/Ordering (Identity) /Supplement 0 >> /FontDescriptor 6 0 R /DW 500 >>"])
+
+
+def cff_cases():
+    """{file name: (pdf bytes, set of glyph rules that must fail)}"""
+    p = cff([W700, W500], [66])
+    custom = cff([W700, W500], [66], encoding=b"\x00\x01\x62")
+    cid = cff([W500, W500], [1], cid=True)
+    return {
+        "cff-std-present.pdf": (type1(b"(a)", p, widths=b"500"), set()),
+        "cff-std-missing.pdf": (type1(b"(b)", p, first=98, widths=b"700"), {"6.2.11.4.1-2"}),
+        "cff-width.pdf": (type1(b"(a)", p, widths=b"600"), {"6.2.11.5-1"}),
+        "cff-duplicate-name.pdf": (type1(b"(a)", cff([W700, W500, W500, W600], [66, 67, 66]), widths=b"600"), set()),
+        "cff-diff-name.pdf": (type1(b"(b)", p, b"/Encoding << /Differences [98 /a] >>", first=98), set()),
+        "cff-diff-notdef.pdf": (type1(b"(a)", p, b"/Encoding << /Differences [97 /.notdef] >>", widths=b"700"),
+                                {"6.2.11.8-1"}),
+        "cff-name-lacking.pdf": (type1(b"(b)", p, b"/Encoding /WinAnsiEncoding", first=98, widths=b"700"),
+                                 {"6.2.11.4.1-2"}),
+        "cff-own-encoding.pdf": (type1(b"(b)", custom, first=98), set()),
+        "cff-own-unmapped.pdf": (type1(b"(c)", custom, first=99), set()),
+        "t1-none-notdef.pdf": (type1(b"(a)", None, b"/Encoding << /Differences [97 /.notdef] >>"),
+                               {"6.2.11.8-1"}),
+        "t1-none-name.pdf": (type1(b"(a)", None, b"/Encoding /WinAnsiEncoding"), set()),
+        "cid-present.pdf": (type0(b"<0001>", cid), set()),
+        "cid-missing.pdf": (type0(b"<0002>", cid), {"6.2.11.4.1-2", "6.2.11.8-1"}),
+        "cid-zero.pdf": (type0(b"<0000>", cid), {"6.2.11.8-1"}),
+        "cid-plain-present.pdf": (type0(b"<0001>", cff([W500, W500], [66])), set()),
+        "cid-plain-missing.pdf": (type0(b"<0005>", cff([W500, W500], [66])),
+                                  {"6.2.11.4.1-2", "6.2.11.5-1", "6.2.11.8-1"}),
+        "cid-plain-zero.pdf": (type0(b"<0000>", cff([W500, W500], [66])), set()),
+    }
+
+
 def cases(doc):
     """{file name: (pdf bytes, rule, description)}"""
     out = {}
@@ -189,8 +335,9 @@ def main():
         doc = json.load(f)
     os.makedirs(WORK, exist_ok=True)
     all_cases = cases(doc)
+    more = cff_cases()
     paths = []
-    for name, (data, _, _) in sorted(all_cases.items()):
+    for name, data in sorted([(n, c[0]) for n, c in all_cases.items()] + [(n, c[0]) for n, c in more.items()]):
         path = os.path.join(WORK, name)
         with open(path, "wb") as f:
             f.write(data)
@@ -221,7 +368,13 @@ def main():
         print("%-4s %-28s %s %s (expected %s)" % ("ok" if ok else "DIFF", name, rule,
                                                  "found" if found else "not found",
                                                  "found" if expect else "not found"))
-    print("%d case(s), %d difference(s)" % (len(all_cases), bad))
+    for name, (_, expect) in sorted(more.items()):
+        found = set(GLYPH_RULES) & failed[name]
+        ok = found == expect
+        bad += not ok
+        print("%-4s %-28s fails %s (expected %s)" % ("ok" if ok else "DIFF", name, " ".join(sorted(found)) or "-",
+                                                    " ".join(sorted(expect)) or "-"))
+    print("%d case(s), %d difference(s)" % (len(all_cases) + len(more), bad))
     sys.exit(1 if bad else 0)
 
 

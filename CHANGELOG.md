@@ -281,6 +281,19 @@ Supported invoice standards are documented per release.
   it cannot read) leave every rule incomplete. The predefined CFF strings, encodings and charsets are generated into
   `LandrixEInvoicePdfGlyphList` from `tools/fonts/cff.json`, transcribed from Adobe Technical Note #5176. Every CFF
   program of the corpus is decided, no false positives.
+- PDF/A level 1, stage E, sixth part (glyphs of Type 1 and CFF fonts): the glyph name of a Type 1 font comes from
+  the encoding of its dictionary alone (MacRomanEncoding, MacExpertEncoding or WinAnsiEncoding by name or as
+  /BaseEncoding, with /Differences), with or without a program, so 6.2.11.8-1 is decided for every Type 1 font except
+  a standard 14 font with no or an empty descriptor and an /Encoding that is null, points to nothing or has a
+  /Differences number that is not an integer. With a CFF program veraPDF parses, 6.2.11.4.1-2 and 6.2.11.5-1 are decided
+  too: a name is looked up in the charset, a code without a name through the program's own encoding (Standard,
+  Expert or its own; a code its own encoding leaves out leads to glyph 1), the width of a name the charset lacks is
+  that of glyph 0, and a glyph without a width in the program takes /MissingWidth. Type 0 fonts with an Identity
+  CMap over a CFF program: a CID-keyed program has the CIDs of its charset other than 0 (CID 0 is .notdef), a
+  program that is not CID-keyed takes the CIDs as glyph IDs (CID 0 where its encoding gives code 0 a name of the
+  charset); a glyph without a width takes /DW. `tools/pdfcheck/glyph-oracle.py` gains 17 CFF and Type 1 cases that
+  confirm this with veraPDF. Corpus: 6.2.11.4.1-2 4 of 6 failures found (was 1), 6.2.11.5-1 13 of 14 (was 6),
+  6.2.11.8-1 7 of 9 (was 4); the rest are embedded CMaps and a Type 3 font. No false positives.
 
 ### Changed
 - LandrixXML 0.5.1 (`a2305e0`, was 0.5.0): fixes of a complete review (many for very large or hostile input),

@@ -2883,6 +2883,17 @@ begin
     Result := CffBuildX('', '', ACharStrings, AIds);
 end;
 
+{ CffBuild (not CID-keyed) with an encoding of the program's own: AEncoding,
+  the encoding's bytes, comes last. }
+function CffOwnEncoding(const ACharStrings: array of AnsiString; const AIds: array of Integer;
+  const AEncoding: AnsiString): AnsiString;
+var
+  L: Integer;
+begin
+  L := Length(CffBuildX('', Cff29(0) + #16, ACharStrings, AIds));
+  Result := CffBuildX('', Cff29(L) + #16, ACharStrings, AIds) + AEncoding;
+end;
+
 { An OpenType program with the one table ATable under the tag ATag. }
 function OtfWrap(const ATag, ATable: AnsiString): AnsiString;
 begin
@@ -2940,7 +2951,7 @@ const
   Cid = '<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Arial /CIDSystemInfo << /Registry (Adobe) /Ordering ' +
     '(Japan1) /Supplement 2 >> /FontDescriptor 11 0 R';
 var
-  Font: AnsiString;
+  Font, Cff1, Cff2, CidFont: AnsiString;
   Many: array of AnsiString;
   I: Integer;
 begin
@@ -3202,6 +3213,93 @@ begin
     '/CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor 11 0 R >>'),
     ObjText(11, Prog3T1), StreamObj(12, CffBuild(True, [#248#136#14, #248#136#14], [1]), ' /Subtype /CIDFontType0C')]),
     par_6_2_11_4_1_1, pro_Passed, 'an embedded CID-keyed CFF program');
+  { glyphs of Type 1 fonts: glyph 0 of width 700, glyph 1 "a" of width 500;
+    without /Encoding the program's Standard encoding names the codes }
+  Cff1 := CffBuild(False, [#249#80#14, #248#136#14], [66]);
+  Font := '<< /Type /Font /Subtype /Type1 /BaseFont /Arial /FirstChar 97 /LastChar 97 /Widths [500]' + Desc + ' >>';
+  CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog3T1), StreamObj(12, Cff1, ' /Subtype /Type1C')]),
+    par_6_2_11_4_1_2, pro_Passed, 'a glyph the Standard encoding of the program names');
+  CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog3T1), StreamObj(12, Cff1, ' /Subtype /Type1C')]),
+    par_6_2_11_5_1, pro_Passed, 'CFF widths that agree');
+  CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog3T1), StreamObj(12, Cff1, ' /Subtype /Type1C')]),
+    par_6_2_11_8_1, pro_Passed, 'a code without a name of the dictionary');
+  Font := '<< /Type /Font /Subtype /Type1 /BaseFont /Arial /FirstChar 97 /LastChar 97 /Widths [600]' + Desc + ' >>';
+  CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog3T1), StreamObj(12, Cff1, ' /Subtype /Type1C')]),
+    par_6_2_11_5_1, pro_Failed, 'CFF widths that differ');
+  { a name twice in the charset: the later glyph (width 600) counts }
+  CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog3T1), StreamObj(12, CffBuild(False, [#249#80#14, #248#136#14,
+    #248#136#14, #248#236#14], [66, 67, 66]), ' /Subtype /Type1C')]), par_6_2_11_5_1, pro_Passed,
+    'a name twice in the charset takes the later glyph');
+  { a name the charset lacks: no glyph, the width of glyph 0 }
+  Font := '<< /Type /Font /Subtype /Type1 /BaseFont /Arial /FirstChar 98 /LastChar 98 /Widths [700]' + Desc + ' >>';
+  CheckOutcome(Pdf('(b) Tj', Font, [ObjText(11, Prog3T1), StreamObj(12, Cff1, ' /Subtype /Type1C')]),
+    par_6_2_11_4_1_2, pro_Failed, 'a glyph the charset lacks');
+  CheckOutcome(Pdf('(b) Tj', Font, [ObjText(11, Prog3T1), StreamObj(12, Cff1, ' /Subtype /Type1C')]),
+    par_6_2_11_5_1, pro_Passed, 'a name the charset lacks has the width of glyph 0');
+  Font := '<< /Type /Font /Subtype /Type1 /BaseFont /Arial /Encoding /WinAnsiEncoding /FirstChar 98 /LastChar 98 ' +
+    '/Widths [700]' + Desc + ' >>';
+  CheckOutcome(Pdf('(b) Tj', Font, [ObjText(11, Prog3T1), StreamObj(12, Cff1, ' /Subtype /Type1C')]),
+    par_6_2_11_4_1_2, pro_Failed, 'a WinAnsiEncoding name the charset lacks');
+  Font := '<< /Type /Font /Subtype /Type1 /BaseFont /Arial /Encoding << /Differences [98 /a] >> /FirstChar 98 ' +
+    '/LastChar 98 /Widths [500]' + Desc + ' >>';
+  CheckOutcome(Pdf('(b) Tj', Font, [ObjText(11, Prog3T1), StreamObj(12, Cff1, ' /Subtype /Type1C')]),
+    par_6_2_11_4_1_2, pro_Passed, 'a /Differences name of the charset');
+  CheckOutcome(Pdf('(b) Tj', Font, [ObjText(11, Prog3T1), StreamObj(12, Cff1, ' /Subtype /Type1C')]),
+    par_6_2_11_5_1, pro_Passed, 'the width of the glyph of a /Differences name');
+  Font := '<< /Type /Font /Subtype /Type1 /BaseFont /Arial /Encoding << /Differences [97 /.notdef] >> ' +
+    '/FirstChar 97 /LastChar 97 /Widths [700]' + Desc + ' >>';
+  CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog3T1), StreamObj(12, Cff1, ' /Subtype /Type1C')]),
+    par_6_2_11_8_1, pro_Failed, 'a /Differences .notdef');
+  CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog3T1), StreamObj(12, Cff1, ' /Subtype /Type1C')]),
+    par_6_2_11_4_1_2, pro_Passed, '.notdef is in every charset');
+  CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Plain)]), par_6_2_11_8_1, pro_Failed,
+    'the names of a Type 1 font without a program');
+  Font := '<< /Type /Font /Subtype /Type1 /BaseFont /Arial /Encoding /WinAnsiEncoding /FirstChar 97 /LastChar 97 ' +
+    '/Widths [500]' + Desc + ' >>';
+  CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Plain)]), par_6_2_11_8_1, pro_Passed,
+    'a WinAnsiEncoding name of a Type 1 font without a program');
+  CheckOutcome(Pdf('(a) Tj', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding << /Differences ' +
+    '[97 /.notdef] >> >>', NoExtra), par_6_2_11_8_1, pro_Incomplete,
+    'a standard font without a descriptor takes the encoding of its metrics');
+  { an encoding of the program's own maps code 98 to glyph 1; a code it
+    leaves out leads to glyph 1 as well }
+  Cff2 := CffOwnEncoding([#249#80#14, #248#136#14], [66], #0#1#98);
+  Font := '<< /Type /Font /Subtype /Type1 /BaseFont /Arial /FirstChar 98 /LastChar 99 /Widths [500 500]' + Desc + ' >>';
+  CheckOutcome(Pdf('(b) Tj', Font, [ObjText(11, Prog3T1), StreamObj(12, Cff2, ' /Subtype /Type1C')]),
+    par_6_2_11_4_1_2, pro_Passed, 'a glyph of the program''s own encoding');
+  CheckOutcome(Pdf('(b) Tj', Font, [ObjText(11, Prog3T1), StreamObj(12, Cff2, ' /Subtype /Type1C')]),
+    par_6_2_11_5_1, pro_Passed, 'the width of a glyph of the program''s own encoding');
+  CheckOutcome(Pdf('(c) Tj', Font, [ObjText(11, Prog3T1), StreamObj(12, Cff2, ' /Subtype /Type1C')]),
+    par_6_2_11_5_1, pro_Passed, 'a code the program''s own encoding leaves out has the width of glyph 1');
+  { glyphs of an Identity CMap over a CFF program, /DW 500 }
+  Font := '<< /Type /Font /Subtype /Type0 /BaseFont /Arial /Encoding /Identity-H /DescendantFonts [13 0 R] >>';
+  CidFont := '<< /Type /Font /Subtype /CIDFontType0 /BaseFont /Arial /CIDSystemInfo << /Registry (Adobe) ' +
+    '/Ordering (Identity) /Supplement 0 >> /FontDescriptor 11 0 R /DW 500 >>';
+  Cff1 := CffBuild(True, [#248#136#14, #248#136#14], [1]);
+  CheckOutcome(Pdf('<0001> Tj', Font, [ObjText(13, CidFont), ObjText(11, Prog3T1), StreamObj(12, Cff1,
+    ' /Subtype /CIDFontType0C')]), par_6_2_11_4_1_2, pro_Passed, 'a CID of the charset');
+  CheckOutcome(Pdf('<0001> Tj', Font, [ObjText(13, CidFont), ObjText(11, Prog3T1), StreamObj(12, Cff1,
+    ' /Subtype /CIDFontType0C')]), par_6_2_11_5_1, pro_Passed, 'the width of a CID of the charset');
+  CheckOutcome(Pdf('<0002> Tj', Font, [ObjText(13, CidFont), ObjText(11, Prog3T1), StreamObj(12, Cff1,
+    ' /Subtype /CIDFontType0C')]), par_6_2_11_4_1_2, pro_Failed, 'a CID the charset lacks');
+  CheckOutcome(Pdf('<0002> Tj', Font, [ObjText(13, CidFont), ObjText(11, Prog3T1), StreamObj(12, Cff1,
+    ' /Subtype /CIDFontType0C')]), par_6_2_11_8_1, pro_Failed, 'a CID the charset lacks is .notdef');
+  CheckOutcome(Pdf('<0002> Tj', Font, [ObjText(13, CidFont), ObjText(11, Prog3T1), StreamObj(12, Cff1,
+    ' /Subtype /CIDFontType0C')]), par_6_2_11_5_1, pro_Passed, 'a CID the charset lacks has the width /DW');
+  CheckOutcome(Pdf('<0000> Tj', Font, [ObjText(13, CidFont), ObjText(11, Prog3T1), StreamObj(12, Cff1,
+    ' /Subtype /CIDFontType0C')]), par_6_2_11_8_1, pro_Failed, 'CID 0 of a CID-keyed program is .notdef');
+  CheckOutcome(Pdf('<0000> Tj', Font, [ObjText(13, CidFont), ObjText(11, Prog3T1), StreamObj(12, Cff1,
+    ' /Subtype /CIDFontType0C')]), par_6_2_11_4_1_2, pro_Passed, 'code 0 counts as present');
+  { a program that is not CID-keyed: the CIDs are glyph IDs }
+  Cff1 := CffBuild(False, [#248#136#14, #248#136#14], [66]);
+  CheckOutcome(Pdf('<0001> Tj', Font, [ObjText(13, CidFont), ObjText(11, Prog3T1), StreamObj(12, Cff1,
+    ' /Subtype /CIDFontType0C')]), par_6_2_11_4_1_2, pro_Passed, 'a CID below the number of glyphs');
+  CheckOutcome(Pdf('<0005> Tj', Font, [ObjText(13, CidFont), ObjText(11, Prog3T1), StreamObj(12, Cff1,
+    ' /Subtype /CIDFontType0C')]), par_6_2_11_4_1_2, pro_Failed, 'a CID beyond the glyphs');
+  CheckOutcome(Pdf('<0005> Tj', Font, [ObjText(13, CidFont), ObjText(11, Prog3T1), StreamObj(12, Cff1,
+    ' /Subtype /CIDFontType0C')]), par_6_2_11_5_1, pro_Failed, 'a CID beyond the glyphs has the default width 0');
+  CheckOutcome(Pdf('<0000> Tj', Font, [ObjText(13, CidFont), ObjText(11, Prog3T1), StreamObj(12, Cff1,
+    ' /Subtype /CIDFontType0C')]), par_6_2_11_8_1, pro_Passed, 'CID 0 is the glyph the program''s encoding names');
   { composite fonts }
   Font := '<< /Type /Font /Subtype /Type0 /BaseFont /Arial /Encoding /Identity-H /DescendantFonts [13 0 R] >>';
   CheckOutcome(Pdf('<0001> Tj', Font, [ObjText(13, Cid + ' >>'), ObjText(11, Prog2), StreamObj(12, 'x', '')]),

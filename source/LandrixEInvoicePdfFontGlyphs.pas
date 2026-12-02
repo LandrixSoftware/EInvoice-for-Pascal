@@ -46,21 +46,22 @@ unit LandrixEInvoicePdfFontGlyphs;
 interface
 
 uses
-  LandrixEInvoicePdfTrueType, LandrixEInvoicePdfGlyphList;
+  LandrixEInvoicePdfTrueType, LandrixEInvoicePdfGlyphList, LandrixEInvoicePdfCff;
 
 type
-  { The glyphs of an Identity CMap over a CIDFontType2 TrueType program.
-    The widths of /W are entered with AddRange (the first range for a CID
+  { The glyphs of an Identity CMap over a CIDFontType2 TrueType program or a
+    CFF program (CreateCff). The widths of /W are entered with AddRange (the first range for a CID
     wins) and AddSingle (a later single width replaces an earlier one, and
     single widths win over ranges); too much work makes Unsure True.
     DE: Die Glyphen einer Identity-CMap ueber einem CIDFontType2-
-    TrueType-Programm. Die Breiten aus /W werden mit AddRange (der erste
+    TrueType-Programm oder einem CFF-Programm (CreateCff). Die Breiten aus /W werden mit AddRange (der erste
     Bereich fuer eine CID gilt) und AddSingle (eine spaetere Einzelbreite
     ersetzt eine fruehere, Einzelbreiten gehen Bereichen vor) eingetragen;
     zu viel Arbeit setzt Unsure. }
   TLandrixEInvoicePdfCidGlyphs = class(TObject)
   private
     FProgram: TLandrixEInvoicePdfTrueTypeProgram;
+    FCff: TLandrixEInvoicePdfCffProgram;
     FIdentity: Boolean;
     FGids: array of Integer;
     FDefault: Double;
@@ -80,6 +81,20 @@ type
       ohne /W-Eintrag. }
     constructor Create(AProgram: TLandrixEInvoicePdfTrueTypeProgram; AIdentity: Boolean;
       const AGids: array of Integer; ADefault: Double);
+    { Over the CFF program AProgram (not owned): a CID-keyed program has a
+      glyph for a CID of its charset other than 0, with the width of that
+      glyph; another program has the glyphs 1 to its last charstring as
+      CIDs, CID 0 where its own encoding gives code 0 a name of the
+      charset, each with the width of the glyph of the same ID. Where the
+      program has no width, ADefault.
+      DE: Ueber dem CFF-Programm AProgram (gehoert nicht dazu): ein
+      CID-basiertes Programm hat eine Glyphe fuer eine CID seines Charsets
+      ausser 0, mit der Breite dieser Glyphe; ein anderes Programm hat die
+      Glyphen 1 bis zum letzten Charstring als CIDs, CID 0, wo seine eigene
+      Kodierung Code 0 einen Namen des Charsets gibt, jeweils mit der
+      Breite der Glyphe derselben ID. Wo das Programm keine Breite hat,
+      ADefault. }
+    constructor CreateCff(AProgram: TLandrixEInvoicePdfCffProgram; ADefault: Double);
     procedure AddRange(AFrom, ATo: Int64; AWidth: Double);
     procedure AddSingle(ACid: Int64; AWidth: Double);
     { Whether the code has a glyph in the program (CID 0 has none).
@@ -88,6 +103,9 @@ type
     { The width of the code in the program and in the dictionary.
       DE: Die Breite des Codes im Programm und im Dictionary. }
     function ProgramWidth(ACode: Integer): Double;
+    { ProgramWidth; AUnsure: not decided (a CFF width).
+      DE: ProgramWidth; AUnsure: nicht entschieden (eine CFF-Breite). }
+    function ProgramWidthOf(ACode: Integer; out AUnsure: Boolean): Double;
     function DictWidth(ACode: Integer): Double;
     property Unsure: Boolean read FUnsure;
     { The entries of the width tables (their memory) and the work done.
@@ -217,6 +235,14 @@ begin
   FRangeSet := nil;
 end;
 
+constructor TLandrixEInvoicePdfCidGlyphs.CreateCff(AProgram: TLandrixEInvoicePdfCffProgram; ADefault: Double);
+begin
+  inherited Create;
+  FCff := AProgram;
+  FIdentity := True;
+  FDefault := ADefault;
+end;
+
 { The width tables reach up to ACid (they grow with the highest CID of /W,
   at least doubling). }
 procedure TLandrixEInvoicePdfCidGlyphs.Grow(ACid: Integer);
@@ -297,6 +323,16 @@ end;
 function TLandrixEInvoicePdfCidGlyphs.Present(ACode: Integer): Boolean;
 begin
   Result := False;
+  if FCff <> nil then
+  begin
+    if FCff.IsCid then
+      Result := FCff.CidGid(ACode) > 0
+    else if ACode <> 0 then
+      Result := ACode < FCff.GlyphCount
+    else
+      Result := FCff.GidOfName(FCff.BuiltinName(0)) >= 0;
+    Exit;
+  end;
   if (ACode = 0) or (not FIdentity and (ACode >= Integer(Length(FGids)))) then
     Exit;
   Result := GidOf(ACode) < FProgram.NumGlyphs;
@@ -332,8 +368,46 @@ begin
 end;
 
 function TLandrixEInvoicePdfCidGlyphs.ProgramWidth(ACode: Integer): Double;
+var
+  U: Boolean;
 begin
-  Result := LandrixEInvoicePdfGlyphWidth(FProgram, GidOf(ACode));
+  if FCff <> nil then
+    Result := ProgramWidthOf(ACode, U)
+  else
+    Result := LandrixEInvoicePdfGlyphWidth(FProgram, GidOf(ACode));
+end;
+
+function TLandrixEInvoicePdfCidGlyphs.ProgramWidthOf(ACode: Integer; out AUnsure: Boolean): Double;
+var
+  Gid: Integer;
+  K: TLandrixEInvoicePdfCffWidthKind;
+  W: Single;
+begin
+  AUnsure := False;
+  if FCff = nil then
+  begin
+    Result := ProgramWidth(ACode);
+    Exit;
+  end;
+  if FCff.IsCid and not FCff.CidsAsGlyphs then
+    Gid := FCff.CidGid(ACode)
+  else
+    Gid := ACode;
+  W := -1;
+  if Gid >= 0 then
+  begin
+    W := FCff.Width(Gid, K);
+    if K <> pcw_Value then
+    begin
+      AUnsure := True;
+      Result := 0;
+      Exit;
+    end;
+  end;
+  if W = -1 then
+    Result := FDefault
+  else
+    Result := W;
 end;
 
 function TLandrixEInvoicePdfCidGlyphs.TableSize: Integer;
