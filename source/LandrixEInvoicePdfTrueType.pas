@@ -43,7 +43,7 @@ unit LandrixEInvoicePdfTrueType;
 interface
 
 uses
-  LandrixEInvoicePdfObjects, LandrixEInvoicePdfFontProgram;
+  LandrixEInvoicePdfObjects, LandrixEInvoicePdfFontProgram, LandrixEInvoicePdfGlyphList;
 
 type
   { One cmap subtable: platform and encoding ID, format, and the mapping
@@ -81,7 +81,16 @@ type
     FHasCmap: Boolean;
     FCmaps: array of TLandrixEInvoicePdfTrueTypeCmap;
     FPostNames: Integer;
+    { the post table: the name index of each glyph (format 2 and 2.5) and
+      the names of format 2 beyond the standard ones; sorted by name (then
+      by glyph ID, descending), per reading of the standard names }
+    FPostIdx: array of Integer;
+    FPostStr: array of AnsiString;
+    FSortNames: array[Boolean] of array of AnsiString;
+    FSortGids: array[Boolean] of array of Integer;
+    FSorted: array[Boolean] of Boolean;
     FPuts: Int64;
+    procedure SortPost(AObserved: Boolean);
     procedure ReadProgram(R: TLandrixEInvoicePdfFontReader);
     procedure ReadCmap(R: TLandrixEInvoicePdfFontReader; AOffset: Int64);
     procedure ReadSegments(R: TLandrixEInvoicePdfFontReader; var C: TLandrixEInvoicePdfTrueTypeCmap);
@@ -125,6 +134,20 @@ type
     { The number of names a post table of format 2 lists (0 otherwise).
       DE: Die Zahl der Namen einer post-Tabelle im Format 2 (sonst 0). }
     property PostNames: Integer read FPostNames;
+    { The glyph ID the post table (format 2 or 2.5) gives the name AName
+      (a later glyph of the same name wins); AFound False: none (the result
+      is then 0). AObserved: the standard Macintosh names as veraPDF reads
+      them.
+      DE: Die Glyph-ID, die die post-Tabelle (Format 2 oder 2.5) dem Namen
+      AName gibt (eine spaetere Glyphe gleichen Namens gewinnt); AFound
+      False: keine (das Ergebnis ist dann 0). AObserved: die
+      Standard-Macintosh-Namen, wie veraPDF sie liest. }
+    function PostGid(const AName: AnsiString; AObserved: Boolean; out AFound: Boolean): Integer;
+    { The number of format 4 segments of all cmap subtables (the work of a
+      lookup in every subtable).
+      DE: Die Zahl der Format-4-Segmente aller cmap-Subtabellen (die Arbeit
+      einer Suche in jeder Subtabelle). }
+    function SegmentTotal: Int64;
     { The entries read for the cmap and its structures (the work done).
       DE: Die fuer die cmap und ihre Strukturen gelesenen Eintraege (die
       geleistete Arbeit). }
@@ -176,7 +199,7 @@ procedure TLandrixEInvoicePdfTrueTypeProgram.Count(R: TLandrixEInvoicePdfFontRea
 begin
   FPuts := FPuts + N;
   if FPuts > LandrixEInvoicePdfTrueTypeMaxEntries then
-    R.Undecided('cmap subtables too large');
+    R.Undecided('cmap or post table too large');
 end;
 
 { The header, the table directory (a table given twice: the last), then the
@@ -402,8 +425,10 @@ end;
 procedure TLandrixEInvoicePdfTrueTypeProgram.ReadPost(R: TLandrixEInvoicePdfFontReader; AOffset, ALength: Int64);
 var
   Start, Format: Int64;
-  N, I, L, Idx: Integer;
+  N, I, J, L, Idx, Cnt: Integer;
+  S: AnsiString;
 begin
+  S := '';
   Start := R.Pos;
   R.Seek(AOffset);
   Format := R.ReadRaw32;
@@ -413,15 +438,33 @@ begin
   begin
     N := R.ReadUShort;
     FPostNames := N;
+    SetLength(FPostIdx, N);
     for I := 0 to N - 1 do
-      R.ReadUShort;
+      FPostIdx[I] := R.ReadUShort;
+    Count(R, N);
+    Cnt := 0;
     while R.Pos < AOffset + ALength do
     begin
       L := R.ReadByte;
+      { the bytes there; a short read leaves zero bytes }
+      SetLength(S, L);
+      for J := 1 to L do
+        if R.Pos + J - 1 < R.Len then
+          S[J] := AnsiChar(R.Data[R.Pos + J - 1])
+        else
+          S[J] := #0;
       R.ReadBytes(L);
+      if Cnt >= Integer(Length(FPostStr)) then
+        SetLength(FPostStr, 2 * Cnt + 16);
+      FPostStr[Cnt] := S;
+      Inc(Cnt);
+      Count(R, 1);
     end;
+    SetLength(FPostStr, Cnt);
   end
   else if Format = $28000 then
+  begin
+    SetLength(FPostIdx, N);
     for I := 0 to N - 1 do
     begin
       Idx := R.ReadChar + I;
@@ -429,10 +472,125 @@ begin
       begin
         FLoad := pfl_Rejected;
         FReason := 'post table of format 2.5 out of range';
+        FPostIdx := nil;
         Exit;
       end;
+      FPostIdx[I] := Idx;
     end;
+    Count(R, N);
+  end;
   R.Seek(Start);
+end;
+
+procedure TLandrixEInvoicePdfTrueTypeProgram.SortPost(AObserved: Boolean);
+var
+  N, I, Width, Lo, Mid, Hi, A, B, K: Integer;
+  Names, TmpN: array of AnsiString;
+  Gids, TmpG: array of Integer;
+  TakeA: Boolean;
+begin
+  FSorted[AObserved] := True;
+  Names := nil;
+  Gids := nil;
+  TmpN := nil;
+  TmpG := nil;
+  N := 0;
+  SetLength(Names, Length(FPostIdx));
+  SetLength(Gids, Length(FPostIdx));
+  for I := 0 to Integer(Length(FPostIdx)) - 1 do
+  begin
+    if FPostIdx[I] < MacNames then
+      Names[N] := LandrixEInvoicePdfMacGlyphName(FPostIdx[I], AObserved)
+    else if FPostIdx[I] - MacNames < Integer(Length(FPostStr)) then
+      Names[N] := FPostStr[FPostIdx[I] - MacNames]
+    else
+      Continue;
+    Gids[N] := I;
+    Inc(N);
+  end;
+  SetLength(Names, N);
+  SetLength(Gids, N);
+  { a bottom-up merge sort by name, then by glyph ID descending }
+  SetLength(TmpN, N);
+  SetLength(TmpG, N);
+  Width := 1;
+  while Width < N do
+  begin
+    Lo := 0;
+    while Lo < N do
+    begin
+      Mid := Lo + Width;
+      if Mid > N then
+        Mid := N;
+      Hi := Mid + Width;
+      if Hi > N then
+        Hi := N;
+      A := Lo;
+      B := Mid;
+      for K := Lo to Hi - 1 do
+      begin
+        if A >= Mid then
+          TakeA := False
+        else if B >= Hi then
+          TakeA := True
+        else
+          TakeA := (Names[A] < Names[B]) or ((Names[A] = Names[B]) and (Gids[A] > Gids[B]));
+        if TakeA then
+        begin
+          TmpN[K] := Names[A];
+          TmpG[K] := Gids[A];
+          Inc(A);
+        end
+        else
+        begin
+          TmpN[K] := Names[B];
+          TmpG[K] := Gids[B];
+          Inc(B);
+        end;
+      end;
+      Lo := Hi;
+    end;
+    for K := 0 to N - 1 do
+    begin
+      Names[K] := TmpN[K];
+      Gids[K] := TmpG[K];
+    end;
+    Width := 2 * Width;
+  end;
+  SetLength(FSortNames[AObserved], N);
+  SetLength(FSortGids[AObserved], N);
+  for K := 0 to N - 1 do
+  begin
+    FSortNames[AObserved][K] := Names[K];
+    FSortGids[AObserved][K] := Gids[K];
+  end;
+end;
+
+function TLandrixEInvoicePdfTrueTypeProgram.PostGid(const AName: AnsiString; AObserved: Boolean;
+  out AFound: Boolean): Integer;
+var
+  Lo, Hi, Mid: Integer;
+begin
+  Result := 0;
+  AFound := False;
+  if not FSorted[AObserved] then
+    SortPost(AObserved);
+  { the first entry of the name: the highest glyph ID }
+  Lo := 0;
+  Hi := Integer(Length(FSortNames[AObserved]));
+  while Lo < Hi do
+  begin
+    Mid := (Lo + Hi) div 2;
+    if FSortNames[AObserved][Mid] < AName then
+      Lo := Mid + 1
+    else
+      Hi := Mid;
+  end;
+  if (Lo < Integer(Length(FSortNames[AObserved]))) and (FSortNames[AObserved][Lo] = AName) then
+  begin
+    AFound := True;
+    Result := FSortGids[AObserved][Lo];
+  end;
 end;
 
 function TLandrixEInvoicePdfTrueTypeProgram.GetAdvanceCount: Integer;
@@ -443,6 +601,15 @@ end;
 function TLandrixEInvoicePdfTrueTypeProgram.Advance(AIndex: Integer): Integer;
 begin
   Result := FAdvances[AIndex];
+end;
+
+function TLandrixEInvoicePdfTrueTypeProgram.SegmentTotal: Int64;
+var
+  I: Integer;
+begin
+  Result := 0;
+  for I := 0 to Integer(Length(FCmaps)) - 1 do
+    Result := Result + Length(FCmaps[I].SegStart);
 end;
 
 function TLandrixEInvoicePdfTrueTypeProgram.GetCmapCount: Integer;

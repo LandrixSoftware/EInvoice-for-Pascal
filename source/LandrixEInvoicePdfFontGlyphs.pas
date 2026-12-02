@@ -20,7 +20,8 @@
   glyph its /CIDToGIDMap entry (the identity without one), present for a CID
   other than 0 below the number of glyphs; the program width is the
   horizontal advance scaled to 1000 units per em; the dictionary width comes
-  from /W, else /DW (1000 without).
+  from /W, else /DW (1000 without). And a simple TrueType font: see
+  TLandrixEInvoicePdfSimpleGlyphs.
 
   DE: Die Glyphen einer Schrift, wie veraPDF sie fuer die PDF/A-Glyphregeln
   (ISO 19005-2/-3, 6.2.11.4.1-2, 6.2.11.5-1, 6.2.11.8-1) beurteilt: ob ein
@@ -30,7 +31,8 @@
   die CID ist der Code, die Glyphe ihr /CIDToGIDMap-Eintrag (ohne einen die
   Identitaet), vorhanden fuer eine CID ausser 0 unter der Zahl der Glyphen;
   die Programmbreite ist der horizontale Vorschub, auf 1000 Einheiten je em
-  skaliert; die Dictionary-Breite kommt aus /W, sonst /DW (ohne 1000). }
+  skaliert; die Dictionary-Breite kommt aus /W, sonst /DW (ohne 1000). Und
+  eine einfache TrueType-Schrift: siehe TLandrixEInvoicePdfSimpleGlyphs. }
 
 { API: internal. May change in any release; use the facade LandrixEInvoice
   or the stable units instead.
@@ -44,7 +46,7 @@ unit LandrixEInvoicePdfFontGlyphs;
 interface
 
 uses
-  LandrixEInvoicePdfTrueType;
+  LandrixEInvoicePdfTrueType, LandrixEInvoicePdfGlyphList;
 
 type
   { The glyphs of an Identity CMap over a CIDFontType2 TrueType program.
@@ -94,6 +96,93 @@ type
     function TableSize: Integer;
     property Work: Int64 read FWork;
   end;
+
+  { The glyph name of each code of a simple font.
+    DE: Der Glyphname jedes Codes einer einfachen Schrift. }
+  TLandrixEInvoicePdfGlyphNames = array[0..255] of AnsiString;
+
+  { The glyphs of a simple TrueType font in its (parsed) program, as
+    veraPDF finds them.
+    With AByName (a non-symbolic font with /Encoding; ANames are the glyph
+    names veraPDF takes for its codes from the program): the name of the code is
+    looked up in the (3,1) cmap subtable by the Unicode value of the Adobe
+    Glyph List (veraPDF also maps .notdef to 0), then in the (1,0) subtable
+    by its Mac OS Roman code, then in the post table; the glyph is present
+    for a name other than .notdef with a glyph ID above 0 below the number of
+    glyphs. The width is the width of that glyph, or (without cmap subtables
+    and without the name in the post table) the width of the glyph the first
+    subtable mapping the code gives.
+    Otherwise (symbolic, or no /Encoding): a (3,0) subtable maps the code
+    plus the high byte of its first code (0, F0, F1 or F2; another high byte
+    maps nothing), else the (1,0) subtable maps the code; the glyph is
+    present if that subtable has the code with a glyph ID other than 0. The
+    width is the width of that glyph; without a glyph from (3,0) and without
+    (1,0), of the glyph the first subtable mapping the code gives.
+    veraPDF keeps currency at Mac OS Roman code 219 (no Euro) and reads some
+    standard names of the post table differently (observed with
+    tools/pdfcheck/glyph-oracle.py, as is the lookup of .notdef as 0): a
+    result that depends on it is not decided, as is a post lookup of a name
+    with bytes outside printable ASCII.
+    DE: Die Glyphen einer einfachen TrueType-Schrift in ihrem (geparsten)
+    Programm, wie veraPDF sie findet.
+    Mit AByName (eine nicht symbolische Schrift mit /Encoding; ANames sind
+    die Glyphnamen, die veraPDF fuer ihre Codes aus dem Programm nimmt): der
+    Name des Codes wird
+    in der cmap-Subtabelle (3,1) ueber den Unicode-Wert der Adobe Glyph List
+    gesucht (veraPDF bildet auch .notdef auf 0 ab), dann in der Subtabelle
+    (1,0) ueber seinen Mac-OS-Roman-Code, dann in der post-Tabelle; die
+    Glyphe ist vorhanden fuer einen Namen ausser .notdef mit einer Glyph-ID
+    ueber 0 unter der Zahl der Glyphen. Die Breite ist die Breite dieser
+    Glyphe, oder (ohne cmap-Subtabellen und ohne den Namen in der
+    post-Tabelle) die Breite der Glyphe, die die erste Subtabelle mit dem
+    Code liefert.
+    Sonst (symbolisch oder ohne /Encoding): eine Subtabelle (3,0) bildet den
+    Code plus das hohe Byte ihres ersten Codes ab (0, F0, F1 oder F2; ein
+    anderes hohes Byte bildet nichts ab), sonst die Subtabelle (1,0) den
+    Code; die Glyphe ist vorhanden, wenn diese Subtabelle den Code mit einer
+    Glyph-ID ausser 0 hat. Die Breite ist die Breite dieser Glyphe; ohne
+    Glyphe aus (3,0) und ohne (1,0) die der Glyphe, die die erste
+    Subtabelle mit dem Code liefert.
+    veraPDF behaelt currency auf Mac-OS-Roman-Code 219 (kein Euro) und liest
+    einige Standardnamen der post-Tabelle anders (beobachtet mit
+    tools/pdfcheck/glyph-oracle.py, ebenso die Suche von .notdef als 0): ein
+    Ergebnis, das davon abhaengt, ist nicht entschieden, ebenso eine
+    post-Suche nach einem Namen mit Bytes ausserhalb von druckbarem ASCII. }
+  TLandrixEInvoicePdfSimpleGlyphs = class(TObject)
+  private
+    FProgram: TLandrixEInvoicePdfTrueTypeProgram;
+    FByName: Boolean;
+    FNames: TLandrixEInvoicePdfGlyphNames;
+    function GidOfName(const AName: AnsiString; AObserved: Boolean; var AUnsure: Boolean): Integer;
+    function FirstGid(ACode: Integer): Integer;
+    function Gid30(ACode: Integer; out AHas: Boolean): Integer;
+    function PresentAs(ACode: Integer; AObserved: Boolean; var AUnsure: Boolean): Boolean;
+    function WidthAs(ACode: Integer; AObserved: Boolean; var AUnsure: Boolean): Double;
+  public
+    { AProgram is not owned; AByName: look glyphs up by the names ANames.
+      DE: AProgram gehoert nicht dazu; AByName: Glyphen ueber die Namen
+      ANames suchen. }
+    constructor Create(AProgram: TLandrixEInvoicePdfTrueTypeProgram; AByName: Boolean;
+      const ANames: TLandrixEInvoicePdfGlyphNames);
+    { Whether the code (0 to 255) has a glyph; AUnsure: not decided.
+      DE: Ob der Code (0 bis 255) eine Glyphe hat; AUnsure: nicht
+      entschieden. }
+    function Present(ACode: Integer; out AUnsure: Boolean): Boolean;
+    { The width of the code (0 to 255) in the program; AUnsure: not decided.
+      DE: Die Breite des Codes (0 bis 255) im Programm; AUnsure: nicht
+      entschieden. }
+    function ProgramWidth(ACode: Integer; out AUnsure: Boolean): Double;
+  end;
+
+{ The width of glyph AGid of AProgram: its horizontal advance scaled to 1000
+  units per em (the last advance for a glyph beyond the metrics but below the
+  number of glyphs, else the first; 0 without metrics; MaxInt for 0 units
+  per em).
+  DE: Die Breite der Glyphe AGid von AProgram: ihr horizontaler Vorschub,
+  auf 1000 Einheiten je em skaliert (fuer eine Glyphe hinter den Metriken,
+  aber unter der Zahl der Glyphen der letzte Vorschub, sonst der erste; 0
+  ohne Metriken; MaxInt bei 0 Einheiten je em). }
+function LandrixEInvoicePdfGlyphWidth(AProgram: TLandrixEInvoicePdfTrueTypeProgram; AGid: Integer): Double;
 
 const
   { Codes of an Identity CMap: two bytes each, so 0 to 65535.
@@ -213,33 +302,38 @@ begin
   Result := GidOf(ACode) < FProgram.NumGlyphs;
 end;
 
-function TLandrixEInvoicePdfCidGlyphs.ProgramWidth(ACode: Integer): Double;
+function LandrixEInvoicePdfGlyphWidth(AProgram: TLandrixEInvoicePdfTrueTypeProgram; AGid: Integer): Double;
 var
   Gid, N: Integer;
   Scale: Single;
   W: Single;
 begin
-  Gid := GidOf(ACode);
-  N := FProgram.AdvanceCount;
+  Gid := AGid;
+  N := AProgram.AdvanceCount;
   if N = 0 then
   begin
     Result := 0;
     Exit;
   end;
-  if Gid >= N then
-    if Gid < FProgram.NumGlyphs then
+  if (Gid < 0) or (Gid >= N) then
+    if (Gid >= 0) and (Gid < AProgram.NumGlyphs) then
       Gid := N - 1
     else
       Gid := 0;
-  if FProgram.UnitsPerEm = 0 then
+  if AProgram.UnitsPerEm = 0 then
   begin
     { an infinite scale: no width that compares }
     Result := MaxInt;
     Exit;
   end;
-  Scale := 1000 / FProgram.UnitsPerEm;
-  W := FProgram.Advance(Gid) * Scale;
+  Scale := 1000 / AProgram.UnitsPerEm;
+  W := AProgram.Advance(Gid) * Scale;
   Result := W;
+end;
+
+function TLandrixEInvoicePdfCidGlyphs.ProgramWidth(ACode: Integer): Double;
+begin
+  Result := LandrixEInvoicePdfGlyphWidth(FProgram, GidOf(ACode));
 end;
 
 function TLandrixEInvoicePdfCidGlyphs.TableSize: Integer;
@@ -255,6 +349,181 @@ begin
     Result := FRange[ACode]
   else
     Result := FDefault;
+end;
+
+constructor TLandrixEInvoicePdfSimpleGlyphs.Create(AProgram: TLandrixEInvoicePdfTrueTypeProgram; AByName: Boolean;
+  const ANames: TLandrixEInvoicePdfGlyphNames);
+var
+  I: Integer;
+begin
+  inherited Create;
+  FProgram := AProgram;
+  FByName := AByName;
+  for I := 0 to 255 do
+    FNames[I] := ANames[I];
+end;
+
+{ Printable ASCII only (veraPDF's reading of other bytes is not decided). }
+function IsAsciiName(const AName: AnsiString): Boolean;
+var
+  I: Integer;
+begin
+  Result := False;
+  for I := 1 to Length(AName) do
+    if (Ord(AName[I]) < $21) or (Ord(AName[I]) > $7E) then
+      Exit;
+  Result := True;
+end;
+
+function TLandrixEInvoicePdfSimpleGlyphs.GidOfName(const AName: AnsiString; AObserved: Boolean;
+  var AUnsure: Boolean): Integer;
+var
+  Idx, Code: Integer;
+  Has, Found: Boolean;
+begin
+  Result := 0;
+  Idx := FProgram.CmapIndex(3, 1);
+  if Idx >= 0 then
+  begin
+    if AName = '.notdef' then
+      Code := 0
+    else if not LandrixEInvoicePdfAglCode(AName, Code) then
+      Code := -1;
+    if Code >= 0 then
+      Result := FProgram.GlyphOf(Idx, Code, Has);
+  end;
+  if Result = 0 then
+  begin
+    Idx := FProgram.CmapIndex(1, 0);
+    if Idx >= 0 then
+    begin
+      { veraPDF keeps currency at 219 and has no Euro there }
+      Code := -1;
+      if AObserved and (AName = 'Euro') then
+        Found := False
+      else if AObserved and (AName = 'currency') then
+      begin
+        Found := True;
+        Code := 219;
+      end
+      else
+        Found := LandrixEInvoicePdfMacOsRomanCode(AName, Code);
+      if Found then
+      begin
+        { this glyph ID counts, also 0 (then the post table) }
+        Result := FProgram.GlyphOf(Idx, Code, Has);
+      end;
+    end;
+  end;
+  if Result = 0 then
+  begin
+    if not IsAsciiName(AName) then
+      AUnsure := True;
+    Result := FProgram.PostGid(AName, AObserved, Found);
+  end;
+end;
+
+function TLandrixEInvoicePdfSimpleGlyphs.FirstGid(ACode: Integer): Integer;
+var
+  I: Integer;
+  Has: Boolean;
+begin
+  for I := 0 to FProgram.CmapCount - 1 do
+  begin
+    Result := FProgram.GlyphOf(I, ACode, Has);
+    if Has then
+      Exit;
+  end;
+  Result := 0;
+end;
+
+function TLandrixEInvoicePdfSimpleGlyphs.Gid30(ACode: Integer; out AHas: Boolean): Integer;
+var
+  Idx, HighByte: Integer;
+begin
+  Result := 0;
+  AHas := False;
+  Idx := FProgram.CmapIndex(3, 0);
+  if Idx < 0 then
+    Exit;
+  HighByte := FProgram.SampleCode(Idx) and $FF00;
+  if (HighByte = 0) or (HighByte = $F000) or (HighByte = $F100) or (HighByte = $F200) then
+    Result := FProgram.GlyphOf(Idx, HighByte + ACode, AHas);
+end;
+
+function TLandrixEInvoicePdfSimpleGlyphs.PresentAs(ACode: Integer; AObserved: Boolean;
+  var AUnsure: Boolean): Boolean;
+var
+  Gid, Idx: Integer;
+  Has: Boolean;
+begin
+  if FByName then
+  begin
+    Result := False;
+    if FNames[ACode] = '.notdef' then
+      Exit;
+    Gid := GidOfName(FNames[ACode], AObserved, AUnsure);
+    Result := (Gid > 0) and (Gid < FProgram.NumGlyphs);
+    Exit;
+  end;
+  if FProgram.CmapIndex(3, 0) >= 0 then
+  begin
+    Gid := Gid30(ACode, Has);
+    Result := Has and (Gid <> 0);
+    Exit;
+  end;
+  Idx := FProgram.CmapIndex(1, 0);
+  Gid := FProgram.GlyphOf(Idx, ACode, Has);
+  Result := (Idx >= 0) and Has and (Gid <> 0);
+end;
+
+function TLandrixEInvoicePdfSimpleGlyphs.WidthAs(ACode: Integer; AObserved: Boolean;
+  var AUnsure: Boolean): Double;
+var
+  Gid, Idx: Integer;
+  Has, Found: Boolean;
+begin
+  if FByName then
+  begin
+    Gid := GidOfName(FNames[ACode], AObserved, AUnsure);
+    FProgram.PostGid(FNames[ACode], AObserved, Found);
+    if (FProgram.CmapCount <> 0) or Found then
+      Result := LandrixEInvoicePdfGlyphWidth(FProgram, Gid)
+    else if not FProgram.HasCmap then
+      Result := 0
+    else
+      Result := LandrixEInvoicePdfGlyphWidth(FProgram, FirstGid(ACode));
+    Exit;
+  end;
+  Gid := Gid30(ACode, Has);
+  if Gid <> 0 then
+  begin
+    Result := LandrixEInvoicePdfGlyphWidth(FProgram, Gid);
+    Exit;
+  end;
+  Idx := FProgram.CmapIndex(1, 0);
+  if Idx >= 0 then
+    Result := LandrixEInvoicePdfGlyphWidth(FProgram, FProgram.GlyphOf(Idx, ACode, Has))
+  else if not FProgram.HasCmap then
+    Result := 0
+  else
+    Result := LandrixEInvoicePdfGlyphWidth(FProgram, FirstGid(ACode));
+end;
+
+function TLandrixEInvoicePdfSimpleGlyphs.Present(ACode: Integer; out AUnsure: Boolean): Boolean;
+begin
+  AUnsure := False;
+  Result := PresentAs(ACode, False, AUnsure);
+  if PresentAs(ACode, True, AUnsure) <> Result then
+    AUnsure := True;
+end;
+
+function TLandrixEInvoicePdfSimpleGlyphs.ProgramWidth(ACode: Integer; out AUnsure: Boolean): Double;
+begin
+  AUnsure := False;
+  Result := WidthAs(ACode, False, AUnsure);
+  if WidthAs(ACode, True, AUnsure) <> Result then
+    AUnsure := True;
 end;
 
 end.

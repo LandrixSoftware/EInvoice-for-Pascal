@@ -24,5 +24,8 @@ examples/*/attachments/** -text
 # Code list sources must stay byte-exact (checksums in tools/codelists/manifest.json).
 tools/codelists/src/** -text
 
+# The Adobe Glyph List stays byte-exact (checksums in tools/fonts/manifest.json).
+tools/fonts/src/** -text
+
 # The report schema is a published contract: LF everywhere.
 schemas/** text eol=lf

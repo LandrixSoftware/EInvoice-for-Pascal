@@ -41,6 +41,17 @@ committed byte-exact in `tools/codelists/src/cldr-47/` with checksums in
 `tools/codelists/manifest.json`. Copyright (c) 2004-2025 Unicode, Inc. Licensed under the Unicode
 License V3, see [LICENSES/Unicode-3.0.txt](LICENSES/Unicode-3.0.txt).
 
+## Adobe Glyph List
+
+The glyph names and Unicode values in `source/LandrixEInvoicePdfGlyphList.pas` are generated from the Adobe
+Glyph List 2.0 (`glyphlist.txt` of https://github.com/adobe-type-tools/agl-aglfn, commit 4036a9ca80a6), committed
+byte-exact with its licence in `tools/fonts/src/agl/` (checksums in `tools/fonts/manifest.json`).
+Copyright 2002-2019 Adobe. Licensed under the BSD 3-Clause License, see
+[tools/fonts/src/agl/LICENSE.md](tools/fonts/src/agl/LICENSE.md); the notice is reproduced in the generated unit.
+The encoding tables of the same unit are transcribed from ISO 32000-1:2008, Annex D and Table 115, and the
+standard Macintosh glyph names from the Apple TrueType Reference Manual ('post' table), in
+`tools/fonts/encodings.json`.
+
 ## Factur-X / ZUGFeRD schema
 
 `tools/syntaxmodel/cii.json` and the units generated from it

@@ -2715,48 +2715,90 @@ begin
     Result[I] := #0;
 end;
 
-{ A TrueType program veraPDF accepts: head (1000 units per em), hhea and
-  hmtx with two metrics, maxp with two glyphs, and a cmap with one subtable
-  of format 0 (code 97 to glyph 1) under each pair of platform and encoding
-  IDs in APairs (no cmap without pairs). }
-function TtfData(const APairs: array of Integer): AnsiString;
+{ A cmap subtable of format 0 that maps the codes ACodeGids[2i] to the glyphs
+  ACodeGids[2i + 1] (every other code to glyph 0). }
+function Fmt0(const ACodeGids: array of Integer): AnsiString;
 var
-  Tables, Tags, Dir, Cmap, Sub: AnsiString;
-  N, K, I, Off: Integer;
+  Glyphs: AnsiString;
+  I: Integer;
+begin
+  Glyphs := Zeros(256);
+  I := 0;
+  while I + 1 <= Integer(High(ACodeGids)) do
+  begin
+    Glyphs[ACodeGids[I] + 1] := AnsiChar(ACodeGids[I + 1]);
+    Inc(I, 2);
+  end;
+  Result := Be16(0) + Be16(262) + Be16(0) + Glyphs;
+end;
+
+{ A TrueType program veraPDF accepts: head (1000 units per em), hhea and
+  hmtx with two metrics, maxp with two glyphs, a cmap with the subtable ASub
+  under each pair of platform and encoding IDs in APairs (no cmap without
+  pairs), and the post table APost (none if empty). }
+function TtfBuild(const APairs: array of Integer; const ASub, APost: AnsiString): AnsiString;
+var
+  Tables, Tags, Dir, Cmap: AnsiString;
+  N, K, I, Off, First: Integer;
   Parts: array of AnsiString;
 begin
   K := (Integer(High(APairs)) + 1) div 2;
-  Sub := Be16(0) + Be16(262) + Be16(0) + Zeros(97) + #1 + Zeros(158);
   Cmap := Be16(0) + Be16(K);
   for I := 0 to K - 1 do
     Cmap := Cmap + Be16(APairs[2 * I]) + Be16(APairs[2 * I + 1]) + Be32(4 + 8 * K);
-  Cmap := Cmap + Sub;
+  Cmap := Cmap + ASub;
   Parts := nil;
-  if K > 0 then
-  begin
-    SetLength(Parts, 5);
-    Tags := 'cmapheadhheahmtxmaxp';
-    Parts[0] := Cmap;
-  end
-  else
-  begin
-    SetLength(Parts, 4);
-    Tags := 'headhheahmtxmaxp';
-  end;
-  N := Integer(Length(Parts));
-  Parts[N - 4] := Zeros(18) + Be16(1000) + Zeros(34);
-  Parts[N - 3] := Zeros(34) + Be16(2);
-  Parts[N - 2] := Be16(500) + Be16(0) + Be16(500) + Be16(0);
-  Parts[N - 1] := Be32($5000) + Be16(2);
-  Off := 12 + 16 * N;
+  SetLength(Parts, 6);
+  Tags := 'cmapheadhheahmtxmaxppost';
+  Parts[0] := Cmap;
+  Parts[1] := Zeros(18) + Be16(1000) + Zeros(34);
+  Parts[2] := Zeros(34) + Be16(2);
+  Parts[3] := Be16(500) + Be16(0) + Be16(500) + Be16(0);
+  Parts[4] := Be32($5000) + Be16(2);
+  Parts[5] := APost;
+  First := 0;
+  N := 6;
+  if K = 0 then
+    First := 1;
+  if APost = '' then
+    N := 5;
+  Off := 12 + 16 * (N - First);
   Dir := '';
   Tables := '';
-  for I := 0 to N - 1 do
+  for I := First to N - 1 do
   begin
     Dir := Dir + Copy(Tags, 4 * I + 1, 4) + Be32(0) + Be32(Off + Length(Tables)) + Be32(Length(Parts[I]));
     Tables := Tables + Parts[I];
   end;
-  Result := Be32($10000) + Be16(N) + Be16(0) + Be16(0) + Be16(0) + Dir + Tables;
+  Result := Be32($10000) + Be16(N - First) + Be16(0) + Be16(0) + Be16(0) + Dir + Tables;
+end;
+
+{ TtfBuild with a format 0 subtable that maps code 97 to glyph 1 and no post
+  table. }
+function TtfData(const APairs: array of Integer): AnsiString;
+begin
+  Result := TtfBuild(APairs, Fmt0([97, 1]), '');
+end;
+
+{ A cmap subtable of format 6 for the 256 codes from AFirst, code AFirst +
+  ACode mapped to glyph 1 (the others to glyph 0). }
+function Fmt6(AFirst, ACode: Integer): AnsiString;
+var
+  I: Integer;
+begin
+  Result := Be16(6) + Be16(10 + 512) + Be16(0) + Be16(AFirst) + Be16(256);
+  for I := 0 to 255 do
+    if I = ACode then
+      Result := Result + Be16(1)
+    else
+      Result := Result + Be16(0);
+end;
+
+{ A post table of format 2 for two glyphs with the name indices AIdx0 and
+  AIdx1 and the extra names ANames (Pascal strings). }
+function Post2(AIdx0, AIdx1: Integer; const ANames: AnsiString): AnsiString;
+begin
+  Result := Be32($20000) + Zeros(28) + Be16(2) + Be16(AIdx0) + Be16(AIdx1) + ANames;
 end;
 
 { 6.2.11.2, 6.2.11.3, 6.2.11.4.1-1 and 6.2.11.6-2/-3: the font dictionaries
@@ -2804,8 +2846,66 @@ begin
     'a TrueType program veraPDF rejects');
   CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog2), StreamObj(12, TtfData([3, 1]), '')]), par_6_2_11_4_1_1,
     pro_Passed, 'a TrueType program veraPDF accepts');
+  { glyphs of a simple TrueType font (program: glyph 1 for code 97, two
+    glyphs of width 500) }
   CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog2), StreamObj(12, TtfData([3, 1]), '')]), par_6_2_11_8_1,
-    pro_Incomplete, 'glyph names of simple fonts are not decided yet');
+    pro_Passed, 'a glyph name of WinAnsiEncoding');
+  CheckOutcome(Pdf('<01> Tj', Font, [ObjText(11, Prog2), StreamObj(12, TtfData([3, 1]), '')]), par_6_2_11_8_1,
+    pro_Failed, 'code 1 is .notdef in WinAnsiEncoding');
+  CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog2), StreamObj(12, TtfData([3, 1]), '')]), par_6_2_11_4_1_2,
+    pro_Passed, 'a name the (3,1) cmap maps');
+  CheckOutcome(Pdf('(b) Tj', Font, [ObjText(11, Prog2), StreamObj(12, TtfData([3, 1]), '')]), par_6_2_11_4_1_2,
+    pro_Failed, 'a name the (3,1) cmap does not map');
+  CheckOutcome(Pdf('3 Tr (b) Tj', Font, [ObjText(11, Prog2), StreamObj(12, TtfData([3, 1]), '')]),
+    par_6_2_11_4_1_2, pro_Passed, 'invisible text needs no glyph');
+  CheckOutcome(Pdf('(b) Tj', Font, [ObjText(11, Prog2), StreamObj(12, TtfData([3, 1]), '')]), par_6_2_11_5_1,
+    pro_Passed, 'a missing glyph has the width of glyph 0');
+  CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog2), StreamObj(12, TtfData([1, 0]), '')]), par_6_2_11_4_1_2,
+    pro_Passed, 'a name the (1,0) cmap maps by its Mac OS Roman code');
+  CheckOutcome(Pdf('<80> Tj', Font, [ObjText(11, Prog2), StreamObj(12, TtfBuild([1, 0], Fmt0([219, 1]), ''), '')]),
+    par_6_2_11_4_1_2, pro_Incomplete, 'the Euro sign over a (1,0) cmap');
+  CheckOutcome(Pdf('(c) Tj', Font, [ObjText(11, Prog2), StreamObj(12, TtfData([3, 1]), '')]), par_6_2_11_5_1,
+    pro_Failed, 'a code beyond /LastChar without /MissingWidth has width 0');
+  CheckOutcome(Pdf('(c) Tj', Font, [ObjText(11, '<< /Type /FontDescriptor /FontName /Arial /Flags 32 /MissingWidth ' +
+    '500 /FontFile2 12 0 R >>'), StreamObj(12, TtfData([3, 1]), '')]), par_6_2_11_5_1, pro_Passed,
+    'a code beyond /LastChar takes /MissingWidth');
+  CheckOutcome(Pdf('(a) Tj', '<< /Type /Font /Subtype /TrueType /BaseFont /Arial /Encoding /WinAnsiEncoding ' +
+    '/FirstChar 97 /LastChar 98 /Widths [600 500]' + Desc + ' >>', [ObjText(11, Prog2),
+    StreamObj(12, TtfData([3, 1]), '')]), par_6_2_11_5_1, pro_Failed, 'widths that differ');
+  CheckOutcome(Pdf('(a) Tj', '<< /Type /Font /Subtype /TrueType /BaseFont /Arial /Encoding /WinAnsiEncoding ' +
+    '/FirstChar /a /LastChar 98 /Widths [500 500]' + Desc + ' >>', [ObjText(11, Prog2),
+    StreamObj(12, TtfData([3, 1]), '')]), par_6_2_11_5_1, pro_Incomplete,
+    'a /FirstChar that is no number makes veraPDF throw');
+  CheckOutcome(Pdf('(a) Tj', '<< /Type /Font /Subtype /TrueType /BaseFont /Arial /Encoding /WinAnsiEncoding ' +
+    '/FirstChar (abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrs) ' +
+    '/LastChar 98 /Widths [500 500]' + Desc + ' >>', [ObjText(11, Prog2), StreamObj(12, TtfData([3, 1]), '')]),
+    par_6_2_11_5_1, pro_Passed, 'a /FirstChar string counts by its length');
+  CheckOutcome(Pdf('<00> Tj', '<< /Type /Font /Subtype /TrueType /BaseFont /Arial' + Simple + Desc + ' >>',
+    [ObjText(11, Plain)]), par_6_2_11_8_1, pro_Failed, 'code 0 without a font program is .notdef');
+  CheckOutcome(Pdf('(b) Tj', Font, [ObjText(11, Prog2), StreamObj(12, 'x', '')]), par_6_2_11_4_1_2, pro_Passed,
+    'no presence check for a rejected program');
+  CheckOutcome(Pdf('<A4> Tj', Font, [ObjText(11, Prog2), StreamObj(12, TtfBuild([1, 0], Fmt0([219, 1]), ''), '')]),
+    par_6_2_11_4_1_2, pro_Incomplete, 'the currency sign over a (1,0) cmap');
+  CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog2), StreamObj(12, TtfBuild([3, 1], Fmt0(NoPairs),
+    Be32($28000) + Zeros(28) + #0#67), '')]), par_6_2_11_4_1_2, pro_Passed, 'a name of a post table of format 2.5');
+  CheckOutcome(Pdf('(a) Tj', '<< /Type /Font /Subtype /TrueType /BaseFont /Arial /Encoding /WinAnsiEncoding ' +
+    '/FirstChar 97 /LastChar /b /Widths [500 500]' + Desc + ' >>', [ObjText(11, Prog2),
+    StreamObj(12, TtfData([3, 1]), '')]), par_6_2_11_5_1, pro_Incomplete,
+    'a /LastChar that is no number makes veraPDF throw');
+  CheckOutcome(ContentPdf('BT /F1 1 Tf (a) Tj /F2 1 Tf (a) Tj ET', '', '', '/Font << /F1 10 0 R /F2 13 0 R >>',
+    [ObjText(10, Font), ObjText(13, '<< /Type /Font /Subtype /TrueType /BaseFont /Arial' + Simple + Desc + ' >>'),
+    ObjText(11, Prog2), StreamObj(12, TtfData([3, 1]), '')]), par_6_2_11_4_1_2, pro_Incomplete,
+    'fonts with and without /Encoding sharing a program');
+  CheckOutcome(Pdf('(a) Tj', '<< /Type /Font /Subtype /TrueType /BaseFont /Arial' + Simple + Desc + ' >>',
+    [ObjText(11, Plain)]), par_6_2_11_8_1, pro_Passed, 'another code without a font program has no name');
+  CheckOutcome(ContentPdf('BT /F1 1 Tf (b) Tj ET /Fm1 Do', '', '', '/Font << /F1 10 0 R >> /XObject << /Fm1 15 0 R >>',
+    [ObjText(10, Font), ObjText(11, Prog2), StreamObj(12, TtfData([3, 1]), ''),
+    StreamObj(15, 'BT /F1 1 Tf (a) Tj ET', ' /Type /XObject /Subtype /Form /BBox [0 0 1 1] /Resources << /Font ' +
+    '<< /F1 10 0 R >> >>')]), par_6_2_11_4_1_2, pro_Incomplete, 'a simple font shown in two contexts');
+  CheckOutcome(ContentPdf('BT /F1 1 Tf <01> Tj ET /Fm1 Do', '', '', '/Font << /F1 10 0 R >> /XObject << /Fm1 15 0 R >>',
+    [ObjText(10, Font), ObjText(11, Prog2), StreamObj(12, TtfData([3, 1]), ''),
+    StreamObj(15, 'BT /F1 1 Tf (a) Tj ET', ' /Type /XObject /Subtype /Form /BBox [0 0 1 1] /Resources << /Font ' +
+    '<< /F1 10 0 R >> >>')]), par_6_2_11_8_1, pro_Failed, '.notdef in any context');
   CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog2), StreamObj(12, TtfData([3, 1]), '')]), par_6_2_11_6_1,
     pro_Passed, 'a non-symbolic program with a (3,1) cmap');
   CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog2), StreamObj(12, TtfData(NoPairs), '')]), par_6_2_11_6_1,
@@ -2854,7 +2954,27 @@ begin
   CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog2), StreamObj(12, TtfData([1, 0]), '')]), par_6_2_11_6_2,
     pro_Failed, '/Differences with a program without a (3,1) cmap');
   CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog2), StreamObj(12, TtfData([3, 1]), '')]), par_6_2_11_6_2,
-    pro_Incomplete, '/Differences with a (3,1) cmap');
+    pro_Passed, '/Differences with names of the Adobe Glyph List');
+  Font := '<< /Type /Font /Subtype /TrueType /BaseFont /Arial /Encoding << /BaseEncoding /WinAnsiEncoding ' +
+    '/Differences [97 /foo] >>' + Simple + Desc + ' >>';
+  CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog2), StreamObj(12, TtfData([3, 1]), '')]), par_6_2_11_6_2,
+    pro_Failed, '/Differences with a name outside the Adobe Glyph List');
+  CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog2), StreamObj(12, TtfData([3, 1]), '')]), par_6_2_11_4_1_2,
+    pro_Failed, 'a name neither cmap nor post table has');
+  CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog2), StreamObj(12, TtfBuild([3, 1], Fmt0(NoPairs),
+    Post2(0, 258, #3'foo')), '')]), par_6_2_11_4_1_2, pro_Passed, 'a name of the post table');
+  Font := '<< /Type /Font /Subtype /TrueType /BaseFont /Arial /Encoding << /BaseEncoding /WinAnsiEncoding ' +
+    '/Differences [97 /Omega] >>' + Simple + Desc + ' >>';
+  CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog2), StreamObj(12, TtfBuild([3, 1], Fmt0(NoPairs),
+    Post2(0, 159, '')), '')]), par_6_2_11_4_1_2, pro_Incomplete,
+    'a standard post name veraPDF reads under another name');
+  CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog2), StreamObj(12, TtfBuild([3, 1], Fmt0(NoPairs),
+    Post2(0, 147, '')), '')]), par_6_2_11_4_1_2, pro_Failed, 'a standard post name of another glyph');
+  CheckOutcome(ContentPdf('BT /F1 1 Tf (a) Tj /F2 1 Tf (a) Tj ET', '', '', '/Font << /F1 10 0 R /F2 13 0 R >>',
+    [ObjText(10, Font), ObjText(13, '<< /Type /Font /Subtype /TrueType /BaseFont /Arial /Encoding << ' +
+    '/BaseEncoding /WinAnsiEncoding /Differences [97 /a] >>' + Simple + Desc + ' >>'), ObjText(11, Prog2),
+    StreamObj(12, TtfData([3, 1]), '')]), par_6_2_11_4_1_2, pro_Incomplete,
+    'fonts sharing a program with different glyph names');
   Font := '<< /Type /Font /Subtype /TrueType /BaseFont /Arial /Encoding << /BaseEncoding /WinAnsiEncoding ' +
     '/Differences [-5 /a] >>' + Simple + Desc + ' >>';
   CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog2), StreamObj(12, TtfData([3, 1]), '')]), par_6_2_11_4_1_1,
@@ -2862,6 +2982,13 @@ begin
   Font := '<< /Type /Font /Subtype /TrueType /BaseFont /Arial /Encoding /StandardEncoding' + Simple + Desc + ' >>';
   CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog2), StreamObj(12, TtfData([3, 1]), '')]), par_6_2_11_4_1_1,
     pro_Failed, 'StandardEncoding: veraPDF does not take the program as parsed');
+  CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog2), StreamObj(12, TtfData([3, 1]), '')]), par_6_2_11_8_1,
+    pro_Failed, 'a program veraPDF does not take as parsed gives .notdef');
+  CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog2), StreamObj(12, TtfData([3, 1]), '')]), par_6_2_11_4_1_2,
+    pro_Incomplete, 'a program not parsed only because of the encoding leaves presence open');
+  CheckOutcome(ContentPdf('BT /F1 1 Tf <01> Tj /F2 1 Tf <01> Tj ET', '', '', '/Font << /F1 10 0 R /F2 13 0 R >>',
+    [ObjText(10, Font), ObjText(13, Font), ObjText(11, Prog2), StreamObj(12, TtfData([3, 1]), '')]),
+    par_6_2_11_4_1_1, pro_Incomplete, 'two fonts sharing a program not parsed because of their encoding');
   Font := '<< /Type /Font /Subtype /TrueType /BaseFont /Arial' + Simple + Desc + ' >>';
   CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, '<< /Type /FontDescriptor /FontName /Arial /Flags 4 /FontFile2 ' +
     '12 0 R >>'), StreamObj(12, TtfData([1, 0, 3, 1]), '')]), par_6_2_11_6_4, pro_Failed,
@@ -2869,6 +2996,24 @@ begin
   CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, '<< /Type /FontDescriptor /FontName /Arial /Flags 4 /FontFile2 ' +
     '12 0 R >>'), StreamObj(12, TtfData([1, 0, 3, 0]), '')]), par_6_2_11_6_4, pro_Passed,
     'a symbolic program with a (3,0) cmap');
+  CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, '<< /Type /FontDescriptor /FontName /Arial /Flags 4 /FontFile2 ' +
+    '12 0 R >>'), StreamObj(12, TtfData([3, 0]), '')]), par_6_2_11_4_1_2, pro_Passed,
+    'a symbolic font: the code in the (3,0) cmap');
+  CheckOutcome(Pdf('(b) Tj', Font, [ObjText(11, '<< /Type /FontDescriptor /FontName /Arial /Flags 4 /FontFile2 ' +
+    '12 0 R >>'), StreamObj(12, TtfData([3, 0]), '')]), par_6_2_11_4_1_2, pro_Failed,
+    'a symbolic font: a code the (3,0) cmap maps to glyph 0');
+  CheckOutcome(Pdf('(b) Tj', Font, [ObjText(11, '<< /Type /FontDescriptor /FontName /Arial /Flags 4 /FontFile2 ' +
+    '12 0 R >>'), StreamObj(12, TtfData([3, 0]), '')]), par_6_2_11_8_1, pro_Passed,
+    'a symbolic font gives no glyph name');
+  CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, '<< /Type /FontDescriptor /FontName /Arial /Flags 4 /FontFile2 ' +
+    '12 0 R >>'), StreamObj(12, TtfBuild([3, 0], Fmt6($F000, 97), ''), '')]), par_6_2_11_4_1_2, pro_Passed,
+    'a symbolic font: a (3,0) cmap from F000');
+  CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, '<< /Type /FontDescriptor /FontName /Arial /Flags 4 /FontFile2 ' +
+    '12 0 R >>'), StreamObj(12, TtfBuild([3, 0], Fmt6($E000, 97), ''), '')]), par_6_2_11_4_1_2, pro_Failed,
+    'a symbolic font: a (3,0) cmap from E000 maps nothing');
+  CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, '<< /Type /FontDescriptor /FontName /Arial /Flags 4 /FontFile2 ' +
+    '12 0 R >>'), StreamObj(12, TtfData([1, 0]), '')]), par_6_2_11_4_1_2, pro_Passed,
+    'a symbolic font: the code in the (1,0) cmap');
   Font := '<< /Type /Font /Subtype /TrueType /BaseFont /Arial /Encoding /WinAnsiEncoding' + Simple + Desc + ' >>';
   CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Sym)]), par_6_2_11_6_3, pro_Failed, 'a symbolic font with an encoding');
   Font := '<< /Type /Font /Subtype /TrueType /BaseFont /Arial' + Simple + Desc + ' >>';

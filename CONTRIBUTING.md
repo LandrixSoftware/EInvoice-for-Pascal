@@ -28,7 +28,7 @@ Please:
 3. Follow the style of the surrounding source code.
 4. Add or update tests for functional changes.
 5. Make sure existing tests still pass.
-6. Run `python tools/check-forbidden.py` and fix every reported violation, and `python tools/codelists/gen-codelists.py --check` (generated code lists up to date).
+6. Run `python tools/check-forbidden.py` and fix every reported violation, `python tools/codelists/gen-codelists.py --check` (generated code lists up to date) and `python tools/fonts/gen-glyphlist.py --check` (glyph name tables up to date).
 7. Clearly describe what was changed and why.
 
 Changes affecting generated invoice XML should, where applicable, be tested against the official or commonly used validation tools for the respective invoice format (for example the KoSIT validator for XRechnung).
@@ -37,7 +37,7 @@ Examples in `examples/<Name>/` are console programs that compile with every supp
 
 `./tools/build.ps1 dev` is the set to run before every commit (Free Pascal 3.2.2 Win32/Win64 and Linux with overflow and range checks, Delphi 6, Delphi 13 Win32/Win64), `./tools/build.ps1 all -Validate` the full set before a release. The toolchains build and run in parallel (`-Jobs`). Both sets contain `x86`: on the maintainers' setup the Windows test runners run on a real x86 machine over SSH, because an x86 emulator is slow and no reliable judge of x87 results; where that machine does not answer, they run locally with a warning. The Linux toolchains (WSL) work in a copy of the tree in the WSL file system (`~/landrix-einvoice-mirror-<hash>`, one per checkout, kept up to date with `rsync`; one `build.ps1` run per checkout at a time). `tools/build.ps1` runs Free Pascal through small wrappers per toolchain: `~/.local/bin/fpc322-win64.cmd` (and the other `fpc<version>-<target>.cmd`) on Windows and `~/.local/bin/fpc322` in WSL, each calling the compiler with its configuration file. It reads the Delphi folders from the environment variables `LANDRIXEINVOICE_DELPHI6`, `LANDRIXEINVOICE_DELPHI7` and `LANDRIXEINVOICE_DELPHI13` when they are set. The oracle scripts under `tools/` (KoSIT, rule, Peppol and PDF oracles) and `tools/testdata/sync-local.py` compare against official test suites that the maintainers keep in a local, non-public folder `../landrix-einvoice-docs`; without it they cannot run, and the tests that need its files are skipped.
 
-Generated units (syntax models, code lists) must not be edited by hand. Change the generator or its input under `tools/` and regenerate.
+Generated units (syntax models, code lists, the glyph name tables of `tools/fonts/gen-glyphlist.py`) must not be edited by hand. Change the generator or its input under `tools/` and regenerate.
 
 ## Compatibility
 

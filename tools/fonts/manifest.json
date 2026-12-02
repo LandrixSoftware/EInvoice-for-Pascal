@@ -1,0 +1,14 @@
+{
+ "comment": "Input of gen-glyphlist.py. Sources are committed byte-exact under src/; the generator verifies the checksums and never downloads anything.",
+ "sources": {
+  "agl": {
+   "title": "the Adobe Glyph List 2.0 (glyphlist.txt of github.com/adobe-type-tools/agl-aglfn, commit 4036a9ca80a6)",
+   "registry": "https://github.com/adobe-type-tools/agl-aglfn",
+   "license": "BSD-3-Clause, Copyright 2002-2019 Adobe",
+   "files": {
+    "LICENSE.md": "58147d341e7a34aa2196862395a34d2fd95716c41d5ed26efb59ab0e12f92089",
+    "glyphlist.txt": "a3b2f61ced9f3644cc0d4ecde5c59df34ca286c689d9484a43a710a81c466789"
+   }
+  }
+ }
+}
