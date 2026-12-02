@@ -121,7 +121,8 @@ type
     several subtables but no (3,0); a glyph shown that the font program
     lacks, whose widths in the dictionary and the program differ by more
     than 1 (both certain only for a font shown in one parse under one
-    resource name), or that is .notdef.
+    resource name), or that is .notdef; the /CIDSet of a CIDFont subset that
+    does not list exactly the CIDs of its font program.
     DE: Worum es bei einem Befund in einem Content-Stream geht: eine ganze
     Zahl, eine reelle Zahl ausserhalb des Bereichs oder zu nah an null, ein
     zu langer String, ein hexadezimaler String mit ungerader Zeichenzahl
@@ -173,7 +174,9 @@ type
     Subtabellen, aber ohne (3,0); eine gezeigte Glyphe, die dem
     Fontprogramm fehlt, deren Breiten im Dictionary und im Programm um mehr
     als 1 abweichen (beides sicher nur fuer eine Schrift, die in einer Parse
-    unter einem Ressourcennamen gezeigt wird), oder die .notdef ist. }
+    unter einem Ressourcennamen gezeigt wird), oder die .notdef ist; das
+    /CIDSet einer CIDFont-Teilmenge, das nicht genau die CIDs ihres
+    Fontprogramms auffuehrt. }
   TLandrixEInvoicePdfContentCheck = (pcc_Integer, pcc_Real, pcc_SmallReal, pcc_StringLength, pcc_HexOdd,
     pcc_HexDigits, pcc_NameLength, pcc_InlineFilter, pcc_Nesting, pcc_SpecNames, pcc_SpecRelationship,
     pcc_SpecDirect, pcc_Undefined, pcc_TR, pcc_TR2, pcc_HTP, pcc_HalftoneType, pcc_HalftoneName,
@@ -184,7 +187,7 @@ type
     pcc_JpxEnum, pcc_JpxDepth, pcc_FontType, pcc_FontSubtype, pcc_FontName, pcc_FirstChar, pcc_LastChar,
     pcc_Widths, pcc_FontFileSubtype, pcc_CidSystemInfo, pcc_CidToGid, pcc_CMapName, pcc_UseCMapName, pcc_FontEmbedded,
     pcc_TrueTypeEncoding, pcc_TrueTypeSymbolic, pcc_TrueTypeCmaps, pcc_SymbolicCmaps, pcc_GlyphPresent,
-    pcc_GlyphWidth, pcc_GlyphNotdef);
+    pcc_GlyphWidth, pcc_GlyphNotdef, pcc_CidSet);
 
   { A finding that veraPDF certainly reports: the content stream object
     (for the /Contents array of a page its first stream) and a short text.
@@ -4973,13 +4976,204 @@ begin
     F.GlyphKind := 2;
 end;
 
+{ 6.2.11.4.2-2 for the descendant D of the subtype ASub whose program
+  veraPDF parses (ACff, else its TrueType program), with the /CIDSet stream
+  S: the CIDs of the program other than 0 must have their bit set (CID i:
+  byte i div 8, bit 7 - i mod 8; bits beyond the data are clear), and every
+  set bit other than 0 must be a CID of the program. The CIDs of the
+  program: for a CID-keyed CFF program those of its charset (a CID other
+  than 0 with a glyph other than 0), none for another CFF program; for a
+  TrueType program with an Identity /CIDToGIDMap the CIDs 1 to the number
+  of horizontal metrics - 1 must be set, and a set CID other than 0 must be
+  below the number of glyphs (of the maxp table, else the number of
+  metrics); with a /CIDToGIDMap stream the CIDs other than 0 whose glyph is
+  below that number. veraPDF takes at most the first 16384 bytes of the set,
+  and may cut a FlateDecode set short whose stream is above 2048 bytes;
+  such a set, one that decodes to more than 2048 bytes and one with another
+  filter are not decided.
+  DE: 6.2.11.4.2-2 fuer den Nachkommen D vom Subtyp ASub, dessen Programm
+  veraPDF parst (ACff, sonst sein TrueType-Programm), mit dem
+  /CIDSet-Stream S: die CIDs des Programms ausser 0 muessen ihr Bit gesetzt
+  haben (CID i: Byte i div 8, Bit 7 - i mod 8; Bits jenseits der Daten sind
+  nicht gesetzt), und jedes gesetzte Bit ausser 0 muss eine CID des
+  Programms sein. Die CIDs des Programms: bei einem CID-basierten
+  CFF-Programm die seines Charsets (eine CID ausser 0 mit einer Glyphe
+  ausser 0), keine bei einem anderen CFF-Programm; bei einem
+  TrueType-Programm mit Identity-/CIDToGIDMap muessen die CIDs 1 bis Zahl
+  der horizontalen Metriken - 1 gesetzt sein, und eine gesetzte CID ausser 0
+  muss unter der Glyphenzahl liegen (der maxp-Tabelle, sonst der Zahl der
+  Metriken); mit einem /CIDToGIDMap-Stream die CIDs ausser 0, deren Glyphe
+  unter dieser Zahl liegt. veraPDF nimmt hoechstens die ersten 16384 Bytes
+  der Menge und kann eine FlateDecode-Menge kuerzen, deren Stream ueber
+  2048 Bytes hat; eine solche Menge, eine, die zu mehr als 2048 Bytes
+  dekodiert, und eine mit einem anderen Filter sind nicht entschieden. }
+procedure CidSetRule(AWalk: TLandrixEInvoicePdfContentWalk; F: TFontFacts; D: TLandrixEInvoicePdfObject;
+  const ASub: AnsiString; S: TLandrixEInvoicePdfObject; ACff: TLandrixEInvoicePdfCffProgram);
+var
+  Data, MapData: TLandrixEInvoicePdfBytes;
+  Fl, L, V, FF, It: TLandrixEInvoicePdfObject;
+  TT: TLandrixEInvoicePdfTrueTypeProgram;
+  Gids: array of Integer;
+  Identity, Filtered: Boolean;
+  N, Bits, I, MapLen, Lacks, Extra: Integer;
+
+  function Bit(AIndex: Integer): Boolean;
+  begin
+    Result := (AIndex < Bits) and (Data[AIndex div 8] and ($80 shr (AIndex mod 8)) <> 0);
+  end;
+
+  { the program has a glyph for the CID }
+  function Has(ACid: Integer): Boolean;
+  begin
+    Result := False;
+    if ACid = 0 then
+      Exit;
+    if ACff <> nil then
+      Result := ACff.IsCid and not ACff.CidsAsGlyphs and (ACff.CidGid(ACid) > 0)
+    else if Identity then
+      Result := ACid < TT.NumGlyphs
+    else
+      Result := (ACid < MapLen) and (Gids[ACid] < TT.NumGlyphs);
+  end;
+
+  { the CID must be set }
+  function Listed(ACid: Integer): Boolean;
+  begin
+    if ACff <> nil then
+      Result := ACff.IsCid and not ACff.CidsAsGlyphs and (ACff.CidGid(ACid) >= 0)
+    else if Identity then
+      Result := ACid < TT.AdvanceCount
+    else
+      Result := Has(ACid);
+  end;
+
+begin
+  Data := nil;
+  MapData := nil;
+  Gids := nil;
+  TT := nil;
+  Identity := True;
+  MapLen := 0;
+  { a filter other than one FlateDecode, or a filtered stream above 2048
+    bytes: not decided (checked before decoding) }
+  Fl := AWalk.DGetRef(S, 'Filter');
+  L := AWalk.DGetRef(S, 'Length');
+  Filtered := (Fl <> nil) and (Fl.Kind <> pok_Null) and not ((Fl.Kind = pok_Arr) and (Fl.ArrCount = 0));
+  if Filtered then
+  begin
+    It := Fl;
+    if (Fl.Kind = pok_Arr) and (Fl.ArrCount = 1) then
+      It := AWalk.ResolveRef(Fl.ArrItem(0));
+    if (It = nil) or (It.Kind <> pok_Name) or (It.NameVal <> 'FlateDecode') or (L = nil) or (L.Kind <> pok_Num) or
+      (L.AsInt > 2048) then
+    begin
+      F.Add(pcc_CidSet, True, ' /CIDSet not decided (filter)');
+      Exit;
+    end;
+  end;
+  if AWalk.FBudgetSpent or not AWalk.StreamBytes(S, Data) then
+  begin
+    F.Add(pcc_CidSet, True, ' /CIDSet not decided');
+    Exit;
+  end;
+  Inc(AWalk.FTotalBytes, Int64(Length(Data)));
+  if Filtered and (Length(Data) > 2048) then
+  begin
+    F.Add(pcc_CidSet, True, ' /CIDSet not decided (filtered, above 2048 bytes)');
+    Exit;
+  end;
+  N := Integer(Length(Data));
+  if N > 16384 then
+    N := 16384;
+  Bits := 8 * N;
+  if ACff = nil then
+  begin
+    FF := DescStream(AWalk, FontDescriptor(AWalk, D), 'FontFile2');
+    if (ASub <> 'CIDFontType2') or (FF = nil) then
+    begin
+      F.Add(pcc_CidSet, True, ' /CIDSet not decided');
+      Exit;
+    end;
+    TT := TrueTypeOf(AWalk, FF);
+    if (TT = nil) or (TT.Load <> pfl_Accepted) then
+    begin
+      F.Add(pcc_CidSet, True, ' /CIDSet not decided');
+      Exit;
+    end;
+    V := AWalk.DGetRef(D, 'CIDToGIDMap');
+    if (V <> nil) and (V.Kind = pok_Stream) then
+    begin
+      if not AWalk.StreamBytes(V, MapData) then
+      begin
+        F.Add(pcc_CidSet, True, ' /CIDSet not decided');
+        Exit;
+      end;
+      Inc(AWalk.FTotalBytes, Int64(Length(MapData)));
+      if AWalk.FTotalBytes > MaxTotalBytes then
+      begin
+        AWalk.FBudgetSpent := True;
+        AWalk.FIncomplete := True;
+        F.Add(pcc_CidSet, True, ' /CIDSet not decided');
+        Exit;
+      end;
+      Identity := False;
+      MapLen := (Integer(Length(MapData)) + 1) div 2;
+      SetLength(Gids, MapLen);
+      for I := 0 to MapLen - 1 do
+        if 2 * I + 1 < Integer(Length(MapData)) then
+          Gids[I] := MapData[2 * I] * 256 + MapData[2 * I + 1]
+        else
+          Gids[I] := MapData[2 * I] * 256;
+    end;
+  end;
+  { the work counts against the decoding budget }
+  Inc(AWalk.FTotalBytes, Int64(Bits) + Int64(MapLen));
+  if ACff <> nil then
+    Inc(AWalk.FTotalBytes, Int64(ACff.CidCount))
+  else if Identity then
+    Inc(AWalk.FTotalBytes, Int64(TT.AdvanceCount));
+  if AWalk.FTotalBytes > MaxTotalBytes then
+  begin
+    AWalk.FBudgetSpent := True;
+    AWalk.FIncomplete := True;
+    F.Add(pcc_CidSet, True, ' /CIDSet not decided');
+    Exit;
+  end;
+  { a CID of the program without its bit }
+  Lacks := -1;
+  if ACff <> nil then
+    N := ACff.CidCount
+  else if Identity then
+    N := TT.AdvanceCount
+  else
+    N := MapLen;
+  for I := 1 to N - 1 do
+    if Listed(I) and not Bit(I) then
+    begin
+      Lacks := I;
+      Break;
+    end;
+  { a bit set for a CID the program does not have }
+  Extra := -1;
+  for I := 1 to Bits - 1 do
+    if Bit(I) and not Has(I) then
+    begin
+      Extra := I;
+      Break;
+    end;
+  if Lacks >= 0 then
+    F.Add(pcc_CidSet, False, ' /CIDSet lacks CID ' + IntToStr(Lacks) + ' of the font program')
+  else if Extra >= 0 then
+    F.Add(pcc_CidSet, False, ' /CIDSet lists CID ' + IntToStr(Extra) + ', which the font program lacks');
+end;
+
 { 6.2.11.3.1-1, 6.2.11.3.3-1 and -3 on a Type 0 font T, and 6.2.11.2-1 to
   -3 and -7, 6.2.11.3.2-1 and 6.2.11.4.1-1 on its descendant CIDFont D
   (veraPDF also takes the Type 0 font's /Type, name and descriptor from D). }
 procedure FontType0(AWalk: TLandrixEInvoicePdfContentWalk; F: TFontFacts; T: TLandrixEInvoicePdfObject);
 var
   Cff: TLandrixEInvoicePdfCffProgram;
-  A, D, E, V, Info, FF: TLandrixEInvoicePdfObject;
+  A, D, E, V, Info, FF, CidSet: TLandrixEInvoicePdfObject;
   Data: TLandrixEInvoicePdfBytes;
   Sub, Name, CReg, COrd, FReg, FOrd: AnsiString;
   NameKind, RegKind, OrdKind, FRegKind, FOrdKind: Integer;
@@ -5046,6 +5240,17 @@ begin
     if Prog <> 2 then
       Cff := nil;
     CidGlyphKind(AWalk, F, T, D, Sub, Prog, Cff);
+    { 6.2.11.4.2-2: a subset (its name starts with six capital letters and
+      '+') with a /CIDSet stream and a program veraPDF parses }
+    if ((Prog = 1) or (Prog = 2)) and (V <> nil) and (V.Kind = pok_Name) and SubsetTag(V.NameVal) then
+    begin
+      CidSet := DescStream(AWalk, FontDescriptor(AWalk, D), 'CIDSet');
+      if CidSet <> nil then
+        if Prog = 1 then
+          F.Add(pcc_CidSet, True, ' /CIDSet not decided (font program not decided)')
+        else
+          CidSetRule(AWalk, F, D, Sub, CidSet, Cff);
+    end;
     if (Sub = 'CIDFontType2') and ((Prog = 1) or (Prog = 2)) then
     begin
       V := AWalk.DGetRef(D, 'CIDToGIDMap');
@@ -9814,7 +10019,7 @@ begin
   { a parse keeps level 2 for a font check only with a certain finding left }
   Sure := nil;
   SetLength(Sure, FParses.Count);
-  for Chk := pcc_FontType to pcc_GlyphNotdef do
+  for Chk := pcc_FontType to pcc_CidSet do
   begin
     for I := 0 to Integer(FParses.Count) - 1 do
       Sure[I] := False;

@@ -28,6 +28,11 @@ under PDF/A-3b and reads whether 6.2.11.4.1-2 (the glyph is present) or
   a CID-keyed charset and glyph IDs of a program that is not CID-keyed, a
   name twice in the charset, and
   the names of a Type 1 font without a program.
+- CIDSet: Type 0 fonts over a subset CIDFont with a /CIDSet stream and a
+  CIDFontType0C or TrueType program, with the rules that must fail
+  (6.2.11.4.2-2 among them); a set of 16384 bytes and more, and a
+  FlateDecode set of 2600 bytes with CID 20000 whose stream has more or
+  fewer than 2048 bytes.
 
 Exit code 0 when every observation matches encodings.json, 1 otherwise.
 Needs addons/java-tools/install-tools.ps1 (veraPDF 1.30.4, Java runtime).
@@ -45,6 +50,7 @@ import struct
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
+import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
@@ -139,7 +145,7 @@ def pdf(font_extra, text, program, flags=32, first=97, widths="500 500"):
     return out
 
 
-GLYPH_RULES = ("6.2.11.4.1-2", "6.2.11.5-1", "6.2.11.8-1")
+GLYPH_RULES = ("6.2.11.4.1-2", "6.2.11.5-1", "6.2.11.8-1", "6.2.11.4.2-2")
 W500 = b"\xf8\x88\x0e"
 W700 = b"\xf9\x50\x0e"
 W600 = b"\xf8\xec\x0e"
@@ -236,18 +242,48 @@ def type1(text, program, enc=b"", first=97, widths=b"500"):
     return pdf_with(text, [font, DESC % b" /FontFile3 7 0 R", stream(program, b" /Subtype /Type1C")])
 
 
-def type0(text, program):
+def type0(text, program, cidset=None, name=b"Probe", truetype=False, gidmap=None):
     """A Type 0 font, Identity-H over a CIDFontType0 font with the
-    CIDFontType0C program, /DW 500."""
-    return pdf_with(text, [
-        b"<< /Type /Font /Subtype /Type0 /BaseFont /Probe /Encoding /Identity-H /DescendantFonts [8 0 R] >>",
-        DESC % b" /FontFile3 7 0 R", stream(program, b" /Subtype /CIDFontType0C"),
-        b"<< /Type /Font /Subtype /CIDFontType0 /BaseFont /Probe /CIDSystemInfo << /Registry (Adobe) "
-        b"/Ordering (Identity) /Supplement 0 >> /FontDescriptor 6 0 R /DW 500 >>"])
+    CIDFontType0C program (truetype: a CIDFontType2 font with the TrueType
+    program), /DW 500; cidset: the bytes of a /CIDSet (none if None); gidmap:
+    the bytes of a /CIDToGIDMap stream (else /Identity)."""
+    extra = b"" if cidset is None else b" /CIDSet 9 0 R"
+    if truetype:
+        sub, desc, prog = b"CIDFontType2", DESC % (b" /FontFile2 7 0 R" + extra), stream(program, b"")
+        sub += b" /CIDToGIDMap " + (b"/Identity" if gidmap is None else b"10 0 R")
+    else:
+        sub, desc, prog = b"CIDFontType0", DESC % (b" /FontFile3 7 0 R" + extra), stream(
+            program, b" /Subtype /CIDFontType0C")
+    objs = [b"<< /Type /Font /Subtype /Type0 /BaseFont /" + name + b" /Encoding /Identity-H /DescendantFonts "
+            b"[8 0 R] >>", desc, prog,
+            b"<< /Type /Font /Subtype /" + sub + b" /BaseFont /" + name + b" /CIDSystemInfo << /Registry (Adobe) "
+            b"/Ordering (Identity) /Supplement 0 >> /FontDescriptor 6 0 R /DW 500 >>",
+            stream(cidset if cidset is not None else b"", b"")]
+    if gidmap is not None:
+        objs.append(stream(gidmap, b""))
+    return pdf_with(text, objs)
+
+
+def flate_set(data, stored):
+    """A Type 0 font with CIDs 0 and 20000 and the /CIDSet data under
+    FlateDecode (stored: without compression)."""
+    z = zlib.compressobj(0 if stored else 9)
+    packed = z.compress(data) + z.flush()
+    orig = globals()["stream"]
+
+    def with_filter(d, e):
+        return orig(d, e + (b" /Filter /FlateDecode" if d == packed else b""))
+    globals()["stream"] = with_filter
+    try:
+        return type0(b"<4E20>", cff([W500, W500], [20000], cid=True), packed, b"ABCDEF+Probe")
+    finally:
+        globals()["stream"] = orig
 
 
 def cff_cases():
     """{file name: (pdf bytes, set of glyph rules that must fail)}"""
+    bits = bytearray(2600)
+    bits[2500] = 0x80
     p = cff([W700, W500], [66])
     custom = cff([W700, W500], [66], encoding=b"\x00\x01\x62")
     cid = cff([W500, W500], [1], cid=True)
@@ -273,6 +309,31 @@ def cff_cases():
         "cid-plain-missing.pdf": (type0(b"<0005>", cff([W500, W500], [66])),
                                   {"6.2.11.4.1-2", "6.2.11.5-1", "6.2.11.8-1"}),
         "cid-plain-zero.pdf": (type0(b"<0000>", cff([W500, W500], [66])), set()),
+        "cidset-ok.pdf": (type0(b"<0001>", cid, b"\x40", b"ABCDEF+Probe"), set()),
+        "cidset-bit0.pdf": (type0(b"<0001>", cid, b"\xc0", b"ABCDEF+Probe"), set()),
+        "cidset-lacks.pdf": (type0(b"<0001>", cid, b"\x00", b"ABCDEF+Probe"), {"6.2.11.4.2-2"}),
+        "cidset-extra.pdf": (type0(b"<0001>", cid, b"\x60", b"ABCDEF+Probe"), {"6.2.11.4.2-2"}),
+        "cidset-empty.pdf": (type0(b"<0001>", cid, b"", b"ABCDEF+Probe"), {"6.2.11.4.2-2"}),
+        "cidset-long.pdf": (type0(b"<0001>", cid, b"\x40" + bytes(20000) + b"\xff", b"ABCDEF+Probe"), set()),
+        "cidset-flate-stored.pdf": (flate_set(bytes(bits), True), {"6.2.11.4.2-2"}),
+        "cidset-flate-packed.pdf": (flate_set(bytes(bits), False), set()),
+        "cidset-notag.pdf": (type0(b"<0001>", cid, b"\x00"), set()),
+        "cidset-plain.pdf": (type0(b"<0001>", cff([W500, W500], [66]), b"\x40", b"ABCDEF+Probe"),
+                             {"6.2.11.4.2-2"}),
+        "cidset-plain-zero.pdf": (type0(b"<0001>", cff([W500, W500], [66]), b"\x80", b"ABCDEF+Probe"), set()),
+        "cidset-tt-ok.pdf": (type0(b"<0001>", ttf([(3, 1)], fmt0({97: 1}), b""), b"\x40", b"ABCDEF+Probe", True),
+                             set()),
+        "cidset-tt-lacks.pdf": (type0(b"<0001>", ttf([(3, 1)], fmt0({97: 1}), b""), b"\x00", b"ABCDEF+Probe",
+                                      True), {"6.2.11.4.2-2"}),
+        "cidset-tt-extra.pdf": (type0(b"<0001>", ttf([(3, 1)], fmt0({97: 1}), b""), b"\x60", b"ABCDEF+Probe",
+                                      True), {"6.2.11.4.2-2"}),
+        "cidset-tt-nomaxp.pdf": (type0(b"<0001>", ttf([(3, 1)], fmt0({97: 1}), b"").replace(b"maxp", b"zzzz"), b"\x40", b"ABCDEF+Probe", True), set()),
+        "cidset-tt-nomaxp-extra.pdf": (type0(b"<0001>", ttf([(3, 1)], fmt0({97: 1}), b"").replace(b"maxp", b"zzzz"), b"\x60", b"ABCDEF+Probe", True),
+                                       {"6.2.11.4.2-2"}),
+        "cidset-tt-map.pdf": (type0(b"<0001>", ttf([(3, 1)], fmt0({97: 1}), b""), b"\x40", b"ABCDEF+Probe", True,
+                                    b"\x00\x00\x00\x01\x00\x05"), set()),
+        "cidset-tt-map-extra.pdf": (type0(b"<0001>", ttf([(3, 1)], fmt0({97: 1}), b""), b"\x60", b"ABCDEF+Probe",
+                                          True, b"\x00\x00\x00\x01\x00\x05"), {"6.2.11.4.2-2"}),
     }
 
 

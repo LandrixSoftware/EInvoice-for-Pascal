@@ -2951,7 +2951,7 @@ const
   Cid = '<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Arial /CIDSystemInfo << /Registry (Adobe) /Ordering ' +
     '(Japan1) /Supplement 2 >> /FontDescriptor 11 0 R';
 var
-  Font, Cff1, Cff2, CidFont: AnsiString;
+  Font, Cff1, Cff2, CidFont, CidDesc: AnsiString;
   Many: array of AnsiString;
   I: Integer;
 begin
@@ -3300,6 +3300,79 @@ begin
     ' /Subtype /CIDFontType0C')]), par_6_2_11_5_1, pro_Failed, 'a CID beyond the glyphs has the default width 0');
   CheckOutcome(Pdf('<0000> Tj', Font, [ObjText(13, CidFont), ObjText(11, Prog3T1), StreamObj(12, Cff1,
     ' /Subtype /CIDFontType0C')]), par_6_2_11_8_1, pro_Passed, 'CID 0 is the glyph the program''s encoding names');
+  { 6.2.11.4.2-2: the /CIDSet (object 14) of a subset; CID 1 is bit $40 }
+  Font := '<< /Type /Font /Subtype /Type0 /BaseFont /ABCDEF+Arial /Encoding /Identity-H /DescendantFonts [13 0 R] >>';
+  CidFont := '<< /Type /Font /Subtype /CIDFontType0 /BaseFont /ABCDEF+Arial /CIDSystemInfo << /Registry (Adobe) ' +
+    '/Ordering (Identity) /Supplement 0 >> /FontDescriptor 11 0 R /DW 500 >>';
+  CidDesc := '<< /Type /FontDescriptor /FontName /ABCDEF+Arial /Flags 32 /FontFile3 12 0 R /CIDSet 14 0 R >>';
+  Cff1 := CffBuild(True, [#248#136#14, #248#136#14], [1]);
+  CheckOutcome(Pdf('<0001> Tj', Font, [ObjText(13, CidFont), ObjText(11, CidDesc), StreamObj(12, Cff1,
+    ' /Subtype /CIDFontType0C'), StreamObj(14, #$40, '')]), par_6_2_11_4_2_2, pro_Passed,
+    'a /CIDSet with the CIDs of the charset');
+  CheckOutcome(Pdf('<0001> Tj', Font, [ObjText(13, CidFont), ObjText(11, CidDesc), StreamObj(12, Cff1,
+    ' /Subtype /CIDFontType0C'), StreamObj(14, #$C0, '')]), par_6_2_11_4_2_2, pro_Passed, 'bit 0 does not count');
+  CheckOutcome(Pdf('<0001> Tj', Font, [ObjText(13, CidFont), ObjText(11, CidDesc), StreamObj(12, Cff1,
+    ' /Subtype /CIDFontType0C'), StreamObj(14, #$00, '')]), par_6_2_11_4_2_2, pro_Failed,
+    'a /CIDSet without a CID of the charset');
+  CheckOutcome(Pdf('<0001> Tj', Font, [ObjText(13, CidFont), ObjText(11, CidDesc), StreamObj(12, Cff1,
+    ' /Subtype /CIDFontType0C'), StreamObj(14, '', '')]), par_6_2_11_4_2_2, pro_Failed, 'an empty /CIDSet');
+  CheckOutcome(Pdf('<0001> Tj', Font, [ObjText(13, CidFont), ObjText(11, CidDesc), StreamObj(12, Cff1,
+    ' /Subtype /CIDFontType0C'), StreamObj(14, #$60, '')]), par_6_2_11_4_2_2, pro_Failed,
+    'a /CIDSet with a CID the charset lacks');
+  CheckOutcome(Pdf('<0001> Tj', Font, [ObjText(13, CidFont), ObjText(11, CidDesc), StreamObj(12, Cff1,
+    ' /Subtype /CIDFontType0C'), StreamObj(14, ZlibStored(#$40, False), ' /Filter /FlateDecode')]),
+    par_6_2_11_4_2_2, pro_Passed, 'a short /CIDSet with a filter');
+  CheckOutcome(Pdf('<0001> Tj', Font, [ObjText(13, CidFont), ObjText(11, CidDesc), StreamObj(12, Cff1,
+    ' /Subtype /CIDFontType0C'), StreamObj(14, ZlibStored(#$40 + Zeros(2048), False), ' /Filter /FlateDecode')]),
+    par_6_2_11_4_2_2, pro_Incomplete, 'veraPDF may cut a long filtered /CIDSet short');
+  CheckOutcome(Pdf('<0001> Tj', Font, [ObjText(13, CidFont), ObjText(11, CidDesc), StreamObj(12, Cff1,
+    ' /Subtype /CIDFontType0C'), StreamObj(14, #$40 + Zeros(20000) + #$FF, '')]), par_6_2_11_4_2_2, pro_Passed,
+    'veraPDF reads 16384 bytes of the /CIDSet');
+  CheckOutcome(Pdf('<0001> Tj', '<< /Type /Font /Subtype /Type0 /BaseFont /Arial /Encoding /Identity-H ' +
+    '/DescendantFonts [13 0 R] >>', [ObjText(13, '<< /Type /Font /Subtype /CIDFontType0 /BaseFont /Arial ' +
+    '/CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor 11 0 R /DW 500 >>'),
+    ObjText(11, CidDesc), StreamObj(12, Cff1, ' /Subtype /CIDFontType0C'), StreamObj(14, #$00, '')]),
+    par_6_2_11_4_2_2, pro_Passed, 'a font without a subset tag');
+  CheckOutcome(Pdf('<0001> Tj', Font, [ObjText(13, CidFont), ObjText(11, CidDesc), StreamObj(12, #0,
+    ' /Subtype /CIDFontType0C'), StreamObj(14, #$00, '')]), par_6_2_11_4_2_2, pro_Passed,
+    'a program veraPDF rejects');
+  { a CFF program that is not CID-keyed has no CIDs }
+  Cff1 := CffBuild(False, [#248#136#14, #248#136#14], [66]);
+  CheckOutcome(Pdf('<0001> Tj', Font, [ObjText(13, CidFont), ObjText(11, CidDesc), StreamObj(12, Cff1,
+    ' /Subtype /CIDFontType0C'), StreamObj(14, #$40, '')]), par_6_2_11_4_2_2, pro_Failed,
+    'a CID set for a program that is not CID-keyed');
+  CheckOutcome(Pdf('<0001> Tj', Font, [ObjText(13, CidFont), ObjText(11, CidDesc), StreamObj(12, Cff1,
+    ' /Subtype /CIDFontType0C'), StreamObj(14, #$80, '')]), par_6_2_11_4_2_2, pro_Passed,
+    'only CID 0 for a program that is not CID-keyed');
+  { a TrueType program with two glyphs and two metrics }
+  CidFont := '<< /Type /Font /Subtype /CIDFontType2 /BaseFont /ABCDEF+Arial /CIDSystemInfo << /Registry (Adobe) ' +
+    '/Ordering (Identity) /Supplement 0 >> /FontDescriptor 11 0 R /CIDToGIDMap /Identity >>';
+  CidDesc := '<< /Type /FontDescriptor /FontName /ABCDEF+Arial /Flags 32 /FontFile2 12 0 R /CIDSet 14 0 R >>';
+  CheckOutcome(Pdf('<0001> Tj', Font, [ObjText(13, CidFont), ObjText(11, CidDesc), StreamObj(12, TtfData(NoPairs),
+    ''), StreamObj(14, #$40, '')]), par_6_2_11_4_2_2, pro_Passed, 'the CIDs of a TrueType program');
+  CheckOutcome(Pdf('<0001> Tj', Font, [ObjText(13, CidFont), ObjText(11, CidDesc), StreamObj(12, TtfData(NoPairs),
+    ''), StreamObj(14, #$00, '')]), par_6_2_11_4_2_2, pro_Failed, 'a /CIDSet without a CID of the metrics');
+  CheckOutcome(Pdf('<0001> Tj', Font, [ObjText(13, CidFont), ObjText(11, CidDesc), StreamObj(12, TtfData(NoPairs),
+    ''), StreamObj(14, #$60, '')]), par_6_2_11_4_2_2, pro_Failed, 'a CID beyond the glyphs of a TrueType program');
+  { without a maxp table the number of metrics is the number of glyphs }
+  CheckOutcome(Pdf('<0001> Tj', Font, [ObjText(13, CidFont), ObjText(11, CidDesc), StreamObj(12,
+    SwapBytes(TtfData(NoPairs), 'maxp', 'zzzz'), ''), StreamObj(14, #$40, '')]), par_6_2_11_4_2_2, pro_Passed,
+    'the CIDs of a TrueType program without maxp');
+  CheckOutcome(Pdf('<0001> Tj', Font, [ObjText(13, CidFont), ObjText(11, CidDesc), StreamObj(12,
+    SwapBytes(TtfData(NoPairs), 'maxp', 'zzzz'), ''), StreamObj(14, #$60, '')]), par_6_2_11_4_2_2, pro_Failed,
+    'a CID beyond the metrics of a TrueType program without maxp');
+  CheckOutcome(Pdf('<0001> Tj', Font, [ObjText(13, CidFont), ObjText(11, CidDesc), StreamObj(12, TtfData(NoPairs),
+    ''), StreamObj(14, #$40, ' /Filter /Foo')]), par_6_2_11_4_2_2, pro_Incomplete,
+    'a /CIDSet with a filter veraPDF does not decode');
+  { a /CIDToGIDMap stream (object 15): CID 1 to glyph 1, CID 2 to glyph 5 }
+  CidFont := '<< /Type /Font /Subtype /CIDFontType2 /BaseFont /ABCDEF+Arial /CIDSystemInfo << /Registry (Adobe) ' +
+    '/Ordering (Identity) /Supplement 0 >> /FontDescriptor 11 0 R /CIDToGIDMap 15 0 R >>';
+  CheckOutcome(Pdf('<0001> Tj', Font, [ObjText(13, CidFont), ObjText(11, CidDesc), StreamObj(12, TtfData(NoPairs),
+    ''), StreamObj(14, #$40, ''), StreamObj(15, #0#0#0#1#0#5, '')]), par_6_2_11_4_2_2, pro_Passed,
+    'the CIDs a /CIDToGIDMap maps to glyphs of the program');
+  CheckOutcome(Pdf('<0001> Tj', Font, [ObjText(13, CidFont), ObjText(11, CidDesc), StreamObj(12, TtfData(NoPairs),
+    ''), StreamObj(14, #$60, ''), StreamObj(15, #0#0#0#1#0#5, '')]), par_6_2_11_4_2_2, pro_Failed,
+    'a CID the /CIDToGIDMap maps beyond the glyphs');
   { composite fonts }
   Font := '<< /Type /Font /Subtype /Type0 /BaseFont /Arial /Encoding /Identity-H /DescendantFonts [13 0 R] >>';
   CheckOutcome(Pdf('<0001> Tj', Font, [ObjText(13, Cid + ' >>'), ObjText(11, Prog2), StreamObj(12, 'x', '')]),

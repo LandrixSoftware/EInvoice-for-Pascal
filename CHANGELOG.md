@@ -294,6 +294,15 @@ Supported invoice standards are documented per release.
   charset); a glyph without a width takes /DW. `tools/pdfcheck/glyph-oracle.py` gains 17 CFF and Type 1 cases that
   confirm this with veraPDF. Corpus: 6.2.11.4.1-2 4 of 6 failures found (was 1), 6.2.11.5-1 13 of 14 (was 6),
   6.2.11.8-1 7 of 9 (was 4); the rest are embedded CMaps and a Type 3 font. No false positives.
+- PDF/A level 1, stage E, seventh part (CIDSet): 6.2.11.4.2-2 is decided for the CIDFonts of Type 0 fonts whose name
+  carries a subset tag and whose CFF or TrueType program veraPDF parses. The /CIDSet must have the bit of every CID of
+  the program other than 0 and no other bit than 0: the CIDs of the charset of a CID-keyed CFF program (none for one
+  that is not CID-keyed); for a TrueType program with an Identity /CIDToGIDMap the CIDs up to the number of horizontal
+  metrics must be set and a set CID must be below the number of glyphs (of maxp, else the number of metrics), with a
+  /CIDToGIDMap stream the CIDs mapped to such a glyph. veraPDF takes at most the first 16384 bytes of the set and may
+  cut a FlateDecode set short whose stream is above 2048 bytes; such a set, one that decodes to more than 2048 bytes
+  and one with another filter stay open.
+  `tools/pdfcheck/glyph-oracle.py` gains 18 cases for it. Corpus: all 8 failures found, no false positives.
 
 ### Changed
 - LandrixXML 0.5.1 (`a2305e0`, was 0.5.0): fixes of a complete review (many for very large or hostile input),
