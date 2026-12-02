@@ -3467,7 +3467,7 @@ begin
   end;
   if Neg then
     AValue := -AValue;
-  Result := (AValue >= -2147483648) and (AValue <= 2147483647);
+  Result := (AValue >= Low(Integer)) and (AValue <= 2147483647);
 end;
 
 function LandrixEInvoicePdfAPartNumber(const AText: TLandrixEInvoiceString): Int64;

@@ -303,6 +303,10 @@ Supported invoice standards are documented per release.
   cut a FlateDecode set short whose stream is above 2048 bytes; such a set, one that decodes to more than 2048 bytes
   and one with another filter stay open.
   `tools/pdfcheck/glyph-oracle.py` gains 18 cases for it. Corpus: all 8 failures found, no false positives.
+- PDF/A level 1, stage E: a TrueType or CFF font program or a /CIDSet with a filter veraPDF does not know (as its only
+  filter) is read undecoded, as veraPDF reads it (before, it counted as empty, so such a program was taken as
+  rejected); a content stream or /CIDToGIDMap with such a filter still reads as empty, and such a filter before another
+  one leaves the stream open. `tools/pdfcheck/glyph-oracle.py` shows these readings (6 cases).
 
 ### Changed
 - LandrixXML 0.5.1 (`a2305e0`, was 0.5.0): fixes of a complete review (many for very large or hostile input),

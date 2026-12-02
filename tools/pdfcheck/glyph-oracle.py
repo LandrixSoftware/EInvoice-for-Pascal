@@ -33,6 +33,10 @@ under PDF/A-3b and reads whether 6.2.11.4.1-2 (the glyph is present) or
   (6.2.11.4.2-2 among them); a set of 16384 bytes and more, and a
   FlateDecode set of 2600 bytes with CID 20000 whose stream has more or
   fewer than 2048 bytes.
+- A filter veraPDF does not know (/Filter /Foo): a CFF program and a
+  /CIDSet are read undecoded, a /CIDToGIDMap (CID 1 to glyph 1) as empty;
+  a TrueType program, read undecoded, lacks CID 5 as without the filter; a
+  content stream showing a glyph the program lacks reads as empty.
 
 Exit code 0 when every observation matches encodings.json, 1 otherwise.
 Needs addons/java-tools/install-tools.ps1 (veraPDF 1.30.4, Java runtime).
@@ -200,16 +204,20 @@ def cff(charstrings, ids, cid=False, encoding=None):
     return out
 
 
+CONTENT_EXTRA = [b""]
+
+
 def pdf_with(text, font_objs):
     """A one-page PDF showing text with font 5 0 R; font_objs are the
-    objects 5, 6, ..."""
+    objects 5, 6, ... (CONTENT_EXTRA[0]: more entries of the content
+    stream's dictionary)"""
     content = b"BT /F1 12 Tf 10 10 Td " + text + b" Tj ET"
     objs = [
         b"<< /Type /Catalog /Pages 2 0 R >>",
         b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
         b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << /Font << /F1 5 0 R >> >> "
         b"/Contents 4 0 R >>",
-        b"<< /Length %d >>\nstream\n" % len(content) + content + b"\nendstream",
+        b"<< /Length %d%s >>\nstream\n" % (len(content), CONTENT_EXTRA[0]) + content + b"\nendstream",
     ] + font_objs
     out = b"%PDF-1.7\n%\xe2\xe3\xcf\xd3\n"
     offsets = []
@@ -232,14 +240,15 @@ def stream(data, extra):
     return b"<< /Length %d%s >>\nstream\n" % (len(data), extra) + data + b"\nendstream"
 
 
-def type1(text, program, enc=b"", first=97, widths=b"500"):
-    """A simple Type 1 font with the Type1C program (none if None)."""
+def type1(text, program, enc=b"", first=97, widths=b"500", extra=b""):
+    """A simple Type 1 font with the Type1C program (none if None; extra:
+    more entries of its stream dictionary)."""
     font = (b"<< /Type /Font /Subtype /Type1 /BaseFont /Probe " + enc +
             b" /FirstChar %d /LastChar %d /Widths [%s] /FontDescriptor 6 0 R >>" % (
                 first, first + len(widths.split()) - 1, widths))
     if program is None:
         return pdf_with(text, [font, DESC % b""])
-    return pdf_with(text, [font, DESC % b" /FontFile3 7 0 R", stream(program, b" /Subtype /Type1C")])
+    return pdf_with(text, [font, DESC % b" /FontFile3 7 0 R", stream(program, b" /Subtype /Type1C" + extra)])
 
 
 def type0(text, program, cidset=None, name=b"Probe", truetype=False, gidmap=None):
@@ -262,6 +271,25 @@ def type0(text, program, cidset=None, name=b"Probe", truetype=False, gidmap=None
     if gidmap is not None:
         objs.append(stream(gidmap, b""))
     return pdf_with(text, objs)
+
+
+def with_filter(data, build):
+    """build() with /Filter /Foo on the stream whose data are data."""
+    orig = globals()["stream"]
+    globals()["stream"] = lambda d, e: orig(d, e + (b" /Filter /Foo" if d == data else b""))
+    try:
+        return build()
+    finally:
+        globals()["stream"] = orig
+
+
+def content_filter(build):
+    """build() with /Filter /Foo on the content stream."""
+    CONTENT_EXTRA[0] = b" /Filter /Foo"
+    try:
+        return build()
+    finally:
+        CONTENT_EXTRA[0] = b""
 
 
 def flate_set(data, stored):
@@ -297,6 +325,9 @@ def cff_cases():
                                 {"6.2.11.8-1"}),
         "cff-name-lacking.pdf": (type1(b"(b)", p, b"/Encoding /WinAnsiEncoding", first=98, widths=b"700"),
                                  {"6.2.11.4.1-2"}),
+        "cff-unknown-filter.pdf": (type1(b"(b)", p, first=98, widths=b"700", extra=b" /Filter /Foo"),
+                                   {"6.2.11.4.1-2"}),
+        "content-unknown-filter.pdf": (content_filter(lambda: type1(b"(b)", p, first=98, widths=b"700")), set()),
         "cff-own-encoding.pdf": (type1(b"(b)", custom, first=98), set()),
         "cff-own-unmapped.pdf": (type1(b"(c)", custom, first=99), set()),
         "t1-none-notdef.pdf": (type1(b"(a)", None, b"/Encoding << /Differences [97 /.notdef] >>"),
@@ -317,6 +348,15 @@ def cff_cases():
         "cidset-long.pdf": (type0(b"<0001>", cid, b"\x40" + bytes(20000) + b"\xff", b"ABCDEF+Probe"), set()),
         "cidset-flate-stored.pdf": (flate_set(bytes(bits), True), {"6.2.11.4.2-2"}),
         "cidset-flate-packed.pdf": (flate_set(bytes(bits), False), set()),
+        "cidset-unknown-filter.pdf": (with_filter(b"\x40", lambda: type0(b"<0001>", cid, b"\x40",
+                                                                      b"ABCDEF+Probe")), set()),
+        "gidmap-unknown-filter.pdf": (with_filter(b"\x00\x00\x00\x01", lambda: type0(
+            b"<0001>", ttf([(3, 1)], fmt0({97: 1}), b""), b"\x40", b"ABCDEF+Probe", True, b"\x00\x00\x00\x01")),
+            {"6.2.11.4.1-2", "6.2.11.4.2-2", "6.2.11.8-1"}),
+        "tt-missing.pdf": (type0(b"<0005>", ttf([(3, 1)], fmt0({97: 1}), b""), None, b"Probe", True),
+                           {"6.2.11.4.1-2", "6.2.11.8-1"}),
+        "tt-unknown-filter.pdf": (with_filter(ttf([(3, 1)], fmt0({97: 1}), b""), lambda: type0(
+            b"<0005>", ttf([(3, 1)], fmt0({97: 1}), b""), None, b"Probe", True)), {"6.2.11.4.1-2", "6.2.11.8-1"}),
         "cidset-notag.pdf": (type0(b"<0001>", cid, b"\x00"), set()),
         "cidset-plain.pdf": (type0(b"<0001>", cff([W500, W500], [66]), b"\x40", b"ABCDEF+Probe"),
                              {"6.2.11.4.2-2"}),

@@ -3163,6 +3163,12 @@ begin
   Font := '<< /Type /Font /Subtype /Type1 /BaseFont /Arial /FirstChar 97 /LastChar 97 /Widths [500]' + Desc + ' >>';
   CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog3T1), StreamObj(12, CffBuild(False, [#248#136#14, #248#136#14],
     [66]), ' /Subtype /Type1C')]), par_6_2_11_4_1_1, pro_Passed, 'an embedded CFF program');
+  CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog3T1), StreamObj(12, CffBuild(False, [#248#136#14, #248#136#14],
+    [66]), ' /Subtype /Type1C /Filter /Foo')]), par_6_2_11_4_1_1, pro_Passed,
+    'a CFF program with a filter veraPDF does not know is read undecoded');
+  CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog3T1), StreamObj(12, CffBuild(False, [#248#136#14, #248#136#14],
+    [66]), ' /Subtype /Type1C /Filter [/FlateDecode /Foo]')]), par_6_2_11_4_1_1, pro_Incomplete,
+    'a filter veraPDF does not know after another one');
   CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog3T1), StreamObj(12, Copy(CffBuild(False, [#248#136#14,
     #248#136#14], [66]), 1, 30), ' /Subtype /Type1C')]), par_6_2_11_4_1_1, pro_Failed,
     'a truncated CFF program veraPDF rejects');
@@ -3362,8 +3368,11 @@ begin
     SwapBytes(TtfData(NoPairs), 'maxp', 'zzzz'), ''), StreamObj(14, #$60, '')]), par_6_2_11_4_2_2, pro_Failed,
     'a CID beyond the metrics of a TrueType program without maxp');
   CheckOutcome(Pdf('<0001> Tj', Font, [ObjText(13, CidFont), ObjText(11, CidDesc), StreamObj(12, TtfData(NoPairs),
-    ''), StreamObj(14, #$40, ' /Filter /Foo')]), par_6_2_11_4_2_2, pro_Incomplete,
-    'a /CIDSet with a filter veraPDF does not decode');
+    ''), StreamObj(14, #$40, ' /Filter /Foo')]), par_6_2_11_4_2_2, pro_Passed,
+    'a /CIDSet with a filter veraPDF does not know is read undecoded');
+  CheckOutcome(Pdf('<0001> Tj', Font, [ObjText(13, CidFont), ObjText(11, CidDesc), StreamObj(12, TtfData(NoPairs),
+    ' /Filter /Foo'), StreamObj(14, #$40, '')]), par_6_2_11_4_2_2, pro_Passed,
+    'a TrueType program with a filter veraPDF does not know is read undecoded');
   { a /CIDToGIDMap stream (object 15): CID 1 to glyph 1, CID 2 to glyph 5 }
   CidFont := '<< /Type /Font /Subtype /CIDFontType2 /BaseFont /ABCDEF+Arial /CIDSystemInfo << /Registry (Adobe) ' +
     '/Ordering (Identity) /Supplement 0 >> /FontDescriptor 11 0 R /CIDToGIDMap 15 0 R >>';
@@ -3373,6 +3382,9 @@ begin
   CheckOutcome(Pdf('<0001> Tj', Font, [ObjText(13, CidFont), ObjText(11, CidDesc), StreamObj(12, TtfData(NoPairs),
     ''), StreamObj(14, #$60, ''), StreamObj(15, #0#0#0#1#0#5, '')]), par_6_2_11_4_2_2, pro_Failed,
     'a CID the /CIDToGIDMap maps beyond the glyphs');
+  CheckOutcome(Pdf('<0001> Tj', Font, [ObjText(13, CidFont), ObjText(11, CidDesc), StreamObj(12, TtfData(NoPairs),
+    ''), StreamObj(14, #$40, ''), StreamObj(15, #0#0#0#1, ' /Filter /Foo')]), par_6_2_11_4_1_2, pro_Failed,
+    'a /CIDToGIDMap with a filter veraPDF does not know reads as empty');
   { composite fonts }
   Font := '<< /Type /Font /Subtype /Type0 /BaseFont /Arial /Encoding /Identity-H /DescendantFonts [13 0 R] >>';
   CheckOutcome(Pdf('<0001> Tj', Font, [ObjText(13, Cid + ' >>'), ObjText(11, Prog2), StreamObj(12, 'x', '')]),

@@ -327,7 +327,8 @@ type
     function ResolveRef(ARaw: TLandrixEInvoicePdfObject): TLandrixEInvoicePdfObject;
     function DGetRef(AObj: TLandrixEInvoicePdfObject; const AKey: AnsiString): TLandrixEInvoicePdfObject;
     function LastRefNum(ARaw: TLandrixEInvoicePdfObject): Integer;
-    function StreamBytes(AStream: TLandrixEInvoicePdfObject; out AData: TLandrixEInvoicePdfBytes): Boolean;
+    function StreamBytes(AStream: TLandrixEInvoicePdfObject; out AData: TLandrixEInvoicePdfBytes;
+      AProgram: Boolean = False): Boolean;
     function WalkPages(ANode, AInherited: TLandrixEInvoicePdfObject; ADepth: Integer): Integer;
     procedure WalkPage(APage, AInherited: TLandrixEInvoicePdfObject);
     procedure Finish;
@@ -3056,7 +3057,7 @@ var
 begin
   if V.Kind = cvk_Int then
   begin
-    if (V.IntVal > 2147483647) or (V.IntVal < -2147483648) then
+    if (V.IntVal > 2147483647) or (V.IntVal < Low(Integer)) then
       Mark(pcc_Integer, False, 'integer ' + IntToStr(V.IntVal) + ' out of range');
     Exit;
   end;
@@ -3856,7 +3857,7 @@ begin
   end;
   Result := nil;
   Data := nil;
-  if not AWalk.FBudgetSpent and AWalk.StreamBytes(AStream, Data) then
+  if not AWalk.FBudgetSpent and AWalk.StreamBytes(AStream, Data, True) then
   begin
     Inc(AWalk.FTotalBytes, Int64(Length(Data)));
     if AWalk.FTotalBytes > MaxTotalBytes then
@@ -3945,7 +3946,7 @@ begin
   end;
   Result := nil;
   Data := nil;
-  if not AWalk.FBudgetSpent and AWalk.StreamBytes(AStream, Data) then
+  if not AWalk.FBudgetSpent and AWalk.StreamBytes(AStream, Data, True) then
   begin
     Inc(AWalk.FTotalBytes, Int64(Length(Data)));
     if AWalk.FTotalBytes > MaxTotalBytes then
@@ -4990,7 +4991,8 @@ end;
   below that number. veraPDF takes at most the first 16384 bytes of the set,
   and may cut a FlateDecode set short whose stream is above 2048 bytes;
   such a set, one that decodes to more than 2048 bytes and one with another
-  filter are not decided.
+  filter are not decided; with a filter veraPDF does not know it reads the
+  bytes undecoded.
   DE: 6.2.11.4.2-2 fuer den Nachkommen D vom Subtyp ASub, dessen Programm
   veraPDF parst (ACff, sonst sein TrueType-Programm), mit dem
   /CIDSet-Stream S: die CIDs des Programms ausser 0 muessen ihr Bit gesetzt
@@ -5006,7 +5008,8 @@ end;
   unter dieser Zahl liegt. veraPDF nimmt hoechstens die ersten 16384 Bytes
   der Menge und kann eine FlateDecode-Menge kuerzen, deren Stream ueber
   2048 Bytes hat; eine solche Menge, eine, die zu mehr als 2048 Bytes
-  dekodiert, und eine mit einem anderen Filter sind nicht entschieden. }
+  dekodiert, und eine mit einem anderen Filter sind nicht entschieden; mit
+  einem Filter, den veraPDF nicht kennt, liest es die Bytes undekodiert. }
 procedure CidSetRule(AWalk: TLandrixEInvoicePdfContentWalk; F: TFontFacts; D: TLandrixEInvoicePdfObject;
   const ASub: AnsiString; S: TLandrixEInvoicePdfObject; ACff: TLandrixEInvoicePdfCffProgram);
 var
@@ -5054,8 +5057,9 @@ begin
   TT := nil;
   Identity := True;
   MapLen := 0;
-  { a filter other than one FlateDecode, or a filtered stream above 2048
-    bytes: not decided (checked before decoding) }
+  { a filter other than one FlateDecode or one veraPDF does not know, or a
+    FlateDecode stream above 2048 bytes: not decided (checked before
+    decoding) }
   Fl := AWalk.DGetRef(S, 'Filter');
   L := AWalk.DGetRef(S, 'Length');
   Filtered := (Fl <> nil) and (Fl.Kind <> pok_Null) and not ((Fl.Kind = pok_Arr) and (Fl.ArrCount = 0));
@@ -5064,14 +5068,18 @@ begin
     It := Fl;
     if (Fl.Kind = pok_Arr) and (Fl.ArrCount = 1) then
       It := AWalk.ResolveRef(Fl.ArrItem(0));
-    if (It = nil) or (It.Kind <> pok_Name) or (It.NameVal <> 'FlateDecode') or (L = nil) or (L.Kind <> pok_Num) or
-      (L.AsInt > 2048) then
+    if (It <> nil) and (It.Kind = pok_Name) and ((It.NameVal = 'DCTDecode') or (It.NameVal = 'DCT') or
+      not InList(It.NameVal, KnownFilters)) then
+      { read undecoded, as without a filter }
+      Filtered := False
+    else if (It = nil) or (It.Kind <> pok_Name) or (It.NameVal <> 'FlateDecode') or (L = nil) or
+      (L.Kind <> pok_Num) or (L.AsInt > 2048) then
     begin
       F.Add(pcc_CidSet, True, ' /CIDSet not decided (filter)');
       Exit;
     end;
   end;
-  if AWalk.FBudgetSpent or not AWalk.StreamBytes(S, Data) then
+  if AWalk.FBudgetSpent or not AWalk.StreamBytes(S, Data, True) then
   begin
     F.Add(pcc_CidSet, True, ' /CIDSet not decided');
     Exit;
@@ -8943,12 +8951,14 @@ begin
     Result := IntToStr(AObj.Serial);
 end;
 
-{ The data veraPDF reads from a stream: none for an unknown filter or
-  DCTDecode; False (not decided) for an encrypted document, a /Length that
-  does not hold, decode parameters, other filters and Flate data that is not
-  a clean zlib stream. }
+{ The data veraPDF reads from a stream: with an unknown filter or DCTDecode
+  (the last filter) none, for a font program or /CIDSet (AProgram) with it
+  as the only filter the stored bytes; False (not decided) for such a
+  filter elsewhere in a chain, an encrypted document, a /Length that does
+  not hold, decode parameters, other filters and Flate data that is not a
+  clean zlib stream. }
 function TLandrixEInvoicePdfContentWalk.StreamBytes(AStream: TLandrixEInvoicePdfObject;
-  out AData: TLandrixEInvoicePdfBytes): Boolean;
+  out AData: TLandrixEInvoicePdfBytes; AProgram: Boolean): Boolean;
 var
   Raw, Cur, Next: TLandrixEInvoicePdfBytes;
   F, Item, L, Parms: TLandrixEInvoicePdfObject;
@@ -8995,8 +9005,20 @@ begin
   for I := 0 to Integer(Length(Names)) - 1 do
     if (Names[I] = 'DCTDecode') or (Names[I] = 'DCT') or not InList(Names[I], KnownFilters) then
     begin
-      { veraPDF has no decoder here: the stream reads as empty }
-      Result := True;
+      { veraPDF has no decoder here: a content stream or /CIDToGIDMap
+        reads as empty, a font program or /CIDSet (AProgram) as its bytes
+        undecoded (other filters with it: not decided) }
+      if AProgram then
+      begin
+        if Length(Names) = 1 then
+        begin
+          AData := Raw;
+          Result := True;
+        end;
+        Exit;
+      end;
+      { a known filter after it would read through it: not decided }
+      Result := I = Integer(Length(Names)) - 1;
       Exit;
     end;
   for I := 0 to Integer(Length(Names)) - 1 do
