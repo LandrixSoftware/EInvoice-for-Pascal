@@ -229,6 +229,10 @@ type
       failures leave the rules undecided }
     FPagesUnsure: Boolean;
     FNodesPages: Integer;
+    { the object numbers of the nodes above the one CountPages reads (-1 a
+      direct one) }
+    FPageAnc: array of Integer;
+    FPageAncLen: Integer;
     procedure Reset;
     procedure Fail(ARule: TLandrixEInvoicePdfARule; AObjNum, AObjGen: Integer; ASource: TLandrixEInvoicePdfSyntaxSource;
       APos: Integer; const ADetail: string);
@@ -318,6 +322,11 @@ type
     function RuleResult(ARule: TLandrixEInvoicePdfARule): TLandrixEInvoicePdfARuleResult;
     { At least one rule failed. DE: Mindestens eine Regel ist verletzt. }
     function AnyFailed: Boolean;
+    { After Check: veraPDF may stop on the document, so every rule is
+      incomplete.
+      DE: Nach Check: veraPDF kann an dem Dokument abbrechen, daher ist jede
+      Regel unvollstaendig. }
+    property VeraMayStop: Boolean read FVeraThrows;
     { pdfaid:part of the catalog's XMP after Check, as an integer; 0 when
       it is absent or no integer.
       DE: pdfaid:part des XMP des Katalogs nach Check, als ganze Zahl; 0,
@@ -1207,6 +1216,7 @@ procedure TLandrixEInvoicePdfARuleCheck.Check(ADoc: TLandrixEInvoicePdfDocument;
 var
   R: TLandrixEInvoicePdfARule;
   I: Integer;
+  Raw: TLandrixEInvoicePdfObject;
 begin
   Reset;
   FDoc := ADoc;
@@ -1235,6 +1245,14 @@ begin
     Fail(par_6_1_13_7, -1, -1, pss_File, -1, IntToStr(FFacts.InUseCount) + ' indirect objects');
   if FDoc.Catalog <> nil then
   begin
+    FPageAncLen := 0;
+    Raw := FDoc.Catalog.RawGet('Pages');
+    if (Raw <> nil) and (Raw.Kind = pok_Ref) then
+    begin
+      SetLength(FPageAnc, 16);
+      FPageAnc[0] := Raw.RefNum;
+      FPageAncLen := 1;
+    end;
     CountPages(FDoc.DGet(FDoc.Catalog, 'Pages'), 0);
     CheckPages(FDoc.DGet(FDoc.Catalog, 'Pages'), nil, nil, nil, nil, 0);
     FPagesUnsure := False;
@@ -1259,6 +1277,8 @@ begin
   CheckContent;
   CheckFileSpecs;
   CheckMetadata;
+  if FFacts.MayStop then
+    FVeraThrows := True;
 
   for R := Low(TLandrixEInvoicePdfARule) to High(TLandrixEInvoicePdfARule) do
     if Rules[R].Coverage = prc_None then
@@ -1469,6 +1489,9 @@ begin
       F := Filter;
     if (F = nil) or (F.Kind <> pok_Name) then
     begin
+      { veraPDF stops on a filter array with an entry that is no name }
+      if Filter.Kind = pok_Arr then
+        FVeraThrows := True;
       Fail(par_6_1_7_2_1, AStream.ObjNum, AStream.ObjGen, AStream.Source, AStream.KeywordPos,
         'stream of object ' + IntToStr(AStream.ObjNum) + ': a filter that is no name');
       Continue;
@@ -1482,7 +1505,7 @@ begin
     begin
       { the decode parameters of this filter; without them the Identity
         filter applies }
-      { veraPDF 1.30.4 (GFCosStream): with one filter the raw /DecodeParms,
+      { veraPDF 1.30.4: with one filter the raw /DecodeParms,
         which is a parameter dictionary only when it is a direct one; with
         several filters the entry of the parameter array }
       P := nil;
@@ -1694,14 +1717,23 @@ end;
   erreicht ist. }
 function TLandrixEInvoicePdfARuleCheck.CountPages(ANode: TLandrixEInvoicePdfObject; ADepth: Integer): Integer;
 var
-  T, Kids: TLandrixEInvoicePdfObject;
+  T, Kids, Raw: TLandrixEInvoicePdfObject;
   Count: Int64;
-  I: Integer;
+  I, K, Num, Top: Integer;
+  Known, Loop: Boolean;
 begin
   Result := 0;
   Inc(FNodesPages);
-  if (ANode = nil) or not ANode.IsDictLike or (ADepth > MaxTreeDepth) or (FNodesPages > MaxNodes) then
+  if (ADepth > MaxTreeDepth) or (FNodesPages > MaxNodes) then
   begin
+    FPagesUnsure := True;
+    Exit;
+  end;
+  if (ANode = nil) or not ANode.IsDictLike then
+  begin
+    { veraPDF stops on a root that is no dictionary and on a kid that is no
+      page or node }
+    FVeraThrows := True;
     FPagesUnsure := True;
     Exit;
   end;
@@ -1710,6 +1742,8 @@ begin
     T := FDoc.DGet(ANode, 'Type');
     if (T = nil) or (T.Kind <> pok_Name) or ((T.NameVal <> 'Page') and (T.NameVal <> 'Pages')) then
     begin
+      { veraPDF stops on a kid without /Type or of another type }
+      FVeraThrows := True;
       FPagesUnsure := True;
       Exit;
     end;
@@ -1723,14 +1757,48 @@ begin
   if (Kids <> nil) and (Kids.Kind = pok_Arr) then
     for I := 0 to Kids.ArrCount - 1 do
     begin
-      Inc(Result, CountPages(FDoc.Resolve(Kids.ArrItem(I)), ADepth + 1));
-      if FPagesUnsure then
-        Exit;
+      if FNodesPages > MaxNodes then
+        Break;
+      Raw := Kids.ArrItem(I);
+      Num := -1;
+      if (Raw <> nil) and (Raw.Kind = pok_Ref) then
+        Num := Raw.RefNum;
+      { a kid that is one of its ancestors: veraPDF stops }
+      Loop := False;
+      if Num >= 0 then
+        for K := 0 to FPageAncLen - 1 do
+          if FPageAnc[K] = Num then
+            Loop := True;
+      if Loop then
+      begin
+        FVeraThrows := True;
+        FPagesUnsure := True;
+        Continue;
+      end;
+      Top := FPageAncLen;
+      if FPageAncLen >= Length(FPageAnc) then
+        SetLength(FPageAnc, 2 * FPageAncLen + 16);
+      FPageAnc[FPageAncLen] := Num;
+      Inc(FPageAncLen);
+      Inc(Result, CountPages(FDoc.Resolve(Raw), ADepth + 1));
+      FPageAncLen := Top;
     end;
-  if not AFInteger(FDoc.DGet(ANode, 'Count'), Count) then
+  { /Count as veraPDF reads it: the low 32 bits }
+  Known := AFInteger(FDoc.DGet(ANode, 'Count'), Count);
+  if not Known then
     Count := 0;
+  Count := Count and $FFFFFFFF;
+  if Count >= $80000000 then
+    Count := Count - $100000000;
   if Count <> Result then
     FPagesUnsure := True;
+  { veraPDF stops on a /Count above the pages of the node, and at the root
+    on no /Count (here also one that is no integer) and on /Count 0; with a
+    /Count below its pages or a negative one it reads on }
+  if Count > Result then
+    FVeraThrows := True;
+  if (ADepth = 0) and (not Known or (Count = 0)) then
+    FVeraThrows := True;
 end;
 
 { 6.1.13-11: MediaBox and CropBox (inherited) and the BleedBox, TrimBox and
@@ -2583,7 +2651,7 @@ begin
   Walk := TLandrixEInvoicePdfContentWalk.Create(FDoc);
   try
     Walk.Run;
-    FVeraThrows := Walk.Throws;
+    FVeraThrows := FVeraThrows or Walk.Throws;
     for I := 0 to Walk.FindingCount - 1 do
     begin
       F := Walk.Finding(I);

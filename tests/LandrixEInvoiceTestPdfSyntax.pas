@@ -154,7 +154,10 @@ end;
 const
   GoodHeader = '%PDF-1.7' + LF + '%' + #$E2#$E3#$CF#$D3 + LF;
   Catalog = '1 0 obj' + LF + '<< /Type /Catalog /Pages 2 0 R >>' + LF + 'endobj' + LF;
-  Pages = '2 0 obj' + LF + '<< /Type /Pages /Kids [] /Count 0 >>' + LF + 'endobj' + LF;
+  { a page tree with one page (object 90): veraPDF does not validate a
+    document whose page tree has no page }
+  Pages = '2 0 obj' + LF + '<< /Type /Pages /Kids [90 0 R] /Count 1 >>' + LF + 'endobj' + LF;
+  PageObj = '90 0 obj' + LF + '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>' + LF + 'endobj' + LF;
   FileId = ' /ID [<0102030405060708090A0B0C0D0E0F10><0102030405060708090A0B0C0D0E0F10>]';
 
 { Loads APdf with AFacts as receiver and inspects it; the caller frees the
@@ -258,7 +261,7 @@ var
   St: TLandrixEInvoicePdfStreamFact;
   I: Integer;
 begin
-  Pdf := BuildPdf(GoodHeader, [Catalog, Pages,
+  Pdf := BuildPdf(GoodHeader, [Catalog, Pages, PageObj,
     '3 0 obj' + LF + '<< /Length 5 >>' + LF + 'stream' + LF + 'hello' + LF + 'endstream' + LF + 'endobj' + LF,
     '4 0 obj' + LF + '[ 1 -2 3.5 (abc) <4142> /N#41me ]' + LF + 'endobj' + LF], LF, FileId, LF);
   Facts := TLandrixEInvoicePdfSyntaxFacts.Create;
@@ -272,8 +275,8 @@ begin
       CheckEqualsBytes(#$E2#$E3#$CF#$D3, Facts.CommentBytes, 'comment bytes');
       CheckEquals(1, Facts.PostEofSize, 'bytes after %%EOF');
       Check(Facts.PostEofSingleEol, 'one line end after %%EOF');
-      CheckEquals(4, Facts.InUseCount, 'objects in use');
-      CheckEquals(4, Facts.EnvelopeCount, 'envelopes, also of the unreferenced objects');
+      CheckEquals(5, Facts.InUseCount, 'objects in use');
+      CheckEquals(5, Facts.EnvelopeCount, 'envelopes, also of the unreferenced objects');
       for I := 1 to 4 do
       begin
         Check(FindEnvelope(Facts, I, Env), 'envelope ' + IntToStr(I));
@@ -359,7 +362,7 @@ var
   P: Integer;
 begin
   { startxref points behind the end of the file: the table is rebuilt }
-  Pdf := BuildPdf(GoodHeader, [Catalog, Pages], LF, FileId, LF);
+  Pdf := BuildPdf(GoodHeader, [Catalog, Pages, PageObj], LF, FileId, LF);
   P := RawPos('startxref' + LF, Pdf, 1);
   Pdf := Copy(Pdf, 1, P + 10) + '99999999' + LF + '%%EOF' + LF;
   Facts := TLandrixEInvoicePdfSyntaxFacts.Create;
@@ -378,7 +381,7 @@ begin
   end;
 
   { /Prev points to the table itself }
-  Pdf := BuildPdf(GoodHeader, [Catalog, Pages], LF, FileId + ' /Prev @XREF@', LF);
+  Pdf := BuildPdf(GoodHeader, [Catalog, Pages, PageObj], LF, FileId + ' /Prev @XREF@', LF);
   Facts := TLandrixEInvoicePdfSyntaxFacts.Create;
   try
     Doc := LoadWithFacts(Pdf, Facts);
@@ -533,7 +536,7 @@ var
 begin
   { 3: endstream inside the data, direct /Length; 4: the same with an
     indirect /Length; 6: a wrong /Length; 7: an empty stream }
-  Pdf := BuildPdf(GoodHeader, [Catalog, Pages,
+  Pdf := BuildPdf(GoodHeader, [Catalog, Pages, PageObj,
     '3 0 obj' + LF + '<< /Length 15 >>' + LF + 'stream' + LF + 'a endstream b c' + LF + 'endstream' + LF + 'endobj' + LF,
     '4 0 obj' + LF + '<< /Length 5 0 R >>' + LF + 'stream' + LF + '(endstream)' + LF + 'endstream' + LF + 'endobj' + LF,
     '5 0 obj' + LF + '11' + LF + 'endobj' + LF,
@@ -578,7 +581,7 @@ var
   P, I: Integer;
 begin
   { the xref entry of object 2 points at the line end before it }
-  Pdf := BuildPdf(GoodHeader, [Catalog, Pages], LF, FileId, LF);
+  Pdf := BuildPdf(GoodHeader, [Catalog, Pages, PageObj], LF, FileId, LF);
   P := RawPos('2 0 obj', Pdf, 1);
   I := RawPos(Pad(P, 10) + ' 00000 n', Pdf, 1);
   Check(I > 0, 'xref entry of object 2');
@@ -607,7 +610,7 @@ var
   Facts: TLandrixEInvoicePdfSyntaxFacts;
   Doc: TLandrixEInvoicePdfDocument;
 begin
-  Pdf := BuildPdf(GoodHeader, [Catalog, Pages,
+  Pdf := BuildPdf(GoodHeader, [Catalog, Pages, PageObj,
     '3 0 obj' + LF + '[ (a' + CR + LF + 'b) (c\' + CR + LF + 'd) ]' + LF + 'endobj' + LF], LF, ' /ID [<0><0102>]', LF);
   Facts := TLandrixEInvoicePdfSyntaxFacts.Create;
   try
@@ -615,7 +618,7 @@ begin
     try
       Check(Facts.Complete, 'complete: ' + Facts.Problems.Text);
       CheckEqualsStr('str:3 str:2', TokensOf(Facts, 3), 'CR LF in a string counts once, an escaped one not at all');
-      CheckEqualsStr('name:4/4 int:4 name:4/4 name:2/2 hex:1 hex:4', TokensOf(Facts, -1), 'trailer tokens');
+      CheckEqualsStr('name:4/4 int:91 name:4/4 name:2/2 hex:1 hex:4', TokensOf(Facts, -1), 'trailer tokens');
     finally
       Doc.Free;
     end;
@@ -635,7 +638,7 @@ begin
   { an xref stream without rows that only /XRefStm names }
   Stm := '9 0 obj' + LF + '<< /Type /XRef /Size 3 /W [1 4 2] /Index [0 0] /Length 0 >>' + LF + 'stream' + LF +
     'endstream' + LF + 'endobj' + LF;
-  Pdf := BuildPdf(GoodHeader + Stm, [Catalog, Pages], LF, FileId + ' /XRefStm ' + IntToAnsi(Length(GoodHeader)), LF);
+  Pdf := BuildPdf(GoodHeader + Stm, [Catalog, Pages, PageObj], LF, FileId + ' /XRefStm ' + IntToAnsi(Length(GoodHeader)), LF);
   Facts := TLandrixEInvoicePdfSyntaxFacts.Create;
   try
     Doc := LoadWithFacts(Pdf, Facts);
@@ -653,7 +656,7 @@ begin
     Facts.Free;
   end;
 
-  Pdf := BuildPdf(GoodHeader, [Catalog, Pages], LF, FileId + ' /XRefStm 99999999', LF);
+  Pdf := BuildPdf(GoodHeader, [Catalog, Pages, PageObj], LF, FileId + ' /XRefStm 99999999', LF);
   Facts := TLandrixEInvoicePdfSyntaxFacts.Create;
   try
     Doc := LoadWithFacts(Pdf, Facts);
@@ -667,7 +670,7 @@ begin
     Facts.Free;
   end;
 
-  Pdf := BuildPdf(GoodHeader, [Catalog, Pages], LF, FileId + ' /Prev /Foo', LF);
+  Pdf := BuildPdf(GoodHeader, [Catalog, Pages, PageObj], LF, FileId + ' /Prev /Foo', LF);
   Facts := TLandrixEInvoicePdfSyntaxFacts.Create;
   try
     Doc := LoadWithFacts(Pdf, Facts);
@@ -688,7 +691,7 @@ var
   Facts: TLandrixEInvoicePdfSyntaxFacts;
   Doc: TLandrixEInvoicePdfDocument;
 begin
-  Pdf := BuildPdf(GoodHeader, [Catalog, Pages, '3 0 obj' + LF + '[ 1e5 ]' + LF + 'endobj' + LF,
+  Pdf := BuildPdf(GoodHeader, [Catalog, Pages, PageObj, '3 0 obj' + LF + '[ 1e5 ]' + LF + 'endobj' + LF,
     '4 0 obj' + LF + '[ 1 2' + LF + 'endobj' + LF, '5 0 obj' + LF + '<< /A >>' + LF + 'endobj' + LF,
     '6 0 obj' + LF + '[ 1 0.0 R ]' + LF + 'endobj' + LF, '7 0.0 obj' + LF + 'null' + LF + 'endobj' + LF,
     '8 0 %c' + LF + 'obj' + LF + 'null' + LF + 'endobj' + LF], LF, FileId, LF);
@@ -720,7 +723,7 @@ var
   M: TMemoryStream;
   Err: string;
 begin
-  Pdf := BuildPdf(GoodHeader, [Catalog, Pages], LF, FileId, LF);
+  Pdf := BuildPdf(GoodHeader, [Catalog, Pages, PageObj], LF, FileId, LF);
   { the receiver set only after Load }
   Facts := TLandrixEInvoicePdfSyntaxFacts.Create;
   try
@@ -784,7 +787,7 @@ begin
   end;
 
   { receiver taken away while an unreferenced object is read }
-  Pdf := BuildPdf(GoodHeader, [Catalog, Pages, '3 0 obj' + LF + '[ 1 ]' + LF + 'endobj' + LF], LF, FileId, LF);
+  Pdf := BuildPdf(GoodHeader, [Catalog, Pages, PageObj, '3 0 obj' + LF + '[ 1 ]' + LF + 'endobj' + LF], LF, FileId, LF);
   Facts := TLandrixEInvoicePdfSyntaxFacts.Create;
   try
     Doc := TLandrixEInvoicePdfDocument.Create;
@@ -895,7 +898,7 @@ var
   Res: TLandrixEInvoicePdfARuleResult;
 begin
   Pdf := BuildPdf(GoodHeader, ['1 0 obj' + LF + '<< /Type /Catalog /Pages 2 0 R /Metadata 20 0 R >>' + LF + 'endobj' + LF,
-    Pages,
+    Pages, PageObj,
     '3 0 obj' + LF + '<< /Length 5 /Filter /Crypt >>' + LF + 'stream' + CR + LF + 'hello' + CR + LF + 'endstream' + LF +
     'endobj' + LF,
     MetaObj(20, XmpHead + XmpPdfA3B + ExtDesc(ExtSchema('urn:my', ExtProp('a', 'MyType') +
@@ -1010,7 +1013,7 @@ begin
     would take about 2^64 steps }
   Pdf := BuildPdf(GoodHeader, [
     '1 0 obj' + LF + '<< /Type /Catalog /Pages 2 0 R /Perms << /DocMDP 9 0 R >> /AcroForm << /Fields [10 0 R] >> >>' +
-      LF + 'endobj' + LF, Pages,
+      LF + 'endobj' + LF, Pages, PageObj,
     '9 0 obj' + LF + '<< /Type /Sig >>' + LF + 'endobj' + LF,
     '10 0 obj' + LF + '<< /FT /Sig /Kids [10 0 R 10 0 R] >>' + LF + 'endobj' + LF], LF, FileId, LF);
   Facts := TLandrixEInvoicePdfSyntaxFacts.Create;
@@ -1349,7 +1352,7 @@ begin
     identification (6.6.2.1-5, 6.6.4-1); further packet 21 in UTF-16LE
     (6.6.2.1-5), named by an unreferenced dictionary }
   Pdf := BuildPdf(GoodHeader, [
-    '1 0 obj' + LF + '<< /Type /Catalog /Pages 2 0 R /Metadata 20 0 R >>' + LF + 'endobj' + LF, Pages,
+    '1 0 obj' + LF + '<< /Type /Catalog /Pages 2 0 R /Metadata 20 0 R >>' + LF + 'endobj' + LF, Pages, PageObj,
     MetaObj(20, '<?xpacket begin='''' bytes=''1''?><foo/>'),
     MetaObj(21, Utf16Le(XmpHead + XmpPdfA3B + XmpTail)),
     '22 0 obj' + LF + '<< /Metadata 21 0 R >>' + LF + 'endobj' + LF], LF, FileId, LF);
@@ -1374,7 +1377,7 @@ begin
   { the catalog's metadata stream has the wrong /Subtype (6.6.2.1-1): the
     further packet is then not judged, and the main one not read }
   Pdf := BuildPdf(GoodHeader, [
-    '1 0 obj' + LF + '<< /Type /Catalog /Pages 2 0 R /Metadata 20 0 R >>' + LF + 'endobj' + LF, Pages,
+    '1 0 obj' + LF + '<< /Type /Catalog /Pages 2 0 R /Metadata 20 0 R >>' + LF + 'endobj' + LF, Pages, PageObj,
     '20 0 obj' + LF + '<< /Type /Metadata /Subtype /Foo /Length 0 >>' + LF + 'stream' + LF + LF + 'endstream' + LF +
       'endobj' + LF,
     MetaObj(21, '<?xpacket begin='''' bytes=''1'' id=''W5M0MpCehiHzreSzNTczkc9d''?>' + LF +
@@ -1417,7 +1420,7 @@ begin
     Bag of fields; schema 2 without namespace URI, valueType a text;
     schema 3 complete with an empty rdf:Alt of properties }
   Pdf := BuildPdf(GoodHeader, [
-    '1 0 obj' + LF + '<< /Type /Catalog /Pages 2 0 R /Metadata 20 0 R >>' + LF + 'endobj' + LF, Pages,
+    '1 0 obj' + LF + '<< /Type /Catalog /Pages 2 0 R /Metadata 20 0 R >>' + LF + 'endobj' + LF, Pages, PageObj,
     MetaObj(20, XmpHead + XmpPdfA3B + '<rdf:Description rdf:about="" ' + ExtNs +
       ' xmlns:ext="http://www.aiim.org/pdfa/ns/extension/" xmlns:s="http://www.aiim.org/pdfa/ns/schema#"' +
       ' xmlns:f="http://www.aiim.org/pdfa/ns/field#"><ext:schemas><rdf:Seq>' +
@@ -1535,7 +1538,79 @@ begin
   Result := CatalogPdf('', AContent, AContentDict, APage, ARes, AExtra);
 end;
 
-function OutcomeOf(const APdf: AnsiString; ARule: TLandrixEInvoicePdfARule): TLandrixEInvoicePdfARuleOutcome;
+function OutcomeText(AOutcome: TLandrixEInvoicePdfARuleOutcome): string;
+const
+  Names: array[TLandrixEInvoicePdfARuleOutcome] of string = ('not checked', 'passed', 'failed', 'incomplete');
+begin
+  Result := Names[AOutcome];
+end;
+
+var
+  DumpDir: string = '';
+  DumpRead: Boolean = False;
+  DumpCount: Integer = 0;
+
+{ The folder of -pdfa-dump=<folder> (tools/pdfcheck/test-oracle.py): every
+  CheckOutcome writes its PDF there and a line to index.txt with the rule,
+  the expected outcome, the message and the outcome of every rule. }
+function PdfADumpDir: string;
+var
+  I: Integer;
+begin
+  if not DumpRead then
+  begin
+    DumpRead := True;
+    for I := 1 to ParamCount do
+      if Copy(ParamStr(I), 1, 11) = '-pdfa-dump=' then
+      begin
+        DumpDir := IncludeTrailingPathDelimiter(Copy(ParamStr(I), 12, MaxInt));
+        ForceDirectories(DumpDir);
+      end;
+  end;
+  Result := DumpDir;
+end;
+
+procedure DumpCase(const APdf: AnsiString; ARule: TLandrixEInvoicePdfARule;
+  AExpected: TLandrixEInvoicePdfARuleOutcome; const AMessage: string; ARules: TLandrixEInvoicePdfARuleCheck);
+const
+  Letters: array[TLandrixEInvoicePdfARuleOutcome] of string = ('n', 'p', 'f', 'i');
+var
+  Name, Line: string;
+  F: TFileStream;
+  Idx: TextFile;
+  R: TLandrixEInvoicePdfARule;
+begin
+  Inc(DumpCount);
+  Name := Format('%.5d.pdf', [DumpCount]);
+  F := TFileStream.Create(PdfADumpDir + Name, fmCreate);
+  try
+    if Length(APdf) > 0 then
+      F.WriteBuffer(APdf[1], Length(APdf));
+  finally
+    F.Free;
+  end;
+  Line := Name + #9 + LandrixEInvoicePdfARuleNumber(ARule) + #9 + OutcomeText(AExpected) + #9 +
+    StringReplace(AMessage, #9, ' ', [rfReplaceAll]) + #9;
+  for R := Low(TLandrixEInvoicePdfARule) to High(TLandrixEInvoicePdfARule) do
+    Line := Line + LandrixEInvoicePdfARuleNumber(R) + '=' + Letters[ARules.RuleResult(R).Outcome] + ' ';
+  if ARules.VeraMayStop then
+    Line := Line + #9 + 'stop'
+  else
+    Line := Line + #9 + '-';
+  AssignFile(Idx, PdfADumpDir + 'index.txt');
+  if FileExists(PdfADumpDir + 'index.txt') then
+    Append(Idx)
+  else
+    Rewrite(Idx);
+  try
+    WriteLn(Idx, Line);
+  finally
+    CloseFile(Idx);
+  end;
+end;
+
+function OutcomeOfDump(const APdf: AnsiString; ARule: TLandrixEInvoicePdfARule;
+  AExpected: TLandrixEInvoicePdfARuleOutcome; const AMessage: string; ADump: Boolean): TLandrixEInvoicePdfARuleOutcome;
 var
   Facts: TLandrixEInvoicePdfSyntaxFacts;
   Doc: TLandrixEInvoicePdfDocument;
@@ -1548,6 +1623,8 @@ begin
     try
       Rules.Check(Doc, Facts);
       Result := Rules.RuleResult(ARule).Outcome;
+      if ADump then
+        DumpCase(APdf, ARule, AExpected, AMessage, Rules);
     finally
       Doc.Free;
     end;
@@ -1557,17 +1634,11 @@ begin
   end;
 end;
 
-function OutcomeText(AOutcome: TLandrixEInvoicePdfARuleOutcome): string;
-const
-  Names: array[TLandrixEInvoicePdfARuleOutcome] of string = ('not checked', 'passed', 'failed', 'incomplete');
-begin
-  Result := Names[AOutcome];
-end;
-
 procedure CheckOutcome(const APdf: AnsiString; ARule: TLandrixEInvoicePdfARule;
   AExpected: TLandrixEInvoicePdfARuleOutcome; const AMessage: string);
 begin
-  CheckEqualsStr(OutcomeText(AExpected), OutcomeText(OutcomeOf(APdf, ARule)), AMessage);
+  CheckEqualsStr(OutcomeText(AExpected), OutcomeText(OutcomeOfDump(APdf, ARule, AExpected, AMessage,
+    PdfADumpDir <> '')), AMessage);
 end;
 
 function Saves(ACount: Integer): AnsiString;
@@ -1810,18 +1881,39 @@ begin
   CheckOutcome(ContentPdf('', ' /Filter [/Crypt] /DecodeParms << >>', '', '', []), par_6_1_7_2_1, pro_Failed,
     'one filter in an array with a direct parameter dictionary');
 
-  { veraPDF finds pages through /Count: a page it may not see leaves the
-    page rules undecided }
+  { the page tree: veraPDF stops on /Count 0 }
   CheckOutcome(PagesPdf('<< /Type /Pages /Kids [3 0 R] /Count 0 >>',
     '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Annots [10 0 R] >>',
     [ObjText(10, Annot + ' >>'), StreamObj(11, '', ' /BBox [0 0 1 1]')]), par_6_3_2_1, pro_Incomplete,
-    '/Count 0');
+    '/Count 0 makes veraPDF stop');
   CheckOutcome(PagesPdf('<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
     '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Annots [10 0 R] >>',
     [ObjText(10, Annot + ' >>'), StreamObj(11, '', ' /BBox [0 0 1 1]')]), par_6_3_2_1, pro_Failed,
     '/Count 1');
   CheckOutcome(PagesPdf('<< /Type /Pages /Kids [3 0 R] /Count 1 >>', '<< /Parent 2 0 R /MediaBox [0 0 2 2] >>', []),
-    par_6_1_13_11, pro_Incomplete, 'a kid without /Type is not judged');
+    par_6_1_13_11, pro_Incomplete, 'a kid without /Type makes veraPDF stop');
+  CheckOutcome(PagesPdf('<< /Type /Pages /Kids [3 0 R] /Count 1 >>', '<< /Type /Foo /Parent 2 0 R ' +
+    '/MediaBox [0 0 612 792] >>', []), par_6_6_2_1_1, pro_Incomplete, 'a kid of another type makes veraPDF stop');
+  CheckOutcome(PagesPdf('<< /Type /Pages /Kids [3 0 R] >>', '<< /Type /Page /Parent 2 0 R ' +
+    '/MediaBox [0 0 612 792] >>', []), par_6_6_2_1_1, pro_Incomplete, 'a root without /Count makes veraPDF stop');
+  CheckOutcome(PagesPdf('<< /Type /Pages /Kids [3 0 R] /Count 2 >>', '<< /Type /Page /Parent 2 0 R ' +
+    '/MediaBox [0 0 612 792] >>', []), par_6_6_2_1_1, pro_Incomplete,
+    'a /Count above the pages makes veraPDF stop');
+  CheckOutcome(PagesPdf('<< /Type /Pages /Kids [3 0 R 9 0 R] /Count 1 >>', '<< /Type /Page /Parent 2 0 R ' +
+    '/MediaBox [0 0 612 792] >>', []), par_6_6_2_1_1, pro_Incomplete,
+    'a kid that is no object makes veraPDF stop');
+  CheckOutcome(PagesPdf('<< /Type /Pages /Kids [3 0 R 2 0 R] /Count 1 >>', '<< /Type /Page /Parent 2 0 R ' +
+    '/MediaBox [0 0 612 792] >>', []), par_6_6_2_1_1, pro_Incomplete,
+    'a node among its own kids makes veraPDF stop');
+  CheckOutcome(PagesPdf('<< /Type /Pages /Kids [3 0 R] /Count -1 >>', '<< /Type /Page /Parent 2 0 R ' +
+    '/MediaBox [0 0 612 792] >>', []), par_6_6_2_1_1, pro_Failed, 'with a negative /Count veraPDF reads on');
+  CheckOutcome(PagesPdf('<< /Type /Pages /Kids [3 0 R] /Count -4294967296 >>', '<< /Type /Page /Parent 2 0 R ' +
+    '/MediaBox [0 0 612 792] >>', []), par_6_6_2_1_1, pro_Incomplete,
+    'a /Count whose low 32 bits are 0 makes veraPDF stop');
+  CheckOutcome(PagesPdf('<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 3 >>', '<< /Type /Page /Parent 2 0 R ' +
+    '/MediaBox [0 0 612 792] >>', [ObjText(4, '<< /Type /Pages /Parent 2 0 R /Kids [5 0 R] /Count 2 >>'),
+    ObjText(5, '<< /Type /Page /Parent 4 0 R /MediaBox [0 0 612 792] >>')]), par_6_6_2_1_1, pro_Incomplete,
+    'a node /Count above its pages makes veraPDF stop');
 
   { an action whose object header carries another generation is no action
     veraPDF reads }
@@ -2164,7 +2256,7 @@ begin
     ' /Alternates [<< /DefaultForPrinting true >>]')]), par_6_2_8_3, pro_Incomplete,
     'an alternate without an image makes veraPDF throw');
   CheckOutcome(ContentPdf('/Custom ri', '', '', '', [StreamObj(10, 'x', Img + ' /Alternates [<< >>]')]), par_6_2_6_1,
-    pro_Incomplete, 'veraPDF may meet the throwing alternate anywhere');
+    pro_Incomplete, 'an image not drawn with such an alternate leaves the content rules open');
   CheckOutcome(ContentPdf('/I Do', '', '', '/XObject << /I 10 0 R >>', [StreamObj(10, 'x', Img +
     ' /Alternates [<< >>]')]), par_6_2_8_1, pro_Incomplete, 'veraPDF throws and reports no /Alternates');
   CheckOutcome(ContentPdf('/I Do', '', '', '/XObject << /I 10 0 R >>', [StreamObj(10, 'x', Img +
@@ -2439,9 +2531,9 @@ begin
   CheckOutcome(ContentPdf('/A cs', '', '',
     '/ColorSpace << /A [/Separation /Spot /DeviceCMYK 13 0 R] /B [/Separation /Spot /DeviceRGB 13 0 R] >>',
     [ObjText(13, Fn)]), par_6_2_4_4_2, pro_Passed, 'a Separation not used is not compared');
-  { veraPDF may throw: no rule is decided }
+  { a single Separation without a buildable alternate: veraPDF reads on }
   CheckOutcome(ContentPdf('/A cs xyz', '', '', '/ColorSpace << /A [/Separation /Spot /Missing 13 0 R] >>',
-    [ObjText(13, Fn)]), par_6_2_2_1, pro_Incomplete, 'a Separation without its alternate leaves every rule open');
+    [ObjText(13, Fn)]), par_6_2_2_1, pro_Failed, 'a single Separation without its alternate: veraPDF reads on');
   CheckOutcome(ContentPdf('/GS1 gs /CS0 cs 1 1 1 1 scn 0 0 10 10 re f', '', '',
     Cs0 + ' /ExtGState << /GS1 << /OP true /OPM 9151314442816847872.0 >> >>', [Cmyk]), par_6_2_4_2_2, pro_Incomplete,
     'a real overprint mode beyond 2^31 is not decided');
@@ -2608,11 +2700,11 @@ begin
     pro_Passed, 'a code from 128 on selects no glyph');
   CheckOutcome(ContentPdf('BT /T3 1 Tf (a) Tj ET', '', '', '/Font << /T3 11 0 R >>', [ObjText(11, T3Self),
     StreamObj(12, '1 0 d0 BT /T3 1 Tf (b) Tj ET', ''), StreamObj(13, '1 0 d0 /GS1 gs 0 0 1 1 re f', '')]),
-    par_6_2_10_2, pro_Incomplete, 'a glyph that shows text in its own font');
+    par_6_2_10_2, pro_Incomplete, 'a glyph that shows text in its own font makes veraPDF stop');
   CheckOutcome(ContentPdf('/GS1 gs EI', '', '', Half, NoExtra), par_6_2_10_2, pro_Failed,
     'an EI without its image is checked as a fill');
   CheckOutcome(ContentPdf(Fill, '', '/Group << /S /Transparency /CS [/Pattern /DeviceRGB] >>', Half, NoExtra),
-    par_6_2_10_2, pro_Passed, 'a pattern space as the group colour space');
+    par_6_2_10_2, pro_Incomplete, 'a pattern space as the group colour space makes veraPDF stop');
   CheckOutcome(ContentPdf('/Pattern cs /P1 scn /Fm1 Do', '', '', '/Pattern << /P1 11 0 R >> /XObject << /Fm1 12 0 R >>',
     [StreamObj(11, Fill, ' /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 1 1] /XStep 1 /YStep 1 ' +
     '/Resources << ' + Half + ' >>'), StreamObj(12, '0 0 1 1 re f', Form)]), par_6_2_10_2, pro_Incomplete,
@@ -2691,7 +2783,7 @@ begin
     'a codestream with a /ColorSpace');
   CheckOutcome(ContentPdf('/Im1 Do', '', '', '/XObject << /Im1 11 0 R >>',
     [StreamObj(11, #$FF#$4F#$FF#$51, ' /Type /XObject /Subtype /Image /Width 1 /Height 1 /Filter [/JPXDecode null]')]),
-    par_6_2_8_3_1, pro_Passed, 'a filter array with a value that is no name: no JPEG 2000 data read');
+    par_6_2_8_3_1, pro_Incomplete, 'a filter array with a value that is no name makes veraPDF stop');
   CheckOutcome(Pdf(#0#0#0#12'jP  '#13#10#$87#10 + JpxBox('ftyp', 'jp2 '#0#0#0#0'jp2 ') + Be32(1) + 'jp2h' +
     #$80#0#0#0#0#0#0#0 + JpxBox('ihdr', Be32(1) + Be32(1) + #0#3#7#7#0#0) + ColrEnum(0, 16), ''), par_6_2_8_3_1,
     pro_Passed, 'a header box length that wraps to a large one');
@@ -3481,8 +3573,8 @@ begin
   CheckOutcome(Pdf('<0001> Tj', '<< /Type /Font /Subtype /Type0 /BaseFont /Arial /DescendantFonts [13 0 R] >>',
     [ObjText(13, Cid + ' >>'), ObjText(11, Plain)]), par_6_2_11_2_1, pro_Incomplete,
     'a Type 0 font without /Encoding makes veraPDF throw');
-  CheckOutcome(ContentPdf('BT (a) Tj ET', '', '', '', NoExtra), par_6_2_11_2_1, pro_Incomplete,
-    'text without a font makes veraPDF throw');
+  CheckOutcome(ContentPdf('BT (a) Tj ET', '', '', '', NoExtra), par_6_2_11_2_1, pro_Passed,
+    'text without a font has no font to check');
   { veraPDF checks a font once, with the rendering mode of its first use }
   CheckOutcome(Pdf('3 Tr (a) Tj 0 Tr (b) Tj', Helv, NoExtra), par_6_2_11_4_1_1, pro_Incomplete,
     'a font shown invisibly and visibly');
@@ -3499,7 +3591,7 @@ begin
     'a Type 3 font with too few widths');
   CheckOutcome(Pdf('(a) Tj', '<< /Type /Font /Subtype /Type1 /FirstChar 97 /LastChar 98 /Widths [1 1]' + Desc +
     ' >>', [ObjText(11, '<< /Type /FontDescriptor /Flags 32 /FontFile 12 0 R >>'), StreamObj(12, 'x', '')]),
-    par_6_2_11_2_3, pro_Incomplete, 'a Type 1 program without a /BaseFont name may make veraPDF throw');
+    par_6_2_11_2_3, pro_Incomplete, 'a Type 1 program without a /BaseFont name leaves every rule open');
   Font := '<< /Type /Font /Subtype /Type0 /BaseFont /Arial /Encoding /Identity-H /DescendantFonts [13 0 R] >>';
   CheckOutcome(Pdf('<0001> Tj', Font, [ObjText(13, '<< /Type /Font /Subtype /TrueType /BaseFont /Arial ' +
     '/FontDescriptor 11 0 R >>'), ObjText(11, Plain)]), par_6_2_11_2_2, pro_Passed,
@@ -3717,7 +3809,7 @@ begin
     'an underlying pattern space');
   CheckOutcome(ContentPdf('/Pattern cs /P1 scn', '', '', '/Pattern << /P1 11 0 R >>',
     [StreamObj(11, Saves(29), ' /PatternType 1e0 /PaintType 1 /TilingType 1 /BBox [0 0 1 1] ' +
-    '/XStep 1 /YStep 1 /Resources << >>')]), par_6_1_13_8, pro_Incomplete, 'an exponent is no number');
+    '/XStep 1 /YStep 1 /Resources << >>')]), par_6_1_13_8, pro_Incomplete, 'an exponent makes veraPDF stop');
 end;
 
 { Round 63 of the reviews: exact large integers, the initial colour space of
@@ -3847,7 +3939,7 @@ begin
     '/Font << /F1 10 0 R >> /ExtGState << /GS << /Font [<< >> 1] >> >>', [Font, Glyph]), par_6_1_13_8, pro_Failed,
     'gs keeps the font where it has none to build');
   CheckOutcome(ContentPdf('BT /F1 1 Tf /F2 1 Tf () Tj ET', '', '', '/Font << /F1 10 0 R >>', [Font, Glyph]),
-    par_6_1_13_8, pro_Incomplete, 'Tf without a font clears it: veraPDF throws at the text');
+    par_6_1_13_8, pro_Passed, 'Tf without a font clears it: the text shows no glyph');
   Pat := StreamObj(10, Saves(29), ' /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 1 1] /XStep 1 /YStep 1 ' +
     '/Resources << >>');
   CheckOutcome(ContentPdf('/P1 scn', '', '', '/ColorSpace << /DefaultGray /Pattern >> /Pattern << /P1 10 0 R >>',
@@ -3993,7 +4085,7 @@ begin
     (Dimensions, here with a foreign field: -2), pt (MyType, valid) and n
     (Integer, valid) }
   Pdf := BuildPdf(GoodHeader, [
-    '1 0 obj' + LF + '<< /Type /Catalog /Pages 2 0 R /Metadata 20 0 R >>' + LF + 'endobj' + LF, Pages,
+    '1 0 obj' + LF + '<< /Type /Catalog /Pages 2 0 R /Metadata 20 0 R >>' + LF + 'endobj' + LF, Pages, PageObj,
     MetaObj(20, XmpHead + XmpPdfA3B +
       ExtDesc(ExtSchema('urn:my', ExtProp('size', 'Dimensions') + ExtProp('pt', 'MyType') + ExtProp('n', 'Integer'),
       ExtMyType)) +

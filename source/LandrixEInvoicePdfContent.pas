@@ -4014,8 +4014,7 @@ begin
     pfl_Throws:
       AThrows := True;
   else
-    { not decided: 1; veraPDF may also stop there (deep subroutine calls,
-      reads past a table) }
+    { not decided: 1, and every rule stays open }
     AMayThrow := True;
   end;
 end;
@@ -5425,8 +5424,8 @@ begin
     Result.GlyphKind := 3
   else
     Result.GlyphKind := 1;
-  { 6.2.11.4.2-1 reads the name of a Type 1 font with a program it parses:
-    none makes veraPDF throw }
+  { a Type 1 font with a program not decided and no /BaseFont name: every
+    rule stays open (not decided before Type 1 programs are read) }
   if ((Sub = 'Type1') or (Sub = 'MMType1')) and (Prog = 1) and ((V = nil) or (V.Kind <> pok_Name)) then
     Result.Throws := True;
   Std := 0;
@@ -5454,23 +5453,19 @@ begin
   end;
 end;
 
-{ 6.2.11: the font of a text operator as veraPDF checks it; no font makes
-  veraPDF throw. 6.2.11.4.1-1 does not apply with rendering mode 3.
+{ 6.2.11: the font of a text operator as veraPDF checks it; text without a
+  font has no font for veraPDF to check. 6.2.11.4.1-1 does not apply with
+  rendering mode 3.
   DE: 6.2.11: die Schrift eines Textoperators, wie veraPDF sie prueft;
-  ohne Schrift wirft veraPDF eine Ausnahme. 6.2.11.4.1-1 gilt nicht bei
-  Darstellungsmodus 3. }
+  Text ohne Schrift hat fuer veraPDF keine Schrift zu pruefen.
+  6.2.11.4.1-1 gilt nicht bei Darstellungsmodus 3. }
 procedure TInterpreter.CheckFont;
 var
   Facts: TFontFacts;
   I, N: Integer;
 begin
   if FState.Font = nil then
-  begin
-    FWalk.FThrows := True;
-    FWalk.FMayThrow := True;
-    FWalk.FIncomplete := True;
     Exit;
-  end;
   Facts := FontFactsOf(FWalk, FState.Font);
   if FState.FontName = '' then
     Facts.MultiCtx := True
@@ -6106,9 +6101,13 @@ begin
   E := FWalk.DGetRef(FState.Font, 'Encoding');
   if (E = nil) or ((E.Kind <> pok_Name) and (E.Kind <> pok_Dict)) then
     Exit;
-  { a glyph shows text in its own font: the glyphs are being parsed }
+  { a glyph shows text in its own font: the glyphs are being parsed, and
+    veraPDF does not end }
   if FLastType3.Building then
   begin
+    FWalk.FThrows := True;
+    FWalk.FMayThrow := True;
+    FWalk.FIncomplete := True;
     Result := 1;
     Exit;
   end;
@@ -8163,13 +8162,14 @@ begin
   C := CsValue(FWalk, R, G.RawGet('CS'), False, 0);
   if C.Kind = csk_Null then
     Exit;
-  if (C.Kind = csk_Pattern) and (C.V = nil) then
+  { veraPDF stops on a group colour space /Pattern or [/Pattern base] }
+  if ((C.Kind = csk_Pattern) and (C.V = nil)) or (C.Kind = csk_PatternUnder) then
   begin
     FWalk.FThrows := True;
     FWalk.FMayThrow := True;
     FWalk.FIncomplete := True;
   end
-  else if (C.Kind = csk_PatternUnder) or (C.Kind = csk_Pattern) then
+  else if C.Kind = csk_Pattern then
     MaybeColour('group colour space with a pattern')
   else
     ExposeCs(C, False, 0);
@@ -9060,16 +9060,18 @@ begin
   Finish;
 end;
 
-{ veraPDF throws (and reports nothing) on an image whose /Alternates holds a
-  dictionary without an image stream, and on a Type 0 font it cannot build. Whether it reaches such an image
-  depends on the content it reads first, so any such dictionary anywhere
-  in the file leaves every content rule incomplete.
-  DE: veraPDF wirft eine Ausnahme (und meldet nichts) bei einem Bild, dessen
-  /Alternates ein Dictionary ohne Bild-Stream enthaelt, und bei einer
-  Type-0-Schrift, die es nicht aufbauen kann. Ob es so ein Bild
-  erreicht, haengt davon ab, welchen Inhalt es zuerst liest; daher laesst
-  jedes solche Dictionary irgendwo in der Datei jede Content-Regel
-  unvollstaendig. }
+{ veraPDF stops (and reports nothing) on an image it draws whose
+  /Alternates holds a dictionary without an image stream, and on a Type 0
+  font it cannot build. Such a dictionary anywhere in the file leaves every
+  content rule incomplete (an image veraPDF does not draw does not stop it;
+  which images it draws first is not modelled here).
+  DE: veraPDF bricht ab (und meldet nichts) bei einem Bild, das es zeichnet
+  und dessen /Alternates ein Dictionary ohne Bild-Stream enthaelt, und bei
+  einer Type-0-Schrift, die es nicht aufbauen kann. Jedes solche
+  Dictionary irgendwo in der Datei laesst jede Content-Regel
+  unvollstaendig (ein Bild, das veraPDF nicht zeichnet, laesst es nicht
+  abbrechen; welche Bilder es zuerst zeichnet, ist hier nicht
+  nachgebildet). }
 procedure TLandrixEInvoicePdfContentWalk.ScanAlternates;
 const
   MaxScanNodes = 2000000;
@@ -10362,25 +10364,43 @@ end;
 
 { veraPDF stops with an exception (and reports nothing) when it compares a
   Separation whose alternate space it cannot build with another of the same
-  name; two uses of one such object by two names already make two. Any
-  Separation without a buildable alternate is taken as that risk.
+  name; two uses of one such object by two names already make two. A
+  single one it reads on (both seen with veraPDF); where other colour
+  spaces may be reached on routes not modelled, any such Separation is
+  taken as that risk.
   DE: veraPDF bricht mit einer Ausnahme ab (und meldet nichts), wenn es eine
   Separation, deren Alternativraum es nicht bauen kann, mit einer anderen
   gleichen Namens vergleicht; zwei Verwendungen eines solchen Objekts unter
-  zwei Namen ergeben schon zwei. Jede Separation ohne baubaren
-  Alternativraum gilt als dieses Risiko. }
+  zwei Namen ergeben schon zwei. Bei einer einzelnen liest es weiter
+  (beides mit veraPDF beobachtet); wo andere Farbraeume auf nicht
+  nachgebildeten Wegen erreicht werden koennen, gilt jede solche
+  Separation als dieses Risiko. }
 procedure TLandrixEInvoicePdfContentWalk.SeparationThrows;
 var
-  I: Integer;
+  I, J: Integer;
+  A, B: TSepSig;
+  Risk: Boolean;
 begin
   for I := 0 to Integer(FSeps.Count) - 1 do
-    if TSepSig(FSeps[I]).Alt.Kind = csk_Null then
+  begin
+    A := TSepSig(FSeps[I]);
+    if A.Alt.Kind <> csk_Null then
+      Continue;
+    Risk := FColourUnsure or FSharedUnsure or FSepUnsure;
+    for J := 0 to Integer(FSeps.Count) - 1 do
+    begin
+      B := TSepSig(FSeps[J]);
+      if (J <> I) and (not A.NameOk or not B.NameOk or (A.Name = B.Name)) then
+        Risk := True;
+    end;
+    if Risk then
     begin
       FThrows := True;
       FMayThrow := True;
       FIncomplete := True;
       Exit;
     end;
+  end;
 end;
 
 { 6.2.4.4-2: two Separation spaces of one colourant name have the same

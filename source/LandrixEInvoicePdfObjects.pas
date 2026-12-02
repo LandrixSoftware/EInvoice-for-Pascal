@@ -227,6 +227,11 @@ type
     noch einmal, wenn es als Eintrag der Tabelle geladen wird. }
   TLandrixEInvoicePdfSyntaxSink = class(TObject)
   public
+    { veraPDF may stop on the document: a number with a letter, as 1e0,
+      in an object.
+      DE: veraPDF kann an dem Dokument abbrechen: eine Zahl mit einem
+      Buchstaben wie 1e0 in einem Objekt. }
+    MayStop: Boolean;
     { An indirect object starts or ends. DE: Ein indirektes Objekt beginnt
       oder endet. }
     procedure BeginObject(ANum, AGen: Integer; ASource: TLandrixEInvoicePdfSyntaxSource); virtual; abstract;
@@ -3206,7 +3211,10 @@ begin
   begin
     { veraPDF reads no exponent: a token that starts like a number is malformed }
     if (FSink <> nil) and (Tok[1] in ['0'..'9', '+', '-', '.']) then
+    begin
       FSink.Unobserved(SavePos, 'malformed number');
+      FSink.MayStop := True;
+    end;
     FPos := SavePos;
     Exit;
   end;
@@ -4422,7 +4430,10 @@ begin
               if Observed and (Result <> nil) then
               begin
                 SettleStreamEnd(Result, Lex, False);
-                NoteEnvelope(ANum, GotGen, Integer(FXref[ANum].Offset), ObjEnd, Lex);
+                { veraPDF does not take an object whose header has no
+                  readable generation, so it does not judge its envelope }
+                if not GenBad then
+                  NoteEnvelope(ANum, GotGen, Integer(FXref[ANum].Offset), ObjEnd, Lex);
               end;
             finally
               if Observed then

@@ -309,6 +309,18 @@ Supported invoice standards are documented per release.
   cut a FlateDecode set short whose stream is above 2048 bytes; such a set, one that decodes to more than 2048 bytes
   and one with another filter stay open.
   `tools/pdfcheck/glyph-oracle.py` gains 18 cases for it. Corpus: all 8 failures found, no false positives.
+- `tools/pdfcheck/test-oracle.py`: runs veraPDF on the PDF of every PDF/A unit test (the test runner writes them with
+  `-pdfa-dump=<folder>`) and compares every rule the native check decides, its prediction that veraPDF stops, and
+  every test that says veraPDF stops, with veraPDF itself (627 test PDFs, ~5 minutes; known conservative differences
+  with reasons in `tools/pdfcheck/test-exceptions.txt`). Fixed with it: an object whose header has no readable
+  generation no longer fails 6.1.9-1 (veraPDF does not take it); veraPDF stops (every rule stays open) on a page tree
+  whose root is no dictionary, has no /Count or /Count 0 (its low 32 bits), on a node whose /Count is above its pages,
+  on a kid that is no page or node (no object, no /Type, another type) or one of its ancestors, on a filter array with
+  an entry that is no name, on a group colour space [/Pattern base], on a Type 3 glyph that shows text in its own
+  font and on a number with a letter (as 1e0) in an object; it reads on with a negative /Count or one below the
+  pages, with a single Separation without a buildable alternate and with text without a font (which has no font
+  to check; before, these left every rule open). The PDF/A unit tests now build documents with a page, since
+  veraPDF does not validate one whose page tree has none.
 - PDF/A level 1, stage E: a TrueType or CFF font program or a /CIDSet with a filter veraPDF does not know (as its only
   filter) is read undecoded, as veraPDF reads it (before, it counted as empty, so such a program was taken as
   rejected); a content stream or /CIDToGIDMap with such a filter still reads as empty, and such a filter before another

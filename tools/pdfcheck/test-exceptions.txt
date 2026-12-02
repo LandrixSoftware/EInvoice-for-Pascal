@@ -1,0 +1,7 @@
+# Known differences of tools/pdfcheck/test-oracle.py: test message<TAB>rule (or *)<TAB>reason.
+# Each line is a native check that leaves every rule open where veraPDF ends normally (conservative, never a wrong
+# verdict); an unused line is an error.
+an image not drawn with such an alternate leaves the content rules open	*	which images veraPDF draws first is not modelled, so any such alternate leaves every rule open
+a font matrix beyond the singles	*	the CFF program's widths are not decided there, which leaves every rule open
+a Type 1 program without a /BaseFont name leaves every rule open	*	Type 1 programs (/FontFile) are not read yet, so whether veraPDF reads them is not decided
+a Separation space without an alternate	*	with colour spaces reached on routes not modelled any Separation without an alternate leaves every rule open
