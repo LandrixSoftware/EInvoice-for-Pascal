@@ -29,7 +29,7 @@ the compatibility layer at work.
    Delphi 2009 and later, `WideString` on Delphi 6 to 2007, `UnicodeString` on Free Pascal. On
    Free Pascal declare `_Error` and file names as `TXRechnungString`.
 5. **Replace the Java helper** with the native functions ([table](#validation-and-visualization)).
-6. **Compare the output.** The tests compare the output with the 114 example files of
+6. **Compare the output.** The tests compare the output with the 119 example files of
    XRechnung-for-Delphi; it differs deliberately in two points: Factur-X EXTENDED writes every
    invoiced object identifier (BT-18), and line groups are written flat where the target has
    none (Peppol BIS, XRechnung CII, Factur-X below EXTENDED, UBL credit notes; see

@@ -10,6 +10,12 @@ Supported invoice standards are documented per release.
 ## [Unreleased]
 
 ### Added
+- Example scenario `Metallzuschlag` (`ScenarioMetalSurcharge`), as in XRechnung-for-Delphi: raw material surcharges of
+  electrical and plumbing trades (copper cable and pipe, brass valves, silver brazing alloy): the base price holds the
+  raw material at the base quotation, the difference to the daily quotation is a line charge (BG-28) with the reason
+  as text only, since UNTDID 7161 has no code for it; weight, daily and base quotation are item attributes (BG-32)
+  named with the Datanorm raw material code; a discount on the base price only is a line allowance. Written for all
+  five targets; the business case examples write 119 files, Workbench offers the case.
 - Example scenario `UnterpositionenMehrstufig` (`ScenarioSubLinesThreeLevels`), as in XRechnung-for-Delphi: sub lines
   over three levels (line, module, module part) with a negative difference line, written for XRechnung UBL, ZUGFeRD
   EXTENDED and Peppol (flat there); the business case examples now write 114 files, Workbench offers the case. A test

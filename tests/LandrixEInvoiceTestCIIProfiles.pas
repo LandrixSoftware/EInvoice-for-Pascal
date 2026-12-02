@@ -469,7 +469,7 @@ begin
   Run.Files := 0;
   Run.Errors := '';
   RunAllScenarios(ProfileSink, @Run, Dir);
-  CheckEquals(3 * 22, Run.Files, 'profile outputs');
+  CheckEquals(3 * 23, Run.Files, 'profile outputs');
   Check(Run.Errors = '', 'no errors:' + #13#10 + Run.Errors);
 end;
 

@@ -16,7 +16,7 @@
   business cases (overall example, credit note, reverse charge, small
   business regulation, direct debit, payment card, corrected invoice, title
   line groups and more), and RunAllScenarios, which writes every case for
-  the targets it fits (114 output files). BusinessCases.dpr writes them
+  the targets it fits (119 output files). BusinessCases.dpr writes them
   through the facade; the test runner compares them with the golden files
   of XRechnung-for-Delphi (one call of ASave per output file, same order,
   same file names, same per-target changes).
@@ -45,7 +45,7 @@ type
     const AFileName: string; AData: Pointer);
 
 { Replays the golden file sequence and calls ASave once per output file
-  (114 calls). AAttachmentDir is the folder with attachment.pdf/.png/.jpg/.csv
+  (119 calls). AAttachmentDir is the folder with attachment.pdf/.png/.jpg/.csv
   and ends with a path delimiter. }
 procedure RunAllScenarios(ASave: TScenarioSave; AData: Pointer; const AAttachmentDir: string);
 
@@ -72,6 +72,7 @@ procedure ScenarioThirdPartyPaymentBGDEX09(AInvoice: TLandrixInvoice; AUseCharge
 procedure ScenarioTitleLineGroups(AInvoice: TLandrixInvoice);
 procedure ScenarioTitleLineGroupsExtended(AInvoice: TLandrixInvoice);
 procedure ScenarioSubLinesThreeLevels(AInvoice: TLandrixInvoice);
+procedure ScenarioMetalSurcharge(AInvoice: TLandrixInvoice);
 procedure ScenarioFourDecimalPlaces(AInvoice: TLandrixInvoice);
 procedure ScenarioBaseQuantityDecimals(AInvoice: TLandrixInvoice);
 procedure ScenarioPeppolEndpointSchemeID(AInvoice: TLandrixInvoice;
@@ -1501,6 +1502,99 @@ begin
   SetTotals(AInvoice, 1137.74, 5988.10, 5988.10, 7125.84, 7125.84);
 end;
 
+{ Raw material surcharges (copper, brass, silver) of electrical and plumbing
+  trades, as Datanorm or IDS deliver them. The price is the base price, which
+  includes the raw material at the base quotation; the surcharge covers the
+  difference to the daily quotation and is a line charge (BG-28) with its
+  reason as text only (UNTDID 7161 has no code for it): weight x (daily
+  quotation - base quotation). The calculation basis is a set of item
+  attributes (BG-32) whose names carry the Datanorm raw material code, so each
+  attribute stays assigned to its charge. A discount on the base price only is
+  a line allowance of its own (BG-27). }
+procedure ScenarioMetalSurcharge(AInvoice: TLandrixInvoice);
+
+  function AddMetalLine(const AID, AName, AItemID: TLandrixEInvoiceString; AQuantity: Double;
+    AUnit: TLandrixInvoiceUnitCode; APrice, AAmount: Currency): TLandrixInvoiceLine;
+  begin
+    Result := AInvoice.InvoiceLines.AddInvoiceLine;
+    Result.ID := AID;
+    Result.Name := AName;
+    Result.SellersItemIdentification := AItemID;
+    Result.Quantity := AQuantity;
+    Result.UnitCode := AUnit;
+    Result.TaxPercent := 19;
+    Result.TaxCategory := idtfcc_S_StandardRate;
+    Result.GrossPriceAmount := APrice;
+    Result.NetPriceAmount := APrice;
+    Result.LineAmount := AAmount;
+  end;
+
+  procedure AddSurcharge(ALine: TLandrixInvoiceLine; const AReason, ACode, AWeight, AQuotation,
+    ABase: TLandrixEInvoiceString; AAmount: Currency);
+
+    procedure Attribute(const AName, AValue: TLandrixEInvoiceString);
+    begin
+      with ALine.ItemAttributes.AddItemAttribute do
+      begin
+        Name := AName;
+        Value := AValue;
+      end;
+    end;
+
+  begin
+    with ALine.AllowanceCharges.AddAllowanceCharge do
+    begin
+      ChargeIndicator := True;
+      Reason := AReason;
+      Amount := AAmount;
+    end;
+    Attribute('Rohstoffgewicht ' + ACode, AWeight);
+    Attribute('Rohstoffnotierung ' + ACode, AQuotation);
+    Attribute('Rohstoffbasis ' + ACode, ABase);
+  end;
+
+var
+  Line: TLandrixInvoiceLine;
+begin
+  ScenarioTitleLineGroups(AInvoice);
+  AInvoice.InvoiceLines.Clear;
+  AInvoice.TaxAmountSubtotals.Clear;
+
+  { 4.3 kg copper per 100 m: (812.34 - 150.00) EUR/100 kg x 4.3 kg = 28.48;
+    10 % discount on the base price of 85.00 only }
+  Line := AddMetalLine('1', 'Mantelleitung NYM-J 3x1,5 mm2', 'NYM-J3X1,5', 100, iuc_metre, 0.85, 104.98);
+  with Line.AllowanceCharges.AddAllowanceCharge do
+  begin
+    ChargeIndicator := False;
+    ReasonCodeAllowance := iacic_Discount;
+    Reason := 'Rabatt auf den Grundpreis (ohne Metallzuschlag)';
+    BaseAmount := 85;
+    MultiplierFactorNumeric := 10;
+    Amount := 8.50;
+  end;
+  AddSurcharge(Line, 'Metallzuschlag Kupfer (CU)', 'CU', '4,3 kg je 100 m', '812,34 EUR/100 kg vom 29.08.2026',
+    '150,00 EUR/100 kg', 28.48);
+
+  { 9.775 kg copper: (812.34 - 150.00) EUR/100 kg x 9.775 kg = 64.74 }
+  Line := AddMetalLine('2', 'Kupferrohr 15 x 1 mm, Stange 5 m', 'CU15X1', 25, iuc_metre, 4.10, 167.24);
+  AddSurcharge(Line, 'Metallzuschlag Kupfer (CU)', 'CU', '39,1 kg je 100 m', '812,34 EUR/100 kg vom 29.08.2026',
+    '150,00 EUR/100 kg', 64.74);
+
+  { 3.5 kg brass: (520.00 - 280.00) EUR/100 kg x 3.5 kg = 8.40 }
+  Line := AddMetalLine('3', 'Kugelhahn DN 20 Messing', 'KH-DN20-MS', 10, iuc_piece, 18.40, 192.40);
+  AddSurcharge(Line, 'Metallzuschlag Messing (MS)', 'MS', '0,35 kg je Stk', 'MS 58 520,00 EUR/100 kg vom 29.08.2026',
+    '280,00 EUR/100 kg', 8.40);
+
+  { 450 g silver, base 0 (the base price holds no silver): 0.95 EUR/g x 450 g = 427.50 }
+  Line := AddMetalLine('4', 'Silberhartlot L-Ag45, 2 mm', 'AG45-2', 1, iuc_kilogram, 85, 512.50);
+  AddSurcharge(Line, 'Edelmetallzuschlag Silber (AG)', 'AG', '450 g je kg (45 %)', '950,00 EUR/kg vom 29.08.2026',
+    '0,00 EUR/kg', 427.50);
+
+  { 104.98 + 167.24 + 192.40 + 512.50 = 977.12 }
+  AddTaxSubtotal(AInvoice, 19, idtfcc_S_StandardRate, 977.12, 185.65);
+  SetTotals(AInvoice, 185.65, 977.12, 977.12, 1162.77, 1162.77);
+end;
+
 { Net price with four decimal places. }
 procedure ScenarioFourDecimalPlaces(AInvoice: TLandrixInvoice);
 begin
@@ -1777,6 +1871,10 @@ begin
     Save(ZUGFeRDExtended, 'UnterpositionenMehrstufig-ciiextended-25.xml');
     PeppolAddresses;
     Save(Peppol, 'UnterpositionenMehrstufig-ubl-peppol.xml');
+
+    Renew;
+    ScenarioMetalSurcharge(Inv);
+    SaveAllFive('Metallzuschlag');
   finally
     Inv.Free;
   end;

@@ -85,7 +85,7 @@ begin
   State.UnknownTargets := '';
   State.RuleErrors := '';
   RunAllScenarios(CountingSink, @State, Dir);
-  CheckEquals(114, State.Count, 'number of outputs');
+  CheckEquals(119, State.Count, 'number of outputs');
   CheckEquals(0, State.WithoutInvoice, 'outputs without invoice');
   CheckEqualsStr('', State.UnknownTargets, 'outputs with unknown target');
   CheckEqualsStr('', State.RuleErrors, 'outputs with rule errors');
