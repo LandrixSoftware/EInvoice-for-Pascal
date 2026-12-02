@@ -1135,7 +1135,7 @@ begin
   Result.Data := Bytes;
   for I := 0 to N - 1 do
     Include(Result.Codes, Bytes[I]);
-  LandrixEInvoicePdfStringLength(Bytes, CrLf, Result.LenLo, Result.LenHi);
+  LandrixEInvoicePdfStringLength(Bytes, CrLf, True, Result.LenLo, Result.LenHi);
 end;
 
 { A hexadecimal string: every character other than white space counts
@@ -1202,7 +1202,7 @@ begin
   Result.Data := Bytes;
   for I := 0 to N - 1 do
     Include(Result.Codes, Bytes[I]);
-  LandrixEInvoicePdfStringLength(Bytes, 0, Result.LenLo, Result.LenHi);
+  LandrixEInvoicePdfStringLength(Bytes, 0, False, Result.LenLo, Result.LenHi);
 end;
 
 { A name: #xx with two hex digits stands for one byte, any other # stays. }
@@ -2360,9 +2360,9 @@ begin
   end;
 end;
 
-{ A key veraPDF's knownKey sees: stored with any value but a direct null
+{ A key veraPDF takes as present: stored with any value but a direct null
   (a reference counts even when its object is null or missing).
-  DE: Ein Schluessel, den veraPDFs knownKey sieht: gespeichert mit jedem
+  DE: Ein Schluessel, den veraPDF als vorhanden nimmt: gespeichert mit jedem
   Wert ausser einem direkten null (ein Verweis zaehlt, auch wenn sein
   Objekt null ist oder fehlt). }
 function HasKey(V: TLandrixEInvoicePdfObject; const AKey: AnsiString): Boolean;

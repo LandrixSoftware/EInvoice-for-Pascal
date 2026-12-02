@@ -602,18 +602,20 @@ function LandrixEInvoicePdfInflateStrict(const ASrc: TLandrixEInvoicePdfBytes; o
 { The length veraPDF gives a string with these bytes (ISO 19005-2, 6.1.13,
   as veraPDF measures it): veraPDF decodes the bytes as UTF-8 and counts
   UTF-16 code units, one per malformed sequence
-  or per malformed byte, and stores a literal string only up to about 65535
-  bytes. The result is a range ALo..AHi that covers these uncertainties;
-  ACrLf pairs of CR LF in the bytes may count as one LF.
+  or per malformed byte, and keeps a literal string (ALiteral) only up to
+  about 65535 bytes, a hexadecimal one whole. The result is a range
+  ALo..AHi that covers these uncertainties; ACrLf pairs of CR LF in the
+  bytes may count as one LF.
   DE: Die Laenge, die veraPDF einem String mit diesen Bytes gibt (ISO
   19005-2, 6.1.13, wie veraPDF sie misst): veraPDF dekodiert die Bytes als
   UTF-8 und zaehlt UTF-16-Codeeinheiten, eine
-  je fehlerhafter Folge oder je fehlerhaftem Byte, und speichert einen
-  Literal-String nur bis etwa 65535 Bytes. Das Ergebnis ist ein Bereich
+  je fehlerhafter Folge oder je fehlerhaftem Byte, und behaelt einen
+  Literal-String (ALiteral) nur bis etwa 65535 Bytes, einen hexadezimalen
+  ganz. Das Ergebnis ist ein Bereich
   ALo..AHi, der diese Unsicherheiten abdeckt; ACrLf Paare CR LF in den
   Bytes koennen als ein LF zaehlen. }
 procedure LandrixEInvoicePdfStringLength(const ABytes: TLandrixEInvoicePdfBytes; ACrLf: Integer;
-  out ALo, AHi: Integer);
+  ALiteral: Boolean; out ALo, AHi: Integer);
 
 type
   { The way a file specification is reached: the name tree /Names
@@ -1772,15 +1774,15 @@ begin
 end;
 
 procedure LandrixEInvoicePdfStringLength(const ABytes: TLandrixEInvoicePdfBytes; ACrLf: Integer;
-  out ALo, AHi: Integer);
+  ALiteral: Boolean; out ALo, AHi: Integer);
 var
   N, Lo, Hi: Integer;
 begin
   N := Integer(Length(ABytes));
   Utf8Units(ABytes, N, ALo, AHi);
-  if N > 65535 then
+  if ALiteral and (N > 65535) then
   begin
-    { a literal string may be stored only up to 65535 or 65536 bytes }
+    { a literal string may be kept only up to 65535 or 65536 bytes }
     Utf8Units(ABytes, 65535, Lo, Hi);
     if Lo < ALo then
       ALo := Lo;
@@ -2779,7 +2781,7 @@ begin
   Result.StrVal := BuilderDone(Output);
   if FSink <> nil then
   begin
-    LandrixEInvoicePdfStringLength(Result.StrVal, CrLf, Lo, Hi);
+    LandrixEInvoicePdfStringLength(Result.StrVal, CrLf, True, Lo, Hi);
     FSink.StringToken(Start, Lo, Hi, False, 0, False);
     if not Closed then
       FSink.Unobserved(Start, 'string not closed');
@@ -2834,7 +2836,7 @@ begin
   Result.StrVal := BuilderDone(Output);
   if FSink <> nil then
   begin
-    LandrixEInvoicePdfStringLength(Result.StrVal, 0, Lo, LenHi);
+    LandrixEInvoicePdfStringLength(Result.StrVal, 0, False, Lo, LenHi);
     FSink.StringToken(Start, Lo, LenHi, True, Digits, Invalid);
     if not Closed then
       FSink.Unobserved(Start, 'hexadecimal string not closed');

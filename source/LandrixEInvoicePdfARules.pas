@@ -83,6 +83,7 @@ unit LandrixEInvoicePdfARules;
 interface
 
 uses
+  Classes,
   LandrixEInvoiceTypes,
   LandrixEInvoicePdfObjects,
   LandrixEInvoicePdfSyntax,
@@ -179,6 +180,10 @@ type
     { pages and form fields walked for clause 6.1; annotations, actions,
       fields and outline items walked for stage B }
     FNodes: Integer;
+    { the object numbers of the fields CheckFields has read }
+    FFieldSeen: TStringList;
+    { 6.1.12-2 applies: the permissions dictionary has /DocMDP }
+    FDocMdp: Boolean;
     FNodesB: Integer;
     { the walk of all objects for 6.8: nodes visited; object numbers named in
       an /AF array or in an array of a /Properties dictionary; the file
@@ -233,6 +238,10 @@ type
       direct one) }
     FPageAnc: array of Integer;
     FPageAncLen: Integer;
+    { the same for the nodes of the EmbeddedFiles name tree }
+    FEfAnc: array of Integer;
+    FEfAncLen: Integer;
+    FNodesEf: Integer;
     procedure Reset;
     procedure Fail(ARule: TLandrixEInvoicePdfARule; AObjNum, AObjGen: Integer; ASource: TLandrixEInvoicePdfSyntaxSource;
       APos: Integer; const ADetail: string);
@@ -250,7 +259,8 @@ type
     procedure CheckTokens;
     procedure CheckPerms;
     procedure CheckSignature(ASig: TLandrixEInvoicePdfObject);
-    procedure CheckFields(AField: TLandrixEInvoicePdfObject; const AInheritedType: AnsiString; ADepth: Integer);
+    function FormFieldType(AField: TLandrixEInvoicePdfObject; ANum: Integer): AnsiString;
+    procedure CheckFields(AField: TLandrixEInvoicePdfObject; ANum: Integer; ADepth: Integer);
     function CountPages(ANode: TLandrixEInvoicePdfObject; ADepth: Integer): Integer;
     procedure CheckPages(ANode, AMediaBox, ACropBox, AMediaOwner, ACropOwner: TLandrixEInvoicePdfObject;
       ADepth: Integer);
@@ -311,6 +321,7 @@ type
     procedure CheckMetadata;
   public
     constructor Create;
+    destructor Destroy; override;
     { Checks every implemented rule. ADoc was loaded with AFacts as receiver
       and AFacts.Inspect ran; both must live while the results are read.
       DE: Prueft jede umgesetzte Regel. ADoc wurde mit AFacts als
@@ -361,7 +372,6 @@ implementation
 
 uses
   SysUtils,
-  Classes,
   Contnrs,
   LandrixXmlBase,
   LandrixEInvoicePdfContent;
@@ -372,6 +382,7 @@ type
 type
   TOcNames = array of TLandrixEInvoiceString;
   TOcFlags = array of Boolean;
+  TOcRefs = array of Integer;
 
   TRuleInfo = record
     Number: string;
@@ -895,6 +906,53 @@ begin
   Result := True;
 end;
 
+{ Whether the /Order array AOrder (object ANum, -1 a direct one) holds
+  itself, also through nested arrays: 1 yes, 0 no, 2 not decided (a limit).
+  AAnc holds the object numbers of the arrays above (AAncLen of them). }
+function OcOrderLoop(ADoc: TLandrixEInvoicePdfDocument; AOrder: TLandrixEInvoicePdfObject; ANum: Integer;
+  var AAnc: TOcRefs; AAncLen: Integer; var ANodes: Integer; ADepth: Integer): Integer;
+var
+  I, K, R: Integer;
+  Raw, V: TLandrixEInvoicePdfObject;
+begin
+  Inc(ANodes, 1 + AOrder.ArrCount);
+  if (ANodes > MaxOcWork) or (ADepth > MaxTreeDepth) then
+  begin
+    Result := 2;
+    Exit;
+  end;
+  if ANum >= 0 then
+  begin
+    for K := 0 to AAncLen - 1 do
+      if AAnc[K] = ANum then
+      begin
+        Result := 1;
+        Exit;
+      end;
+    if AAncLen >= Length(AAnc) then
+      SetLength(AAnc, 2 * AAncLen + 16);
+    AAnc[AAncLen] := ANum;
+    Inc(AAncLen);
+  end;
+  Result := 0;
+  for I := 0 to AOrder.ArrCount - 1 do
+  begin
+    Raw := AOrder.ArrItem(I);
+    V := ADoc.Resolve(Raw);
+    if (V = nil) or (V.Kind <> pok_Arr) then
+      Continue;
+    if (Raw <> nil) and (Raw.Kind = pok_Ref) then
+      R := OcOrderLoop(ADoc, V, Raw.RefNum, AAnc, AAncLen, ANodes, ADepth + 1)
+    else
+      R := OcOrderLoop(ADoc, V, -1, AAnc, AAncLen, ANodes, ADepth + 1);
+    if R <> 0 then
+    begin
+      Result := R;
+      Exit;
+    end;
+  end;
+end;
+
 { An integer as veraPDF reads it from a dictionary entry: a number
   truncated toward zero, a string its byte length; False for anything else. }
 function AFInteger(V: TLandrixEInvoicePdfObject; out AValue: Int64): Boolean;
@@ -1038,7 +1096,15 @@ begin
   { built at run time: literals of this size lose precision as Extended }
   FMaxReal := FloatOf('3.403e38');
   FMinReal := FloatOf('1.175e-38');
+  FFieldSeen := TStringList.Create;
+  FFieldSeen.Sorted := True;
   Reset;
+end;
+
+destructor TLandrixEInvoicePdfARuleCheck.Destroy;
+begin
+  FFieldSeen.Free;
+  inherited Destroy;
 end;
 
 procedure TLandrixEInvoicePdfARuleCheck.Reset;
@@ -1622,31 +1688,46 @@ begin
 end;
 
 { 6.1.12: the permissions dictionary and, with DocMDP, the signature
-  references of every signature (the DocMDP and UR3 signatures and the
-  signature fields of the AcroForm).
+  references of the values of the AcroForm's signature fields.
   DE: 6.1.12: das Berechtigungs-Dictionary und, mit DocMDP, die
-  Signaturreferenzen jeder Signatur (die DocMDP- und UR3-Signatur und die
-  Signaturfelder des AcroForm). }
+  Signaturreferenzen der Werte der Signaturfelder des AcroForm. }
 procedure TLandrixEInvoicePdfARuleCheck.CheckPerms;
 var
-  Perms, Form: TLandrixEInvoicePdfObject;
+  Perms, Form, Fields, Raw: TLandrixEInvoicePdfObject;
   I: Integer;
 begin
   if FDoc.Catalog = nil then
     Exit;
   Perms := FDoc.DGet(FDoc.Catalog, 'Perms');
-  if (Perms = nil) or not Perms.IsDictLike then
-    Exit;
-  for I := 0 to Integer(Perms.DVals.Count) - 1 do
-    if (Perms.DKeys[I] <> 'UR3') and (Perms.DKeys[I] <> 'DocMDP') then
-      Fail(par_6_1_12_1, -1, -1, pss_File, -1, 'permissions key /' + AsciiText(Perms.DKeys[I]));
-  if Perms.RawGet('DocMDP') = nil then
-    Exit;
-  CheckSignature(FDoc.DGet(Perms, 'DocMDP'));
-  CheckSignature(FDoc.DGet(Perms, 'UR3'));
+  FDocMdp := False;
+  if (Perms <> nil) and Perms.IsDictLike then
+  begin
+    for I := 0 to Integer(Perms.DVals.Count) - 1 do
+      if (Perms.DKeys[I] <> 'UR3') and (Perms.DKeys[I] <> 'DocMDP') then
+        Fail(par_6_1_12_1, -1, -1, pss_File, -1, 'permissions key /' + AsciiText(Perms.DKeys[I]));
+    FDocMdp := Perms.RawGet('DocMDP') <> nil;
+  end;
+  { veraPDF judges 6.1.12-2 on the values of the signature fields (not on
+    the signatures of the permissions dictionary), and it reads the field
+    tree also without /DocMDP
+    DE: veraPDF beurteilt 6.1.12-2 an den Werten der Signaturfelder (nicht
+    an den Signaturen des Berechtigungs-Dictionarys) und liest den
+    Feldbaum auch ohne /DocMDP. }
   Form := FDoc.DGet(FDoc.Catalog, 'AcroForm');
-  if (Form <> nil) and Form.IsDictLike then
-    CheckFields(FDoc.DGet(Form, 'Fields'), '', 0);
+  if (Form = nil) or not Form.IsDictLike then
+    Exit;
+  Fields := FDoc.DGet(Form, 'Fields');
+  if (Fields = nil) or (Fields.Kind <> pok_Arr) then
+    Exit;
+  FFieldSeen.Clear;
+  for I := 0 to Fields.ArrCount - 1 do
+  begin
+    Raw := Fields.ArrItem(I);
+    if (Raw <> nil) and (Raw.Kind = pok_Ref) then
+      CheckFields(FDoc.Resolve(Raw), Raw.RefNum, 0)
+    else
+      CheckFields(Raw, -1, 0);
+  end;
 end;
 
 procedure TLandrixEInvoicePdfARuleCheck.CheckSignature(ASig: TLandrixEInvoicePdfObject);
@@ -1672,38 +1753,133 @@ begin
   end;
 end;
 
-{ AField: an array of fields or one field; the field type is inherited. }
-procedure TLandrixEInvoicePdfARuleCheck.CheckFields(AField: TLandrixEInvoicePdfObject; const AInheritedType: AnsiString;
+{ True when ARange is an array whose first four entries are numbers. }
+function ByteRangeReadable(ARange: TLandrixEInvoicePdfObject): Boolean;
+var
+  I: Integer;
+  E: TLandrixEInvoicePdfObject;
+begin
+  Result := False;
+  if (ARange = nil) or (ARange.Kind <> pok_Arr) or (ARange.ArrCount < 4) then
+    Exit;
+  for I := 0 to 3 do
+  begin
+    E := ARange.ArrItem(I);
+    if (E = nil) or (E.Kind <> pok_Num) then
+      Exit;
+  end;
+  Result := True;
+end;
+
+{ The field type of AField (object ANum, -1 a direct one) as veraPDF reads
+  it: its own /FT name, else the one of the nearest field up the /Parent
+  chain (not the field the walk came from); '' for none or an /FT that is
+  no name. veraPDF stops on a
+  /Parent loop without /FT, and a limit leaves it undecided: both set
+  FVeraThrows.
+  DE: Der Feldtyp von AField, wie veraPDF ihn liest: sein eigener /FT-Name,
+  sonst der des naechsten Feldes in der /Parent-Kette (nicht des Feldes,
+  von dem der Durchlauf kam); '' fuer keinen oder ein /FT, das kein Name
+  ist. veraPDF bricht an einer
+  /Parent-Schleife ohne /FT ab, und eine Grenze laesst es offen: beides
+  setzt FVeraThrows. }
+function TLandrixEInvoicePdfARuleCheck.FormFieldType(AField: TLandrixEInvoicePdfObject; ANum: Integer): AnsiString;
+var
+  Cur, FT, Raw: TLandrixEInvoicePdfObject;
+  Seen: array[0..MaxTreeDepth] of Integer;
+  SeenLen, K, Step: Integer;
+begin
+  Result := '';
+  Cur := AField;
+  SeenLen := 0;
+  if ANum >= 0 then
+  begin
+    Seen[0] := ANum;
+    SeenLen := 1;
+  end;
+  for Step := 0 to MaxTreeDepth do
+  begin
+    if (Cur = nil) or not Cur.IsDictLike then
+      Exit;
+    { an /FT that is no name is no field type, and veraPDF does not go up
+      from it }
+    FT := FDoc.DGet(Cur, 'FT');
+    if FT <> nil then
+    begin
+      if FT.Kind = pok_Name then
+        Result := FT.NameVal;
+      Exit;
+    end;
+    Raw := Cur.RawGet('Parent');
+    if (Raw <> nil) and (Raw.Kind = pok_Ref) then
+    begin
+      for K := 0 to SeenLen - 1 do
+        if Seen[K] = Raw.RefNum then
+        begin
+          FVeraThrows := True;
+          Exit;
+        end;
+      if SeenLen <= MaxTreeDepth then
+      begin
+        Seen[SeenLen] := Raw.RefNum;
+        Inc(SeenLen);
+      end;
+    end;
+    Cur := FDoc.Resolve(Raw);
+  end;
+  FVeraThrows := True;
+end;
+
+{ AField: a field (object ANum, -1 a direct one) reached through /Fields
+  and /Kids; checks its value when it is a signature field and walks its
+  kids. }
+procedure TLandrixEInvoicePdfARuleCheck.CheckFields(AField: TLandrixEInvoicePdfObject; ANum: Integer;
   ADepth: Integer);
 var
   I: Integer;
-  FT: TLandrixEInvoicePdfObject;
-  FieldType: AnsiString;
+  Kids, Raw, V: TLandrixEInvoicePdfObject;
 begin
-  if AField = nil then
+  if (AField = nil) or not AField.IsDictLike then
     Exit;
-  { a limit leaves the rule incomplete; the node budget also stops cycles }
+  { a limit leaves whether veraPDF stops undecided }
   Inc(FNodes);
   if (ADepth > MaxTreeDepth) or (FNodes > MaxNodes) then
   begin
-    FIncomplete[par_6_1_12_2] := True;
+    FVeraThrows := True;
     Exit;
   end;
-  if AField.Kind = pok_Arr then
+  if ANum >= 0 then
   begin
-    for I := 0 to AField.ArrCount - 1 do
-      CheckFields(FDoc.Resolve(AField.ArrItem(I)), AInheritedType, ADepth + 1);
-    Exit;
+    if FFieldSeen.IndexOf(IntToStr(ANum)) >= 0 then
+      Exit;
+    FFieldSeen.Add(IntToStr(ANum));
   end;
-  if not AField.IsDictLike then
+  if FormFieldType(AField, ANum) = 'Sig' then
+  begin
+    V := FDoc.DGet(AField, 'V');
+    if FDocMdp then
+      CheckSignature(V);
+    { veraPDF stops on a signature value that is an indirect dictionary
+      whose /ByteRange is no array of at least four numbers
+      DE: veraPDF bricht an einem Signaturwert ab, der ein indirektes
+      Dictionary ist, dessen /ByteRange kein Array aus mindestens vier
+      Zahlen ist. }
+    Raw := AField.RawGet('V');
+    if (Raw <> nil) and (Raw.Kind = pok_Ref) and (V <> nil) and (V.Kind = pok_Dict) and
+      not ByteRangeReadable(FDoc.DGet(V, 'ByteRange')) then
+      FVeraThrows := True;
+  end;
+  Kids := FDoc.DGet(AField, 'Kids');
+  if (Kids = nil) or (Kids.Kind <> pok_Arr) then
     Exit;
-  FieldType := AInheritedType;
-  FT := FDoc.DGet(AField, 'FT');
-  if (FT <> nil) and (FT.Kind = pok_Name) then
-    FieldType := FT.NameVal;
-  if FieldType = 'Sig' then
-    CheckSignature(FDoc.DGet(AField, 'V'));
-  CheckFields(FDoc.DGet(AField, 'Kids'), FieldType, ADepth + 1);
+  for I := 0 to Kids.ArrCount - 1 do
+  begin
+    Raw := Kids.ArrItem(I);
+    if (Raw <> nil) and (Raw.Kind = pok_Ref) then
+      CheckFields(FDoc.Resolve(Raw), Raw.RefNum, ADepth + 1)
+    else
+      CheckFields(Raw, -1, ADepth + 1);
+  end;
 end;
 
 { The leaves below ANode as veraPDF tells nodes and pages (the root a node,
@@ -2524,30 +2700,40 @@ end;
 procedure TLandrixEInvoicePdfARuleCheck.WalkEmbeddedFiles(ANode: TLandrixEInvoicePdfObject; ADepth: Integer);
 var
   Arr, Raw, V, T, Kids, O: TLandrixEInvoicePdfObject;
-  I, Num, Depth: Integer;
+  I, K, Num, Depth, Top: Integer;
+  Loop: Boolean;
   Superseded: TSupersededFlags;
 begin
   Superseded := nil;
-  if (ANode = nil) or not ANode.IsDictLike or FWalkBroken then
+  if (ANode = nil) or not ANode.IsDictLike then
     Exit;
-  Inc(FNodesC);
-  if (FNodesC > MaxWalkNodes) or (ADepth > MaxTreeDepth) then
+  { the tree has a budget of its own: a walk that ends early cannot tell
+    whether the tree has a loop, on which veraPDF stops
+    DE: Der Baum hat ein eigenes Budget: ein vorzeitig beendeter Durchlauf
+    kann nicht sagen, ob der Baum eine Schleife hat, an der veraPDF
+    abbricht. }
+  Inc(FNodesEf);
+  if (FNodesEf > MaxWalkNodes) or (ADepth > MaxTreeDepth) then
   begin
     BreakWalk;
+    FVeraThrows := True;
     Exit;
   end;
   Arr := FDoc.DGet(ANode, 'Names');
   if (Arr <> nil) and (Arr.Kind = pok_Arr) then
   begin
     { a node listed twice in /Kids is walked twice: its entries count }
-    Inc(FNodesC, Arr.ArrCount);
-    if FNodesC > MaxWalkNodes then
+    Inc(FNodesEf, Arr.ArrCount);
+    if FNodesEf > MaxWalkNodes then
     begin
       BreakWalk;
+      FVeraThrows := True;
       Exit;
     end;
     Superseded := SupersededNames(FDoc, Arr);
     I := 1;
+    if FWalkBroken then
+      I := Arr.ArrCount;
     while I < Arr.ArrCount do
     begin
       if Superseded[I div 2] then
@@ -2585,7 +2771,34 @@ begin
   Kids := FDoc.DGet(ANode, 'Kids');
   if (Kids <> nil) and (Kids.Kind = pok_Arr) then
     for I := 0 to Kids.ArrCount - 1 do
-      WalkEmbeddedFiles(FDoc.Resolve(Kids.ArrItem(I)), ADepth + 1);
+    begin
+      Raw := Kids.ArrItem(I);
+      Num := -1;
+      if (Raw <> nil) and (Raw.Kind = pok_Ref) then
+        Num := Raw.RefNum;
+      { veraPDF stops on a kid that is one of its ancestors (a node reached
+        twice on other paths it reads twice)
+        DE: veraPDF bricht an einem Kind ab, das einer seiner Vorfahren ist
+        (einen auf anderen Wegen zweimal erreichten Knoten liest es zweimal). }
+      Loop := False;
+      if Num >= 0 then
+        for K := 0 to FEfAncLen - 1 do
+          if FEfAnc[K] = Num then
+            Loop := True;
+      if Loop then
+      begin
+        FVeraThrows := True;
+        BreakWalk;
+        Exit;
+      end;
+      Top := FEfAncLen;
+      if FEfAncLen >= Length(FEfAnc) then
+        SetLength(FEfAnc, 2 * FEfAncLen + 16);
+      FEfAnc[FEfAncLen] := Num;
+      Inc(FEfAncLen);
+      WalkEmbeddedFiles(FDoc.Resolve(Raw), ADepth + 1);
+      FEfAncLen := Top;
+    end;
 end;
 
 procedure TLandrixEInvoicePdfARuleCheck.SpecFail(ARule: TLandrixEInvoicePdfARule; AIndex: Integer;
@@ -3056,7 +3269,7 @@ const
 var
   N, I, K: Integer;
   X: TLandrixEInvoicePdfXrefEntry;
-  Obj, D, F, UF, R, EF, S, Sub, Names: TLandrixEInvoicePdfObject;
+  Obj, D, F, UF, R, EF, S, Sub, Names, Raw: TLandrixEInvoicePdfObject;
 begin
   SetLength(FAssoc, FDoc.XrefCount);
   SetLength(FAssocPage, FDoc.XrefCount);
@@ -3086,7 +3299,18 @@ begin
   begin
     Names := FDoc.DGet(FDoc.Catalog, 'Names');
     if (Names <> nil) and Names.IsDictLike then
+    begin
+      FEfAncLen := 0;
+      FNodesEf := 0;
+      Raw := Names.RawGet('EmbeddedFiles');
+      if (Raw <> nil) and (Raw.Kind = pok_Ref) then
+      begin
+        SetLength(FEfAnc, 16);
+        FEfAnc[0] := Raw.RefNum;
+        FEfAncLen := 1;
+      end;
       WalkEmbeddedFiles(FDoc.DGet(Names, 'EmbeddedFiles'), 0);
+    end;
     CollectAF;
   end
   else
@@ -3146,18 +3370,20 @@ end;
   tut), kein /AS (6.9-4). }
 procedure TLandrixEInvoicePdfARuleCheck.CheckOptionalContent;
 var
-  OCP, OCGs, G, Configs, C, N, O: TLandrixEInvoicePdfObject;
+  OCP, OCGs, G, Configs, C, N, O, Raw: TLandrixEInvoicePdfObject;
   Cfgs: array of TLandrixEInvoicePdfObject;
   Groups, Seen: TOcNames;
   Removed: TOcFlags;
-  GroupCount, SeenCount, CfgCount, I, K: Integer;
+  GroupCount, SeenCount, CfgCount, I, K, LoopNodes: Integer;
   GroupsOk, HasD, HasName, NameOk: Boolean;
   Name: TLandrixEInvoiceString;
+  Anc: TOcRefs;
 begin
   Groups := nil;
   Seen := nil;
   Cfgs := nil;
   Removed := nil;
+  Anc := nil;
   OCP := FDoc.DGet(FDoc.Catalog, 'OCProperties');
   if (OCP = nil) or (OCP.Kind <> pok_Dict) then
     Exit;
@@ -3202,6 +3428,28 @@ begin
         Inc(CfgCount);
       end;
     end;
+
+  { veraPDF stops on an /Order array that holds itself (with or without
+    /OCGs)
+    DE: veraPDF bricht an einem /Order-Array ab, das sich selbst enthaelt
+    (mit oder ohne /OCGs). }
+  LoopNodes := 0;
+  for I := 0 to CfgCount - 1 do
+  begin
+    Raw := Cfgs[I].RawGet('Order');
+    O := FDoc.DGet(Cfgs[I], 'Order');
+    if (O = nil) or (O.Kind <> pok_Arr) then
+      Continue;
+    if (Raw <> nil) and (Raw.Kind = pok_Ref) then
+      K := OcOrderLoop(FDoc, O, Raw.RefNum, Anc, 0, LoopNodes, 0)
+    else
+      K := OcOrderLoop(FDoc, O, -1, Anc, 0, LoopNodes, 0);
+    if K <> 0 then
+    begin
+      FVeraThrows := True;
+      Break;
+    end;
+  end;
 
   { beyond MaxOcNames configurations the rest stays unchecked }
   if CfgCount > MaxOcNames then

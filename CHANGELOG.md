@@ -321,6 +321,16 @@ Supported invoice standards are documented per release.
   pages, with a single Separation without a buildable alternate and with text without a font (which has no font
   to check; before, these left every rule open). The PDF/A unit tests now build documents with a page, since
   veraPDF does not validate one whose page tree has none.
+- The test oracle also compares the PDF/A unit tests that check a document directly (not through one rule), 684
+  test PDFs in all. Fixed with it: 6.1.12-2 is judged on the signature values of the form's signature fields (with
+  /DocMDP in /Perms, also a direct value), no longer on the signatures of /Perms, as veraPDF does; a field's type is
+  its own /FT name or the one up its /Parent chain (an /FT that is no name counts as none), not the type of the field
+  the walk came from; a field tree with a loop is read once per field, so 6.1.12-2 is decided there. veraPDF stops
+  (every rule stays open) on a signature field value that is an indirect dictionary whose /ByteRange is no array of
+  at least four numbers, on a /Parent loop without /FT, on a loop in the EmbeddedFiles name tree (not in other name
+  trees; that tree now has a walk budget of its own) and on an optional content /Order array that holds itself. A
+  hexadecimal string above 65535 bytes is measured whole for 6.1.13-3 (only a literal one is cut short by veraPDF),
+  so its length is decided. New tests show how veraPDF reads content streams and string lengths.
 - PDF/A level 1, stage E: a TrueType or CFF font program or a /CIDSet with a filter veraPDF does not know (as its only
   filter) is read undecoded, as veraPDF reads it (before, it counted as empty, so such a program was taken as
   rejected); a content stream or /CIDToGIDMap with such a filter still reads as empty, and such a filter before another

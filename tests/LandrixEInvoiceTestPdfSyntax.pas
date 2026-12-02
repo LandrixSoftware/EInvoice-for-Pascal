@@ -830,6 +830,16 @@ begin
     end;
 end;
 
+{ ACount copies of S. }
+function RepeatedText(const S: AnsiString; ACount: Integer): AnsiString;
+var
+  I: Integer;
+begin
+  Result := '';
+  for I := 1 to ACount do
+    Result := Result + S;
+end;
+
 function Repeated(C: AnsiChar; ACount: Integer): AnsiString;
 var
   I: Integer;
@@ -888,6 +898,11 @@ begin
     '</rdf:Bag></pdfaExtension:schemas></rdf:Description>' + LF;
 end;
 
+{ Writes APdf and the outcome of every rule of ARules to the -pdfa-dump
+  folder (no rule asserted), so that tools/pdfcheck/test-oracle.py compares
+  the rules the native check decides there with veraPDF. }
+procedure DumpChecked(const APdf: AnsiString; const AMessage: string; ARules: TLandrixEInvoicePdfARuleCheck); forward;
+
 procedure TestPdfAClean;
 var
   Pdf: AnsiString;
@@ -912,6 +927,7 @@ begin
     Doc := LoadWithFacts(Pdf, Facts);
     try
       Rules.Check(Doc, Facts);
+      DumpChecked(Pdf, 'TestPdfAClean 1', Rules);
       CheckEqualsStr('', FailedRules(Rules), 'failed rules');
       for R := Low(TLandrixEInvoicePdfARule) to High(TLandrixEInvoicePdfARule) do
       begin
@@ -945,7 +961,8 @@ var
   Res: TLandrixEInvoicePdfARuleResult;
 begin
   { header %PDF-1.8 without binary comment; 1: /Perms with another key and
-    DocMDP, whose signature 9 has a digest in a reference; 2/5: a page with
+    DocMDP, whose signature 9 has a digest in a reference (not judged:
+    veraPDF reads the signature values of fields only); 2/5: a page with
     a 2 x 2 CropBox; 3: CR after stream, wrong /Length, /F, LZWDecode; 4:
     numbers, strings and names beyond the limits; object 6: two spaces
     after its number; 7: Crypt without parameters and a CR that /Length
@@ -974,8 +991,9 @@ begin
     try
       Check(Facts.Complete, 'complete: ' + Facts.Problems.Text);
       Rules.Check(Doc, Facts);
+      DumpChecked(Pdf, 'TestPdfAViolations 1', Rules);
       CheckEqualsStr('6.1.2-1 6.1.2-2 6.1.3-1 6.1.3-3 6.1.4-2 6.1.6-1 6.1.6-2 6.1.7.1-1 6.1.7.1-2 6.1.7.1-3 6.1.7.2-1 6.1.9-1 ' +
-        '6.1.12-1 6.1.12-2 6.1.13-1 6.1.13-2 6.1.13-3 6.1.13-4 6.1.13-5 6.1.13-11 6.6.2.1-1', FailedRules(Rules),
+        '6.1.12-1 6.1.13-1 6.1.13-2 6.1.13-3 6.1.13-4 6.1.13-5 6.1.13-11 6.6.2.1-1', FailedRules(Rules),
         'failed rules');
       Res := Rules.RuleResult(par_6_1_7_2_1);
       CheckEquals(2, Res.Failures, 'LZWDecode and Crypt with Std');
@@ -1009,8 +1027,8 @@ var
   Doc: TLandrixEInvoicePdfDocument;
   Rules: TLandrixEInvoicePdfARuleCheck;
 begin
-  { field 10 lists itself twice as its kid: without a node budget the walk
-    would take about 2^64 steps }
+  { field 10 lists itself twice as its kid: a walk that does not remember
+    the fields it read would take about 2^64 steps }
   Pdf := BuildPdf(GoodHeader, [
     '1 0 obj' + LF + '<< /Type /Catalog /Pages 2 0 R /Perms << /DocMDP 9 0 R >> /AcroForm << /Fields [10 0 R] >> >>' +
       LF + 'endobj' + LF, Pages, PageObj,
@@ -1022,8 +1040,9 @@ begin
     Doc := LoadWithFacts(Pdf, Facts);
     try
       Rules.Check(Doc, Facts);
+      DumpChecked(Pdf, 'TestPdfALimits 1', Rules);
       CheckEqualsStr('6.6.2.1-1', FailedRules(Rules), 'failed rules');
-      Check(Rules.RuleResult(par_6_1_12_2).Outcome = pro_Incomplete, '6.1.12-2 incomplete at the node budget');
+      Check(Rules.RuleResult(par_6_1_12_2).Outcome = pro_Passed, '6.1.12-2 passed: a field loop ends');
       Check(Rules.RuleResult(par_6_1_12_1).Outcome = pro_Passed, '6.1.12-1 passed');
     finally
       Doc.Free;
@@ -1083,6 +1102,7 @@ begin
     try
       Check(Facts.Complete, 'complete: ' + Facts.Problems.Text);
       Rules.Check(Doc, Facts);
+      DumpChecked(Pdf, 'TestPdfAInteractive 1', Rules);
       CheckEqualsStr('6.3.2-2 6.3.3-3 6.3.3-4 6.4.1-2 6.4.1-3 6.5.1-1 6.5.1-2 6.5.2-2 6.6.2.1-1', FailedRules(Rules),
         'failed rules');
       Res := Rules.RuleResult(par_6_3_2_2);
@@ -1147,6 +1167,7 @@ begin
     try
       Check(Facts.Complete, 'complete: ' + Facts.Problems.Text);
       Rules.Check(Doc, Facts);
+      DumpChecked(Pdf, 'TestPdfAInteractive2 1', Rules);
       CheckEqualsStr('6.3.1-1 6.3.3-1 6.3.3-2 6.4.1-1 6.4.2-1 6.4.2-2 6.5.1-1 6.5.1-2 6.5.2-1 6.6.2.1-1',
         FailedRules(Rules),
         'failed rules');
@@ -1199,6 +1220,7 @@ begin
     try
       Check(Facts.Complete, 'complete: ' + Facts.Problems.Text);
       Rules.Check(Doc, Facts);
+      DumpChecked(Pdf, 'TestPdfAFiles 1', Rules);
       CheckEqualsStr('6.6.2.1-1 6.8-1 6.8-2 6.8-3 6.8-4 6.9-1 6.9-2 6.9-3 6.9-4 6.10-1 6.10-2 6.11-1', FailedRules(Rules),
         'failed rules');
       CheckEquals(2, Rules.RuleResult(par_6_8_1).Failures, 'stream 13 under F and UF');
@@ -1241,6 +1263,7 @@ begin
     try
       Check(Facts.Complete, 'complete: ' + Facts.Problems.Text);
       Rules.Check(Doc, Facts);
+      DumpChecked(Pdf, 'TestPdfAFiles 2', Rules);
       CheckEqualsStr('6.6.2.1-1', FailedRules(Rules), 'failed rules');
       Check(Rules.RuleResult(par_6_8_1).Outcome = pro_Passed, '6.8-1 passed');
       Check(Rules.RuleResult(par_6_8_4).Outcome = pro_Passed, '6.8-4 passed (/AF /MC0 BDC)');
@@ -1256,9 +1279,8 @@ begin
     Facts.Free;
   end;
 
-  { limits and decoding: the EmbeddedFiles name tree 5 is its own kid, so
-    the unassociated file specification 10 is no proven failure of 6.8-4;
-    /D's /Order 30 contains itself (incomplete, no failure); group 20 has no
+  { limits and decoding: the EmbeddedFiles name tree 5 lists node 6 twice
+    (no loop: veraPDF reads it twice); /D's /Order 30 lists array 31 twice (no loop); group 20 has no
     name, and an /Order entry without a string name removes nothing (6.9-3
     once, in the first of /Configs); <FEFFD8000041> is a high surrogate
     without its low one, which veraPDF decodes with the next unit as one U+FFFD,
@@ -1269,10 +1291,12 @@ begin
       '<< /Name <FEFFFFFD> >>] >> >>' + LF + 'endobj' + LF,
     '2 0 obj' + LF + '<< /Type /Pages /Kids [3 0 R] /Count 1 >>' + LF + 'endobj' + LF,
     '3 0 obj' + LF + '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>' + LF + 'endobj' + LF,
-    '5 0 obj' + LF + '<< /Kids [5 0 R] >>' + LF + 'endobj' + LF,
+    '5 0 obj' + LF + '<< /Kids [6 0 R 6 0 R] >>' + LF + 'endobj' + LF,
+    '6 0 obj' + LF + '<< /Names [(a) 10 0 R] /Limits [(a) (a)] >>' + LF + 'endobj' + LF,
     '10 0 obj' + LF + '<< /Type /Filespec /F (a) /UF (a) /AFRelationship /Data >>' + LF + 'endobj' + LF,
     '20 0 obj' + LF + '<< /Type /OCG >>' + LF + 'endobj' + LF,
-    '30 0 obj' + LF + '[30 0 R]' + LF + 'endobj' + LF], LF, FileId, LF);
+    '30 0 obj' + LF + '[31 0 R 31 0 R]' + LF + 'endobj' + LF,
+    '31 0 obj' + LF + '[(label)]' + LF + 'endobj' + LF], LF, FileId, LF);
   Facts := TLandrixEInvoicePdfSyntaxFacts.Create;
   Rules := TLandrixEInvoicePdfARuleCheck.Create;
   try
@@ -1280,9 +1304,8 @@ begin
     try
       Check(Facts.Complete, 'complete: ' + Facts.Problems.Text);
       Rules.Check(Doc, Facts);
-      CheckEqualsStr('6.6.2.1-1 6.9-2 6.9-3', FailedRules(Rules), 'failed rules');
-      Check(Rules.RuleResult(par_6_8_1).Outcome = pro_Incomplete, '6.8-1 incomplete (name tree cycle)');
-      CheckEquals(1, Rules.RuleResult(par_6_9_3).Failures, 'the /Order cycle of /D is no failure');
+      DumpChecked(Pdf, 'TestPdfAFiles 3', Rules);
+      CheckEqualsStr('6.6.2.1-1 6.8-4 6.9-2 6.9-3', FailedRules(Rules), 'failed rules');
     finally
       Doc.Free;
     end;
@@ -1334,6 +1357,7 @@ begin
     try
       Check(Facts.Complete, 'complete: ' + Facts.Problems.Text);
       Rules.Check(Doc, Facts);
+      DumpChecked(Pdf, 'TestPdfAMetadata 1', Rules);
       CheckEqualsStr('6.6.2.1-2 6.6.2.1-3 6.6.2.1-4 6.6.2.1-5 6.6.2.3.1-2 6.6.4-3 6.6.4-4', FailedRules(Rules),
         'failed rules');
       CheckEquals(20, Rules.RuleResult(par_6_6_2_1_2).ObjNum, 'header of the main packet');
@@ -1363,6 +1387,7 @@ begin
     try
       Check(Facts.Complete, 'complete: ' + Facts.Problems.Text);
       Rules.Check(Doc, Facts);
+      DumpChecked(Pdf, 'TestPdfAMetadata 2', Rules);
       CheckEqualsStr('6.6.2.1-5 6.6.4-1', FailedRules(Rules), 'failed rules');
       CheckEquals(2, Rules.RuleResult(par_6_6_2_1_5).Failures, 'no RDF and UTF-16LE');
       Check(Rules.RuleResult(par_6_6_2_1_2).Outcome = pro_Passed, '6.6.2.1-2 passed (no RDF, no header)');
@@ -1391,6 +1416,7 @@ begin
     try
       Check(Facts.Complete, 'complete: ' + Facts.Problems.Text);
       Rules.Check(Doc, Facts);
+      DumpChecked(Pdf, 'TestPdfAMetadata 3', Rules);
       CheckEqualsStr('6.6.2.1-1', FailedRules(Rules), 'failed rules');
       Check(Rules.RuleResult(par_6_6_2_1_2).Outcome = pro_Incomplete, '6.6.2.1-2 incomplete');
       Check(Rules.RuleResult(par_6_6_4_1).Outcome = pro_Passed, '6.6.4-1 not judged without a main packet');
@@ -1455,6 +1481,7 @@ begin
     try
       Check(Facts.Complete, 'complete: ' + Facts.Problems.Text);
       Rules.Check(Doc, Facts);
+      DumpChecked(Pdf, 'TestPdfAExtension 1', Rules);
       CheckEqualsStr('6.6.2.3.2-1 6.6.2.3.3-1 6.6.2.3.3-2 6.6.2.3.3-3 6.6.2.3.3-4 6.6.2.3.3-5 6.6.2.3.3-6 ' +
         '6.6.2.3.3-7 6.6.2.3.3-8 6.6.2.3.3-9 6.6.2.3.3-10 6.6.2.3.3-11 6.6.2.3.3-12 6.6.2.3.3-13 6.6.2.3.3-14 ' +
         '6.6.2.3.3-15 6.6.2.3.3-16 6.6.2.3.3-17 6.6.2.3.3-18', FailedRules(Rules), 'failed rules');
@@ -1487,6 +1514,7 @@ begin
     try
       Check(Facts.Complete, 'complete: ' + Facts.Problems.Text);
       Rules.Check(Doc, Facts);
+      DumpChecked(Pdf, 'TestPdfAExtension 2', Rules);
       CheckEqualsStr('', FailedRules(Rules), 'failed rules');
       Check(Rules.RuleResult(par_6_6_2_3_3_8).Outcome = pro_Passed, '6.6.2.3.3-8 passed');
       Check(Rules.RuleResult(par_6_6_2_3_3_17).Outcome = pro_Passed, '6.6.2.3.3-17 passed');
@@ -1570,8 +1598,8 @@ begin
   Result := DumpDir;
 end;
 
-procedure DumpCase(const APdf: AnsiString; ARule: TLandrixEInvoicePdfARule;
-  AExpected: TLandrixEInvoicePdfARuleOutcome; const AMessage: string; ARules: TLandrixEInvoicePdfARuleCheck);
+procedure DumpLine(const APdf: AnsiString; const ARule, AExpected, AMessage: string;
+  ARules: TLandrixEInvoicePdfARuleCheck);
 const
   Letters: array[TLandrixEInvoicePdfARuleOutcome] of string = ('n', 'p', 'f', 'i');
 var
@@ -1589,7 +1617,7 @@ begin
   finally
     F.Free;
   end;
-  Line := Name + #9 + LandrixEInvoicePdfARuleNumber(ARule) + #9 + OutcomeText(AExpected) + #9 +
+  Line := Name + #9 + ARule + #9 + AExpected + #9 +
     StringReplace(AMessage, #9, ' ', [rfReplaceAll]) + #9;
   for R := Low(TLandrixEInvoicePdfARule) to High(TLandrixEInvoicePdfARule) do
     Line := Line + LandrixEInvoicePdfARuleNumber(R) + '=' + Letters[ARules.RuleResult(R).Outcome] + ' ';
@@ -1607,6 +1635,18 @@ begin
   finally
     CloseFile(Idx);
   end;
+end;
+
+procedure DumpCase(const APdf: AnsiString; ARule: TLandrixEInvoicePdfARule;
+  AExpected: TLandrixEInvoicePdfARuleOutcome; const AMessage: string; ARules: TLandrixEInvoicePdfARuleCheck);
+begin
+  DumpLine(APdf, LandrixEInvoicePdfARuleNumber(ARule), OutcomeText(AExpected), AMessage, ARules);
+end;
+
+procedure DumpChecked(const APdf: AnsiString; const AMessage: string; ARules: TLandrixEInvoicePdfARuleCheck);
+begin
+  if PdfADumpDir <> '' then
+    DumpLine(APdf, '*', '-', AMessage, ARules);
 end;
 
 function OutcomeOfDump(const APdf: AnsiString; ARule: TLandrixEInvoicePdfARule;
@@ -1832,6 +1872,139 @@ end;
   /Rect entry, boxes read by their first four entries, a /Count that does
   not match, a kid without /Type, a stale action generation, a duplicate
   name of an embedded file and a large appearance dictionary. }
+{ 6.1.12-2 and the signature fields: veraPDF judges the signature values of
+  the fields (not the signatures of /Perms) and stops on some /ByteRange
+  values. }
+procedure TestPdfASignatures;
+const
+  DocMdp = '/Perms << /DocMDP 10 0 R >> ';
+  Form = '/AcroForm << /Fields [11 0 R] >>';
+  Digest = '/Reference [ << /Type /SigRef /TransformMethod /DocMDP /DigestMethod /MD5 >> ]';
+  Range = '/ByteRange [0 10 20 10] /Contents <00> ';
+  Field = '<< /FT /Sig /T (s) /V 10 0 R >>';
+begin
+  CheckOutcome(CatalogPdf('/Perms << /DocMDP 10 0 R >>', '', '', '', '', [ObjText(10, '<< /Type /Sig ' + Range + Digest +
+    ' >>')]), par_6_1_12_2, pro_Passed, 'the signatures of /Perms are not judged');
+  CheckOutcome(CatalogPdf(DocMdp + Form, '', '', '', '', [ObjText(10, '<< /Type /Sig ' + Range + Digest + ' >>'),
+    ObjText(11, Field)]), par_6_1_12_2, pro_Failed, 'a signature field value with /DigestMethod');
+  CheckOutcome(CatalogPdf(Form, '', '', '', '', [ObjText(10, '<< /Type /Sig ' + Range + Digest + ' >>'),
+    ObjText(11, Field)]), par_6_1_12_2, pro_Passed, 'without /DocMDP the signature values are not judged');
+  CheckOutcome(CatalogPdf(DocMdp + Form, '', '', '', '', [ObjText(10, '<< /Type /Sig ' + Range +
+    '/Reference [ 12 0 R ] >>'), ObjText(11, '<< /FT /Sig /T (p) /Kids [13 0 R] >>'),
+    ObjText(12, '<< /DigestLocation [1 2] >>'), ObjText(13, '<< /T (c) /Parent 11 0 R /V 10 0 R >>')]),
+    par_6_1_12_2, pro_Failed, 'a signature value of a kid that inherits /FT /Sig');
+  CheckOutcome(CatalogPdf(DocMdp + '/AcroForm << /Fields [<< /FT /Sig /T (s) /V << /Type /Sig ' + Digest + ' >> >>] >>',
+    '', '', '', '', [ObjText(10, '<< /Type /Sig >>')]), par_6_1_12_2, pro_Failed,
+    'a direct signature value without /ByteRange is judged');
+  CheckOutcome(CatalogPdf(Form, '', '', '', '', [ObjText(10, '<< /Type /Sig /Contents <00> >>'), ObjText(11, Field)]),
+    par_6_1_12_2, pro_Incomplete, 'a signature value without /ByteRange makes veraPDF stop');
+  CheckOutcome(CatalogPdf(Form, '', '', '', '', [ObjText(10, '<< /Type /Sig /ByteRange [0 10 20] >>'),
+    ObjText(11, Field)]), par_6_1_12_2, pro_Incomplete, 'a /ByteRange of three numbers makes veraPDF stop');
+  CheckOutcome(CatalogPdf(Form, '', '', '', '', [ObjText(10, '<< /Type /Sig /ByteRange [0 /a 20 10] >>'),
+    ObjText(11, Field)]), par_6_1_12_2, pro_Incomplete, 'a /ByteRange with a name makes veraPDF stop');
+  CheckOutcome(CatalogPdf(Form, '', '', '', '', [ObjText(10, '<< /Type /Sig /ByteRange 5 >>'),
+    ObjText(11, Field)]), par_6_1_12_2, pro_Incomplete, 'a /ByteRange that is no array makes veraPDF stop');
+  CheckOutcome(CatalogPdf('/AcroForm << /Fields [11 0 R] >>', '', '', '', '', [ObjText(10, '<< /Type /Sig /ByteRange ' +
+    '[0 10 20 10 30 5] >>'), ObjText(11, '<< /FT /Sig /T (p) /Kids [12 0 R] >>'),
+    ObjText(12, '<< /T (c) /Parent 11 0 R /V 13 0 R >>'), ObjText(13, '<< /Type /Sig /ByteRange [0 10.5 -20 10] >>')]),
+    par_6_1_12_2, pro_Passed, 'a /ByteRange of six numbers or of reals is read');
+  CheckOutcome(CatalogPdf(Form, '', '', '', '', [StreamObj(10, 'x', ''), ObjText(11, Field)]), par_6_1_12_2, pro_Passed,
+    'a signature value that is a stream is read');
+  CheckOutcome(CatalogPdf('/AcroForm << /Fields [<< /FT /Sig /T (s) /V << /Type /Sig >> >>] >>', '', '', '', '', []),
+    par_6_1_12_2, pro_Passed, 'a direct signature value without /ByteRange is read');
+  CheckOutcome(CatalogPdf('', '', '', '/Annots [11 0 R]', '', [ObjText(10, '<< /Type /Sig >>'), ObjText(11,
+    '<< /Type /Annot /Subtype /Widget /F 4 /Rect [0 0 0 0] /FT /Sig /T (s) /V 10 0 R >>')]), par_6_1_12_2, pro_Passed,
+    'a signature widget outside /AcroForm is not read as a field');
+  { the field type comes from the /Parent chain, not from the walk }
+  CheckOutcome(CatalogPdf('/AcroForm << /Fields [11 0 R] >>', '', '', '', '', [ObjText(10, '<< /Type /Sig >>'),
+    ObjText(11, '<< /FT /Sig /T (a) /Kids [12 0 R] >>'), ObjText(12, '<< /T (c) /V 10 0 R >>')]), par_6_1_12_2,
+    pro_Passed, 'a kid without /Parent has no field type');
+  CheckOutcome(CatalogPdf('/AcroForm << /Fields [11 0 R] >>', '', '', '', '', [ObjText(10, '<< /Type /Sig >>'),
+    ObjText(11, '<< /FT /Tx /T (a) /Kids [12 0 R] >>'), ObjText(13, '<< /FT /Sig /T (b) >>'),
+    ObjText(12, '<< /T (c) /V 10 0 R /Parent 13 0 R >>')]), par_6_1_12_2, pro_Incomplete,
+    'a signature type from /Parent outside the walk makes veraPDF stop');
+  CheckOutcome(CatalogPdf('/AcroForm << /Fields [11 0 R] >>', '', '', '', '', [ObjText(10, '<< /Type /Sig >>'),
+    ObjText(11, '<< /FT /Sig /T (a) /Kids [12 0 R] >>'), ObjText(13, '<< /FT /Tx /T (b) >>'),
+    ObjText(12, '<< /T (c) /V 10 0 R /Parent 13 0 R >>')]), par_6_1_12_2, pro_Passed,
+    'a kid whose /Parent is a text field is no signature field');
+  CheckOutcome(CatalogPdf('/AcroForm << /Fields [11 0 R] >>', '', '', '', '', [ObjText(10, '<< /Type /Sig >>'),
+    ObjText(11, '<< /T (a) /V 10 0 R /Parent << /FT /Sig >> >>')]), par_6_1_12_2, pro_Incomplete,
+    'a direct /Parent with /FT /Sig makes veraPDF stop');
+  CheckOutcome(CatalogPdf('/AcroForm << /Fields [11 0 R] >>', '', '', '', '', [ObjText(10, '<< /Type /Sig >>'),
+    ObjText(11, '<< /T (a) /V 10 0 R /Parent 12 0 R >>'), ObjText(12, '<< /T (b) /Parent 11 0 R >>')]),
+    par_6_1_12_2, pro_Incomplete, 'a /Parent loop without /FT makes veraPDF stop');
+  CheckOutcome(CatalogPdf('/AcroForm << /Fields [11 0 R] >>', '', '', '', '', [ObjText(10, '<< /Type /Sig >>'),
+    ObjText(11, '<< /T (a) /FT (Sig) /V 10 0 R /Parent 12 0 R >>'), ObjText(12, '<< /FT /Sig >>')]), par_6_1_12_2,
+    pro_Passed, 'a field type that is a string counts as none, also for /Parent');
+end;
+
+{ Loops in name trees: veraPDF stops on one in the EmbeddedFiles tree only. }
+procedure TestPdfANameTrees;
+begin
+  CheckOutcome(CatalogPdf('/Names << /EmbeddedFiles 10 0 R >>', '', '', '', '', [ObjText(10, '<< /Kids [10 0 R] >>')]),
+    par_6_8_1, pro_Incomplete, 'an EmbeddedFiles node among its own kids makes veraPDF stop');
+  CheckOutcome(CatalogPdf('/Names << /EmbeddedFiles 10 0 R >>', '', '', '', '', [ObjText(10, '<< /Kids [11 0 R] >>'),
+    ObjText(11, '<< /Kids [10 0 R] /Limits [(a) (z)] >>')]), par_6_8_1, pro_Incomplete,
+    'an EmbeddedFiles node below itself makes veraPDF stop');
+  CheckOutcome(CatalogPdf('/Names << /Dests 10 0 R /JavaScript 10 0 R /AP 10 0 R >>', '', '', '', '',
+    [ObjText(10, '<< /Kids [10 0 R] >>')]), par_6_1_12_1, pro_Passed, 'a loop in another name tree is read');
+end;
+
+{ veraPDF stops on an /Order array of optional content that holds itself. }
+procedure TestPdfAOrderLoops;
+begin
+  CheckOutcome(CatalogPdf('/OCProperties << /OCGs [10 0 R] /D << /Name (cfg) /Order 11 0 R >> >>', '', '', '', '',
+    [ObjText(10, '<< /Type /OCG /Name (g) >>'), ObjText(11, '[11 0 R]')]), par_6_9_3, pro_Incomplete,
+    'an /Order array among its own entries makes veraPDF stop');
+  CheckOutcome(CatalogPdf('/OCProperties << /D << /Name (cfg) /Order [12 0 R] >> >>', '', '', '', '',
+    [ObjText(11, '[(a) 12 0 R]'), ObjText(12, '[[11 0 R]]')]), par_6_9_1, pro_Incomplete,
+    'an /Order array below itself without /OCGs makes veraPDF stop');
+  CheckOutcome(CatalogPdf('/OCProperties << /OCGs [10 0 R] /Configs [<< /Name (c) /Order 11 0 R >>] >>', '', '', '',
+    '', [ObjText(10, '<< /Type /OCG /Name (g) >>'), ObjText(11, '[10 0 R 11 0 R]')]), par_6_9_3, pro_Incomplete,
+    'an /Order loop in /Configs makes veraPDF stop');
+  CheckOutcome(CatalogPdf('/OCProperties << /OCGs [10 0 R] /D << /Name (cfg) /Order [11 0 R 11 0 R [11 0 R]] >> >>',
+    '', '', '', '', [ObjText(10, '<< /Type /OCG /Name (g) >>'), ObjText(11, '[10 0 R]')]), par_6_9_3, pro_Passed,
+    'an /Order array listed twice is read');
+end;
+
+{ How veraPDF reads content streams: what it drops and what it keeps. }
+procedure TestPdfAContentParse;
+begin
+  CheckOutcome(ContentPdf('2147483648 w', ' /Filter /DCTDecode', '', '', []), par_6_1_13_1, pro_Passed,
+    'a DCTDecode content stream gives no data');
+  CheckOutcome(ContentPdf('2147483648 w', ' /Filter /Fl', '', '', []), par_6_1_13_1, pro_Passed,
+    'the abbreviation /Fl does not decode a stream');
+  CheckOutcome(ContentPdf('2147483648 w /Span << /K 1 BDC', '', '', '', []), par_6_1_13_1, pro_Incomplete,
+    'an unclosed dictionary at the end is not decided');
+  CheckOutcome(ContentPdf('1 w ] 2147483648 w', '', '', '', []), par_6_1_13_1, pro_Passed,
+    'a stray ] ends the stream');
+  CheckOutcome(ContentPdf('[1 0 R] 0 d 2147483648 w', '', '', '', []), par_6_1_13_1, pro_Incomplete,
+    'a reference in an array is not decided');
+  CheckOutcome(ContentPdf('[q] 0 d 2147483648 w', '', '', '', []), par_6_1_13_1, pro_Incomplete,
+    'an operator in an array is not decided');
+  CheckOutcome(ContentPdf('Ix 2147483648 w', '', '', '', []), par_6_1_13_1, pro_Incomplete,
+    'a token starting with I is not decided');
+  CheckOutcome(ContentPdf('[(a) 2147483648] 0 d', '', '', '', []), par_6_1_13_1, pro_Failed,
+    'an integer after a string in an array');
+  CheckOutcome(ContentPdf('/F Do', '', '', '/XObject << /F 10 0 R >>', [StreamObj(10, '/F Do 2147483648 w',
+    ' /Type /XObject /Subtype /Form /BBox [0 0 1 1] /Resources << /XObject << /F 10 0 R >> >>')]), par_6_1_13_1,
+    pro_Failed, 'a form that draws itself');
+  { string lengths: UTF-16 code units of the bytes read as UTF-8; a literal
+    string keeps only about its first 65535 bytes }
+  CheckOutcome(CatalogPdf('', '', '', '', '', [ObjText(10, '(' + RepeatedText(#$F0#$9F#$98#$80, 16400) + ')')]),
+    par_6_1_13_3, pro_Incomplete, '16400 characters of two code units each in a literal string');
+  CheckOutcome(CatalogPdf('', '', '', '', '', [ObjText(10, '(' + RepeatedText(#$F0#$9F#$98#$80, 8200) + ')')]),
+    par_6_1_13_3, pro_Passed, '8200 characters of two code units each');
+  CheckOutcome(CatalogPdf('', '', '', '', '', [ObjText(10, '(' + RepeatedText(#$E4#$B8#$80, 33000) + ')')]),
+    par_6_1_13_3, pro_Incomplete, 'where a literal string of 99000 bytes is cut short is not decided');
+  CheckOutcome(CatalogPdf('', '', '', '', '', [ObjText(10, '<' + RepeatedText('E4B880', 33000) + '>')]),
+    par_6_1_13_3, pro_Failed, 'a hexadecimal string of 99000 bytes is not cut short');
+  CheckOutcome(CatalogPdf('', '', '', '', '', [ObjText(10, '<' + RepeatedText('F09F9880', 16400) + '>')]),
+    par_6_1_13_3, pro_Failed, '16400 characters of two code units each');
+  CheckOutcome(ContentPdf('<' + RepeatedText('E4B880', 33000) + '> Tj', '', '', '', []), par_6_1_13_3, pro_Failed,
+    'a hexadecimal string of 99000 bytes in a content stream');
+end;
+
 procedure TestPdfAReview;
 const
   Annot = '<< /Type /Annot /Subtype /Text /Rect [0 0 10 10] /AP << /N 11 0 R >>';
@@ -4102,6 +4275,7 @@ begin
     try
       Check(Facts.Complete, 'complete: ' + Facts.Problems.Text);
       Rules.Check(Doc, Facts);
+      DumpChecked(Pdf, 'TestPdfAProperties 1', Rules);
       CheckEqualsStr('6.6.2.3.1-1 6.6.2.3.1-2', FailedRules(Rules), 'failed rules');
       CheckEquals(1, Rules.RuleResult(par_6_6_2_3_1_1).Failures, 'only foo:undefined is undefined: ' +
         Rules.RuleResult(par_6_6_2_3_1_1).Detail);
@@ -4131,6 +4305,7 @@ begin
     try
       Check(Facts.Complete, 'complete: ' + Facts.Problems.Text);
       Rules.Check(Doc, Facts);
+      DumpChecked(Pdf, 'TestPdfAProperties 2', Rules);
       CheckEqualsStr('', FailedRules(Rules), 'failed rules');
       Check(Rules.RuleResult(par_6_6_2_3_1_2).Outcome = pro_Incomplete, '6.6.2.3.1-2 incomplete');
       Check(Rules.RuleResult(par_6_6_2_3_1_1).Outcome = pro_Passed, '6.6.2.3.1-1 passed');
@@ -4164,6 +4339,7 @@ begin
     try
       Check(Facts.Complete, 'complete: ' + Facts.Problems.Text);
       Rules.Check(Doc, Facts);
+      DumpChecked(Pdf, 'TestPdfAProperties 3', Rules);
       Check(Rules.RuleResult(par_6_6_2_3_1_2).Outcome = pro_Incomplete, '6.6.2.3.1-2 incomplete: ' +
         Rules.RuleResult(par_6_6_2_3_1_2).Detail);
     finally
@@ -4546,6 +4722,10 @@ begin
   RegisterTest('PdfA.Transparency', TestPdfATransparency);
   RegisterTest('PdfA.Jpeg2000', TestPdfAJpeg2000);
   RegisterTest('PdfA.Fonts', TestPdfAFonts);
+  RegisterTest('PdfA.Signatures', TestPdfASignatures);
+  RegisterTest('PdfA.NameTrees', TestPdfANameTrees);
+  RegisterTest('PdfA.OrderLoops', TestPdfAOrderLoops);
+  RegisterTest('PdfA.ContentParse', TestPdfAContentParse);
   RegisterTest('PdfA.Review', TestPdfAReview);
   RegisterTest('PdfA.VeraPdf', TestPdfAVeraPdf);
 end;
