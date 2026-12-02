@@ -116,6 +116,12 @@ type
     { Marks the program as not decided and stops. DE: Markiert das Programm
       als nicht entschieden und bricht ab. }
     procedure Undecided(const AReason: string);
+    { Rejects the program and stops. DE: Lehnt das Programm ab und bricht
+      ab. }
+    procedure Reject(const AReason: string);
+    { Marks that veraPDF stops the validation and stops. DE: Markiert, dass
+      veraPDF die Pruefung abbricht, und bricht ab. }
+    procedure Throws(const AReason: string);
     property Pos: Int64 read FPos;
     property Len: Int64 read FLen;
     property Data: TLandrixEInvoicePdfBytes read FData;
@@ -151,6 +157,16 @@ end;
 procedure TLandrixEInvoicePdfFontReader.Undecided(const AReason: string);
 begin
   Stop(pfl_Undecided, AReason);
+end;
+
+procedure TLandrixEInvoicePdfFontReader.Reject(const AReason: string);
+begin
+  Stop(pfl_Rejected, AReason);
+end;
+
+procedure TLandrixEInvoicePdfFontReader.Throws(const AReason: string);
+begin
+  Stop(pfl_Throws, AReason);
 end;
 
 function TLandrixEInvoicePdfFontReader.ReadByte: Integer;

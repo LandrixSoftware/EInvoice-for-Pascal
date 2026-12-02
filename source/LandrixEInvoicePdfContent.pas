@@ -292,7 +292,8 @@ type
     FJpxCache: TStringList;
     { font facts by font object (TFontFacts) }
     FFontCache: TStringList;
-    { TrueType programs by stream object (nil: the data not decided) }
+    { TrueType programs by stream object, CFF programs by stream object,
+      subset tag and kind (nil: the data not decided) }
     FTrueTypeCache: TStringList;
     { certain font findings (index into FF*) and their font facts }
     FEmbIdx: array of Integer;
@@ -419,7 +420,7 @@ implementation
 
 uses
   SysUtils, LandrixEInvoicePdfFontProgram, LandrixEInvoicePdfTrueType, LandrixEInvoicePdfFontGlyphs,
-  LandrixEInvoicePdfGlyphList;
+  LandrixEInvoicePdfGlyphList, LandrixEInvoicePdfCff;
 
 const
   { q may nest 28 levels deep (ISO 19005-2, 6.1.13) }
@@ -3524,6 +3525,11 @@ type
     Seen: array of Byte;
     { /W makes veraPDF throw when it reads the width of a glyph }
     WThrows: Boolean;
+    { veraPDF may stop when it reads a glyph of the font (a width of its
+      CFF program, or a CID-keyed CFF program in a simple font) }
+    GlyphMayStop: Boolean;
+    { veraPDF may stop when it builds the font (a CFF program not decided) }
+    MayThrow: Boolean;
     destructor Destroy; override;
     procedure Add(ACheck: TLandrixEInvoicePdfContentCheck; AMaybe: Boolean; const AText: string);
   end;
@@ -3863,6 +3869,145 @@ begin
     end;
   end;
   AWalk.FTrueTypeCache.AddObject(Key, Result);
+end;
+
+{ Whether the font name AName starts with a subset tag (six letters A to Z
+  and '+'), as the PDF/A rules on subsets test it. }
+function SubsetTag(const AName: AnsiString): Boolean;
+var
+  I: Integer;
+begin
+  Result := False;
+  if (Length(AName) < 7) or (AName[7] <> '+') then
+    Exit;
+  for I := 1 to 6 do
+    if (AName[I] < 'A') or (AName[I] > 'Z') then
+      Exit;
+  Result := True;
+end;
+
+{ Whether veraPDF takes the font name AName as the name of a subset (its
+  text up to the first '+' has six characters): 1 yes, 0 no, -1 veraPDF
+  builds no program (a name of '+' only), 2 not decided (bytes outside
+  ASCII). }
+function NameSubset(const AName: AnsiString): Integer;
+var
+  I, N: Integer;
+  Plus: Boolean;
+begin
+  Result := 2;
+  Plus := True;
+  for I := 1 to Length(AName) do
+  begin
+    if Ord(AName[I]) > 127 then
+      Exit;
+    if AName[I] <> '+' then
+      Plus := False;
+  end;
+  if (AName <> '') and Plus then
+  begin
+    Result := -1;
+    Exit;
+  end;
+  N := Length(AName);
+  for I := Length(AName) downto 1 do
+    if AName[I] = '+' then
+      N := I - 1;
+  if N = 6 then
+    Result := 1
+  else
+    Result := 0;
+end;
+
+{ The CFF program of the stream AStream (FontFile3), read once per subset
+  tag and kind (AOpenType: its "CFF " table); nil where its data are not
+  decided (or the decoding budget is spent). }
+function CffOf(AWalk: TLandrixEInvoicePdfContentWalk; AStream: TLandrixEInvoicePdfObject;
+  ASubset, AOpenType: Boolean): TLandrixEInvoicePdfCffProgram;
+var
+  Key: string;
+  Idx: Integer;
+  Data: TLandrixEInvoicePdfBytes;
+begin
+  Key := 'cff/' + AWalk.ObjId(AStream) + '/' + IntToStr(Ord(ASubset)) + '/' + IntToStr(Ord(AOpenType));
+  if AWalk.FTrueTypeCache.Find(Key, Idx) then
+  begin
+    Result := TLandrixEInvoicePdfCffProgram(AWalk.FTrueTypeCache.Objects[Idx]);
+    Exit;
+  end;
+  Result := nil;
+  Data := nil;
+  if not AWalk.FBudgetSpent and AWalk.StreamBytes(AStream, Data) then
+  begin
+    Inc(AWalk.FTotalBytes, Int64(Length(Data)));
+    if AWalk.FTotalBytes > MaxTotalBytes then
+    begin
+      AWalk.FBudgetSpent := True;
+      AWalk.FIncomplete := True;
+    end
+    else
+    begin
+      Result := TLandrixEInvoicePdfCffProgram.Create(Data, Length(Data) < LandrixEInvoicePdfFontMemoryLimit, ASubset,
+        AOpenType);
+      { the glyphs and charstrings count against the same budget }
+      Inc(AWalk.FTotalBytes, 4 * Result.Work + 4 * Int64(Result.CidCount));
+      if AWalk.FTotalBytes > MaxTotalBytes then
+      begin
+        AWalk.FBudgetSpent := True;
+        AWalk.FIncomplete := True;
+      end;
+    end;
+  end;
+  AWalk.FTrueTypeCache.AddObject(Key, Result);
+end;
+
+{ The state of the CFF program of font D (a Type 1 font, or with ACid the
+  descendant of a Type 0 font whose /Subtype is ASub) as Prog (TFontFacts):
+  /FontFile3 /Type1C or /CIDFontType0C is a CFF program, /OpenType one
+  whose "CFF " table veraPDF reads (a descendant of /Subtype CIDFontType2
+  or TrueType: not decided); an accepted program is parsed (2), a rejected
+  one not parsed (3). AProgram: the program; AThrows: veraPDF stops. }
+function CffProg(AWalk: TLandrixEInvoicePdfContentWalk; D: TLandrixEInvoicePdfObject; ACid: Boolean;
+  const ASub: AnsiString; out AProgram: TLandrixEInvoicePdfCffProgram; var AThrows, AMayThrow: Boolean): Integer;
+var
+  FF, V: TLandrixEInvoicePdfObject;
+  Sub3: AnsiString;
+  Subset: Integer;
+begin
+  Result := 1;
+  AProgram := nil;
+  FF := DescStream(AWalk, FontDescriptor(AWalk, D), 'FontFile3');
+  if FF = nil then
+    Exit;
+  Sub3 := SubtypeName(AWalk, FF);
+  if (Sub3 = 'OpenType') and ACid and ((ASub = 'CIDFontType2') or (ASub = 'TrueType')) then
+    Exit;
+  V := AWalk.DGetRef(D, 'BaseFont');
+  if (V = nil) or (V.Kind <> pok_Name) then
+    Exit;
+  Subset := NameSubset(V.NameVal);
+  if Subset = 2 then
+    Exit;
+  if Subset = -1 then
+  begin
+    Result := 0;
+    Exit;
+  end;
+  AProgram := CffOf(AWalk, FF, Subset = 1, Sub3 = 'OpenType');
+  if AProgram = nil then
+    Exit;
+  case AProgram.Load of
+    pfl_Accepted:
+      Result := 2;
+    pfl_Rejected:
+      Result := 3;
+    pfl_Throws:
+      AThrows := True;
+  else
+    { not decided: 1; veraPDF may also stop there (deep subroutine calls,
+      reads past a table) }
+    AMayThrow := True;
+  end;
 end;
 
 { The state of a TrueType program as Prog (TFontFacts) and AThrows: an
@@ -4631,6 +4776,7 @@ end;
   (veraPDF also takes the Type 0 font's /Type, name and descriptor from D). }
 procedure FontType0(AWalk: TLandrixEInvoicePdfContentWalk; F: TFontFacts; T: TLandrixEInvoicePdfObject);
 var
+  Cff: TLandrixEInvoicePdfCffProgram;
   A, D, E, V, Info, FF: TLandrixEInvoicePdfObject;
   Data: TLandrixEInvoicePdfBytes;
   Sub, Name, CReg, COrd, FReg, FOrd: AnsiString;
@@ -4661,7 +4807,18 @@ begin
     Prog := FontProgram(AWalk, D, Sub, True, Throws);
     if Throws then
       F.Throws := True;
-    if (Sub = 'CIDFontType2') and (Prog = 1) then
+    if (Prog = 1) and not ((Sub = 'CIDFontType2') and
+      (DescStream(AWalk, FontDescriptor(AWalk, D), 'FontFile2') <> nil)) then
+    begin
+      { a /FontFile3 program }
+      Throws := False;
+      Prog := CffProg(AWalk, D, True, Sub, Cff, Throws, F.MayThrow);
+      if Throws then
+        F.Throws := True;
+      if (Prog = 2) and (Cff <> nil) and (Cff.MayStop or Cff.MayOpen) then
+        F.GlyphMayStop := True;
+    end
+    else if (Sub = 'CIDFontType2') and (Prog = 1) then
     begin
       FF := DescStream(AWalk, FontDescriptor(AWalk, D), 'FontFile2');
       V := AWalk.DGetRef(D, 'CIDToGIDMap');
@@ -4755,7 +4912,8 @@ var
   Key: string;
   Sub: AnsiString;
   Idx, Prog, Std: Integer;
-  V, FF, Raw: TLandrixEInvoicePdfObject;
+  V, V2, FF, Raw: TLandrixEInvoicePdfObject;
+  Cff: TLandrixEInvoicePdfCffProgram;
   TT: TLandrixEInvoicePdfTrueTypeProgram;
   Throws: Boolean;
 begin
@@ -4789,6 +4947,27 @@ begin
   if Throws then
     Result.Throws := True;
   TT := nil;
+  if ((Sub = 'Type1') or (Sub = 'MMType1')) and (Prog = 1) and
+    (DescStream(AWalk, FontDescriptor(AWalk, F), 'FontFile') = nil) then
+  begin
+    Throws := False;
+    Prog := CffProg(AWalk, F, False, Sub, Cff, Throws, Result.MayThrow);
+    if Throws then
+      Result.Throws := True;
+    if (Prog = 2) and (Cff <> nil) then
+    begin
+      if Cff.MayStop or Cff.MayOpen or Cff.IsCid then
+        { a width veraPDF stops on; a CID-keyed program has no glyph for a
+          code without a name of the font's encoding }
+        Result.GlyphMayStop := True;
+      { 6.2.11.4.2-1 reads the charset of a subset with /CharSet: a
+        CID-keyed program makes veraPDF stop }
+      V2 := AWalk.DGetRef(FontDescriptor(AWalk, F), 'CharSet');
+      if Cff.IsCid and (V <> nil) and (V.Kind = pok_Name) and SubsetTag(V.NameVal) and (V2 <> nil) and
+        (V2.Kind = pok_Str) then
+        Result.Throws := True;
+    end;
+  end;
   if (Sub = 'TrueType') and (Prog = 1) then
   begin
     FF := DescStream(AWalk, FontDescriptor(AWalk, F), 'FontFile2');
@@ -4896,6 +5075,11 @@ begin
     FWalk.FMayThrow := True;
     FWalk.FIncomplete := True;
   end;
+  if Facts.MayThrow then
+  begin
+    FWalk.FMayThrow := True;
+    FWalk.FIncomplete := True;
+  end;
   for I := 0 to Integer(Length(Facts.Checks)) - 1 do
   begin
     N := FWalk.FFCount;
@@ -4989,6 +5173,11 @@ begin
   Facts := FontFactsOf(FWalk, FState.Font);
   Paint := FState.TextMode <> 3;
   Unsure := FState.TextMode < 0;
+  if Facts.GlyphMayStop then
+  begin
+    FWalk.FMayThrow := True;
+    FWalk.FIncomplete := True;
+  end;
   if Facts.WThrows then
   begin
     FWalk.FThrows := True;

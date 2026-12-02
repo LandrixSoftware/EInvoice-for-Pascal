@@ -5,6 +5,8 @@ the PDF/A font rules need.
 - The Adobe Glyph List (tools/fonts/src/agl/glyphlist.txt, committed
   byte-exact with its licence; SHA-256 in manifest.json): glyph name to the
   first Unicode value of its entry.
+- The predefined data of CFF (standard strings, encodings, charsets), from
+  tools/fonts/cff.json (transcribed from Adobe Technical Note #5176).
 - The simple-font encodings StandardEncoding, MacRomanEncoding,
   WinAnsiEncoding and MacExpertEncoding, the Mac OS Roman encoding and the
   standard Macintosh glyph order of the TrueType 'post' table, from
@@ -31,6 +33,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 OUTPUT = os.path.join(ROOT, "source", "LandrixEInvoicePdfGlyphList.pas")
 MANIFEST = os.path.join(HERE, "manifest.json")
 ENCODINGS = os.path.join(HERE, "encodings.json")
+CFF = os.path.join(HERE, "cff.json")
 
 NAME_RE = re.compile(r"^[A-Za-z0-9._]+$")
 
@@ -118,6 +121,21 @@ def read_encodings():
     return tables, macos, mac_names, observed
 
 
+def read_cff():
+    with io.open(CFF, encoding="utf-8") as f:
+        doc = json.load(f)
+    strings = [check_name(n) for n in doc["standard_strings"]]
+    if len(strings) != 391:
+        fail("standard_strings needs 391 entries")
+    for key in ("standard_encoding", "expert_encoding"):
+        if len(doc[key]) != 256 or any(not 0 <= v < 391 for v in doc[key]):
+            fail(key + " needs 256 SIDs")
+    for key in ("isoadobe_charset", "expert_charset", "expert_subset_charset"):
+        if any(not 0 < v < 391 for v in doc[key]):
+            fail(key + " needs standard SIDs")
+    return doc, strings
+
+
 def pas_str(s):
     return "'" + s.replace("'", "''") + "'"
 
@@ -144,6 +162,7 @@ def generate():
     manifest = load_sources()
     agl, notice = read_agl()
     tables, macos, mac_names, observed = read_encodings()
+    cff, cff_strings = read_cff()
     agl_names = sorted(agl, key=ordinal_key)
     macos_names = sorted(macos, key=ordinal_key)
     title = manifest["sources"]["agl"]["title"]
@@ -181,7 +200,8 @@ def generate():
     w("  encodings of ISO 32000-1 Annex D, the Mac OS Roman encoding (Table")
     w("  115) and the standard Macintosh glyph order of the TrueType 'post'")
     w("  table (Apple TrueType Reference Manual), also as veraPDF 1.30.4 reads")
-    w("  it (some standard glyphs under other names).")
+    w("  it (some standard glyphs under other names); the predefined strings,")
+    w("  encodings and charsets of CFF (Adobe Technical Note #5176).")
     w("")
     w("  DE: ERZEUGT von tools/fonts/gen-glyphlist.py - nicht von Hand aendern.")
     w("  tools/fonts/encodings.json oder die Quellen in tools/fonts/src aendern")
@@ -192,7 +212,9 @@ def generate():
     w("  einfacher Schriften aus ISO 32000-1 Anhang D, die Mac-OS-Roman-")
     w("  Kodierung (Tabelle 115) und die Standard-Macintosh-Glyphenfolge der")
     w("  TrueType-Tabelle 'post' (Apple TrueType Reference Manual), auch so, wie")
-    w("  veraPDF 1.30.4 sie liest (einige Standardglyphen unter anderen Namen). }")
+    w("  veraPDF 1.30.4 sie liest (einige Standardglyphen unter anderen Namen);")
+    w("  die vordefinierten Strings, Kodierungen und Charsets von CFF (Adobe")
+    w("  Technical Note #5176). }")
     w("")
     w("{ API: internal. May change in any release; use the facade LandrixEInvoice")
     w("  or the stable units instead.")
@@ -245,6 +267,36 @@ def generate():
     w("  TrueType-Tabelle 'post'; AObserved: wie veraPDF ihn liest. }")
     w("function LandrixEInvoicePdfMacGlyphName(AIndex: Integer; AObserved: Boolean): AnsiString;")
     w("")
+    w("type")
+    w("  { The predefined charsets of CFF (Adobe Technical Note #5176, Appendix C).")
+    w("    DE: Die vordefinierten Charsets von CFF (Adobe Technical Note #5176,")
+    w("    Anhang C). }")
+    w("  TLandrixEInvoicePdfCffCharset = (pcs_ISOAdobe, pcs_Expert, pcs_ExpertSubset);")
+    w("")
+    w("const")
+    w("  { The number of standard strings of CFF (SID 0 to 390).")
+    w("    DE: Die Zahl der Standard-Strings von CFF (SID 0 bis 390). }")
+    w("  LandrixEInvoicePdfCffStdStrings = 391;")
+    w("")
+    w("{ The CFF standard string of ASid (0 to 390; '' otherwise).")
+    w("  DE: Der CFF-Standard-String von ASid (0 bis 390; sonst ''). }")
+    w("function LandrixEInvoicePdfCffString(ASid: Integer): AnsiString;")
+    w("")
+    w("{ The number of glyphs of a predefined CFF charset, .notdef included.")
+    w("  DE: Die Zahl der Glyphen eines vordefinierten CFF-Charsets, mit .notdef. }")
+    w("function LandrixEInvoicePdfCffCharsetCount(ACharset: TLandrixEInvoicePdfCffCharset): Integer;")
+    w("")
+    w("{ The SID of glyph AGid of a predefined CFF charset (0 for .notdef).")
+    w("  DE: Die SID der Glyphe AGid eines vordefinierten CFF-Charsets (0 fuer")
+    w("  .notdef). }")
+    w("function LandrixEInvoicePdfCffCharsetSid(ACharset: TLandrixEInvoicePdfCffCharset; AGid: Integer): Integer;")
+    w("")
+    w("{ The SID of ACode (0 to 255) in the CFF Standard (AExpert False) or")
+    w("  Expert encoding.")
+    w("  DE: Die SID von ACode (0 bis 255) in der CFF-Kodierung Standard (AExpert")
+    w("  False) oder Expert. }")
+    w("function LandrixEInvoicePdfCffEncodingSid(AExpert: Boolean; ACode: Integer): Integer;")
+    w("")
     w("implementation")
     w("")
     w("const")
@@ -282,6 +334,25 @@ def generate():
     out.extend(lines)
     w("  ObservedNames: array[0..%d] of AnsiString = (" % (len(diff) - 1))
     lines = wrap_items([pas_str(observed[i]) for i in diff])
+    lines[-1] += ");"
+    out.extend(lines)
+    w("  CffStrings: array[0..390] of AnsiString = (")
+    lines = wrap_items([pas_str(n) for n in cff_strings])
+    lines[-1] += ");"
+    out.extend(lines)
+    w("  CffEncodings: array[0..511] of Integer = (")
+    lines = wrap_items([str(v) for v in cff["standard_encoding"] + cff["expert_encoding"]])
+    lines[-1] += ");"
+    out.extend(lines)
+    charsets = [cff["isoadobe_charset"], cff["expert_charset"], cff["expert_subset_charset"]]
+    starts = []
+    flat = []
+    for c in charsets:
+        starts.append(len(flat))
+        flat.extend([0] + c)
+    w("  CffCharsetStart: array[0..3] of Integer = (%s);" % ", ".join(str(v) for v in starts + [len(flat)]))
+    w("  CffCharsets: array[0..%d] of Integer = (" % (len(flat) - 1))
+    lines = wrap_items([str(v) for v in flat])
     lines[-1] += ");"
     out.extend(lines)
     w("")
@@ -353,6 +424,33 @@ def generate():
     w("    for I := 0 to Integer(High(ObservedIndex)) do")
     w("      if ObservedIndex[I] = AIndex then")
     w("        Result := ObservedNames[I];")
+    w("end;")
+    w("")
+    w("function LandrixEInvoicePdfCffString(ASid: Integer): AnsiString;")
+    w("begin")
+    w("  if (ASid >= 0) and (ASid < LandrixEInvoicePdfCffStdStrings) then")
+    w("    Result := CffStrings[ASid]")
+    w("  else")
+    w("    Result := '';")
+    w("end;")
+    w("")
+    w("function LandrixEInvoicePdfCffCharsetCount(ACharset: TLandrixEInvoicePdfCffCharset): Integer;")
+    w("begin")
+    w("  Result := CffCharsetStart[Ord(ACharset) + 1] - CffCharsetStart[Ord(ACharset)];")
+    w("end;")
+    w("")
+    w("function LandrixEInvoicePdfCffCharsetSid(ACharset: TLandrixEInvoicePdfCffCharset; AGid: Integer): Integer;")
+    w("begin")
+    w("  Result := 0;")
+    w("  if (AGid >= 0) and (AGid < LandrixEInvoicePdfCffCharsetCount(ACharset)) then")
+    w("    Result := CffCharsets[CffCharsetStart[Ord(ACharset)] + AGid];")
+    w("end;")
+    w("")
+    w("function LandrixEInvoicePdfCffEncodingSid(AExpert: Boolean; ACode: Integer): Integer;")
+    w("begin")
+    w("  Result := 0;")
+    w("  if (ACode >= 0) and (ACode <= 255) then")
+    w("    Result := CffEncodings[Ord(AExpert) * 256 + ACode];")
     w("end;")
     w("")
     w("end.")

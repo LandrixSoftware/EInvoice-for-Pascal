@@ -50,7 +50,8 @@ Copyright 2002-2019 Adobe. Licensed under the BSD 3-Clause License, see
 [tools/fonts/src/agl/LICENSE.md](tools/fonts/src/agl/LICENSE.md); the notice is reproduced in the generated unit.
 The encoding tables of the same unit are transcribed from ISO 32000-1:2008, Annex D and Table 115, and the
 standard Macintosh glyph names from the Apple TrueType Reference Manual ('post' table), in
-`tools/fonts/encodings.json`.
+`tools/fonts/encodings.json`; the predefined CFF strings, encodings and charsets from Adobe Technical Note #5176,
+The Compact Font Format Specification, Appendices A to C, in `tools/fonts/cff.json`.
 
 ## Factur-X / ZUGFeRD schema
 

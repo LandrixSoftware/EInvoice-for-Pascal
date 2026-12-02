@@ -2780,6 +2780,115 @@ begin
   Result := TtfBuild(APairs, Fmt0([97, 1]), '');
 end;
 
+{ A CFF INDEX with offset size 2 of the elements AItems. }
+function CffIndex(const AItems: array of AnsiString): AnsiString;
+var
+  I, Off: Integer;
+  Data: AnsiString;
+begin
+  if Length(AItems) = 0 then
+  begin
+    Result := Be16(0);
+    Exit;
+  end;
+  Result := Be16(Integer(Length(AItems))) + #2;
+  Off := 1;
+  Data := '';
+  for I := 0 to Integer(High(AItems)) do
+  begin
+    Result := Result + Be16(Off);
+    Off := Off + Length(AItems[I]);
+    Data := Data + AItems[I];
+  end;
+  Result := Result + Be16(Off) + Data;
+end;
+
+{ AText with the first AOld replaced by ANew (same length). }
+function SwapBytes(const AText, AOld, ANew: AnsiString): AnsiString;
+var
+  I, J: Integer;
+  Hit: Boolean;
+begin
+  Result := AText;
+  for I := 1 to Length(AText) - Length(AOld) + 1 do
+  begin
+    Hit := True;
+    for J := 1 to Length(AOld) do
+      if AText[I + J - 1] <> AOld[J] then
+      begin
+        Hit := False;
+        Break;
+      end;
+    if Hit then
+    begin
+      for J := 1 to Length(ANew) do
+        Result[I + J - 1] := ANew[J];
+      Exit;
+    end;
+  end;
+end;
+
+{ A CFF DICT integer of five bytes (operator 29). }
+function Cff29(AValue: Integer): AnsiString;
+begin
+  Result := #29 + Be32(AValue);
+end;
+
+{ A CFF program with the charstrings ACharStrings and, for glyphs 1 on, the
+  string IDs (ARos empty: charset format 0) or CIDs (ARos the ROS operands
+  and operator: charset format 0, one font DICT for every glyph) AIds;
+  AExtra ends the Top DICT. The Top DICT has fixed size, so the offsets are
+  known before the data. }
+function CffBuildX(const ARos, AExtra: AnsiString; const ACharStrings: array of AnsiString;
+  const AIds: array of Integer): AnsiString;
+var
+  Head, Top, Cs, Charset, FdSel, FdArr: AnsiString;
+  I, Base, CsAt, CharsetAt, FdSelAt, FdArrAt: Integer;
+  ACid: Boolean;
+begin
+  ACid := ARos <> '';
+  Head := #1#0#4#4 + CffIndex(['A']);
+  { the Top DICT INDEX takes 2 + 1 + 4 bytes plus the DICT }
+  if ACid then
+    Base := Length(Head) + 7 + Length(ARos) + 26 + Length(AExtra) + 4
+  else
+    Base := Length(Head) + 7 + 12 + Length(AExtra) + 4;
+  Cs := CffIndex(ACharStrings);
+  Charset := #0;
+  for I := 0 to Integer(High(AIds)) do
+    Charset := Charset + Be16(AIds[I]);
+  FdSel := #3 + Be16(1) + Be16(0) + #0 + Be16(Integer(Length(ACharStrings)));
+  FdArr := CffIndex(['']);
+  CsAt := Base;
+  CharsetAt := CsAt + Length(Cs);
+  FdSelAt := CharsetAt + Length(Charset);
+  FdArrAt := FdSelAt + Length(FdSel);
+  if ACid then
+    Top := ARos + Cff29(CharsetAt) + #15 + Cff29(CsAt) + #17 + Cff29(FdArrAt) + #12#36 + Cff29(FdSelAt) + #12#37 +
+      AExtra
+  else
+    Top := Cff29(CharsetAt) + #15 + Cff29(CsAt) + #17 + AExtra;
+  Result := Head + CffIndex([Top]) + Be16(0) + Be16(0) + Cs + Charset;
+  if ACid then
+    Result := Result + FdSel + FdArr;
+end;
+
+{ CffBuildX without extra Top DICT entries; ACid: ROS as the first
+  operator (registry 108, ordering 108, supplement 0). }
+function CffBuild(ACid: Boolean; const ACharStrings: array of AnsiString; const AIds: array of Integer): AnsiString;
+begin
+  if ACid then
+    Result := CffBuildX(#247#0#247#0#139#12#30, '', ACharStrings, AIds)
+  else
+    Result := CffBuildX('', '', ACharStrings, AIds);
+end;
+
+{ An OpenType program with the one table ATable under the tag ATag. }
+function OtfWrap(const ATag, ATable: AnsiString): AnsiString;
+begin
+  Result := 'OTTO' + Be16(1) + Be16(16) + Be16(0) + Be16(0) + ATag + Be32(0) + Be32(28) + Be32(Length(ATable)) + ATable;
+end;
+
 { A cmap subtable of format 6 for the 256 codes from AFirst, code AFirst +
   ACode mapped to glyph 1 (the others to glyph 0). }
 function Fmt6(AFirst, ACode: Integer): AnsiString;
@@ -2832,7 +2941,10 @@ const
     '(Japan1) /Supplement 2 >> /FontDescriptor 11 0 R';
 var
   Font: AnsiString;
+  Many: array of AnsiString;
+  I: Integer;
 begin
+  Many := nil;
   { embedding }
   CheckOutcome(Pdf('(a) Tj', Helv, NoExtra), par_6_2_11_4_1_1, pro_Failed, 'a standard font not embedded');
   CheckOutcome(Pdf('3 Tr (a) Tj', Helv, NoExtra), par_6_2_11_4_1_1, pro_Passed, 'invisible text needs no program');
@@ -3036,6 +3148,60 @@ begin
     'an embedded standard font may need /FirstChar');
   CheckOutcome(Pdf('(a) Tj', '<< /Type /Font /Subtype /Type3 /CharProcs << >> /FontBBox [0 0 1 1] ' +
     '/FontMatrix [1 0 0 1 0 0] >>', NoExtra), par_6_2_11_2_5, pro_Failed, 'a Type 3 font without /LastChar');
+  { CFF programs (glyph 1 "a" of width 500; 248 136 is 500, 14 endchar) }
+  Font := '<< /Type /Font /Subtype /Type1 /BaseFont /Arial /FirstChar 97 /LastChar 97 /Widths [500]' + Desc + ' >>';
+  CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog3T1), StreamObj(12, CffBuild(False, [#248#136#14, #248#136#14],
+    [66]), ' /Subtype /Type1C')]), par_6_2_11_4_1_1, pro_Passed, 'an embedded CFF program');
+  CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog3T1), StreamObj(12, Copy(CffBuild(False, [#248#136#14,
+    #248#136#14], [66]), 1, 30), ' /Subtype /Type1C')]), par_6_2_11_4_1_1, pro_Failed,
+    'a truncated CFF program veraPDF rejects');
+  CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog3T1), StreamObj(12, #1#0#4#4 + CffIndex(['A']) + Be16(1) + #2 +
+    Be16(5) + Be16(2) + 'x' + Be16(0) + Be16(0), ' /Subtype /Type1C')]), par_6_2_11_4_1_1, pro_Incomplete,
+    'Top DICT offsets that decrease make veraPDF stop');
+  CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog3T1), StreamObj(12, OtfWrap('CFF ', CffBuild(False,
+    [#248#136#14, #248#136#14], [66])), ' /Subtype /OpenType')]), par_6_2_11_4_1_1, pro_Passed,
+    'an OpenType program with a CFF table');
+  CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog3T1), StreamObj(12, OtfWrap('glyf', CffBuild(False,
+    [#248#136#14, #248#136#14], [66])), ' /Subtype /OpenType')]), par_6_2_11_4_1_1, pro_Failed,
+    'an OpenType program without a CFF table');
+  { CharStrings whose second offset is above the third: reading glyph 1
+    makes veraPDF stop, for a subset while it reads the program }
+  Font := '<< /Type /Font /Subtype /Type1 /BaseFont /ABCDEF+Arial /FirstChar 97 /LastChar 97 /Widths [500]' + Desc +
+    ' >>';
+  CheckOutcome(Pdf('() Tj', Font, [ObjText(11, Prog3T1), StreamObj(12, SwapBytes(CffBuild(False,
+    [#248#136#14, #248#136#14], [66]), #2#0#1#0#4#0#7, #2#0#1#0#7#0#4), ' /Subtype /Type1C')]),
+    par_6_2_11_4_1_1, pro_Incomplete, 'a subset whose charstrings make veraPDF stop');
+  Font := '<< /Type /Font /Subtype /Type1 /BaseFont /Arial /FirstChar 97 /LastChar 97 /Widths [500]' + Desc + ' >>';
+  CheckOutcome(Pdf('() Tj', Font, [ObjText(11, Prog3T1), StreamObj(12, SwapBytes(CffBuild(False,
+    [#248#136#14, #248#136#14], [66]), #2#0#1#0#4#0#7, #2#0#1#0#7#0#4), ' /Subtype /Type1C')]),
+    par_6_2_11_4_1_1, pro_Passed, 'the same font without a subset tag and without glyphs');
+  CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog3T1), StreamObj(12, SwapBytes(CffBuild(False,
+    [#248#136#14, #248#136#14], [66]), #2#0#1#0#4#0#7, #2#0#1#0#7#0#4), ' /Subtype /Type1C')]),
+    par_6_2_11_4_1_1, pro_Incomplete, 'the same font with glyphs');
+  { a FontMatrix too large for a single, in a subset: not decided, no error }
+  Font := '<< /Type /Font /Subtype /Type1 /BaseFont /ABCDEF+Arial /FirstChar 97 /LastChar 97 /Widths [500]' + Desc +
+    ' >>';
+  CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog3T1), StreamObj(12, CffBuildX('', #30#$4B#$38#$FF#30#$4B#$38#$FF +
+    #139#139#139#139#12#7, [#248#136#14, #248#136#14], [66]), ' /Subtype /Type1C')]), par_6_2_11_4_1_1,
+    pro_Incomplete, 'a font matrix beyond the singles');
+  { no charset: ISOAdobe, here shorter than the 230 glyphs }
+  SetLength(Many, 230);
+  for I := 0 to 229 do
+    Many[I] := #14;
+  Font := '<< /Type /Font /Subtype /Type1 /BaseFont /Arial /FirstChar 97 /LastChar 97 /Widths [500]' + Desc + ' >>';
+  CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog3T1), StreamObj(12, CffBuildX('', Cff29(0) + #15, Many, [66]),
+    ' /Subtype /Type1C')]), par_6_2_11_4_1_1, pro_Incomplete,
+    'a predefined charset shorter than the glyphs makes veraPDF stop');
+  Font := '<< /Type /Font /Subtype /Type0 /BaseFont /Arial /Encoding /Identity-H /DescendantFonts [13 0 R] >>';
+  CheckOutcome(Pdf('<0001> Tj', Font, [ObjText(13, '<< /Type /Font /Subtype /CIDFontType0 /BaseFont /Arial ' +
+    '/CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor 11 0 R >>'),
+    ObjText(11, Prog3T1), StreamObj(12, CffBuildX(#16#139#139#139#12#30, '', [#248#136#14, #248#136#14], [1]),
+    ' /Subtype /CIDFontType0C')]), par_6_2_11_4_1_1, pro_Passed,
+    'ROS after an Encoding operator without operands');
+  CheckOutcome(Pdf('<0001> Tj', Font, [ObjText(13, '<< /Type /Font /Subtype /CIDFontType0 /BaseFont /Arial ' +
+    '/CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor 11 0 R >>'),
+    ObjText(11, Prog3T1), StreamObj(12, CffBuild(True, [#248#136#14, #248#136#14], [1]), ' /Subtype /CIDFontType0C')]),
+    par_6_2_11_4_1_1, pro_Passed, 'an embedded CID-keyed CFF program');
   { composite fonts }
   Font := '<< /Type /Font /Subtype /Type0 /BaseFont /Arial /Encoding /Identity-H /DescendantFonts [13 0 R] >>';
   CheckOutcome(Pdf('<0001> Tj', Font, [ObjText(13, Cid + ' >>'), ObjText(11, Prog2), StreamObj(12, 'x', '')]),
@@ -3157,7 +3323,7 @@ begin
     'a descendant of /Subtype /TrueType');
   CheckOutcome(Pdf('<0001> Tj', Font, [ObjText(13, '<< /Type /Font /Subtype /Type1 /BaseFont /Arial ' +
     '/FontDescriptor 11 0 R >>'), ObjText(11, Prog3T1), StreamObj(12, 'x', ' /Subtype /CIDFontType0C')]),
-    par_6_2_11_4_1_1, pro_Incomplete, 'a descendant takes the CIDFont program path');
+    par_6_2_11_4_1_1, pro_Failed, 'a descendant takes the CIDFont program path (a CFF program veraPDF rejects)');
   CheckOutcome(Pdf('<0001> Tj', Font, [ObjText(13, Cid + ' >>'), ObjText(11, Prog3T1),
     StreamObj(12, 'x', ' /Subtype (x)')]), par_6_2_11_4_1_1, pro_Incomplete,
     'a program /Subtype that is no name makes veraPDF throw');

@@ -272,6 +272,15 @@ Supported invoice standards are documented per release.
   rules incomplete, as do fonts sharing a program veraPDF does not take as parsed only because of their encoding. 6.2.11.5-1: 6 of
   the 14 corpus failures are found, 6.2.11.6-2 all 4, 6.2.11.8-1 4 of 9 (the rest are Type 1 and CFF fonts), no
   false positives.
+- PDF/A level 1, stage E, fifth part (CFF font programs): new internal unit `LandrixEInvoicePdfCff` reads
+  /FontFile3 programs of Type 1 fonts (/Type1C) and CIDFonts (/CIDFontType0C), and the "CFF " table of /OpenType
+  programs, as veraPDF reads them (INDEX structures, Top DICT, Private DICTs, charsets, encodings, FDSelect, FDArray,
+  and the glyph widths of the Type 2 charstrings, which veraPDF computes while reading a subset font). Whether
+  veraPDF takes such a font as embedded (6.2.11.4.1-1) is now decided; programs that make veraPDF stop (INDEX offsets
+  that decrease, a seek past the end of a large program, a predefined charset shorter than the glyphs, charstrings
+  it cannot read) leave every rule incomplete. The predefined CFF strings, encodings and charsets are generated into
+  `LandrixEInvoicePdfGlyphList` from `tools/fonts/cff.json`, transcribed from Adobe Technical Note #5176. Every CFF
+  program of the corpus is decided, no false positives.
 
 ### Changed
 - LandrixXML 0.5.1 (`a2305e0`, was 0.5.0): fixes of a complete review (many for very large or hostile input),
