@@ -3297,7 +3297,19 @@ begin
     pro_Passed, 'a header box length that wraps to a large one');
   CheckOutcome(Pdf(#0#0#0#12'jP  '#13#10#$87#10 + JpxBox('ftyp', 'jp2 '#0#0#0#0'jp2 ') + Be32(0) + 'jp2h' +
     JpxBox('ihdr', Be32(1) + Be32(1) + #0#3#7#7#0#0) + #$90#0#0#0'colr'#2#0#0, ''), par_6_2_8_3_1, pro_Incomplete,
-    'a profile length veraPDF reads as negative');
+    'a negative profile length makes veraPDF throw');
+  CheckOutcome(Pdf(JpxData(3, 7, ''), ''), par_6_2_8_3_2, pro_Failed, 'no colour specification (6.2.8.3-2)');
+  CheckOutcome(Pdf(JpxData(3, 7, ''), ''), par_6_2_8_3_3, pro_Failed, 'no colour specification (6.2.8.3-3)');
+  CheckOutcome(Pdf(JpxData(3, 7, ''), ''), par_6_2_8_3_4, pro_Passed, 'no colour specification (6.2.8.3-4)');
+  CheckOutcome(Pdf(#0#0#0#12'jP  '#13#10#$87#10 + JpxBox('ftyp', 'jp2 '#0#0#0#0'jp2 ') + Be32(1) + 'jp2h' +
+    #$FF#$FF#$FF#$FF#$FF#$FF#$FF#$FF + JpxBox('ihdr', Be32(1) + Be32(1) + #0#2#7#7#0#0) + ColrEnum(0, 16), ''),
+    par_6_2_8_3_1, pro_Failed, 'a header box length of all ones');
+  CheckOutcome(Pdf(#0#0#0#12'jP  '#13#10#$87#10 + JpxBox('ftyp', 'jp2 '#0#0#0#0'jp2 ') +
+    JpxBox('jp2h', JpxBox('ihdr', Be32(1) + Be32(1) + #0#2#7#7#0#0) + ColrEnum(0, 16)) +
+    JpxBox('jp2h', JpxBox('ihdr', Be32(1) + Be32(1) + #0#3#7#7#0#0) + ColrEnum(0, 16)), ''), par_6_2_8_3_1,
+    pro_Failed, 'the first of two header boxes counts');
+  CheckOutcome(Pdf(#0#0#0#12'jP  '#13#10#$87#10 + JpxBox('ftyp', 'jp2 '#0#0#0#0'jp2 ') + Be32(30) + 'jp2h' +
+    Be32(22) + 'ihdr' + Be32(1) + Be32(1), ''), par_6_2_8_3_1, pro_Failed, 'an image header cut short');
 end;
 
 function Be16(AValue: Integer): AnsiString;
@@ -4019,7 +4031,8 @@ begin
   CheckOutcome(Pdf('<0000> Tj', Font, [ObjText(13, Cid + ' /DW 500 >>'), ObjText(11, Prog2),
     StreamObj(12, TtfData(NoPairs), '')]), par_6_2_11_4_1_2, pro_Passed, 'code 0 counts as present');
   CheckOutcome(Pdf('<0001> Tj', Font, [ObjText(13, Cid + ' /W [/a [500]] >>'), ObjText(11, Prog2),
-    StreamObj(12, TtfData(NoPairs), '')]), par_6_2_11_2_1, pro_Incomplete, 'a /W group without a first CID');
+    StreamObj(12, TtfData(NoPairs), '')]), par_6_2_11_2_1, pro_Incomplete,
+    'a /W group without a first CID makes veraPDF throw');
   CheckOutcome(Pdf('<0001> Tj', Font, [ObjText(13, Cid + ' /DW 500 /CIDToGIDMap 14 0 R >>'), ObjText(11, Prog2),
     StreamObj(12, TtfData(NoPairs), ''), StreamObj(14, #0#0#0#7, '')]), par_6_2_11_4_1_2, pro_Failed,
     'a /CIDToGIDMap to a glyph beyond the program');
@@ -4083,7 +4096,7 @@ begin
     'a Type 0 font without /Encoding makes veraPDF throw');
   CheckOutcome(ContentPdf('BT (a) Tj ET', '', '', '', NoExtra), par_6_2_11_2_1, pro_Passed,
     'text without a font has no font to check');
-  { veraPDF checks a font once, with the rendering mode of its first use }
+  { a font shown in several rendering modes }
   CheckOutcome(Pdf('3 Tr (a) Tj 0 Tr (b) Tj', Helv, NoExtra), par_6_2_11_4_1_1, pro_Incomplete,
     'a font shown invisibly and visibly');
   CheckOutcome(Pdf('(a) Tj', '<< /Type /Font /Subtype /TrueType /BaseFont /Arial /Encoding [1]' + Simple + Desc +
@@ -4120,6 +4133,36 @@ begin
     '/CIDSystemInfo << /Registry (Ad' + #$C3#$B6 + 'be) /Ordering (Japan1) /Supplement 0 >> ' +
     '/FontDescriptor 11 0 R >>'), ObjText(11, Plain)]), par_6_2_11_3_1_1, pro_Incomplete,
     'a registry beyond ASCII is not decided');
+  CheckOutcome(Pdf('<0001> Tj', Font, [ObjText(13, '<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Arial ' +
+    '/CIDSystemInfo << /Registry /Adobe /Ordering /Japan1 /Supplement 0 >> /FontDescriptor 11 0 R >>'),
+    ObjText(11, Plain)]), par_6_2_11_3_1_1, pro_Failed, 'registry and ordering as names');
+  CheckOutcome(Pdf('<0001> Tj', '<< /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [13 0 R] >>',
+    [ObjText(13, Cid + ' >>'), ObjText(11, Plain)]), par_6_2_11_2_1, pro_Passed,
+    'a Type 0 font without /Type and /BaseFont');
+  CheckOutcome(Pdf('(a) Tj', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /FontDescriptor [11 0 R] >>',
+    [ObjText(11, Plain)]), par_6_2_11_4_1_1, pro_Failed, 'a font descriptor given as an array');
+  Font := '<< /Type /Font /Subtype /TrueType /BaseFont /Arial' + Simple + Desc;
+  CheckOutcome(Pdf('(a) Tj', Font + ' /Encoding << /BaseEncoding /WinAnsiEncoding /Differences [97 /.notdef] >> >>', [ObjText(11, Prog2),
+    StreamObj(12, TtfData([3, 1]), '')]), par_6_2_11_6_2, pro_Passed, '.notdef in /Differences');
+  CheckOutcome(Pdf('(a) Tj', Font + ' /Encoding << /BaseEncoding /WinAnsiEncoding /Differences [97 /foo] >> >>', [ObjText(11, Prog2),
+    StreamObj(12, TtfData([3, 1]), '')]), par_6_2_11_6_2, pro_Failed, 'a name outside the list in /Differences');
+  Font := '<< /Type /Font /Subtype /TrueType /BaseFont /Arial /Encoding /WinAnsiEncoding /FirstChar 97 /LastChar 98' +
+    Desc;
+  CheckOutcome(Pdf('(a) Tj', Font + ' /Widths [(' + RepeatedText('x', 500) + ') 500] >>', [ObjText(11, Prog2),
+    StreamObj(12, TtfData([3, 1]), '')]), par_6_2_11_5_1, pro_Passed, 'a width string counts by its length');
+  CheckOutcome(Pdf('(a) Tj', Font + ' /Widths [/a 500] >>', [ObjText(11, Prog2),
+    StreamObj(12, TtfData([3, 1]), '')]), par_6_2_11_5_1, pro_Failed, 'a width name counts as 0');
+  CheckOutcome(Pdf('(a) Tj', '<< /Type /Font /Subtype /Type1 /BaseFont /+ /FirstChar 97 /LastChar 97 /Widths [500]' +
+    Desc + ' >>', [ObjText(11, Prog3T1), StreamObj(12, CffBuild(False, [#248#136#14, #248#136#14], [66]),
+    ' /Subtype /Type1C')]), par_6_2_11_4_1_1, pro_Failed, 'a /BaseFont of only + builds no program');
+  CheckOutcome(Pdf('(a) Tj', '<< /Type /Font /Subtype /Type1 /FirstChar 97 /LastChar 97 /Widths [500]' +
+    Desc + ' >>', [ObjText(11, Prog3T1), StreamObj(12, CffBuild(False, [#248#136#14, #248#136#14], [66]),
+    ' /Subtype /Type1C')]), par_6_2_11_4_1_1, pro_Failed, 'a CFF program needs a /BaseFont name');
+  CheckOutcome(Pdf('(a) Tj', '<< /Type /Font /Subtype /Type1 /BaseFont /ABCDEF+Arial /FirstChar 97 /LastChar 97 ' +
+    '/Widths [500]' + Desc + ' >>', [ObjText(11, '<< /Type /FontDescriptor /FontName /ABCDEF+Arial /Flags 32 ' +
+    '/CharSet (/a) /FontFile3 12 0 R >>'), StreamObj(12, CffBuild(True, [#248#136#14, #248#136#14], [1]),
+    ' /Subtype /Type1C')]), par_6_2_11_4_1_1, pro_Incomplete,
+    'a /CharSet of a subset over a CID-keyed program makes veraPDF stop');
 end;
 
 { 6.2.4: colour spaces used in content. }

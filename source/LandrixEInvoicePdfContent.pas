@@ -3499,8 +3499,7 @@ type
     does not parse (3); 0 and 3 fail; Throws: veraPDF throws while building
     or checking the font.
     Modes: the text rendering modes it is shown with (1 mode 3, 2 another, 4
-    not decided); veraPDF checks a font once, with the mode of its first
-    use. }
+    not decided); a font shown in several modes is not decided. }
   TFontFacts = class(TObject)
   public
     Checks: array of TLandrixEInvoicePdfContentCheck;
@@ -3511,10 +3510,10 @@ type
     Lbl: string;
     Throws: Boolean;
     Modes: Integer;
-    { a TrueType program veraPDF shares between fonts with this key (the
-      stream, symbolic, the /Encoding object or "direct"); EncOut the outcome
-      of its encoding step (Prog, 4 for a throw, 5 not parsed only because of
-      the encoding); '' none }
+    { the key of a TrueType program shared between fonts (the stream,
+      symbolic, the /Encoding object or "direct"; fonts that share one are
+      not decided); EncOut the outcome of its encoding step (Prog, 4 for a
+      throw, 5 not parsed only because of the encoding); '' none }
     EncKey: string;
     EncOut: Integer;
     { the glyph names that program gives the fonts sharing it ('-' none,
@@ -3529,8 +3528,7 @@ type
     GlyphKind: Integer;
     Glyphs: TObject;
     { the first parse and resource name the font is shown with; MultiCtx:
-      also with another (veraPDF then judges some glyphs with a font object
-      it has not parsed) }
+      also with another (not decided) }
     CtxParse: Integer;
     CtxName: AnsiString;
     CtxSet: Boolean;
@@ -4312,17 +4310,15 @@ procedure SimpleDictSetup(AWalk: TLandrixEInvoicePdfContentWalk; F: TFontFacts; 
   MacExpertEncoding or WinAnsiEncoding by name, or as /BaseEncoding of a
   dictionary, with /Differences; none for a symbolic font); else, without a
   font program, .notdef for code 0; else, for a non-symbolic font with
-  /Encoding, the name veraPDF takes from the font program it has parsed
+  /Encoding, the name taken from the font program veraPDF parses
   (MacRomanEncoding or WinAnsiEncoding by name; for a dictionary its
   /BaseEncoding, else StandardEncoding, with /Differences, then .notdef
-  replaced from StandardEncoding), or .notdef where it does not take the
-  program as parsed; otherwise no name.
-  Presence and widths: with a parsed program only (see
-  TLandrixEInvoicePdfSimpleGlyphs and SimpleCode). A program veraPDF does
-  not take as parsed only because of the /Encoding of the font (AEncOnly)
-  counts as parsed for a later use of the font in another rendering mode or
-  by another font, so presence and widths stay open. The width in the
-  dictionary: with /Widths, /FirstChar and /LastChar the /Widths entry of a
+  replaced from StandardEncoding; cases the tests do not show are left
+  open), or .notdef where veraPDF does not parse the program; otherwise no
+  name. Presence and widths: with a parsed program only (see
+  TLandrixEInvoicePdfSimpleGlyphs and SimpleCode). A program not parsed
+  only because of the /Encoding of the font (AEncOnly): presence and widths
+  stay open. The width in the dictionary: with /Widths, /FirstChar and /LastChar the /Widths entry of a
   code between them (a number, a string by its length, else 0; an entry
   beyond the array 0), else /MissingWidth of the descriptor, else 0; a
   /FirstChar or /LastChar that is neither a number nor a string makes
@@ -4388,7 +4384,7 @@ begin
       end;
       SimpleDifferences(AWalk, E, DictNames, DictSet, Unsure);
     end;
-  { the names veraPDF takes from the parsed program }
+  { the names taken from the parsed program }
   ByName := (AProg = 2) and not Symbolic and (E <> nil);
   if ByName then
     if E.Kind = pok_Name then
@@ -4505,8 +4501,7 @@ end;
   Name: the encoding of the dictionary alone (MacRomanEncoding,
   MacExpertEncoding or WinAnsiEncoding by name, or as /BaseEncoding of a
   dictionary, with /Differences), whatever the program; no name otherwise.
-  A standard 14 name with an empty or no descriptor (veraPDF then takes
-  the standard metrics): not decided. Presence and widths: with a CFF
+  A standard 14 name with an empty or no descriptor: not decided. Presence and widths: with a CFF
   program veraPDF parses (ACff, not CID-keyed) only (see SimpleCode).
   DE: Die Glyph-Fakten einer Type-1-Schrift D (GlyphKind 4), oder wo ihre
   Namen nicht entschieden sind GlyphKind 1 (3 ohne ein Programm, das
@@ -4514,7 +4509,7 @@ end;
   (MacRomanEncoding, MacExpertEncoding oder WinAnsiEncoding als Name oder
   als /BaseEncoding eines Dictionarys, mit /Differences), gleich welches
   Programm; sonst kein Name. Ein Standard-14-Name mit leerem oder ohne
-  Deskriptor (veraPDF nimmt dann die Standardmetriken): nicht entschieden.
+  Deskriptor: nicht entschieden.
   Vorhandensein und Breiten: nur mit einem CFF-Programm, das veraPDF parst
   (ACff, nicht CID-basiert; siehe SimpleCode). }
 procedure Type1GlyphFacts(AWalk: TLandrixEInvoicePdfContentWalk; F: TFontFacts; D: TLandrixEInvoicePdfObject;
@@ -4861,8 +4856,7 @@ begin
       Item := AWalk.ResolveRef(W.ArrItem(I));
     if (Item <> nil) and (Item.Kind = pok_Num) and not Item.NumExact then
     begin
-      { a real, or an integer beyond 64 bits that veraPDF reads as an
-        integer: not decided }
+      { a real, or an integer beyond 64 bits: not decided }
       AUnsure := True;
       Exit;
     end;
@@ -5406,9 +5400,9 @@ begin
       Prog := TrueTypeEncodingProg(AWalk, F, TrueTypeProg(TT, Throws), Throws);
       if Throws then
         Result.Throws := True;
-      { veraPDF reads a program once for all fonts with the same stream,
-        symbolic flag and /Encoding object (any direct one counts as the
-        same), with the encoding of the font it meets first }
+      { the key of a shared program: the stream, the symbolic flag and the
+        /Encoding object (any direct one counts as the same); fonts with the
+        same key and different outcomes are not decided }
       Raw := AWalk.DictGet(F, 'Encoding');
       { a missing /Encoding counts as a direct one }
       if (Raw <> nil) and (Raw.Kind = pok_Ref) then
@@ -5419,8 +5413,7 @@ begin
       if Throws then
         Result.EncOut := 4
       else if (Prog = 3) and (TT <> nil) and (TT.Load = pfl_Accepted) then
-        { not parsed only because of the encoding: veraPDF takes the program
-          as parsed for the next font that shares it }
+        { not parsed only because of the encoding }
         Result.EncOut := 5
       else
         Result.EncOut := Prog;
@@ -5444,8 +5437,7 @@ begin
       if Prog = 0 then
         Std := 2
       else
-        { veraPDF takes the font as standard only without a program, which
-          a stream it cannot decode leaves out }
+        { a standard 14 name with a program: not decided }
         Std := 1;
   FontWidths(AWalk, Result, F, Std);
   if (Sub = 'Type1') or (Sub = 'MMType1') then
@@ -6387,16 +6379,16 @@ end;
 { 6.2.5-4 to -6 for a halftone visited in the colorant class AClass (the
   top level counts as HtPrimary): a name other than /Default has no type
   and is its own name; a Type 5 halftone visits every dictionary or
-  stream it holds with the key as colorant. veraPDF checks an indirect
-  halftone once, in the first class it meets it: a failure of 6.2.5-6 is
-  certain only where no other class it may meet it in passes.
+  stream it holds with the key as colorant. An indirect halftone is judged
+  once per class: a failure of 6.2.5-6 is certain only where it fails in
+  every class it occurs in.
   DE: 6.2.5-4 bis -6 fuer einen Halftone, besucht in der Farbmittelklasse
   AClass (die oberste Ebene zaehlt als HtPrimary): ein Name ausser
   /Default hat keinen Typ und ist sein eigener Name; ein Halftone vom Typ
   5 besucht jedes Dictionary und jeden Stream darin mit dem Schluessel als
-  Farbmittel. veraPDF prueft einen indirekten Halftone einmal, in der
-  ersten Klasse, in der er ihn trifft: ein Verstoss gegen 6.2.5-6 ist nur
-  sicher, wo keine andere Klasse, in der er ihn treffen kann, besteht. }
+  Farbmittel. Ein indirekter Halftone wird einmal je Klasse beurteilt: ein
+  Verstoss gegen 6.2.5-6 ist nur sicher, wo er in jeder Klasse, in der er
+  vorkommt, scheitert. }
 procedure TInterpreter.CheckHalftone(V, ARaw: TLandrixEInvoicePdfObject; AClass: Integer; ADepth: Integer);
 var
   W: string;
@@ -6710,8 +6702,8 @@ begin
       end
       else if Meth = 2 then
       begin
-        { the profile length as veraPDF narrows it to 32 bits: a negative one
-          throws, a very large one may run out of memory there }
+        { the profile length narrowed to 32 bits: a negative one makes
+          veraPDF throw; a very large one is not decided }
         P := (LeftInBox - ReadCount) and $FFFFFFFF;
         if (P >= $80000000) or ((P > MaxProfile) and (P > Int64(R.Len) - R.Pos)) then
         begin
@@ -9997,14 +9989,11 @@ end;
   contexts) fails it and the stream is certainly reached; a stream is
   certainly reached from a page, or as a child that every parse of a
   certainly reached stream reaches. Anything else is uncertain. }
-{ 6.2.11.4.1-1: veraPDF checks a font once, with the rendering mode of the
-  use it meets first; a font also shown in mode 3 (or in a mode not
-  decided) gives no certain finding. Fonts that share a TrueType program
+{ 6.2.11.4.1-1: a font also shown in mode 3 (or in a mode not decided)
+  gives no certain finding. Fonts that share a TrueType program
   with different encoding outcomes leave the content rules undecided. A parse keeps level 2 only with a
   certain finding left.
-  DE: 6.2.11.4.1-1: veraPDF prueft eine Schrift einmal, mit dem
-  Darstellungsmodus der Verwendung, die es zuerst trifft; eine Schrift, die
-  auch im Modus 3 (oder in einem nicht entschiedenen Modus) gezeigt wird,
+  DE: 6.2.11.4.1-1: eine Schrift, die auch im Modus 3 (oder in einem nicht entschiedenen Modus) gezeigt wird,
   ergibt keinen sicheren Befund. Schriften, die ein TrueType-Programm mit
   verschiedenen Ergebnissen der Kodierung teilen, lassen die Content-Regeln
   offen. Eine Parse behaelt Stufe 2 nur mit einem
@@ -10027,7 +10016,7 @@ var
   Chk: TLandrixEInvoicePdfContentCheck;
 begin
   { fonts that share a TrueType program with different encoding outcomes:
-    which font veraPDF meets first decides for all of them }
+    not decided }
   for I := 0 to FFontCache.Count - 1 do
   begin
     A := TFontFacts(FFontCache.Objects[I]);

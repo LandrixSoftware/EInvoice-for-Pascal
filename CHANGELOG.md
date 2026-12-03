@@ -342,6 +342,11 @@ Supported invoice standards are documented per release.
   number; before, the rules outside the content streams were decided there. New unit tests, compared with veraPDF by
   the test oracle (806 test PDFs): where an operator ends, operands before BI, array operands, which entry of a form's
   resources counts, CalCMYK, JPEG 2000 data after FlateDecode and /N of an ICC profile.
+- PDF/A level 1: more unit tests compared with veraPDF by the test oracle (822 test PDFs): fonts (a /W group or a
+  JPEG 2000 profile length veraPDF throws on, /CharSet of a subset over a CID-keyed CFF program, .notdef in
+  /Differences, widths given as strings or names, a /BaseFont of only +, a CFF program without a /BaseFont, a font
+  descriptor that is no dictionary, a Type 0 font without /Type and /BaseFont, registry and ordering as names) and
+  JPEG 2000 boxes (no colour specification, a box length of all ones, two header boxes, an image header cut short).
 - PDF/A level 1, stage E: a TrueType or CFF font program or a /CIDSet with a filter veraPDF does not know (as its only
   filter) is read undecoded, as veraPDF reads it (before, it counted as empty, so such a program was taken as
   rejected); a content stream or /CIDToGIDMap with such a filter still reads as empty, and such a filter before another
