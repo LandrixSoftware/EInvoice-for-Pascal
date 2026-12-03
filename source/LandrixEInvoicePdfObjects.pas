@@ -91,10 +91,10 @@ type
       derselben Reihenfolge, ihre Werte. }
     DKeys: array of AnsiString;
     DVals: TObjectList;
-    { Keys whose last value was null: veraPDF removes them, and an older
-      trailer must not supply them again.
-      DE: Schluessel, deren letzter Wert null war: veraPDF entfernt sie, und
-      ein aelterer Trailer darf sie nicht wieder liefern. }
+    { Keys whose last value was null: veraPDF removes them; here an older
+      trailer does not supply them again.
+      DE: Schluessel, deren letzter Wert null war: veraPDF entfernt sie;
+      hier liefert ein aelterer Trailer sie nicht wieder. }
     DRemoved: array of AnsiString;
     { Offset of the raw stream data in the file (after the keyword stream).
       DE: Position der rohen Streamdaten in der Datei (nach dem Schluesselwort
@@ -124,9 +124,9 @@ type
       eindeutig je Dokument, ein Schluessel ohne Adresse. }
     Serial: Integer;
     { False when the header "n g obj" of the indirect definition had no
-      readable generation (veraPDF does not take the object).
+      readable generation (such an object is not decided).
       DE: False, wenn der Kopf "n g obj" der indirekten Definition keine
-      lesbare Generation hatte (veraPDF nimmt das Objekt nicht). }
+      lesbare Generation hatte (ein solches Objekt ist nicht entschieden). }
     HeaderGenBad: Boolean;
     constructor Create(AKind: TLandrixEInvoicePdfObjectKind);
     destructor Destroy; override;
@@ -601,17 +601,15 @@ function LandrixEInvoicePdfInflateStrict(const ASrc: TLandrixEInvoicePdfBytes; o
 
 { The length veraPDF gives a string with these bytes (ISO 19005-2, 6.1.13,
   as veraPDF measures it): veraPDF decodes the bytes as UTF-8 and counts
-  UTF-16 code units, one per malformed sequence
-  or per malformed byte, and keeps a literal string (ALiteral) only up to
-  about 65535 bytes, a hexadecimal one whole. The result is a range
-  ALo..AHi that covers these uncertainties; ACrLf pairs of CR LF in the
+  UTF-16 code units. Malformed bytes and a literal string (ALiteral) of
+  more than 65535 bytes are not decided. The result is a range ALo..AHi
+  that covers these uncertainties; ACrLf pairs of CR LF in the
   bytes may count as one LF.
   DE: Die Laenge, die veraPDF einem String mit diesen Bytes gibt (ISO
   19005-2, 6.1.13, wie veraPDF sie misst): veraPDF dekodiert die Bytes als
-  UTF-8 und zaehlt UTF-16-Codeeinheiten, eine
-  je fehlerhafter Folge oder je fehlerhaftem Byte, und behaelt einen
-  Literal-String (ALiteral) nur bis etwa 65535 Bytes, einen hexadezimalen
-  ganz. Das Ergebnis ist ein Bereich
+  UTF-8 und zaehlt UTF-16-Codeeinheiten. Fehlerhafte Bytes und ein
+  Literal-String (ALiteral) von mehr als 65535 Bytes sind nicht
+  entschieden. Das Ergebnis ist ein Bereich
   ALo..AHi, der diese Unsicherheiten abdeckt; ACrLf Paare CR LF in den
   Bytes koennen als ein LF zaehlen. }
 procedure LandrixEInvoicePdfStringLength(const ABytes: TLandrixEInvoicePdfBytes; ACrLf: Integer;
@@ -1671,8 +1669,7 @@ end;
 { UTF-16 code units of the first ACount bytes decoded as UTF-8 the way
   veraPDF does it: a well-formed sequence gives one unit (two above U+FFFF); a run of
   malformed bytes gives at least one replacement character per four bytes
-  (ALo) and at most one per byte (AHi), since veraPDF may take up to four
-  bytes as one malformed sequence. }
+  (ALo) and at most one per byte (AHi); the count is not decided. }
 procedure Utf8Units(const ABytes: TLandrixEInvoicePdfBytes; ACount: Integer; out ALo, AHi: Integer);
 var
   I, J, Need, Run: Integer;
@@ -4432,8 +4429,8 @@ begin
               if Observed and (Result <> nil) then
               begin
                 SettleStreamEnd(Result, Lex, False);
-                { veraPDF does not take an object whose header has no
-                  readable generation, so it does not judge its envelope }
+                { an object whose header has no readable generation: its
+                  envelope is not judged }
                 if not GenBad then
                   NoteEnvelope(ANum, GotGen, Integer(FXref[ANum].Offset), ObjEnd, Lex);
               end;

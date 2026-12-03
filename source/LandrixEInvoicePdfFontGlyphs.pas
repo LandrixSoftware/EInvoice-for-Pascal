@@ -127,9 +127,9 @@ type
     Glyph List (veraPDF also maps .notdef to 0), then in the (1,0) subtable
     by its Mac OS Roman code, then in the post table; the glyph is present
     for a name other than .notdef with a glyph ID above 0 below the number of
-    glyphs. The width is the width of that glyph, or (without cmap subtables
-    and without the name in the post table) the width of the glyph the first
-    subtable mapping the code gives.
+    glyphs. The width is the width of that glyph (glyph 0 where no subtable
+    or post entry gives one; 0 without a cmap table; a cmap table without
+    subtables is not decided).
     Otherwise (symbolic, or no /Encoding): a (3,0) subtable maps the code
     plus the high byte of its first code (0, F0, F1 or F2; another high byte
     maps nothing), else the (1,0) subtable maps the code; the glyph is
@@ -151,16 +151,17 @@ type
     (1,0) ueber seinen Mac-OS-Roman-Code, dann in der post-Tabelle; die
     Glyphe ist vorhanden fuer einen Namen ausser .notdef mit einer Glyph-ID
     ueber 0 unter der Zahl der Glyphen. Die Breite ist die Breite dieser
-    Glyphe, oder (ohne cmap-Subtabellen und ohne den Namen in der
-    post-Tabelle) die Breite der Glyphe, die die erste Subtabelle mit dem
-    Code liefert.
+    Glyphe (Glyphe 0, wo keine Subtabelle und kein post-Eintrag eine
+    liefert; 0 ohne cmap-Tabelle; eine cmap-Tabelle ohne Subtabellen ist
+    nicht entschieden).
     Sonst (symbolisch oder ohne /Encoding): eine Subtabelle (3,0) bildet den
     Code plus das hohe Byte ihres ersten Codes ab (0, F0, F1 oder F2; ein
     anderes hohes Byte bildet nichts ab), sonst die Subtabelle (1,0) den
     Code; die Glyphe ist vorhanden, wenn diese Subtabelle den Code mit einer
     Glyph-ID ausser 0 hat. Die Breite ist die Breite dieser Glyphe; ohne
     Glyphe aus (3,0) und ohne (1,0) die der Glyphe, die die erste
-    Subtabelle mit dem Code liefert.
+    Subtabelle mit dem Code liefert (eine cmap-Tabelle ohne Subtabellen ist
+    nicht entschieden).
     veraPDF behaelt currency auf Mac-OS-Roman-Code 219 (kein Euro) und liest
     einige Standardnamen der post-Tabelle anders (beobachtet mit
     tools/pdfcheck/glyph-oracle.py, ebenso die Suche von .notdef als 0): ein
@@ -566,7 +567,11 @@ begin
     else if not FProgram.HasCmap then
       Result := 0
     else
+    begin
+      { a cmap table without subtables: not decided }
+      AUnsure := True;
       Result := LandrixEInvoicePdfGlyphWidth(FProgram, FirstGid(ACode));
+    end;
     Exit;
   end;
   Gid := Gid30(ACode, Has);
@@ -581,7 +586,12 @@ begin
   else if not FProgram.HasCmap then
     Result := 0
   else
+  begin
+    { a cmap table without subtables: not decided }
+    if FProgram.CmapCount = 0 then
+      AUnsure := True;
     Result := LandrixEInvoicePdfGlyphWidth(FProgram, FirstGid(ACode));
+  end;
 end;
 
 function TLandrixEInvoicePdfSimpleGlyphs.Present(ACode: Integer; out AUnsure: Boolean): Boolean;

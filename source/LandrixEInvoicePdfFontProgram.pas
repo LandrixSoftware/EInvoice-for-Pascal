@@ -74,12 +74,12 @@ type
   { Bytes of a font program read with bounds as veraPDF reads them: a read
     past the end rejects the program; a seek past the end rejects a program
     shorter than LandrixEInvoicePdfFontMemoryLimit bytes (ASmall) and stops
-    the validation for a longer one; a skip stops at the end.
+    the validation for a longer one; here a skip stops at the end.
     DE: Bytes eines Fontprogramms, mit Grenzen gelesen, wie veraPDF sie
     liest: ein Lesen ueber das Ende lehnt das Programm ab; ein Seek ueber das
     Ende lehnt ein Programm kuerzer als LandrixEInvoicePdfFontMemoryLimit
-    Bytes (ASmall) ab und bricht bei einem laengeren die Pruefung ab; ein
-    Skip haelt am Ende an. }
+    Bytes (ASmall) ab und bricht bei einem laengeren die Pruefung ab; hier
+    haelt ein Skip am Ende an. }
   TLandrixEInvoicePdfFontReader = class(TObject)
   private
     FData: TLandrixEInvoicePdfBytes;

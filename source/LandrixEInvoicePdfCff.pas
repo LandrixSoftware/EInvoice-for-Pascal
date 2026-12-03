@@ -19,11 +19,12 @@
   FDArray with the Private DICTs and local Subrs, otherwise Private DICT,
   local Subrs, CharStrings, encoding and charset; then the glyph widths
   from the Type 2 charstrings (for a subset font all of them while reading).
-  A read past the end, a bad INDEX, number, operand count, string ID,
-  charset or FDSelect format rejects the program; a seek past the end
-  rejects it or stops veraPDF (see LandrixEInvoicePdfFontProgram), as do
-  INDEX offsets that decrease, a predefined charset shorter than the
-  glyphs, and the charstring cases veraPDF stops on.
+  A read past the end or an unknown charset or FDSelect format rejects the
+  program; INDEX offsets that decrease and a predefined charset shorter
+  than the glyphs stop veraPDF. A bad INDEX, number, operand count or
+  string ID and a seek past the end are taken as a rejection or a stop
+  (see LandrixEInvoicePdfFontProgram), as are the charstring cases taken
+  as stops.
 
   DE: Ein CFF-Fontprogramm (FontFile3 /Type1C oder /CIDFontType0C oder die
   Tabelle "CFF " eines OpenType-Programms), gelesen wie veraPDF es fuer die
@@ -32,13 +33,14 @@
   CharStrings, Charset, FDSelect und FDArray mit den Private DICTs und
   lokalen Subrs, sonst Private DICT, lokale Subrs, CharStrings, Kodierung
   und Charset; dann die Glyphbreiten aus den Type-2-Charstrings (bei einer
-  Teilmengen-Schrift alle schon beim Lesen). Ein Lesen ueber das Ende, ein
-  fehlerhafter INDEX, eine Zahl, Operandenzahl, String-ID, ein
-  Charset- oder FDSelect-Format lehnt das Programm ab; ein Seek ueber das
-  Ende lehnt es ab oder bricht veraPDF ab (siehe
-  LandrixEInvoicePdfFontProgram), ebenso fallende INDEX-Offsets, ein
-  vordefiniertes Charset, das kuerzer ist als die Glyphen, und die
-  Charstring-Faelle, bei denen veraPDF abbricht. }
+  Teilmengen-Schrift alle schon beim Lesen). Ein Lesen ueber das Ende oder
+  ein unbekanntes Charset- oder FDSelect-Format lehnt das Programm ab;
+  fallende INDEX-Offsets und ein vordefiniertes Charset, das kuerzer ist
+  als die Glyphen, lassen veraPDF abbrechen. Ein fehlerhafter INDEX, eine
+  fehlerhafte Zahl, Operandenzahl oder String-ID und ein Seek ueber das
+  Ende gelten als Ablehnung oder Abbruch (siehe
+  LandrixEInvoicePdfFontProgram), ebenso die als Abbruch genommenen
+  Charstring-Faelle. }
 
 { API: internal. May change in any release; use the facade LandrixEInvoice
   or the stable units instead.
@@ -175,13 +177,13 @@ type
     function GetCidCount: Integer;
     procedure SortNames;
   public
-    { Reads AData (the decoded program); ASmall: veraPDF holds it in memory
-      (shorter than LandrixEInvoicePdfFontMemoryLimit bytes); ASubset: the
+    { Reads AData (the decoded program); ASmall: it is shorter than
+      LandrixEInvoicePdfFontMemoryLimit bytes; ASubset: the
       font name has a subset tag (veraPDF then computes every width while
       reading); AOpenType: AData is an OpenType program whose "CFF " table
       is read.
-      DE: Liest AData (das dekodierte Programm); ASmall: veraPDF haelt es im
-      Speicher (kuerzer als LandrixEInvoicePdfFontMemoryLimit Bytes);
+      DE: Liest AData (das dekodierte Programm); ASmall: es ist kuerzer als
+      LandrixEInvoicePdfFontMemoryLimit Bytes;
       ASubset: der Schriftname hat ein Teilmengen-Kennzeichen (veraPDF
       berechnet dann alle Breiten schon beim Lesen); AOpenType: AData ist
       ein OpenType-Programm, dessen Tabelle "CFF " gelesen wird. }
@@ -267,7 +269,7 @@ const
   MaxIndexData = 100000000;
   { charstrings with this many data bytes or more are read from the file }
   CharStringsMemoryLimit = 10240;
-  { subroutine calls this deep are not followed (veraPDF has no limit) }
+  { subroutine calls this deep are not followed (not decided) }
   MaxCallDepth = 64;
   { an INDEX element or charstring this large is not copied here }
   MaxElement = 16000000;
@@ -311,7 +313,7 @@ begin
   Result.Unsure := False;
 end;
 
-{ A real as veraPDF reads it: the integer part truncated toward zero. }
+{ A real; its integer part truncated toward zero. }
 function RealNum(V: Single; AUnsure: Boolean): TLandrixEInvoicePdfCffNum;
 begin
   Result.IsInt := False;
@@ -326,8 +328,8 @@ begin
 end;
 
 { The single nearest to the decimal text AText (digits, '.', 'E', 'E-',
-  '-' as the nibbles give them); False where the text is no number for
-  veraPDF. AUnsure: the value lies so close to the middle of two singles
+  '-' as the nibbles give them); False where the text is no number.
+  AUnsure: the value lies so close to the middle of two singles
   that the rounding is not decided. }
 function DecimalToSingle(const AText: AnsiString; out AValue: Single; out AUnsure: Boolean): Boolean;
 var
@@ -556,8 +558,7 @@ begin
         FReason := 'CFF table outside the OpenType program';
         Exit;
       end;
-      { veraPDF reads such a table through a view that allows seeks and
-        reads past its end into the bytes after it: not decided there }
+      { seeks past the end of such a table: not decided }
       FView := True;
     end
     else
@@ -642,9 +643,9 @@ begin
   R.Skip(Result.DataLen);
 end;
 
-{ Element N of AIndex as veraPDF takes it from the INDEX data: 0 the bytes
-  (zero past the data), 1 an index error (a read error where veraPDF reads
-  the element, else a stop), 2 offsets that decrease (veraPDF stops), 3 an
+{ Element N of AIndex from the INDEX data: 0 the bytes (zero past the
+  data), 1 an index error (taken as a read error where the element is
+  read, else as a stop), 2 offsets that decrease (veraPDF stops), 3 an
   element too large to copy here (not decided). }
 function TLandrixEInvoicePdfCffProgram.IndexGet(const AIndex: TLandrixEInvoicePdfCffIndex; N: Integer;
   out ABytes: TLandrixEInvoicePdfBytes): Integer;
@@ -746,7 +747,7 @@ begin
   else if (B >= 251) and (B <= 254) then
     V := -(Int64(B) - 251) * 256 - R.ReadByte - 108
   else if B = 28 then
-    { veraPDF reads it unsigned }
+    { read unsigned here }
     V := R.ReadUShort
   else
   begin
@@ -1596,7 +1597,7 @@ begin
     Fd := FFdSelect[AGid];
   if (Fd < 0) or (Fd >= FFdCount) or (FHasFdSelect and ((AGid < 0) or (AGid >= Integer(Length(FFdSelect))))) then
   begin
-    { veraPDF fails on the font DICT index: a read error }
+    { a font DICT index beyond the tables is taken as a read error }
     AKind := 1;
     Exit;
   end;
@@ -1687,8 +1688,8 @@ begin
               N := IndexGet(FGSubrs, Idx, Bytes);
             if N <> 0 then
             begin
-              { an index error is a read error; offsets that decrease make
-                veraPDF stop }
+              { an index error is taken as a read error, offsets that
+                decrease as a stop }
               if N = 2 then
                 AKind := 3
               else if N = 3 then
@@ -1796,7 +1797,7 @@ begin
     W := pcw_Value;
     if Kind = 1 then
     begin
-      { veraPDF takes -1 as the width number }
+      { a read error gives -1 as the width number }
       Num := RealNum(-1, False);
       Has := True;
     end

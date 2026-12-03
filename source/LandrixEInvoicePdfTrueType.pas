@@ -16,7 +16,7 @@
   PDF/A font rules: the table directory, then head (default 2048 units per
   em), hhea and hmtx (both required), cmap (subtables of formats 0, 4 and 6
   mapped, others kept empty), maxp (default: the number of horizontal
-  metrics) and post (formats 2 and 2.5), in this order. A read past the end
+  metrics) and post (formats 2 and 2.5). A read past the end
   or a missing hhea or hmtx rejects the program; a seek past the end
   rejects it or stops veraPDF (see LandrixEInvoicePdfFontProgram). Other
   tables (glyf, loca) are not read.
@@ -25,9 +25,8 @@
   PDF/A-Schriftregeln liest: das Tabellenverzeichnis, dann head (Vorgabe
   2048 Einheiten je em), hhea und hmtx (beide Pflicht), cmap (Subtabellen
   der Formate 0, 4 und 6 abgebildet, andere leer), maxp (Vorgabe: die Zahl
-  der horizontalen Metriken) und post (Formate 2 und 2.5), in dieser
-  Reihenfolge. Ein Lesen ueber das Ende oder ein fehlendes hhea oder hmtx
-  lehnt das Programm ab; ein Seek ueber das Ende lehnt es ab oder bricht
+  der horizontalen Metriken) und post (Formate 2 und 2.5). Ein Lesen ueber
+  das Ende oder ein fehlendes hhea oder hmtx lehnt das Programm ab; ein Seek ueber das Ende lehnt es ab oder bricht
   veraPDF ab (siehe LandrixEInvoicePdfFontProgram). Andere Tabellen (glyf,
   loca) werden nicht gelesen. }
 

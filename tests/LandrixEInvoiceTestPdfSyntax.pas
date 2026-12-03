@@ -3048,6 +3048,9 @@ begin
   CheckOutcome(ContentPdf('/GS1 gs /CS0 cs 1 1 1 1 scn 0 0 10 10 re f', '', '',
     Cs0 + ' /ExtGState << /GS1 << /OP true /OPM 4294967296 >> >>', [Cmyk]), par_6_2_4_2_2, pro_Passed,
     'an integer overprint mode keeps its low 32 bits');
+  CheckOutcome(ContentPdf('/GS1 gs /CS0 cs 1 1 1 1 scn 0 0 10 10 re f', '', '',
+    Cs0 + ' /ExtGState << /GS1 << /OP true /OPM 9007199254740993 >> >>', [Cmyk]), par_6_2_4_2_2, pro_Failed,
+    'an overprint mode above 2^53 keeps its low bits exactly');
   CheckOutcome(ContentPdf('/A cs /B cs', '', '',
     '/ColorSpace << /A [/Separation /Spot /DeviceCMYK << /FunctionType 2 /Domain [0 1] /C0 [0] /C1 [1] /N 1 ' +
     '/Note (A) >>] /B [/Separation /Spot /DeviceCMYK << /FunctionType 2 /Domain [0 1] /C0 [0] /C1 [1] /N 1 ' +
@@ -3658,7 +3661,7 @@ const
   Cid = '<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Arial /CIDSystemInfo << /Registry (Adobe) /Ordering ' +
     '(Japan1) /Supplement 2 >> /FontDescriptor 11 0 R';
 var
-  Font, Cff1, Cff2, CidFont, CidDesc: AnsiString;
+  Font, Cff1, Cff2, CidFont, CidDesc, CidCff: AnsiString;
   Many: array of AnsiString;
   I: Integer;
 begin
@@ -3676,6 +3679,33 @@ begin
     'a TrueType program veraPDF rejects');
   CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog2), StreamObj(12, TtfData([3, 1]), '')]), par_6_2_11_4_1_1,
     pro_Passed, 'a TrueType program veraPDF accepts');
+  { which tables veraPDF needs, and the cmap formats it maps }
+  CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog2), StreamObj(12, SwapBytes(TtfData([3, 1]), 'hhea', 'xhea'),
+    '')]), par_6_2_11_4_1_1, pro_Failed, 'a TrueType program without hhea');
+  CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog2), StreamObj(12, SwapBytes(TtfData([3, 1]), 'hmtx', 'xmtx'),
+    '')]), par_6_2_11_4_1_1, pro_Failed, 'a TrueType program without hmtx');
+  CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog2), StreamObj(12, SwapBytes(TtfData([3, 1]), 'head', 'xead'),
+    '')]), par_6_2_11_5_1, pro_Failed, 'a TrueType program without head has 2048 units per em');
+  CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog2), StreamObj(12, TtfBuild([3, 1], Be16(4) + Be16(32) + Be16(0) +
+    Be16(4) + Be16(4) + Be16(1) + Be16(0) + Be16(97) + Be16($FFFF) + Be16(0) + Be16(97) + Be16($FFFF) +
+    Be16($10000 - 96) + Be16(1) + Be16(0) + Be16(0), ''), '')]), par_6_2_11_4_1_2, pro_Passed, 'a cmap of format 4');
+  CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog2), StreamObj(12, TtfBuild([3, 1], Be16(6) + Be16(12) + Be16(0) +
+    Be16(97) + Be16(1) + Be16(1), ''), '')]), par_6_2_11_4_1_2, pro_Passed, 'a cmap of format 6');
+  CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog2), StreamObj(12, TtfBuild([3, 1], Be16(12) + Be16(0) + Be32(28) +
+    Be32(0) + Be32(1) + Be32(97) + Be32(97) + Be32(1), ''), '')]), par_6_2_11_4_1_2, pro_Failed,
+    'a cmap of format 12 maps nothing');
+  CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog2), StreamObj(12, TtfBuild([3, 1], Fmt0([97, 1]), Be32($28000) +
+    Zeros(28) + #0#$FB), '')]), par_6_2_11_4_1_1, pro_Failed,
+    'a post 2.5 offset outside the standard names');
+  CheckOutcome(Pdf('(a) Tj', '<< /Type /Font /Subtype /TrueType /BaseFont /Arial /Encoding /WinAnsiEncoding ' +
+    '/FirstChar 97 /LastChar 98 /Widths [700 500]' + Desc + ' >>', [ObjText(11, Prog2), StreamObj(12,
+    SwapBytes(TtfBuild([0, 3], Fmt0([97, 1]), ''), #1#$F4#0#0#1#$F4#0#0, #1#$F4#0#0#2#$BC#0#0), '')]),
+    par_6_2_11_5_1, pro_Failed, 'a name without a (3,1) or (1,0) cmap has the width of glyph 0');
+  CheckOutcome(Pdf('(a) Tj', '<< /Type /Font /Subtype /TrueType /BaseFont /Arial /FirstChar 97 /LastChar 98 ' +
+    '/Widths [700 500]' + Desc + ' >>', [ObjText(11, '<< /Type /FontDescriptor /FontName /Arial /Flags 4 ' +
+    '/FontFile2 12 0 R >>'), StreamObj(12, SwapBytes(TtfBuild([0, 3], Fmt0([97, 1]), ''), #1#$F4#0#0#1#$F4#0#0,
+    #1#$F4#0#0#2#$BC#0#0), '')]), par_6_2_11_5_1, pro_Passed,
+    'a symbolic font without a (3,0) or (1,0) cmap takes the width from the first subtable');
   { glyphs of a simple TrueType font (program: glyph 1 for code 97, two
     glyphs of width 500) }
   CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog2), StreamObj(12, TtfData([3, 1]), '')]), par_6_2_11_8_1,
@@ -3926,6 +3956,31 @@ begin
     '/CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor 11 0 R >>'),
     ObjText(11, Prog3T1), StreamObj(12, CffBuild(True, [#248#136#14, #248#136#14], [1]), ' /Subtype /CIDFontType0C')]),
     par_6_2_11_4_1_1, pro_Passed, 'an embedded CID-keyed CFF program');
+  { CID-keyed: an unknown charset format, an FDSelect format or font DICT
+    index beyond the tables }
+  CidCff := '<< /Type /Font /Subtype /CIDFontType0 /BaseFont /Arial /CIDSystemInfo << /Registry (Adobe) ' +
+    '/Ordering (Identity) /Supplement 0 >> /FontDescriptor 11 0 R /DW 500 >>';
+  CheckOutcome(Pdf('<0001> Tj', Font, [ObjText(13, CidCff), ObjText(11, Prog3T1), StreamObj(12,
+    SwapBytes(CffBuild(True, [#248#136#14, #248#136#14], [1]), #14#0#0#1, #14#7#0#1), ' /Subtype /CIDFontType0C')]),
+    par_6_2_11_4_1_2, pro_Failed, 'an unknown charset format of a CID-keyed font');
+  CheckOutcome(Pdf('<0001> Tj', Font, [ObjText(13, CidCff), ObjText(11, Prog3T1), StreamObj(12,
+    SwapBytes(CffBuild(True, [#248#136#14, #248#136#14], [1]), #3#0#1#0#0#0, #9#0#1#0#0#0),
+    ' /Subtype /CIDFontType0C')]), par_6_2_11_4_1_1, pro_Failed, 'an unknown FDSelect format');
+  CheckOutcome(Pdf('<0001> Tj', Font, [ObjText(13, CidCff), ObjText(11, Prog3T1), StreamObj(12,
+    SwapBytes(CffBuild(True, [#248#136#14, #248#136#14], [1]), #3#0#1#0#0#0, #3#0#1#0#0#5),
+    ' /Subtype /CIDFontType0C')]), par_6_2_11_5_1, pro_Passed, 'a font DICT index beyond the FDArray');
+  { simple fonts: an unknown charset format, a charstring without an
+    operator, a font matrix }
+  Font := '<< /Type /Font /Subtype /Type1 /BaseFont /Arial /FirstChar 97 /LastChar 97 /Widths [500]' + Desc + ' >>';
+  CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog3T1), StreamObj(12, SwapBytes(CffBuild(False, [#248#136#14,
+    #248#136#14], [66]), #14#0#0#66, #14#9#0#66), ' /Subtype /Type1C')]), par_6_2_11_4_1_1, pro_Failed,
+    'an unknown charset format');
+  CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog3T1), StreamObj(12, CffBuild(False, [#248#136#14, #248#136],
+    [66]), ' /Subtype /Type1C')]), par_6_2_11_5_1, pro_Failed, 'a charstring without an operator');
+  Font := '<< /Type /Font /Subtype /Type1 /BaseFont /Arial /FirstChar 97 /LastChar 97 /Widths [1000]' + Desc + ' >>';
+  CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog3T1), StreamObj(12, CffBuildX('', #30#$0A#$00#$2F#139#139 +
+    #30#$0A#$00#$2F#139#139#12#7, [#248#136#14, #248#136#14], [66]), ' /Subtype /Type1C')]), par_6_2_11_5_1,
+    pro_Passed, 'a font matrix scales the width');
   { glyphs of Type 1 fonts: glyph 0 of width 700, glyph 1 "a" of width 500;
     without /Encoding the program's Standard encoding names the codes }
   Cff1 := CffBuild(False, [#249#80#14, #248#136#14], [66]);
@@ -4551,6 +4606,14 @@ begin
     ['13 x obj' + LF + '<< /Length ' + IntToAnsi(Length(Saves(29))) + ' /Type /XObject /Subtype /Form ' +
     '/BBox [0 0 1 1] >>' + LF + 'stream' + LF + Saves(29) + LF + 'endstream' + LF + 'endobj' + LF]), par_6_1_13_8,
     pro_Incomplete, 'an object header without a generation');
+  CheckOutcome(ContentPdf('/F Do', '', '', '/XObject << /F 13 0 R >>',
+    ['13 4294967296 obj' + LF + '<< /Length ' + IntToAnsi(Length(Saves(29))) + ' /Type /XObject /Subtype /Form ' +
+    '/BBox [0 0 1 1] >>' + LF + 'stream' + LF + Saves(29) + LF + 'endstream' + LF + 'endobj' + LF]), par_6_1_13_8,
+    pro_Failed, 'a header generation keeps its low 32 bits');
+  CheckOutcome(ContentPdf('/F Do', '', '', '/XObject << /F 13 0 R >>',
+    ['13 4294967297 obj' + LF + '<< /Length ' + IntToAnsi(Length(Saves(29))) + ' /Type /XObject /Subtype /Form ' +
+    '/BBox [0 0 1 1] >>' + LF + 'stream' + LF + Saves(29) + LF + 'endstream' + LF + 'endobj' + LF]), par_6_1_13_8,
+    pro_Passed, 'a header generation of another low 32 bits');
   CheckOutcome(ContentPdf('/Pattern cs /P1 scn', '', '', '/Pattern << /P1 11 0 R >>',
     [StreamObj(11, Saves(29), ' /PatternType 1125899906842625 /PaintType 1 /TilingType 1 /BBox [0 0 1 1] ' +
     '/XStep 1 /YStep 1 /Resources << >>')]), par_6_1_13_8, pro_Failed, 'a large pattern type as an int');

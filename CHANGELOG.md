@@ -353,6 +353,11 @@ Supported invoice standards are documented per release.
   images that are no stream or that veraPDF throws on without drawing them, a pattern as the colour space of an
   image or a group, output profiles (a colour space field of zero bytes, an indirect `/Length`), and how two
   Separations of one name are compared (references inside arrays, function streams, two pages).
+- PDF/A level 1: more unit tests compared with veraPDF by the test oracle (861 test PDFs): integers above 2^53 and
+  object header generations beyond 32 bits, CFF programs (unknown charset and FDSelect formats, a charstring without
+  an operator, a font matrix, a font DICT index beyond the FDArray) and TrueType programs (without hhea, hmtx or head, cmap formats 4, 6 and 12, a post
+  2.5 offset outside the standard names, widths without a usable cmap subtable). A TrueType font whose cmap table has
+  no subtables leaves its widths open.
 - PDF/A level 1, stage E: a TrueType or CFF font program or a /CIDSet with a filter veraPDF does not know (as its only
   filter) is read undecoded, as veraPDF reads it (before, it counted as empty, so such a program was taken as
   rejected); a content stream or /CIDToGIDMap with such a filter still reads as empty, and such a filter before another
