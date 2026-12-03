@@ -3247,6 +3247,101 @@ begin
   Result := JpxBox('colr', AnsiString(#1#0) + AnsiChar(AApprox) + Be32(AEnum));
 end;
 
+{ A Separation tint transform of type 2 with /C0 AC0. }
+function SepFn(const AC0: AnsiString): AnsiString;
+begin
+  Result := '<< /FunctionType 2 /Domain [0 1] /C0 ' + AC0 + ' /C1 [1 1 1 1] /N 1 >>';
+end;
+
+{ A page painting with two Separations /Spot of the tint transforms AFa and
+  AFb. }
+function TwoSeps(const AFa, AFb: AnsiString; const AExtra: array of AnsiString): AnsiString;
+begin
+  Result := ContentPdf('/A cs 1 sc 0 0 1 1 re f /B cs 1 sc 0 0 1 1 re f', '', '',
+    '/ColorSpace << /A [/Separation /Spot /DeviceCMYK ' + AFa + '] /B [/Separation /Spot /DeviceCMYK ' + AFb +
+    '] >>', AExtra);
+end;
+
+{ Images, groups, output profiles and Separations as veraPDF reads them. }
+procedure TestPdfAContentObjects;
+const
+  F4 = ' /FunctionType 4 /Domain [0 1] /Range [0 1 0 1 0 1 0 1]';
+  Ps = '{ dup dup dup }';
+  BadSep = '[/Separation /Spot /Foo << /FunctionType 2 /Domain [0 1] /C0 [0] /C1 [1] /N 1 >>]';
+  Img = ' /Type /XObject /Subtype /Image /Width 1 /Height 1 /BitsPerComponent 8';
+  Form = ' /Type /XObject /Subtype /Form /BBox [0 0 1 1]';
+  Intent = '/OutputIntents [<< /Type /OutputIntent /S /GTS_PDFA1 /OutputConditionIdentifier (x) ' +
+    '/DestOutputProfile 11 0 R >>]';
+  Fn = '<< /FunctionType 2 /Domain [0 1] /C0 [0 0 0 0] /C1 [1 1 1 1] /N 1 >>';
+  Fn2 = '<< /FunctionType 2 /Domain [0 1] /C0 [0 0 0 1] /C1 [1 1 1 1] /N 1 >>';
+var
+  Neg: AnsiString;
+begin
+  Neg := #0#0#0#12'jP  '#13#10#$87#10 + JpxBox('ftyp', 'jp2 '#0#0#0#0'jp2 ') + Be32(0) + 'jp2h' +
+    JpxBox('ihdr', Be32(1) + Be32(1) + #0#3#7#7#0#0) + #$90#0#0#0'colr'#2#0#0;
+  CheckOutcome(ContentPdf('/Im Do', '', '', '/XObject << /Im << ' + Img + ' /Filter /JPXDecode >> >>', []),
+    par_6_1_12_1, pro_Incomplete, 'a JPEG 2000 image that is no stream makes veraPDF throw');
+  CheckOutcome(ContentPdf('0 0 1 1 re n', '', '', '/XObject << /Im 10 0 R >>', [StreamObj(10, Neg, Img +
+    ' /Filter /JPXDecode')]), par_6_1_12_1, pro_Incomplete,
+    'a JPEG 2000 image veraPDF throws on makes it stop even when not drawn');
+  CheckOutcome(ContentPdf('/Im Do', '', '', '/XObject << /Im 10 0 R >>', [StreamObj(10, 'a', Img +
+    ' /ColorSpace /Pattern')]), par_6_1_12_1, pro_Incomplete, 'an image colour space /Pattern makes veraPDF stop');
+  CheckOutcome(ContentPdf('0 0 1 1 re f', '', '/Group << /S /Transparency /CS /Pattern >>', '', []), par_6_1_12_1,
+    pro_Incomplete, 'a group colour space /Pattern makes veraPDF stop');
+  CheckOutcome(ContentPdf('/Fm Do', '', '', '/XObject << /Fm 10 0 R >>', [StreamObj(10, '0 0 1 1 re f', Form +
+    ' /Group << /S /Transparency /CS /Pattern >>')]), par_6_1_12_1, pro_Incomplete,
+    'a form group colour space /Pattern makes veraPDF stop');
+  CheckOutcome(CatalogPdf(Intent, '', '', '', '', [StreamObj(11, IccHead('mntr', #0#0#0#0, 2), ' /N 3')]),
+    par_6_2_3_1, pro_Failed, 'a profile colour space of four zero bytes is none');
+  CheckOutcome(CatalogPdf(Intent, '', '', '', '', ['11 0 obj' + LF + '<< /N 3 /Length 12 0 R >>' + LF + 'stream' + LF +
+    IccHead('abst', 'RGB ', 2) + LF + 'endstream' + LF + 'endobj' + LF, ObjText(12, '128')]), par_6_2_3_1, pro_Failed,
+    'a profile with an indirect /Length');
+  CheckOutcome(PagesPdf('<< /Type /Pages /Kids [3 0 R 6 0 R] /Count 2 >>', '<< /Type /Page /Parent 2 0 R ' +
+    '/MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /ColorSpace << /A [/Separation /Spot /DeviceCMYK ' + Fn +
+    '] >> >> >>', [StreamObj(4, '/A cs 1 sc 0 0 1 1 re f', ''), ObjText(6, '<< /Type /Page /Parent 2 0 R ' +
+    '/MediaBox [0 0 612 792] /Contents 7 0 R /Resources << /ColorSpace << /B [/Separation /Spot /DeviceCMYK ' + Fn2 +
+    '] >> >> >>'), StreamObj(7, '/B cs 1 sc 0 0 1 1 re f', '')]), par_6_2_4_4_2, pro_Failed,
+    'Separations of one name on two pages');
+  CheckOutcome(PagesPdf('<< /Type /Pages /Kids [3 0 R 6 0 R] /Count 2 >>', '<< /Type /Page /Parent 2 0 R ' +
+    '/MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /ColorSpace << /A [/Separation /Spot /DeviceCMYK ' + Fn +
+    '] >> >> >>', [StreamObj(4, '/A cs 1 sc 0 0 1 1 re f', ''), ObjText(6, '<< /Type /Page /Parent 2 0 R ' +
+    '/MediaBox [0 0 612 792] /Contents 7 0 R /Resources << /ColorSpace << /B [/Separation /Spot /DeviceCMYK ' + Fn +
+    '] >> >> >>'), StreamObj(7, '/B cs 1 sc 0 0 1 1 re f', '')]), par_6_2_4_4_2, pro_Passed,
+    'equal Separations of one name on two pages');
+  { how two Separations of one name are compared }
+  CheckOutcome(TwoSeps(SepFn('[0 0 0 0]'), SepFn('[10 0 R 0 0 0]'), [ObjText(10, '0')]), par_6_2_4_4_2, pro_Passed,
+    'an equal reference inside an array');
+  CheckOutcome(TwoSeps(SepFn('[1 0 0 0]'), SepFn('[10 0 R 0 0 0]'), [ObjText(10, '0')]), par_6_2_4_4_2, pro_Failed,
+    'another reference inside an array');
+  CheckOutcome(TwoSeps(SepFn('[0 0 0 0]'), SepFn('10 0 R'), [ObjText(10, '[0 0 0 0]')]), par_6_2_4_4_2, pro_Failed,
+    'a reference against a direct array');
+  CheckOutcome(TwoSeps(SepFn('10 0 R'), SepFn('11 0 R'), [ObjText(10, '[0 0 0 0]'), ObjText(11, '[0 0 0 0]')]),
+    par_6_2_4_4_2, pro_Passed, 'references to equal arrays');
+  CheckOutcome(TwoSeps('10 0 R', '11 0 R', [StreamObj(10, Ps, F4), StreamObj(11, Ps, F4)]), par_6_2_4_4_2,
+    pro_Passed, 'equal function streams');
+  CheckOutcome(TwoSeps('10 0 R', '11 0 R', [StreamObj(10, Ps, F4), StreamObj(11, Ps, F4 + ' /Foo 1')]),
+    par_6_2_4_4_2, pro_Failed, 'function streams with another entry');
+  CheckOutcome(TwoSeps('10 0 R', '11 0 R', [StreamObj(10, Ps, F4), StreamObj(11, Ps + ' ', F4)]), par_6_2_4_4_2,
+    pro_Failed, 'function streams with other bytes');
+  { a Separation whose alternate space is no colour space }
+  CheckOutcome(ContentPdf('/A cs 1 sc 0 0 1 1 re f', '', '', '/ColorSpace << /A 10 0 R >>', [ObjText(10, BadSep)]),
+    par_6_2_4_3_4, pro_Failed, 'a Separation without an alternate space');
+  CheckOutcome(ContentPdf('/A cs 1 sc 0 0 1 1 re f /B cs 1 sc 0 0 1 1 re f', '', '',
+    '/ColorSpace << /A 10 0 R /B 10 0 R >>', [ObjText(10, BadSep)]), par_6_1_12_1, pro_Incomplete,
+    'a Separation without an alternate space under two names makes veraPDF stop');
+  CheckOutcome(ContentPdf('/A cs 1 sc 0 0 1 1 re f /Fm Do', '', '', '/ColorSpace << /A 10 0 R >> ' +
+    '/XObject << /Fm 11 0 R >>', [ObjText(10, BadSep), StreamObj(11, '/A cs 1 sc 0 0 1 1 re f', Form +
+    ' /Resources << /ColorSpace << /A 10 0 R >> >>')]), par_6_1_12_1, pro_Incomplete,
+    'a Separation without an alternate space in two streams makes veraPDF stop');
+  CheckOutcome(ContentPdf('/A cs 1 sc 0 0 1 1 re f /B cs 1 sc 0 0 1 1 re f', '', '',
+    '/ColorSpace << /A 10 0 R /B 11 0 R >>', [ObjText(10, BadSep), ObjText(11, '[/Separation /Spot /DeviceCMYK ' +
+    SepFn('[0 0 0 0]') + ']')]), par_6_1_12_1, pro_Incomplete,
+    'a Separation without an alternate space and another of its name make veraPDF stop');
+  CheckOutcome(ContentPdf('/A cs 1 sc 0 0 1 1 re f /B cs 1 sc 0 0 1 1 re f', '', '',
+    '/ColorSpace << /A 10 0 R /B 11 0 R >>', [ObjText(10, BadSep), ObjText(11, '[/Separation /Other /DeviceCMYK ' +
+    SepFn('[0 0 0 0]') + ']')]), par_6_2_4_3_4, pro_Failed, 'a Separation without an alternate space and another name');
+end;
+
 { 6.2.8.3-1 to -5: JPEG 2000 data of images as veraPDF's reader takes them
   from the boxes. }
 procedure TestPdfAJpeg2000;
@@ -5099,6 +5194,7 @@ begin
   RegisterTest('PdfA.Resources', TestPdfAResources);
   RegisterTest('PdfA.Transparency', TestPdfATransparency);
   RegisterTest('PdfA.Jpeg2000', TestPdfAJpeg2000);
+  RegisterTest('PdfA.ContentObjects', TestPdfAContentObjects);
   RegisterTest('PdfA.Fonts', TestPdfAFonts);
   RegisterTest('PdfA.Signatures', TestPdfASignatures);
   RegisterTest('PdfA.NameTrees', TestPdfANameTrees);

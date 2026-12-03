@@ -347,6 +347,12 @@ Supported invoice standards are documented per release.
   /Differences, widths given as strings or names, a /BaseFont of only +, a CFF program without a /BaseFont, a font
   descriptor that is no dictionary, a Type 0 font without /Type and /BaseFont, registry and ordering as names) and
   JPEG 2000 boxes (no colour specification, a box length of all ones, two header boxes, an image header cut short).
+- PDF/A level 1: an indirect Separation colour space without an alternate space that `cs` or `CS` selects under
+  another name or in other resources than before leaves the content rules incomplete; veraPDF stops on it (before,
+  the checker decided them). New unit tests, compared with veraPDF by the test oracle (843 test PDFs): JPEG 2000
+  images that are no stream or that veraPDF throws on without drawing them, a pattern as the colour space of an
+  image or a group, output profiles (a colour space field of zero bytes, an indirect `/Length`), and how two
+  Separations of one name are compared (references inside arrays, function streams, two pages).
 - PDF/A level 1, stage E: a TrueType or CFF font program or a /CIDSet with a filter veraPDF does not know (as its only
   filter) is read undecoded, as veraPDF reads it (before, it counted as empty, so such a program was taken as
   rejected); a content stream or /CIDToGIDMap with such a filter still reads as empty, and such a filter before another

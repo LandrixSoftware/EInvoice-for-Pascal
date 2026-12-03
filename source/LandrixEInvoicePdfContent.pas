@@ -1939,6 +1939,9 @@ type
     Index: Integer;
     { the same object built with another alternate elsewhere }
     Unsure: Boolean;
+    { the resources and name cs or CS first selected it by }
+    UseRes: string;
+    UseName: AnsiString;
   end;
 
   { The parse an interpreter writes to, kept while it writes to a virtual
@@ -2033,6 +2036,7 @@ type
     procedure ExposeArray(const C: TCsRef; ADepth: Integer; APaint: Boolean);
     procedure ExposeIcc(const C: TCsRef; APaint: Boolean);
     procedure RecordSeparation(const C: TCsRef);
+    procedure SeparationUse(const C: TCsRef; const AName: AnsiString);
     function CvSelectsSpecial(V: TCv; ADepth: Integer): Boolean;
     procedure PaintLink(const C: TCsRef; AStroke: Boolean);
     procedure ExposeDeviceN(const C: TCsRef; ADepth: Integer);
@@ -6802,7 +6806,7 @@ var
 begin
   if V.Kind <> pok_Stream then
   begin
-    { no data: veraPDF's reader fails on it }
+    { no stream: veraPDF throws }
     FWalk.FThrows := True;
     FWalk.FMayThrow := True;
     FWalk.FIncomplete := True;
@@ -7000,8 +7004,8 @@ begin
 end;
 
 { Writes to the virtual parse of AKey in the context ACtx (a child of this
-  parse) when it is new; False if it exists already (veraPDF validates it
-  once) or a limit was reached. }
+  parse) when it is new; False if it exists already (it is parsed once per
+  key and context) or a limit was reached. }
 function TInterpreter.EnterVirtual(const AKey, ACtx: string; ANum: Integer; out ASave: TVSave): Boolean;
 var
   Idx: Integer;
@@ -7030,16 +7034,18 @@ end;
 { veraPDF links the colour space C: a device space is a finding of its rule
   (whether it fails depends on the output intent); null is veraPDF's empty
   space, of type DeviceGray, where the link takes it (ANullGray); a space
-  array is looked into. An indirect array is validated once by its
-  identity, and the direct CMYK ICC spaces share one identity: a virtual
-  parse per context.
+  array is looked into. An indirect array is parsed once by its identity,
+  and the direct CMYK ICC spaces share one identity: a virtual parse per
+  context; where the context that counts makes a difference, the result is
+  not decided.
   DE: veraPDF verknuepft den Farbraum C: ein Geraeteraum ist ein Befund
   seiner Regel (ob er scheitert, haengt vom Output-Intent ab); null ist
   veraPDFs leerer Raum vom Typ DeviceGray, wo die Verknuepfung ihn nimmt
   (ANullGray); in ein Raum-Array wird hineingesehen. Ein indirektes Array
-  wird einmal nach seiner Identitaet geprueft, und die direkten
+  wird einmal nach seiner Identitaet analysiert, und die direkten
   CMYK-ICC-Raeume teilen sich eine Identitaet: eine virtuelle Analyse je
-  Kontext. }
+  Kontext; wo der zaehlende Kontext einen Unterschied macht, ist das
+  Ergebnis nicht entschieden. }
 procedure TInterpreter.ExposeCs(const C: TCsRef; ANullGray: Boolean; ADepth: Integer);
 var
   Save: TVSave;
@@ -7055,8 +7061,8 @@ begin
     MaybeColour('colour spaces nested too deep');
     Exit;
   end;
-  { veraPDF's ICCBased CMYK wrapper carries the overprint mode and flag in
-    its identity; (0, false) for every link that is no paint }
+  { the identity of an ICCBased CMYK space carries the overprint mode and
+    flag; (0, false) for every link that is no paint }
   Pair := '';
   if Paint and (C.Kind = csk_Value) and (IccComponents(FWalk, C.V) = 4) and
     (FPaintFlag or not FPaintOPMKnown or (FPaintOPM <> 0)) then
@@ -7142,9 +7148,9 @@ begin
           Exit;
         end;
         { the direct CMYK ICC spaces share one identity per overprint pair:
-          with (0, false) veraPDF may meet one first on a route not
-          modelled (a JPEG 2000 image, a 3D stream), so their findings stay
-          uncertain; only a paint gives another pair }
+          with (0, false) one may be met on a route not modelled (a JPEG
+          2000 image, a 3D stream), so their findings stay uncertain; only a
+          paint gives another pair }
         if Key = 'XC' then
           Inc(FCsMaybe);
         try
@@ -7244,25 +7250,25 @@ const
   { comparison steps and stream bytes for Separations per document }
   MaxSepWork = 50000000;
 
-{ veraPDF's equals of two COS values. AInArray: inside an array, where a
-  reference is followed before comparing; elsewhere a reference equals only
-  a reference to an equal object. Streams compare their entries except
-  /Length, /Filter and /DecodeParms and their stored bytes. Anything this
-  cannot decide is ceq_Unknown: a string with the same bytes (veraPDF also
-  compares how it was written), a real 0 (its sign), a number beyond a long,
-  a null against a missing value, a stream whose stored bytes are not
-  certain, a reference chain too long; a reference to no object may make
-  veraPDF throw. The work is counted against a budget.
-  DE: veraPDFs equals zweier COS-Werte. AInArray: in einem Array, wo ein
+{ Two COS values compared as veraPDF compares Separations. AInArray: inside
+  an array, where a reference is followed before comparing; elsewhere a
+  reference equals only a reference to an equal object. Streams compare
+  their entries except /Length, /Filter and /DecodeParms and their stored
+  bytes. Anything this cannot decide is ceq_Unknown: a string with the same
+  bytes, a real 0 (its sign), a number beyond a long, a null against a
+  missing value, a stream whose stored bytes are not certain, a reference
+  chain too long, a reference to no object. The work is counted against a
+  budget.
+  DE: Zwei COS-Werte, verglichen wie veraPDF Separations vergleicht.
+  AInArray: in einem Array, wo ein
   Verweis vor dem Vergleich verfolgt wird; sonst gleicht ein Verweis nur
   einem Verweis auf ein gleiches Objekt. Streams vergleichen ihre Eintraege
   ausser /Length, /Filter und /DecodeParms und ihre gespeicherten Bytes.
   Was sich so nicht entscheiden laesst, ist ceq_Unknown: ein String mit
-  denselben Bytes (veraPDF vergleicht auch, wie er geschrieben wurde), eine
-  reelle 0 (ihr Vorzeichen), eine Zahl jenseits von long, ein null gegen
-  einen fehlenden Wert, ein Stream, dessen gespeicherte Bytes nicht sicher
-  sind, eine zu lange Verweiskette; ein Verweis auf kein Objekt kann
-  veraPDF eine Ausnahme werfen lassen. Die Arbeit zaehlt gegen ein Budget. }
+  denselben Bytes, eine reelle 0 (ihr Vorzeichen), eine Zahl jenseits von
+  long, ein null gegen einen fehlenden Wert, ein Stream, dessen
+  gespeicherte Bytes nicht sicher sind, eine zu lange Verweiskette, ein
+  Verweis auf kein Objekt. Die Arbeit zaehlt gegen ein Budget. }
 function CosCompare(AWalk: TLandrixEInvoicePdfContentWalk; A, B: TLandrixEInvoicePdfObject; AInArray: Boolean;
   ADepth: Integer): Integer;
 var
@@ -7450,8 +7456,7 @@ begin
       else
         Result := ceq_Different;
     pok_Str:
-      { veraPDF also compares how a string was written, and this reader may
-        not keep the bytes veraPDF reads (an ASCII85 token): not decided }
+      { a string: not decided }
       Result := ceq_Unknown;
     pok_Arr:
       begin
@@ -7493,7 +7498,7 @@ begin
           Result := ceq_Different;
           Exit;
         end;
-        { the same bytes: veraPDF also compares how they are filtered }
+        { the same bytes: also how they are filtered }
         if (R = ceq_Equal) and (CosCompare(AWalk, A.RawGet('Filter'), B.RawGet('Filter'), False, ADepth + 1) =
           ceq_Equal) and (CosCompare(AWalk, A.RawGet('DecodeParms'), B.RawGet('DecodeParms'), False, ADepth + 1) =
           ceq_Equal) then
@@ -7542,6 +7547,37 @@ begin
     Result := ceq_Unknown;
 end;
 
+{ An indirect Separation without an alternate space that cs or CS selects
+  by another name or in other resources than before: veraPDF stops.
+  DE: Eine indirekte Separation ohne Alternativraum, die cs oder CS unter
+  einem anderen Namen oder in anderen Ressourcen als zuvor auswaehlt:
+  veraPDF bricht ab. }
+procedure TInterpreter.SeparationUse(const C: TCsRef; const AName: AnsiString);
+var
+  K: Integer;
+  Sig: TSepSig;
+  Res: string;
+begin
+  if (C.Kind <> csk_Value) or (C.Num < 0) or (FirstName(FWalk, C.V) <> 'Separation') then
+    Exit;
+  if not FWalk.FSepKeys.Find('N' + IntToStr(C.Num), K) then
+    Exit;
+  Sig := TSepSig(FWalk.FSepKeys.Objects[K]);
+  if Sig.Alt.Kind <> csk_Null then
+    Exit;
+  Res := FWalk.ObjId(C.R);
+  if Sig.UseRes = '' then
+  begin
+    Sig.UseRes := Res;
+    Sig.UseName := AName;
+  end
+  else if (Sig.UseRes <> Res) or (Sig.UseName <> AName) then
+  begin
+    FWalk.FMayThrow := True;
+    FWalk.FIncomplete := True;
+  end;
+end;
+
 { 6.2.4.4-2: veraPDF registers every Separation space it builds under its
   colourant name, document-wide; the rule compares them in Finish.
   DE: 6.2.4.4-2: veraPDF registriert jeden Separation-Raum, den es baut,
@@ -7559,7 +7595,7 @@ begin
     Alt := CsValue(FWalk, C.R, C.V.ArrItem(2), C.WasDefault, 0)
   else
     Alt := NullCs;
-  { an indirect Separation is one object to veraPDF wherever it is used }
+  { an indirect Separation is recorded once by its object }
   if C.Num >= 0 then
     Key := 'N' + IntToStr(C.Num)
   else
@@ -7747,10 +7783,10 @@ begin
     end;
 end;
 
-{ The colour space of an image or a shading as veraPDF builds it: an
-  image's name, or one-name array, through the resources of the invoking
-  stream; any other value in the resources that supplied the object
-  (FSiteFrom). }
+{ The colour space of an image or a shading: an image's name, or one-name
+  array, through the resources of the invoking stream (where other
+  resources would give another space, 6.2.2-2 is not decided); any other
+  value in the resources that supplied the object (FSiteFrom). }
 function TInterpreter.SiteSpace(ARaw: TLandrixEInvoicePdfObject; AShading: Boolean): TCsRef;
 var
   V, E, From: TLandrixEInvoicePdfObject;
@@ -7770,8 +7806,7 @@ begin
   if not AShading and (V <> nil) and (V.Kind = pok_Name) then
   begin
     Result := ResolveName(FWalk, FRes, V.NameVal);
-    { veraPDF looks it up for the stream that met the image
-      first, when the image is validated: 6.2.2-2 not decided }
+    { which stream's resources count: 6.2.2-2 not decided }
     if CsInheritLevel(FWalk, FRes, V.NameVal) > 0 then
       FWalk.FInheritUnsure := True;
   end
@@ -7803,7 +7838,8 @@ begin
   end;
   if C.Kind = csk_Null then
   begin
-    { veraPDF may build a space where this lookup builds none }
+    { another lookup may build a space where this one builds none: not
+      decided }
     if Loose and (Plain.Kind <> csk_Null) then
       MaybeColour('image or shading colour space not decided');
     Exit;
@@ -7823,7 +7859,7 @@ begin
     else
     begin
       ExposeCs(C, False, 0);
-      { the space veraPDF may build instead }
+      { the space another lookup may build }
       if Loose and ((C.Kind <> Plain.Kind) or (C.V <> Plain.V)) and (Plain.Kind <> csk_Pattern) and
         (Plain.Kind <> csk_PatternUnder) then
         ExposeCs(Plain, False, 0);
@@ -7837,16 +7873,17 @@ end;
 { An image XObject (Do; colour off by d1 does not matter): a stencil mask
   (/ImageMask true) takes the current fill space (null: no link), another
   image its /ColorSpace (missing or not built: no link; JPEG 2000 data: not
-  decided). An indirect image is validated once, in the context veraPDF
-  meets it first (a virtual parse per context). The colour spaces of its
+  decided). An indirect image is parsed once per context (a virtual
+  parse); where the contexts differ the result is not decided. The colour
+  spaces of its
   /SMask, /Mask and alternate images are not modelled: uncertain.
   DE: Ein Bild-XObject (Do; ob d1 die Farbe abgeschaltet hat, spielt keine
   Rolle): eine Schablonenmaske (/ImageMask true) nimmt den aktuellen
   Fuellfarbraum (null: keine Verknuepfung), ein anderes Bild seinen
   /ColorSpace (fehlt oder nicht gebaut: keine Verknuepfung; JPEG-2000-Daten:
-  nicht entschieden). Ein indirektes Bild wird einmal geprueft, in dem
-  Kontext, in dem veraPDF es zuerst trifft (eine virtuelle Analyse je
-  Kontext). Die Farbraeume seiner /SMask-, /Mask- und Alternativbilder
+  nicht entschieden). Ein indirektes Bild wird einmal je Kontext analysiert
+  (eine virtuelle Analyse); wo die Kontexte sich unterscheiden, ist das
+  Ergebnis nicht entschieden. Die Farbraeume seiner /SMask-, /Mask- und Alternativbilder
   sind nicht nachgebildet: unsicher. }
 procedure TInterpreter.ImageColour(V, ARaw: TLandrixEInvoicePdfObject; ADepth: Integer);
 var
@@ -8087,8 +8124,8 @@ begin
   try
     if (CS <> nil) and (CS.Kind = cvk_Name) then
     begin
-      { veraPDF looks up an inline image's space otherwise than other
-        names where the resources matter: then not decided }
+      { an inline image's space name where the resources matter: not
+        decided }
       C := ResolveName(FWalk, FRes, InlineSpaceName(CS.Text));
       Plain := CsName(FWalk, nil, InlineSpaceName(CS.Text), False, 0);
       Differs := (C.Kind <> Plain.Kind) or (C.V <> Plain.V);
@@ -8128,7 +8165,7 @@ begin
       else
       begin
         { an array not modelled may reach a shared colour space first; one
-          with a Separation in it may make veraPDF throw }
+          with a Separation in it is not decided }
         FWalk.FColourUnsure := True;
         if CvHasName(CS, 'Separation', 0) or CvHasName(CS, 'DeviceN', 0) or CvSelectsSpecial(CS, 0) then
         begin
@@ -8175,11 +8212,14 @@ begin
     ExposeCs(C, False, 0);
 end;
 
-{ The identity veraPDF validates the /Group of AOwner under: an indirect
+{ The identity the /Group of AOwner is parsed under (once per identity;
+  where that makes a difference the result is not decided): an indirect
   group its own (context: the owner's resources R), a direct one its
   owner's (AOwnerKey; '' when the owner has none). False without a group
   dictionary.
-  DE: Die Identitaet, unter der veraPDF die /Group von AOwner prueft: eine
+  DE: Die Identitaet, unter der die /Group von AOwner analysiert wird
+  (einmal je Identitaet; wo das einen Unterschied macht, ist das Ergebnis
+  nicht entschieden): eine
   indirekte Gruppe ihre eigene (Kontext: die Ressourcen R des Besitzers),
   eine direkte die des Besitzers (AOwnerKey; '', wenn der Besitzer keine
   hat). False ohne Gruppen-Dictionary. }
@@ -8452,6 +8492,8 @@ begin
         if (Cs.Kind <> csk_Unknown) and (Pat <> ((Cs.Kind = csk_Pattern) or (Cs.Kind = csk_PatternUnder))) then
           FParse.Uncertain := True;
         ExposeCs(Cs, True, 0);
+        if IsKind(L1, cvk_Name) then
+          SeparationUse(Cs, L1.Text);
       end;
     oc_ColorNStroke, oc_ColorNFill:
       { scn and SCN: in a pattern space the pattern of the name, otherwise
@@ -9046,7 +9088,8 @@ begin
     FIncomplete := True
   else
   begin
-    { the catalog as veraPDF reaches it, generations checked }
+    { the catalog through /Root, generation included; anything else is not
+      decided }
     if (FDoc.RootRef = nil) or (FDoc.RootRef.Kind <> pok_Ref) or (ResolveRef(FDoc.RootRef) <> FDoc.Catalog) then
     begin
       FIncomplete := True;
@@ -9211,12 +9254,12 @@ begin
     FIncomplete := True;
 end;
 
-{ veraPDF also reads a tiling pattern that stands where a colour space is
-  expected (a /ColorSpace entry or default, an Indexed base, a Separation or
-  DeviceN alternate, the colour space of a shading, of a group or of an
-  inline image). The walk reaches tiling patterns through scn only, so one
-  referenced from anywhere but a /Pattern resource leaves the content rules
-  incomplete. }
+{ A tiling pattern that stands where a colour space is expected (a
+  /ColorSpace entry or default, an Indexed base, a Separation or DeviceN
+  alternate, the colour space of a shading, of a group or of an inline
+  image) is not decided. The walk reaches tiling patterns through scn only,
+  so one referenced from anywhere but a /Pattern resource leaves the
+  content rules incomplete. }
 procedure TLandrixEInvoicePdfContentWalk.ScanTiling;
 const
   MaxScanNodes = 2000000;
@@ -9479,16 +9522,14 @@ begin
   Res.Local := PageRes;
   Res.Page := PageRes;
   { 6.2.2-2: veraPDF counts every resource it finds for the page's content
-    as inherited when the page has no /Resources key; a key whose value veraPDF
-    may read as empty (null, a reference to no object) is not modelled, nor
-    the initial gray of such a page where its resources have a /DeviceGray
-    entry
+    as inherited when the page has no /Resources key; a key whose value is
+    null or a reference to no object is not decided, nor the initial gray
+    of such a page where its resources have a /DeviceGray entry
     DE: 6.2.2-2: veraPDF zaehlt jede fuer den Inhalt der Seite gefundene
     Ressource als geerbt, wenn die Seite keinen /Resources-Schluessel hat; ein
-    Schluessel, dessen Wert veraPDF als leer lesen kann (null, ein Verweis
-    auf kein Objekt), ist nicht nachgebildet, ebenso wenig das anfaengliche
-    Grau einer solchen Seite, deren Ressourcen einen /DeviceGray-Eintrag
-    haben }
+    Schluessel mit dem Wert null oder einem Verweis auf kein Objekt ist
+    nicht entschieden, ebenso wenig das anfaengliche Grau einer solchen
+    Seite, deren Ressourcen einen /DeviceGray-Eintrag haben }
   Raw := APage.RawGet('Resources');
   Res.InheritAll := Raw = nil;
   if (Raw <> nil) and ((Raw.Kind = pok_Null) or ((Raw.Kind = pok_Ref) and (ResolveRef(Raw) = nil))) then
@@ -9597,7 +9638,7 @@ begin
     A := ResolveRef(Annots.ArrItem(I));
     if (A = nil) or (A.Kind <> pok_Dict) then
       Continue;
-    { veraPDF reaches colour spaces through a 3D stream, not modelled }
+    { colour spaces reached through a 3D stream: not decided }
     V := DGetRef(A, 'Subtype');
     if (V <> nil) and (V.Kind = pok_Name) and (V.NameVal = '3D') then
       FColourUnsure := True;
@@ -9686,8 +9727,7 @@ begin
 end;
 
 { 6.2.10-2: the transparency of a parse as a caller meets it: a parse not
-  read with certainty (veraPDF may drop all its operators) or one that cut a
-  cycle (reused, it may miss a stream veraPDF reads) is not decided. }
+  read with certainty or one that cut a cycle is not decided. }
 function TLandrixEInvoicePdfContentWalk.ParseTransp(AIndex: Integer): Integer;
 var
   P: TContentParse;
@@ -9698,8 +9738,7 @@ begin
   P := TContentParse(FParses[AIndex]);
   if P.Uncertain then
     Exit;
-  { a parse that reaches a stream being read now: veraPDF reads that one as
-    empty there, which this parse (made elsewhere) did not }
+  { a parse that reaches a stream being read now: not decided }
   if ReachesActive(AIndex) then
     Exit;
   Result := P.Transp;
@@ -9786,8 +9825,8 @@ begin
   Result := StrToInt(Copy(S, Pos(#1, S) + 1, MaxInt));
 end;
 
-{ 6.2.10-2: veraPDF validates a page object once: one reached in several
-  walks (other inherited resources) is decided where they agree. }
+{ 6.2.10-2: a page object reached in several walks (other inherited
+  resources) is decided where they agree. }
 procedure TLandrixEInvoicePdfContentWalk.FinishPageTransparency;
 var
   Sorted: TStringList;
@@ -9811,8 +9850,7 @@ begin
         if FPageTpLevel[PageTpIndex(Sorted[J])] <> L then
           L := 1;
       end;
-      { a parse failed with an exception somewhere: veraPDF may read other
-        uses of its streams as empty }
+      { a parse failed with an exception somewhere: not decided }
       if (L = 2) and FAnyParseFailed then
         L := 1;
       if L = 2 then
@@ -9965,11 +10003,10 @@ begin
 end;
 
 { Object ANum, visited as a halftone with a transfer function or not
-  (ATransferNull), may pass 6.2.5-6 in another class veraPDF may meet it
-  in first.
+  (ATransferNull), may pass 6.2.5-6 in another class it occurs in.
   DE: Objekt ANum, als Halftone mit oder ohne Transferfunktion
   (ATransferNull) besucht, kann 6.2.5-6 in einer anderen Klasse bestehen,
-  in der veraPDF es zuerst treffen kann. }
+  in der es vorkommt. }
 function TLandrixEInvoicePdfContentWalk.HalftonePassesElsewhere(ANum: Integer; ATransferNull: Boolean): Boolean;
 var
   M: Integer;
@@ -9984,8 +10021,7 @@ begin
     (((M and HtOther) <> 0) and not ATransferNull);
 end;
 
-{ veraPDF validates a content stream once, in whichever context it meets it
-  first. A check fails for certain where every parse of a stream (all
+{ A check fails for certain where every parse of a stream (all
   contexts) fails it and the stream is certainly reached; a stream is
   certainly reached from a page, or as a child that every parse of a
   certainly reached stream reaches. Anything else is uncertain. }
@@ -10361,15 +10397,15 @@ end;
 
 { veraPDF stops with an exception (and reports nothing) when it compares a
   Separation whose alternate space it cannot build with another of the same
-  name; two uses of one such object by two names already make two. A
-  single one it reads on (both seen with veraPDF); where other colour
+  name; one such object used under two resource names, or in two streams,
+  already makes two. A single one it reads on; where other colour
   spaces may be reached on routes not modelled, any such Separation is
   taken as that risk.
   DE: veraPDF bricht mit einer Ausnahme ab (und meldet nichts), wenn es eine
   Separation, deren Alternativraum es nicht bauen kann, mit einer anderen
-  gleichen Namens vergleicht; zwei Verwendungen eines solchen Objekts unter
-  zwei Namen ergeben schon zwei. Bei einer einzelnen liest es weiter
-  (beides mit veraPDF beobachtet); wo andere Farbraeume auf nicht
+  gleichen Namens vergleicht; ein solches Objekt, unter zwei
+  Ressourcennamen oder in zwei Streams verwendet, ergibt schon zwei. Bei
+  einer einzelnen liest es weiter; wo andere Farbraeume auf nicht
   nachgebildeten Wegen erreicht werden koennen, gilt jede solche
   Separation als dieses Risiko. }
 procedure TLandrixEInvoicePdfContentWalk.SeparationThrows;
@@ -10403,14 +10439,13 @@ end;
 { 6.2.4.4-2: two Separation spaces of one colourant name have the same
   alternate space and tint transform. A conflict is certain only between
   two Separations that are certainly linked (every parse of a certainly
-  reached stream links them); a pair veraPDF might not both meet, or whose
-  comparison is not decided, leaves the rule open.
+  reached stream links them); any other pair, or one whose comparison is
+  not decided, leaves the rule open.
   DE: 6.2.4.4-2: zwei Separation-Raeume eines Farbmittelnamens haben
   denselben Alternativraum und dieselbe Tint-Funktion. Ein Widerspruch ist
   nur zwischen zwei sicher verknuepften Separations sicher (jede Analyse
-  eines sicher erreichten Streams verknuepft sie); ein Paar, das veraPDF
-  vielleicht nicht beide trifft oder dessen Vergleich nicht entschieden
-  ist, laesst die Regel offen. }
+  eines sicher erreichten Streams verknuepft sie); jedes andere Paar oder
+  eines, dessen Vergleich nicht entschieden ist, laesst die Regel offen. }
 procedure TLandrixEInvoicePdfContentWalk.FinishSeparations(var AGroupStart, AMembers: array of Integer;
   var AReach: array of Boolean; ANG: Integer);
 var
@@ -10499,8 +10534,8 @@ begin
       while (Last + 1 < ByName.Count) and (TSepSig(ByName.Objects[Last + 1]).Name =
         TSepSig(ByName.Objects[First]).Name) do
         Inc(Last);
-      { a reference to no object in a tint or an alternate of a name veraPDF
-        compares: its comparison may throw, in an order not followed here }
+      { a reference to no object in a tint or an alternate of a name that
+        is compared: not decided }
       if Last > First then
         for I := First to Last do
         begin
@@ -10721,8 +10756,7 @@ begin
     Exit;
   if not ADoc.GetStreamRaw(AStream, Raw) then
     Exit;
-  { damaged zlib data: whether veraPDF reads the header before it notices
-    depends on where the damage is }
+  { damaged zlib data: not decided }
   if Flate then
   begin
     if not LandrixEInvoicePdfInflateStrict(Raw, Data) then
