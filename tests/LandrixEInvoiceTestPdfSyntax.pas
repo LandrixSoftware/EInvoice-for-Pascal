@@ -2005,6 +2005,267 @@ begin
     'a hexadecimal string of 99000 bytes in a content stream');
 end;
 
+{ The metadata packet with pdfaid:part APart. }
+function PartXmp(const APart: AnsiString): AnsiString;
+begin
+  Result := XmpHead + '<rdf:Description rdf:about="" xmlns:pdfaid="http://www.aiim.org/pdfa/ns/id/">' +
+    '<pdfaid:part>' + APart + '</pdfaid:part><pdfaid:conformance>B</pdfaid:conformance></rdf:Description>' + LF +
+    XmpTail;
+end;
+
+{ The metadata packet of part 3 with AAttr in its xpacket header. }
+function HeadXmp(const AAttr: AnsiString): AnsiString;
+begin
+  Result := '<?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d" ' + AAttr + '?>' + LF +
+    '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">' + LF +
+    XmpPdfA3B + XmpTail;
+end;
+
+{ A packet with bytes in its xpacket header, the pdfaid description and ABody in rdf:RDF. }
+function RdfXmp(const ABody: AnsiString): AnsiString;
+begin
+  Result := '<?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d" bytes="1"?>' +
+    '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">' +
+    XmpPdfA3B + ABody + XmpTail;
+end;
+
+{ The RDF forms veraPDF rejects: a rejected packet fails 6.6.2.1-4 and has
+  no xpacket header (6.6.2.1-2 passes although the header has bytes). }
+procedure TestPdfARdfForms;
+const
+  Ns = 'xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:xmp="http://ns.adobe.com/xap/1.0/"';
+  D = '<rdf:Description rdf:about="" ' + Ns + '>';
+  E = '</rdf:Description>';
+
+  procedure Rejected(const ABody: AnsiString; const AMessage: string);
+  begin
+    CheckOutcome(CatalogPdf('/Metadata 20 0 R', '', '', '', '', [MetaObj(20, RdfXmp(ABody))]),
+      par_6_6_2_1_4, pro_Failed, AMessage);
+  end;
+
+begin
+  CheckOutcome(CatalogPdf('/Metadata 20 0 R', '', '', '', '', [MetaObj(20, RdfXmp(D +
+    '<xmp:CreatorTool>a</xmp:CreatorTool>' + E))]), par_6_6_2_1_2, pro_Failed, 'an accepted packet with bytes');
+  Rejected('hello', 'text where a node element belongs');
+  Rejected('<rdf:li>a</rdf:li>', 'rdf:li as a node element');
+  Rejected('<dc:thing rdf:about="" ' + Ns + '/>', 'a typed node at the top');
+  Rejected('<rdf:Description rdf:about="" rdf:ID="a" ' + Ns + '/>', 'rdf:about with rdf:ID');
+  Rejected('<rdf:Description rdf:about="" rdf:li="a" ' + Ns + '/>', 'rdf:li as an attribute of a node element');
+  Rejected(D + 'text' + E, 'text where a property element belongs');
+  Rejected(D + '<rdf:Description>a</rdf:Description>' + E, 'rdf:Description as a property element');
+  Rejected(D + '<xmp:CreatorTool rdf:parseType="Literal">a</xmp:CreatorTool>' + E, 'rdf:parseType Literal');
+  Rejected(D + '<xmp:CreatorTool rdf:resource="x">a</xmp:CreatorTool>' + E, 'content with rdf:resource');
+  Rejected(D + '<xmp:CreatorTool rdf:resource="x" rdf:nodeID="n"/>' + E, 'rdf:resource with rdf:nodeID');
+  Rejected(D + '<xmp:CreatorTool rdf:about="x"/>' + E, 'rdf:about on an empty property element');
+  Rejected(D + '<xmp:CreatorTool rdf:about="x">a</xmp:CreatorTool>' + E, 'rdf:about on a literal property element');
+  Rejected(D + '<xmp:CreatorTool><rdf:Bag/><rdf:Bag/></xmp:CreatorTool>' + E,
+    'two elements in a resource property element');
+  Rejected(D + '<CreatorTool>a</CreatorTool>' + E, 'a property without a namespace');
+  Rejected(D + '<xmp:CreatorTool>a</xmp:CreatorTool><xmp:CreatorTool>b</xmp:CreatorTool>' + E, 'a property twice');
+  Rejected(D + '<rdf:li>a</rdf:li>' + E, 'rdf:li outside an array');
+  Rejected(D + '<rdf:value>a</rdf:value>' + E, 'rdf:value outside a qualified value');
+  Rejected(D + '<xmp:CreatorTool><thing/></xmp:CreatorTool>' + E, 'a typed node without a namespace');
+end;
+
+{ The ASCII text A as a string. }
+function AsciiStr(const A: AnsiString): string;
+var
+  I: Integer;
+begin
+  Result := '';
+  for I := 1 to Length(A) do
+    Result := Result + Char(Ord(A[I]));
+end;
+
+{ Dates as veraPDF reads them in xmp:CreateDate (6.6.2.3.1-2). }
+procedure TestPdfAXmpDates;
+
+  procedure Date(const AValue: AnsiString; AExpected: TLandrixEInvoicePdfARuleOutcome);
+  begin
+    CheckOutcome(CatalogPdf('/Metadata 20 0 R', '', '', '', '', [MetaObj(20, XmpHead + XmpPdfA3B +
+      '<rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/"><xmp:CreateDate>' + AValue +
+      '</xmp:CreateDate></rdf:Description>' + LF + XmpTail)]), par_6_6_2_3_1_2, AExpected, 'the date ' + AsciiStr(AValue));
+  end;
+
+begin
+  Date('2020', pro_Passed);
+  Date('2020-01', pro_Passed);
+  Date('2020-01-01', pro_Passed);
+  Date('2020-01-01T10', pro_Passed);
+  Date('2020-01-01T10:00', pro_Passed);
+  Date('2020-01-01T10:00+01', pro_Passed);
+  Date('2020-01-01T10:00+01:00', pro_Passed);
+  Date('2020-01-01T10:00:00Z', pro_Passed);
+  Date('2020-01-01T10:00:00.123Z', pro_Passed);
+  Date('2020-1-1', pro_Passed);
+  Date('20200101', pro_Passed);
+  Date('2020-13-01', pro_Passed);
+  Date('2020-02-30', pro_Passed);
+  Date('2020-01-01T25:00', pro_Passed);
+  Date('2020-01-01T10:00:61', pro_Passed);
+  Date(' 2020', pro_Failed);
+  Date('2020-01-01T10:00Z', pro_Passed);
+  Date('-2020', pro_Passed);
+  Date('2020-01-01t10:00', pro_Failed);
+  Date('2020-01-01T10:00:00,5Z', pro_Failed);
+  Date('x', pro_Failed);
+end;
+
+{ Extension schemas and property values as veraPDF reads them. }
+procedure TestPdfAXmpSchemas;
+
+  { a packet with the extension schemas ASchemas and the properties ABody of the namespace urn:my# (prefix p) }
+  function Pdf(const ASchemas, ABody: AnsiString): AnsiString;
+  begin
+    Result := CatalogPdf('/Metadata 20 0 R', '', '', '', '', [MetaObj(20, XmpHead + XmpPdfA3B + ExtDesc(ASchemas) +
+      '<rdf:Description rdf:about="" xmlns:p="urn:my#">' + ABody + '</rdf:Description>' + LF + XmpTail)]);
+  end;
+
+begin
+  CheckOutcome(Pdf(ExtSchema('urn:my#', ExtProp('a', 'Integer'), '') + ExtSchema('urn:my#', ExtProp('b', 'Integer'), ''),
+    '<p:a>1</p:a>'), par_6_6_2_3_1_1, pro_Failed, 'of two schemas of one namespace only the last counts');
+  CheckOutcome(Pdf(ExtSchema('urn:my#', ExtProp('a', 'Integer'), '') + ExtSchema('urn:my#', ExtProp('b', 'Integer'), ''),
+    '<p:b>1</p:b>'), par_6_6_2_3_1_1, pro_Passed, 'a property of the last schema of a namespace');
+  CheckOutcome(Pdf(ExtSchema('urn:my#', ExtProp('a', 'Closed Choice of Integer'), ''), '<p:a>x</p:a>'),
+    par_6_6_2_3_1_2, pro_Failed, 'a closed choice of integer is an integer');
+  CheckOutcome(Pdf(ExtSchema('urn:my#', ExtProp('a', 'Open Choice of Integer'), ''), '<p:a>5</p:a>'),
+    par_6_6_2_3_1_2, pro_Passed, 'an open choice of integer takes an integer');
+  CheckOutcome(Pdf(ExtSchema('urn:my#', ExtProp('a', 'Seq Date'), ''), '<p:a><rdf:Seq><rdf:li>x</rdf:li></rdf:Seq></p:a>'),
+    par_6_6_2_3_1_2, pro_Failed, 'a Seq Date item that is no date');
+  CheckOutcome(Pdf(ExtSchema('urn:my#', ExtProp('a', 'seq Date'), ''),
+    '<p:a><rdf:Seq><rdf:li>2020</rdf:li></rdf:Seq></p:a>'), par_6_6_2_3_1_2, pro_Passed, 'seq in lower case');
+  CheckOutcome(Pdf(ExtSchema('urn:my#', ExtProp('a', 'bag Text'), ''), '<p:a>x</p:a>'), par_6_6_2_3_1_2, pro_Failed,
+    'a simple value for a bag');
+  CheckOutcome(Pdf(ExtSchema('urn:my#', ExtProp('a', 'INTEGER'), ''), '<p:a>x</p:a>'), par_6_6_2_3_1_2, pro_Failed,
+    'a type name in upper case');
+  CheckOutcome(Pdf(ExtSchema('urn:my#', ExtProp('a', 'Any'), ''), '<p:a rdf:parseType="Resource"><p:b>1</p:b></p:a>'),
+    par_6_6_2_3_3_8, pro_Failed, 'Any is no value type of an extension property');
+  CheckOutcome(Pdf(ExtSchema('urn:my#', ExtProp('a', 'XPath'), ''), '<p:a>((</p:a>'), par_6_6_2_3_1_2, pro_Incomplete,
+    'an XPath value is not decided');
+  CheckOutcome(Pdf(ExtSchema('urn:my#', ExtProp('a', 'Text'), ''), '<p:a rdf:parseType="Resource"><p:b>1</p:b></p:a>'),
+    par_6_6_2_3_1_2, pro_Failed, 'a structure for a text');
+  CheckOutcome(Pdf(ExtSchema('urn:my#', ExtProp('a', 'URI'), ''), '<p:a>a b c</p:a>'), par_6_6_2_3_1_2, pro_Passed,
+    'a URI with spaces');
+  CheckOutcome(CatalogPdf('/Metadata 20 0 R', '', '', '', '', [MetaObj(20, XmpHead + XmpPdfA3B +
+    '<rdf:Description rdf:about="" ' + ExtNs + '><pdfaExtension:schemas><rdf:Seq>' +
+    ExtSchema('urn:my#', ExtProp('a', 'Integer'), '') + '</rdf:Seq></pdfaExtension:schemas></rdf:Description>' + LF +
+    XmpTail)]), par_6_6_2_3_3_1, pro_Failed, 'the schemas in a Seq');
+  CheckOutcome(Pdf('<rdf:li rdf:parseType="Resource"><pdfaSchema:schema>S</pdfaSchema:schema><pdfaSchema:namespaceURI>' +
+    '<rdf:Seq><rdf:li>urn:my#</rdf:li></rdf:Seq></pdfaSchema:namespaceURI><pdfaSchema:prefix>p</pdfaSchema:prefix>' +
+    '<pdfaSchema:property><rdf:Seq>' + ExtProp('a', 'Integer') + '</rdf:Seq></pdfaSchema:property></rdf:li>',
+    '<p:a>1</p:a>'), par_6_6_2_3_3_3, pro_Failed, 'a namespace URI that is an array');
+  CheckOutcome(CatalogPdf('/Metadata 20 0 R', '', '', '', '', [MetaObj(20, '<?xpacket begin="" ' +
+    'id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF ' +
+    'xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" foo="x">' + XmpPdfA3B + XmpTail)]), par_6_6_2_1_5,
+    pro_Passed, 'an attribute of rdf:RDF');
+  CheckOutcome(CatalogPdf('/Metadata 20 0 R', '', '', '', '', [MetaObj(20, XmpHead + XmpPdfA3B +
+    '<rdf:Description rdf:about="">' + #$C2#$A0 + '</rdf:Description>' + XmpTail)]), par_6_6_2_1_5, pro_Failed,
+    'a no-break space between elements');
+  { a further packet (here of the page) is judged only with a valid main packet }
+  CheckOutcome(CatalogPdf('/Metadata 20 0 R', '', '', '/Metadata 21 0 R', '', [MetaObj(20, XmpHead + XmpPdfA3B + XmpTail),
+    MetaObj(21, HeadXmp('bytes="1"'))]), par_6_6_2_1_2, pro_Failed, 'a further packet with bytes');
+  CheckOutcome(CatalogPdf('/Metadata 20 0 R', '', '', '/Metadata 21 0 R', '', [MetaObj(20, RdfXmp('hello')),
+    MetaObj(21, HeadXmp('bytes="1"'))]), par_6_6_2_1_2, pro_Passed,
+    'a further packet with bytes is not judged with a rejected main packet');
+  CheckOutcome(CatalogPdf('/Metadata 20 0 R', '', '', '/Metadata 20 0 R', '', [MetaObj(20, HeadXmp('bytes="1"'))]),
+    par_6_6_2_1_2, pro_Failed, 'the main packet as a further packet');
+end;
+
+{ Catalog entries and objects as veraPDF reads them. }
+procedure TestPdfACatalogEntries;
+const
+  CatalogObj = '1 0 obj' + LF + '<< /Type /Catalog /Pages 2 0 R >>' + LF + 'endobj' + LF;
+  Fs = '<< /Type /Filespec /F (a) /UF (a) /AFRelationship /Data >>';
+  Img = ' /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8';
+begin
+  { pdfaid:part: an optional sign and digits }
+  CheckOutcome(CatalogPdf('/Metadata 20 0 R', '', '', '', '', [MetaObj(20, PartXmp('03'))]), par_6_6_4_2, pro_Passed,
+    'pdfaid:part 03 is part 3');
+  CheckOutcome(CatalogPdf('/Metadata 20 0 R', '', '', '', '', [MetaObj(20, PartXmp('+3'))]), par_6_6_4_2, pro_Passed,
+    'pdfaid:part +3 is part 3');
+  CheckOutcome(CatalogPdf('/Metadata 20 0 R', '', '', '', '', [MetaObj(20, PartXmp(' 3'))]), par_6_6_4_2, pro_Failed,
+    'pdfaid:part with a space is no part');
+  CheckOutcome(CatalogPdf('/Metadata 20 0 R', '', '', '', '', [MetaObj(20, PartXmp('3x'))]), par_6_6_4_2, pro_Failed,
+    'pdfaid:part 3x is no part');
+  { the metadata stream needs /Type /Metadata and /Subtype /XML }
+  CheckOutcome(CatalogPdf('/Metadata 20 0 R', '', '', '', '', [StreamObj(20, XmpHead + XmpPdfA3B + XmpTail,
+    ' /Subtype /XML')]), par_6_6_2_1_1, pro_Failed, 'a metadata stream without /Type');
+  CheckOutcome(CatalogPdf('/Metadata 20 0 R', '', '', '', '', [StreamObj(20, XmpHead + XmpPdfA3B + XmpTail,
+    ' /Type /Metadata')]), par_6_6_2_1_1, pro_Failed, 'a metadata stream without /Subtype');
+  { a direct null counts as no entry }
+  CheckOutcome(CatalogPdf('', '', '', '/Annots [10 0 R]', '', [ObjText(10, '<< /Type /Annot /Subtype /Text ' +
+    '/Rect [0 0 1 1] /F null >>')]), par_6_3_2_1, pro_Failed, 'an annotation with /F null has no flags');
+  { /Requirements: an array or a dictionary with a name /S }
+  CheckOutcome(CatalogPdf('/Requirements []', '', '', '', '', []), par_6_11_1, pro_Failed, '/Requirements as an array');
+  CheckOutcome(CatalogPdf('/Requirements << /S /Foo >>', '', '', '', '', []), par_6_11_1, pro_Failed,
+    '/Requirements as a dictionary with /S');
+  CheckOutcome(CatalogPdf('/Requirements << /Foo 1 >>', '', '', '', '', []), par_6_11_1, pro_Passed,
+    '/Requirements as a dictionary without /S');
+  CheckOutcome(CatalogPdf('/Requirements (x)', '', '', '', '', []), par_6_11_1, pro_Passed, '/Requirements as a string');
+  { /Order names groups by their names }
+  CheckOutcome(CatalogPdf('/OCProperties << /OCGs [10 0 R] /D << /Name (cfg) /Order [11 0 R] >> >>', '', '', '', '',
+    [ObjText(10, '<< /Type /OCG /Name (A) >>'), ObjText(11, '<< /Type /OCG /Name (A) >>')]), par_6_9_3, pro_Passed,
+    '/Order with another group of the same name');
+  { the associated files of a soft mask are not reached }
+  CheckOutcome(ContentPdf('/Im Do', '', '', '/XObject << /Im 10 0 R >>', [StreamObj(10, 'x', Img + ' /SMask 11 0 R'),
+    StreamObj(11, 'x', Img + ' /AF [12 0 R]'), ObjText(12, Fs)]), par_6_8_4, pro_Failed,
+    'the /AF of a soft mask associates nothing');
+  { the catalog and the page tree }
+  CheckOutcome(BuildPdf(GoodHeader, ['1 0 obj' + LF + '<< /Type /Catalog /Pages 7 0 R >>' + LF + 'endobj' + LF, Pages,
+    PageObj], LF, FileId, LF), par_6_1_12_1, pro_Incomplete, 'a catalog whose /Pages is no object makes veraPDF stop');
+  { /ID: the bytes of all its strings together }
+  CheckOutcome(BuildPdf(GoodHeader, [CatalogObj, Pages, PageObj], LF, ' /ID [<> <00>]', LF), par_6_1_3_1, pro_Passed,
+    'an /ID with one empty string');
+  CheckOutcome(BuildPdf(GoodHeader, [CatalogObj, Pages, PageObj], LF, ' /ID [<> <>]', LF), par_6_1_3_1, pro_Failed,
+    'an /ID of two empty strings');
+  CheckOutcome(BuildPdf(GoodHeader, [CatalogObj, Pages, PageObj], LF, ' /ID [(a)]', LF), par_6_1_3_1, pro_Passed,
+    'an /ID of one string');
+  CheckOutcome(BuildPdf(GoodHeader, [CatalogObj, Pages, PageObj], LF, ' /ID [1 2]', LF), par_6_1_3_1, pro_Failed,
+    'an /ID of numbers');
+  CheckOutcome(BuildPdf(GoodHeader, [CatalogObj, Pages, PageObj], LF, ' /ID []', LF), par_6_1_3_1, pro_Failed,
+    'an empty /ID');
+  { configuration names compared after decoding: UTF-16BE, UTF-8 after its byte order mark, else PDFDocEncoding }
+  CheckOutcome(CatalogPdf('/OCProperties << /OCGs [10 0 R] /D << /Name <FEFF0061> /Order [10 0 R] >> /Configs [' +
+    '<< /Name (a) /Order [10 0 R] >>] >>', '', '', '', '', [ObjText(10, '<< /Type /OCG /Name (g) >>')]), par_6_9_2,
+    pro_Failed, 'a UTF-16 name equal to a PDFDocEncoding one');
+  CheckOutcome(CatalogPdf('/OCProperties << /OCGs [10 0 R] /D << /Name <EFBBBF61> /Order [10 0 R] >> /Configs [' +
+    '<< /Name (a) /Order [10 0 R] >>] >>', '', '', '', '', [ObjText(10, '<< /Type /OCG /Name (g) >>')]), par_6_9_2,
+    pro_Failed, 'a UTF-8 name equal to a PDFDocEncoding one');
+  CheckOutcome(CatalogPdf('/OCProperties << /OCGs [10 0 R] /D << /Name <80> /Order [10 0 R] >> /Configs [' +
+    '<< /Name <FEFF2022> /Order [10 0 R] >>] >>', '', '', '', '', [ObjText(10, '<< /Type /OCG /Name (g) >>')]),
+    par_6_9_2, pro_Failed, 'the PDFDocEncoding bullet equal to U+2022');
+  CheckOutcome(CatalogPdf('/OCProperties << /OCGs [10 0 R] /D << /Name <FEFFD800> /Order [10 0 R] >> /Configs [' +
+    '<< /Name <FEFFFFFD> /Order [10 0 R] >>] >>', '', '', '', '', [ObjText(10, '<< /Type /OCG /Name (g) >>')]),
+    par_6_9_2, pro_Failed, 'a lone high surrogate equal to U+FFFD');
+  { where associated files are registered }
+  CheckOutcome(CatalogPdf('/AF [10 0 R]', '', '', '', '', [ObjText(10, Fs)]), par_6_8_4, pro_Passed,
+    'the /AF of the catalog');
+  CheckOutcome(CatalogPdf('', '', '', '/Annots [11 0 R]', '', [ObjText(10, Fs), ObjText(11, '<< /Type /Annot ' +
+    '/Subtype /Text /F 4 /Rect [0 0 1 1] /AF [10 0 R] >>')]), par_6_8_4, pro_Passed, 'the /AF of an annotation');
+  CheckOutcome(CatalogPdf('', '', '', '/Annots [11 0 R]', '', [ObjText(10, Fs), ObjText(11, '<< /Type /Annot ' +
+    '/Subtype /Square /F 4 /Rect [0 0 1 1] /AP << /N 12 0 R >> >>'), StreamObj(12, '', ' /Type /XObject ' +
+    '/Subtype /Form /BBox [0 0 1 1] /AF [10 0 R]')]), par_6_8_4, pro_Passed, 'the /AF of an appearance stream');
+  CheckOutcome(CatalogPdf('/StructTreeRoot 11 0 R /MarkInfo << /Marked true >>', '', '', '', '', [ObjText(10, Fs),
+    ObjText(11, '<< /Type /StructTreeRoot /K [12 0 R] >>'), ObjText(12, '<< /Type /StructElem /S /P /P 11 0 R ' +
+    '/AF [10 0 R] >>')]), par_6_8_4, pro_Passed, 'the /AF of a structure element');
+  CheckOutcome(CatalogPdf('', '', '', '', '', [ObjText(10, '<< /Type /Filespec /AFRelationship /Data >>')]),
+    par_6_8_4, pro_Failed, 'a file specification nothing refers to');
+  { the xpacket header: name, optional white space, =, a quoted value, anywhere and case-sensitive }
+  CheckOutcome(CatalogPdf('/Metadata 20 0 R', '', '', '', '', [MetaObj(20, HeadXmp('bytes = "1"'))]),
+    par_6_6_2_1_2, pro_Failed, 'bytes with spaces around =');
+  CheckOutcome(CatalogPdf('/Metadata 20 0 R', '', '', '', '', [MetaObj(20, HeadXmp('bytes' + LF + '=' + LF +
+    '''1'''))]), par_6_6_2_1_2, pro_Failed, 'bytes with line ends and a single-quoted value');
+  CheckOutcome(CatalogPdf('/Metadata 20 0 R', '', '', '', '', [MetaObj(20, HeadXmp('xbytes="1"'))]),
+    par_6_6_2_1_2, pro_Failed, 'bytes as the end of another name');
+  CheckOutcome(CatalogPdf('/Metadata 20 0 R', '', '', '', '', [MetaObj(20, HeadXmp('Bytes="1"'))]),
+    par_6_6_2_1_2, pro_Passed, 'Bytes in other case');
+  CheckOutcome(CatalogPdf('/Metadata 20 0 R', '', '', '', '', [MetaObj(20, HeadXmp('bytes=1'))]),
+    par_6_6_2_1_2, pro_Passed, 'bytes without quotes');
+  CheckOutcome(CatalogPdf('/Metadata 20 0 R', '', '', '', '', [MetaObj(20, '<?xpacket begin="" ' +
+    'id="W5M0MpCehiHzreSzNTczkc9d" bytes="1"?><x:xmpmeta><rdf:RDF')]), par_6_6_2_1_2, pro_Incomplete,
+    'a packet cut short is not decided');
+end;
+
 procedure TestPdfAReview;
 const
   Annot = '<< /Type /Annot /Subtype /Text /Rect [0 0 10 10] /AP << /N 11 0 R >>';
@@ -4726,6 +4987,10 @@ begin
   RegisterTest('PdfA.NameTrees', TestPdfANameTrees);
   RegisterTest('PdfA.OrderLoops', TestPdfAOrderLoops);
   RegisterTest('PdfA.ContentParse', TestPdfAContentParse);
+  RegisterTest('PdfA.CatalogEntries', TestPdfACatalogEntries);
+  RegisterTest('PdfA.RdfForms', TestPdfARdfForms);
+  RegisterTest('PdfA.XmpDates', TestPdfAXmpDates);
+  RegisterTest('PdfA.XmpSchemas', TestPdfAXmpSchemas);
   RegisterTest('PdfA.Review', TestPdfAReview);
   RegisterTest('PdfA.VeraPdf', TestPdfAVeraPdf);
 end;

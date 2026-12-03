@@ -331,6 +331,12 @@ Supported invoice standards are documented per release.
   trees; that tree now has a walk budget of its own) and on an optional content /Order array that holds itself. A
   hexadecimal string above 65535 bytes is measured whole for 6.1.13-3 (only a literal one is cut short by veraPDF),
   so its length is decided. New tests show how veraPDF reads content streams and string lengths.
+- PDF/A level 1: a further metadata packet (of a page, an image ...) is not judged when veraPDF rejects the catalog's
+  packet, as veraPDF does (before, 6.6.2.1-2 to -5 stayed open). New unit tests, compared with veraPDF by the test
+  oracle (777 test PDFs): pdfaid:part with a sign or leading zeros, metadata streams without /Type or /Subtype, the
+  xpacket header attributes, the RDF forms veraPDF rejects, dates in XMP, extension schemas (the last of one
+  namespace counts, choice and array types, type names in other case), configuration names compared after
+  decoding, where associated files are registered, /Requirements, /ID and a catalog whose /Pages is missing.
 - PDF/A level 1, stage E: a TrueType or CFF font program or a /CIDSet with a filter veraPDF does not know (as its only
   filter) is read undecoded, as veraPDF reads it (before, it counted as empty, so such a program was taken as
   rejected); a content stream or /CIDToGIDMap with such a filter still reads as empty, and such a filter before another

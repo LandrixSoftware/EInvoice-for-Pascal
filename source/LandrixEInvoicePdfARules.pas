@@ -3549,12 +3549,11 @@ type
   5 (header bytes as LandrixEInvoicePdfIccHeader reads them). 6.2.3-2: the
   indirect /DestOutputProfile references (object and generation number,
   resolved or not) are all equal to the first; direct profiles do not
-  count; veraPDF reports one failure. 6.2.3-3: an intent whose /S is the
+  count. 6.2.3-3: an intent whose /S is the
   name GTS_PDFX has no /DestOutputProfileRef (a reference to null counts).
   The colour space of the last /S /GTS_PDFA1 profile becomes gOutputCS
   (empty when its header has none); an intent without a profile stream
-  leaves it, a repeated indirect intent sets it again. A repeated indirect
-  intent is judged once; a profile shared by intents is judged for each. A
+  leaves it, a repeated indirect intent sets it again. A
   reference chain too long to follow leaves the three rules and gOutputCS
   undecided.
   DE: 6.2.3: die Output-Intents des Katalogs, wie veraPDF sie liest: jedes
@@ -3565,13 +3564,12 @@ type
   unter 5 (Kopfbytes, wie LandrixEInvoicePdfIccHeader sie liest). 6.2.3-2:
   die indirekten /DestOutputProfile-Referenzen (Objekt- und
   Generationsnummer, aufgeloest oder nicht) gleichen alle der ersten;
-  direkte Profile zaehlen nicht; veraPDF meldet einen Fehler. 6.2.3-3: ein
+  direkte Profile zaehlen nicht. 6.2.3-3: ein
   Intent, dessen /S der Name GTS_PDFX ist, hat kein /DestOutputProfileRef
   (eine Referenz auf null zaehlt). Der Farbraum des letzten Profils mit /S
   /GTS_PDFA1 wird gOutputCS (leer, wenn sein Kopf keinen hat); ein Intent
   ohne Profil-Stream laesst ihn stehen, ein wiederholter indirekter Intent
-  setzt ihn erneut. Ein wiederholter indirekter Intent wird einmal
-  beurteilt; ein Profil, das sich Intents teilen, fuer jeden. Eine
+  setzt ihn erneut. Eine
   Referenzkette, die zu lang zum Verfolgen ist, laesst die drei Regeln und
   gOutputCS offen. }
 procedure TLandrixEInvoicePdfARuleCheck.CheckOutputIntents;
@@ -3954,9 +3952,9 @@ const
   defined by an extension schema of this packet or of the main packet
   (AMainTypes, for a further packet). -2: its value fits the type of the
   first definition in the order this packet, main packet, predefined; a
-  property defined nowhere fails both. veraPDF judges a property (namespace,
-  written prefix, name) once over all packets; which occurrence is not
-  established, so the answers of all occurrences are kept and only an
+  property defined nowhere fails both. A property (namespace, written
+  prefix, name) in several packets: which occurrence decides is not
+  decided here, so the answers of all occurrences are kept and only an
   agreeing one counts (ReportProperties).
   DE: 6.6.2.3.1 an einem Paket: jede Eigenschaft der obersten Ebene ausser
   pdfaExtension:schemas. -1: vordefiniert (XMP 2005 Kapitel 4, pdfaid) oder
@@ -3964,9 +3962,9 @@ const
   (AMainTypes, fuer ein weiteres Paket). -2: ihr Wert passt zum Typ der
   ersten Definition in der Reihenfolge dieses Paket, Hauptpaket,
   vordefiniert; eine nirgends definierte Eigenschaft verletzt beide.
-  veraPDF beurteilt eine Eigenschaft (Namensraum, geschriebenes Praefix,
-  Name) einmal ueber alle Pakete; welches Vorkommen, ist nicht belegt,
-  daher zaehlt nur eine Antwort, in der alle Vorkommen uebereinstimmen
+  Eine Eigenschaft (Namensraum, geschriebenes Praefix, Name) in mehreren
+  Paketen: welches Vorkommen entscheidet, ist hier nicht entschieden, daher
+  zaehlt nur eine Antwort, in der alle Vorkommen uebereinstimmen
   (ReportProperties). }
 procedure TLandrixEInvoicePdfARuleCheck.JudgeProperties(APacket: TLandrixEInvoiceXmpPacket; ANum: Integer;
   ATypes, AMainTypes: TLandrixEInvoiceXmpSchemaTypes);
@@ -4308,8 +4306,8 @@ end;
   stream is the main packet (6.6.2.1-1, and the only one 6.6.4 judges);
   every stream a further dictionary names by /Metadata is a packet for
   6.6.2.1-2 to -5 and 6.6.2.3. veraPDF reads such a packet together with the
-  catalog's stream: when that is not valid, the further packets are not
-  judged. When the catalog's stream is not a proper metadata stream, veraPDF
+  catalog's stream: when it rejects that, the further packets are not
+  judged (when this check cannot tell, their rules stay incomplete). When the catalog's stream is not a proper metadata stream, veraPDF
   still reads it for the further packets; this check then leaves their
   rules incomplete. A stream that is both the main and a further packet is
   judged once and 6.6.4 left incomplete (veraPDF then skips it).
@@ -4317,8 +4315,9 @@ end;
   Metadaten-Stream des Katalogs ist das Hauptpaket (6.6.2.1-1 und das
   einzige, das 6.6.4 beurteilt); jeder Stream, den ein weiteres Dictionary
   mit /Metadata nennt, ist ein Paket fuer 6.6.2.1-2 bis -5 und 6.6.2.3.
-  veraPDF liest ein solches Paket zusammen mit dem Stream des Katalogs: ist
-  der nicht gueltig, werden die weiteren Pakete nicht beurteilt. Ist der
+  veraPDF liest ein solches Paket zusammen mit dem Stream des Katalogs:
+  lehnt veraPDF diesen ab, werden die weiteren Pakete nicht beurteilt (kann
+  diese Pruefung das nicht sagen, bleiben ihre Regeln unvollstaendig). Ist der
   Stream des Katalogs kein richtiger Metadaten-Stream, liest veraPDF ihn fuer
   die weiteren Pakete trotzdem; diese Pruefung laesst deren Regeln dann
   unvollstaendig.
@@ -4328,7 +4327,7 @@ procedure TLandrixEInvoicePdfARuleCheck.CheckMetadata;
 var
   Cat, Raw, M: TLandrixEInvoicePdfObject;
   MainNum, I: Integer;
-  MainOk, Shared, HasMain: Boolean;
+  MainOk, Shared, HasMain, MainRejected: Boolean;
   Packet: TLandrixEInvoiceXmpPacket;
   Data: TLandrixEInvoicePdfBytes;
   MainTypes, Types: TLandrixEInvoiceXmpSchemaTypes;
@@ -4356,6 +4355,7 @@ begin
     MainNum := -1;
     HasMain := Cat.RawGet('Metadata') <> nil;
     MainOk := not HasMain;
+    MainRejected := False;
     Raw := Cat.RawGet('Metadata');
     M := FDoc.DGet(Cat, 'Metadata');
     if not IsMetadataStream(FDoc, M) or (Raw.Kind <> pok_Ref) then
@@ -4382,11 +4382,17 @@ begin
       JudgeExtension(Packet, MainNum, MainTypes);
       JudgeProperties(Packet, MainNum, MainTypes, nil);
       MainOk := Packet.State = xms_Valid;
+      MainRejected := Packet.State = xms_Invalid;
     end;
     for I := 0 to FMetaCount - 1 do
     begin
       if FMetaNums[I] = MainNum then
         Continue;
+      { with a main packet it rejects, veraPDF judges no further packet
+        DE: bei einem abgelehnten Hauptpaket beurteilt veraPDF kein
+        weiteres Paket }
+      if MainRejected then
+        Break;
       if not MainOk or (I >= MaxMetaPackets) then
       begin
         FIncomplete[par_6_6_2_1_2] := True;
