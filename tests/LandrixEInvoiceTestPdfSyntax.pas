@@ -2171,6 +2171,12 @@ begin
   Date('2020-01-01t10:00', pro_Failed);
   Date('2020-01-01T10:00:00,5Z', pro_Failed);
   Date('x', pro_Failed);
+  Date('', pro_Passed);
+  Date('2020-', pro_Failed);
+  Date('2020-01-01T', pro_Failed);
+  Date('2020T10:00', pro_Failed);
+  Date('2020-01-01T10:00.5', pro_Failed);
+  Date('2020-01-01x', pro_Failed);
 end;
 
 { Extension schemas and property values as veraPDF reads them. }
@@ -2181,6 +2187,13 @@ procedure TestPdfAXmpSchemas;
   begin
     Result := CatalogPdf('/Metadata 20 0 R', '', '', '', '', [MetaObj(20, XmpHead + XmpPdfA3B + ExtDesc(ASchemas) +
       '<rdf:Description rdf:about="" xmlns:p="urn:my#">' + ABody + '</rdf:Description>' + LF + XmpTail)]);
+  end;
+
+  { the value AValue of an extension property of the type AType }
+  procedure V(const AType, AValue: AnsiString; AExpected: TLandrixEInvoicePdfARuleOutcome; const AMessage: string);
+  begin
+    CheckOutcome(Pdf(ExtSchema('urn:my#', ExtProp('a', AType), ''), '<p:a>' + AValue + '</p:a>'), par_6_6_2_3_1_2,
+      AExpected, AMessage);
   end;
 
 begin
@@ -2231,6 +2244,43 @@ begin
     'a further packet with bytes is not judged with a rejected main packet');
   CheckOutcome(CatalogPdf('/Metadata 20 0 R', '', '', '/Metadata 20 0 R', '', [MetaObj(20, HeadXmp('bytes="1"'))]),
     par_6_6_2_1_2, pro_Failed, 'the main packet as a further packet');
+  { the basic types }
+  V('Boolean', 'True', pro_Passed, 'a Boolean True');
+  V('Boolean', 'true', pro_Failed, 'a Boolean true');
+  V('Real', '-1.5', pro_Passed, 'a Real');
+  V('Real', 'x', pro_Failed, 'a Real that is no number');
+  V('Integer', '+5', pro_Passed, 'an Integer with a sign');
+  V('Integer', '+-5', pro_Failed, 'an Integer with two signs');
+  V('MIMEType', 'text/plain', pro_Passed, 'a MIMEType');
+  V('MIMEType', 'text', pro_Failed, 'a MIMEType without a subtype');
+  V('AgentName', 'x', pro_Passed, 'an AgentName');
+  V('ProperName', 'x', pro_Passed, 'a ProperName');
+  V('URL', 'x', pro_Passed, 'a URL');
+  V('RenditionClass', 'x', pro_Passed, 'a RenditionClass');
+  V('Rational', '1/2', pro_Passed, 'a Rational');
+  V('GPSCoordinate', '10,20.5N', pro_Passed, 'a GPSCoordinate');
+  V('GPSCoordinate', 'x', pro_Failed, 'a GPSCoordinate that is none');
+  V('Lang Alt', '<rdf:Alt><rdf:li xml:lang="x-default">a</rdf:li></rdf:Alt>', pro_Passed, 'a Lang Alt');
+  { type names and array forms }
+  V('Closed Choice of Text', 'anything', pro_Passed, 'a closed choice of text takes any text');
+  V('bag', 'x', pro_Failed, 'bag alone takes no simple value');
+  V('bag', '<rdf:Bag><rdf:li>x</rdf:li></rdf:Bag>', pro_Passed, 'bag alone is a bag of text');
+  V('seq', '<rdf:Seq><rdf:li>x</rdf:li></rdf:Seq>', pro_Passed, 'seq alone is a seq of text');
+  V('alt', '<rdf:Alt><rdf:li>x</rdf:li></rdf:Alt>', pro_Passed, 'alt alone is an alt of text');
+  V('', 'x', pro_Passed, 'an empty type name is text');
+  V(' Integer ', '5', pro_Passed, 'a type name with spaces around');
+  V('Bag Integer', '<rdf:Bag><rdf:li>1</rdf:li></rdf:Bag>', pro_Passed, 'a Bag Integer');
+  V('Alt Text', '<rdf:Alt><rdf:li>a</rdf:li></rdf:Alt>', pro_Passed, 'an Alt Text');
+  V('Bag Integer', '<rdf:Seq><rdf:li>1</rdf:li></rdf:Seq>', pro_Failed, 'a Seq for a Bag');
+  V('Bag Closed Choice of Integer', '<rdf:Bag><rdf:li>1</rdf:li></rdf:Bag>', pro_Passed,
+    'a bag of a closed choice of integer');
+  V('Bag Closed Choice of Integer', '<rdf:Bag><rdf:li>x</rdf:li></rdf:Bag>', pro_Failed,
+    'a bag of a closed choice of integer with an item that is no integer');
+  { of two properties of one name the first counts }
+  CheckOutcome(Pdf(ExtSchema('urn:my#', ExtProp('a', 'Text') + ExtProp('a', 'Integer'), ''), '<p:a>x</p:a>'),
+    par_6_6_2_3_1_2, pro_Passed, 'of two properties of one name the first counts');
+  CheckOutcome(Pdf(ExtSchema('urn:my#', ExtProp('a', 'Integer') + ExtProp('a', 'Text'), ''), '<p:a>x</p:a>'),
+    par_6_6_2_3_1_2, pro_Failed, 'of two properties of one name not the second');
 end;
 
 { Catalog entries and objects as veraPDF reads them. }

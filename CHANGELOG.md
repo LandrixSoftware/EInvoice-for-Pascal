@@ -358,6 +358,10 @@ Supported invoice standards are documented per release.
   an operator, a font matrix, a font DICT index beyond the FDArray) and TrueType programs (without hhea, hmtx or head, cmap formats 4, 6 and 12, a post
   2.5 offset outside the standard names, widths without a usable cmap subtable). A TrueType font whose cmap table has
   no subtables leaves its widths open.
+- PDF/A level 1: more XMP unit tests compared with veraPDF by the test oracle (897 test PDFs): value types
+  (Boolean, Real, Integer with a sign, MIMEType, AgentName, ProperName, URL, RenditionClass, Rational, GPSCoordinate,
+  Lang Alt), a closed choice of text, type names (`bag`, `seq` and `alt` alone, empty, with spaces around), Bag, Seq and
+  Alt forms, the first of two properties of one name, and dates (empty and malformed).
 - PDF/A level 1, stage E: a TrueType or CFF font program or a /CIDSet with a filter veraPDF does not know (as its only
   filter) is read undecoded, as veraPDF reads it (before, it counted as empty, so such a program was taken as
   rejected); a content stream or /CIDToGIDMap with such a filter still reads as empty, and such a filter before another

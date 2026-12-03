@@ -190,9 +190,9 @@ type
     defines; a schema counts if it has a namespace URI and an array as
     pdfaSchema:property, and of several with one URI the last one counts. A
     field that is present but a structure or an array counts with the value
-    '' (veraPDF reads it so). A type is registered under its name in
-    simplified form (lower case, "open/closed choice of" removed, "bag",
-    "seq" and "alt" alone read as text), a later one with the same name
+    ''. A type is registered under its name in simplified form (lower
+    case, "open/closed choice of" removed, a name ending in "bag", "seq" or
+    "alt" other than "lang alt" read as that array of text), a later one with the same name
     replacing it; a type with fields only if it has a namespace URI, its
     fields in that namespace. A schema without such an entry knows only the
     14 basic types. A further packet (not the catalog's) starts each schema
@@ -220,9 +220,10 @@ type
     definiert; ein Schema zaehlt, wenn es eine Namensraum-URI und ein Array
     als pdfaSchema:property hat, von mehreren mit einer URI das letzte. Ein
     vorhandenes Feld, das eine Struktur oder ein Array ist, zaehlt mit dem
-    Wert '' (so liest veraPDF es). Ein Typ wird unter seinem vereinfachten
-    Namen registriert (Kleinbuchstaben, "open/closed choice of" entfernt,
-    "bag", "seq" und "alt" allein als Text gelesen), ein spaeterer mit
+    Wert ''. Ein Typ wird unter seinem vereinfachten Namen registriert
+    (Kleinbuchstaben, "open/closed choice of" entfernt, ein Name, der auf
+    "bag", "seq" oder "alt" endet, ausser "lang alt", als dieses Array von
+    Text gelesen), ein spaeterer mit
     demselben Namen ersetzt ihn; ein Typ mit Feldern nur, wenn er eine
     Namensraum-URI hat, seine Felder in diesem Namensraum. Ein Schema ohne
     solchen Eintrag kennt nur die 14 Grundtypen. Ein weiteres Paket (nicht
@@ -308,12 +309,11 @@ type
 
 { Whether ANs/ALocal is a property predefined for PDF/A-2 and -3 (the
   schemas of the XMP Specification 2005, chapter 4, and pdfaid); if so its
-  value type and whether veraPDF reads it less strictly than the
-  specification (ALax: a value failing the type is then not decided).
+  value type and whether a value failing the type is not decided (ALax).
   DE: Ob ANs/ALocal eine fuer PDF/A-2 und -3 vordefinierte Eigenschaft ist
   (die Schemas der XMP Specification 2005, Kapitel 4, und pdfaid); wenn ja,
-  ihr Werttyp und ob veraPDF sie lockerer liest als die Spezifikation
-  (ALax: ein Wert, der den Typ verfehlt, ist dann nicht entschieden). }
+  ihr Werttyp und ob ein Wert, der den Typ verfehlt, nicht entschieden
+  ist (ALax). }
 function LandrixEInvoiceXmpPredefined(const ANs, ALocal: TLandrixEInvoiceString; out AType: TLandrixEInvoiceString;
   out ALax: Boolean): Boolean;
 
@@ -415,8 +415,8 @@ begin
   end;
 end;
 
-{ The white space veraPDF skips as text between XMP elements. U+180E
-  counts only with some runtime versions: unknown. }
+{ The white space skipped here as text between XMP elements (U+00A0 is not
+  white space here); U+180E: unknown. }
 function XmpSpace(C: WideChar; out AUnknown: Boolean): Boolean;
 var
   W: Word;
@@ -598,7 +598,7 @@ end;
 
 { The encoding the XML parser reports for the bytes: by byte order mark or
   the first characters; for 8-bit input UTF-8 also when the declaration names
-  ISO-8859-1 (as veraPDF reports it); '' for anything else. }
+  ISO-8859-1; '' for anything else. }
 function DetectEncoding(const AData: TLandrixEInvoicePdfBytes): string;
 var
   N, I, J: Integer;
@@ -856,8 +856,7 @@ procedure TRdfReader.ReadRdf(ARoot: TDom);
 var
   I: Integer;
 begin
-  { attributes on rdf:RDF are not needed: veraPDF 1.30.4 reads the node
-    elements without checking them }
+  { attributes on rdf:RDF are not checked }
   for I := 0 to ARoot.Count - 1 do
     if not IsSpaceNode(ARoot.Child(I)) then
       NodeElement(nil, ARoot.Child(I), True);
@@ -1461,7 +1460,7 @@ const
   MaxTypeName = 1024;
   { deepest nesting of value types followed }
   MaxTypeDepth = 64;
-  { the types every schema knows (veraPDF's basic validators) }
+  { the types every schema knows }
   BasicTypes: array[0..13] of string = ('agentname', 'boolean', 'date', 'integer', 'lang alt', 'mimetype',
     'propername', 'rational', 'real', 'renditionclass', 'text', 'uri', 'url', 'xpath');
   { the further types of the PDF/A-2/-3 predefined validators }
@@ -1485,7 +1484,7 @@ const
     'http://ns.adobe.com/exif/1.0/',
     'http://ns.adobe.com/exif/1.0/aux/',
     'http://www.aiim.org/pdfa/ns/id/');
-  { the predefined properties: namespace index, name, value type; Lax: veraPDF reads it less strictly }
+  { the predefined properties: namespace index, name, value type; Lax: a value failing the type is not decided }
   XmpProps: array[0..276] of TXmpPropDef = (
     (N: 0; Name: 'contributor'; VType: 'bag ProperName'; Lax: False),
     (N: 0; Name: 'coverage'; VType: 'Text'; Lax: False),
@@ -1777,7 +1776,7 @@ const
     'http://ns.adobe.com/xmp/1.0/DynamicMedia/',
     'http://ns.adobe.com/exif/1.0/');
   { the fields of the structured value types: type (simplified name), field namespace index, field, value type;
-    Lax: veraPDF reads it less strictly }
+    Lax: a value failing the type is not decided }
   XmpFields: array[0..90] of TXmpFieldDef = (
     (T: 'colorant'; N: 0; Name: 'swatchName'; VType: 'Text'; Lax: False),
     (T: 'colorant'; N: 0; Name: 'mode'; VType: 'Closed Choice of Text'; Lax: False),
@@ -1975,7 +1974,7 @@ begin
     end;
 end;
 
-{ A field's value as veraPDF reads it: False if absent; a structure or an
+{ A field's value: False if absent; a structure or an
   array has the value ''. }
 function FieldValue(ANode: TLandrixEInvoiceXmpNode; out AValue: TLandrixEInvoiceString): Boolean;
 begin
@@ -2487,7 +2486,7 @@ begin
   Result := xmt_Unknown;
   if not SimplifyType(AType, Key) then
     Exit;
-  { unlike ValidateKey, veraPDF does not simplify the item type again here }
+  { unlike ValidateKey, the item type is not simplified again here }
   while ArrayPrefix(Key) do
     Key := Copy(Key, 5, MaxInt);
   if InList(Key, BasicTypes) then
@@ -2642,7 +2641,7 @@ begin
   Builtin := InList(AKey, BasicTypes) or InList(AKey, PredefinedTypes) or ArrayPrefix(AKey) or (AKey = 'any');
   if (T >= 0) and Builtin then
     Exit;
-  { veraPDF accepts any value for the type Any }
+  { ValidateKey accepts any value for Any }
   if AKey = 'any' then
   begin
     Result := xmt_Yes;
@@ -2712,7 +2711,7 @@ begin
     else if AKey = 'date' then
       Result := XmpDateOk(ANode.Value)
     else if AKey = 'xpath' then
-      { veraPDF compiles it as an XPath expression }
+      { an XPath value: not decided }
       Result := xmt_Unknown
     else
       Result := xmt_Yes;
