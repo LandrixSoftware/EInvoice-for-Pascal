@@ -1969,6 +1969,10 @@ end;
 
 { How veraPDF reads content streams: what it drops and what it keeps. }
 procedure TestPdfAContentParse;
+const
+  Form = ' /Type /XObject /Subtype /Form /BBox [0 0 1 1]';
+  Sh = '<< /ShadingType 2 /ColorSpace /DeviceGray /Coords [0 0 1 1] /Function << /FunctionType 2 /Domain [0 1] ' +
+    '/C0 [0] /C1 [1] /N 1 >> >>';
 begin
   CheckOutcome(ContentPdf('2147483648 w', ' /Filter /DCTDecode', '', '', []), par_6_1_13_1, pro_Passed,
     'a DCTDecode content stream gives no data');
@@ -1986,6 +1990,64 @@ begin
     'a token starting with I is not decided');
   CheckOutcome(ContentPdf('[(a) 2147483648] 0 d', '', '', '', []), par_6_1_13_1, pro_Failed,
     'an integer after a string in an array');
+  { where an operator ends }
+  CheckOutcome(ContentPdf('2147483648 w> 1 w', '', '', '', []), par_6_1_13_1, pro_Passed, '> belongs to the operator');
+  CheckOutcome(ContentPdf('2147483648 w%x' + LF + '1 w', '', '', '', []), par_6_1_13_1, pro_Passed,
+    '% belongs to the operator');
+  CheckOutcome(ContentPdf('2147483648 w[] 0 d', '', '', '', []), par_6_1_13_1, pro_Failed, '[ ends the operator');
+  CheckOutcome(ContentPdf('2147483648 w<20> Tj', '', '', '', []), par_6_1_13_1, pro_Failed, '< ends the operator');
+  CheckOutcome(ContentPdf('2147483648 w(a) Tj', '', '', '', []), par_6_1_13_1, pro_Failed, '( ends the operator');
+  CheckOutcome(ContentPdf('2147483648 w/a 1 Tf', '', '', '', []), par_6_1_13_1, pro_Failed, '/ ends the operator');
+  CheckOutcome(ContentPdf('2147483648 w1 w', '', '', '', []), par_6_1_13_1, pro_Failed, 'a digit ends the operator');
+  CheckOutcome(ContentPdf('1 q2147483648 w', '', '', '', []), par_6_1_13_1, pro_Failed,
+    'a digit ends an operator starting with q');
+  CheckOutcome(ContentPdf('1 n2147483648 w', '', '', '', []), par_6_1_13_1, pro_Passed,
+    'digits belong to a token starting with n');
+  { operands before BI }
+  CheckOutcome(ContentPdf('1 BI /W 1 /H 1 /CS /G /BPC 8 ID x EI', '', '', '', []), par_6_1_12_1, pro_Incomplete,
+    'a number before BI makes veraPDF stop');
+  CheckOutcome(ContentPdf('(a) BI /W 1 /H 1 /CS /G /BPC 8 ID x EI', '', '', '', []), par_6_1_12_1, pro_Incomplete,
+    'a string before BI makes veraPDF stop');
+  CheckOutcome(ContentPdf('1 << /A 1 >> BI /W 1 /H 1 /CS /G /BPC 8 ID x EI', '', '', '', []), par_6_1_12_1,
+    pro_Incomplete, 'a number and a dictionary before BI make veraPDF stop');
+  CheckOutcome(ContentPdf('<< /A 1 >> 1 BI /W 1 /H 1 /CS /G /BPC 8 ID x EI', '', '', '', []), par_6_1_12_1,
+    pro_Passed, 'a dictionary first before BI');
+  { array operands of cm m l c v y re Tm d1 }
+  CheckOutcome(ContentPdf('1 0 0 1 0 [(a) 2147483648] cm', '', '', '', []), par_6_1_12_1, pro_Incomplete,
+    'a string in an array operand of cm makes veraPDF stop');
+  CheckOutcome(ContentPdf('[null] 0 1 1 re', '', '', '', []), par_6_1_12_1, pro_Incomplete,
+    'null in an array operand of re makes veraPDF stop');
+  CheckOutcome(ContentPdf('1 0 0 1 0 [2147483648] cm', '', '', '', []), par_6_1_13_1, pro_Failed,
+    'a number in an array operand of cm');
+  CheckOutcome(ContentPdf('[(a)] 0 d0', '', '', '', []), par_6_1_12_1, pro_Passed, 'an array operand of d0');
+  CheckOutcome(ContentPdf('[(a)] w', '', '', '', []), par_6_1_12_1, pro_Passed, 'an array operand of w');
+  { which entry of the form's resources counts }
+  CheckOutcome(ContentPdf('/Fm Do', '', '', '/XObject << /Fm 10 0 R >> /Font << /F1 11 0 R >>',
+    [StreamObj(10, 'BT /F1 12 Tf (a) Tj ET', Form + ' /Resources << /Font << /F1 12 0 R >> >>'),
+    ObjText(11, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'),
+    ObjText(12, '<< /Type /Font /Subtype /Foo /BaseFont /Courier >>')]), par_6_2_2_2, pro_Failed,
+    'a font of an unknown subtype is no font');
+  CheckOutcome(ContentPdf('/Fm Do', '', '', '/XObject << /Fm 10 0 R >> /Font << /F1 11 0 R >>',
+    [StreamObj(10, 'BT /F1 12 Tf (a) Tj ET', Form + ' /Resources << /Font << /F1 12 0 R >> >>'),
+    ObjText(11, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'),
+    ObjText(12, '<< /Type /Font /Subtype /MMType1 /BaseFont /Courier >>')]), par_6_2_2_2, pro_Passed,
+    'an MMType1 font');
+  CheckOutcome(ContentPdf('/Fm Do', '', '', '/XObject << /Fm 10 0 R >> /ExtGState << /G << /CA 1 >> >>',
+    [StreamObj(10, '/G gs', Form + ' /Resources << /ExtGState << /G 5 >> >>')]), par_6_2_2_2, pro_Passed,
+    'any ExtGState entry counts');
+  CheckOutcome(ContentPdf('/Fm Do', '', '', '/XObject << /Fm 10 0 R >> /Shading << /S ' + Sh + ' >>',
+    [StreamObj(10, '/S sh', Form + ' /Resources << /Shading << /S 5 >> >>')]), par_6_2_2_2, pro_Passed,
+    'any Shading entry counts');
+  CheckOutcome(ContentPdf('/Fm Do', '', '', '/XObject << /Fm 10 0 R >> /Pattern << /P << /PatternType 2 /Shading ' +
+    Sh + ' >> >>', [StreamObj(10, '/Pattern cs /P scn 0 0 1 1 re f', Form + ' /Resources << /Pattern << /P 5 >> >>')]),
+    par_6_2_2_2, pro_Failed, 'a pattern entry that is no pattern');
+  CheckOutcome(ContentPdf('/Fm Do', '', '', '/XObject << /Fm 10 0 R >> /Pattern << /P << /PatternType 2 /Shading ' +
+    Sh + ' >> >>', [StreamObj(10, '/Pattern cs /P scn 0 0 1 1 re f', Form +
+    ' /Resources << /Pattern << /P [/Pattern /DeviceRGB] >> >>')]), par_6_2_2_2, pro_Passed,
+    'a pattern colour space as a pattern entry');
+  { CalCMYK }
+  CheckOutcome(ContentPdf('/CS cs 0 0 0 1 sc 0 0 1 1 re f', '', '', '/ColorSpace << /CS [/CalCMYK << >>] >>', []),
+    par_6_2_4_3_3, pro_Failed, 'CalCMYK is DeviceCMYK');
   CheckOutcome(ContentPdf('/F Do', '', '', '/XObject << /F 10 0 R >>', [StreamObj(10, '/F Do 2147483648 w',
     ' /Type /XObject /Subtype /Form /BBox [0 0 1 1] /Resources << /XObject << /F 10 0 R >> >>')]), par_6_1_13_1,
     pro_Failed, 'a form that draws itself');
@@ -2930,6 +2992,15 @@ begin
   CheckOutcome(ContentPdf('/GS1 gs /CS0 cs 1 1 1 1 scn 0 0 10 10 re f', '', '',
     Cs0 + ' /ExtGState << /GS1 << /OP true /OPM (x) >> >>', [Cmyk]), par_6_2_4_2_2, pro_Incomplete,
     'a string OPM is not decided');
+  CheckOutcome(ContentPdf('/GS1 gs /CS0 CS 1 1 1 1 SCN 0 0 10 10 re S', '', '',
+    Cs0 + ' /ExtGState << /GS1 << /OP true /OPM 1 >> >>', [StreamObj(11, IccHead('prtr', 'CMYK', 2), '')]),
+    par_6_2_4_2_2, pro_Passed, 'a profile without /N is no CMYK space');
+  CheckOutcome(ContentPdf('/GS1 gs /CS0 CS 1 1 1 1 SCN 0 0 10 10 re S', '', '',
+    Cs0 + ' /ExtGState << /GS1 << /OP true /OPM 1 >> >>', [StreamObj(11, IccHead('prtr', 'CMYK', 2), ' /N 4.0')]),
+    par_6_2_4_2_2, pro_Failed, '/N 4.0 is a CMYK space');
+  CheckOutcome(ContentPdf('/GS1 gs /CS0 CS 1 1 1 1 SCN 0 0 10 10 re S', '', '',
+    Cs0 + ' /ExtGState << /GS1 << /OP true /OPM 1 >> >>', [StreamObj(11, IccHead('prtr', 'CMYK', 2), ' /N 12 0 R')]),
+    par_6_2_4_2_2, pro_Passed, '/N referring to no object');
   CheckOutcome(ContentPdf('/GS1 gs /CS1 cs 0 scn 0 0 10 10 re f', '', '',
     '/ColorSpace << /CS1 [/Indexed [/ICCBased 11 0 R] 0 <00000000>] >> /ExtGState << /GS1 << /OP true /OPM 1 >> >>',
     [Cmyk]), par_6_2_4_2_2, pro_Passed, 'a nested CMYK space carries no overprint');
@@ -3218,6 +3289,9 @@ begin
   CheckOutcome(ContentPdf('/Im1 Do', '', '', '/XObject << /Im1 11 0 R >>',
     [StreamObj(11, #$FF#$4F#$FF#$51, ' /Type /XObject /Subtype /Image /Width 1 /Height 1 /Filter [/JPXDecode null]')]),
     par_6_2_8_3_1, pro_Incomplete, 'a filter array with a value that is no name makes veraPDF stop');
+  CheckOutcome(ContentPdf('/Im1 Do', '', '', '/XObject << /Im1 11 0 R >>',
+    [StreamObj(11, ZlibStored(#$FF#$4F#$FF#$51, False), ' /Type /XObject /Subtype /Image /Width 1 /Height 1 ' +
+    '/Filter [/FlateDecode /JPXDecode]')]), par_6_2_8_3_1, pro_Failed, 'JPXDecode after FlateDecode');
   CheckOutcome(Pdf(#0#0#0#12'jP  '#13#10#$87#10 + JpxBox('ftyp', 'jp2 '#0#0#0#0'jp2 ') + Be32(1) + 'jp2h' +
     #$80#0#0#0#0#0#0#0 + JpxBox('ihdr', Be32(1) + Be32(1) + #0#3#7#7#0#0) + ColrEnum(0, 16), ''), par_6_2_8_3_1,
     pro_Passed, 'a header box length that wraps to a large one');

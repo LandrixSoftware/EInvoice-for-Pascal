@@ -20,7 +20,7 @@
     Type 3 font that shows text, and the normal, down and rollover
     appearances of every annotation of a page; resources are looked up in
     the stream's own resources and then in those of the page; a stream
-    object is validated once, wherever veraPDF meets it first;
+    object is validated once (where its uses differ: not decided);
   - the operands an operator passes on to the checks (veraPDF checks only
     these, e.g. w checks its last operand only), the q nesting depth, the
     filters of inline images, file specifications inside inline
@@ -42,7 +42,8 @@
     einer Type-3-Schrift, die Text zeigt, und die normale, gedrueckte und
     Rollover-Erscheinung jeder Annotation einer Seite; Ressourcen werden in
     den eigenen Ressourcen des Streams und dann in denen der Seite gesucht;
-    ein Stream-Objekt wird einmal geprueft, wo veraPDF es zuerst trifft;
+    ein Stream-Objekt wird einmal geprueft (wo seine Verwendungen sich
+    unterscheiden: nicht entschieden);
   - die Operanden, die ein Operator an die Pruefungen weitergibt (veraPDF
     prueft nur diese, z. B. prueft w nur seinen letzten Operanden), die
     Schachtelungstiefe von q, die Filter von Inline-Bildern,
@@ -265,8 +266,7 @@ type
     FMayThrow: Boolean;
     { ICC profile headers read so far, by object }
     FIccCache: TStringList;
-    { a 3D annotation: veraPDF reaches colour spaces through its 3D stream
-      first, which is not modelled }
+    { a 3D annotation: its colour spaces are not decided }
     FColourUnsure: Boolean;
     { nested colour spaces looked into (a budget against hostile nesting) }
     FCsSteps: Integer;
@@ -303,8 +303,8 @@ type
     FEmbFont: array of TObject;
     FEmbCount: Integer;
     { the active streams changed (a stamp for TContentParse.ReachGen); a
-      parse failed with an exception somewhere (veraPDF then keeps streams on
-      its stack of streams being read, which reads later uses as empty) }
+      parse failed with an exception somewhere (what later uses of a stream
+      read is then not decided) }
     FActiveGen: Integer;
     FVisitGen: Integer;
     FAnyParseFailed: Boolean;
@@ -377,7 +377,7 @@ type
   end;
 
   { The header fields of an ICC profile stream as veraPDF reads them for
-    6.2.3 and 6.2.4.2: one read of at most 128 decoded bytes. Known is False
+    6.2.3 and 6.2.4.2 (this check reads at most 128 decoded bytes). Known is False
     when the bytes veraPDF reads are not certain (a filter other than
     FlateDecode, decode parameters, a /Length that is no integer, an
     external file, an encrypted document, zlib data that is not intact, an
@@ -386,7 +386,7 @@ type
     and ColorSpace (bytes 16 to 19) are empty when the bytes are missing or
     all zero; Major (byte 8) is -1 when fewer than 10 bytes were read.
     DE: Die Kopffelder eines ICC-Profil-Streams, wie veraPDF sie fuer 6.2.3
-    und 6.2.4.2 liest: ein Lesevorgang von hoechstens 128 dekodierten Bytes.
+    und 6.2.4.2 liest (diese Pruefung liest hoechstens 128 dekodierte Bytes).
     Known ist False, wenn die Bytes, die veraPDF liest, nicht sicher sind
     (ein anderer Filter als FlateDecode, Dekodierparameter, eine /Length,
     die keine ganze Zahl ist, eine externe Datei, ein verschluesseltes
@@ -451,8 +451,7 @@ const
   MaxStack = 1000;
   { dictionaries with more keys than this get a sorted key index }
   DictIndexFrom = 16;
-  { veraPDF looks one token ahead after EI and reads it back from a buffer
-    of 2048 bytes that keeps at least 1024 bytes behind its position }
+  { after EI one token is read ahead; a longer one is not decided }
   MaxLookahead = 1000;
   { findings kept per parse and check (the level counts all of them) }
   MaxFindingsPerCheck = 20;
@@ -807,6 +806,7 @@ type
     FStatus: TLexStatus;
     FWalk: TLandrixEInvoicePdfContentWalk;
     FPending: Integer;
+    FFirstDict: Boolean;
     FCount: Integer;
     FDone: Boolean;
     function NewCv(AKind: TCvKind): TCv;
@@ -1155,7 +1155,7 @@ begin
   Hi := -1;
   Closed := False;
   Inc(FPos);
-  { <~ starts an ASCII85 string for veraPDF: not followed }
+  { <~ (an ASCII85 string): not decided }
   if (FPos < FLen) and (FBuf[FPos] = Ord('~')) then
   begin
     FStatus := lxs_Unknown;
@@ -1225,8 +1225,7 @@ begin
   I := Start;
   while I < Stop do
   begin
-    { a # with fewer than two characters left: veraPDF reads on past the
-      name, so the following tokens are not known }
+    { a # with fewer than two characters left: not decided }
     if (FBuf[I] = Ord('#')) and (I + 2 >= Stop) then
     begin
       FStatus := lxs_Unknown;
@@ -1424,8 +1423,7 @@ begin
   if Q - APos > MaxLookahead then
     Exit;
   K := LandrixEInvoicePdfBytesToAnsi(FBuf, Start, Q - Start);
-  { BI: veraPDF reads the whole next image and its own lookahead, and
-    loses its read-back position on the way: not decided }
+  { BI after EI: not decided }
   if K = 'BI' then
     Exit;
   Code := OpCode(K);
@@ -1446,8 +1444,17 @@ begin
   Result := nil;
   if FPending > 0 then
   begin
-    { operands before BI: veraPDF takes the image from another argument }
+    { Operands before BI: when the first is no dictionary, veraPDF stops;
+      which dictionary it reads for the image otherwise is not decided.
+      DE: Operanden vor BI: ist der erste kein Dictionary, bricht veraPDF
+      ab; welches Dictionary es sonst fuer das Bild liest, ist nicht
+      entschieden. }
     FStatus := lxs_Unknown;
+    if not FFirstDict and (FWalk <> nil) then
+    begin
+      FWalk.FMayThrow := True;
+      FWalk.FIncomplete := True;
+    end;
     Exit;
   end;
   D := NewCv(cvk_Dict);
@@ -1587,8 +1594,7 @@ begin
   else if IsNumberStart(B) then
     Result := ParseNumber
   else if B = Ord('I') then
-    { veraPDF reads a token starting with I as ID and its image data or
-      throws: not decided }
+    { a token starting with I: not decided }
     FStatus := lxs_Unknown
   else
   begin
@@ -1618,7 +1624,11 @@ begin
   if Result.Kind = cvk_Op then
     FPending := 0
   else
+  begin
+    if FPending = 0 then
+      FFirstDict := Result.Kind = cvk_Dict;
     Inc(FPending);
+  end;
 end;
 
 //==============================================================================
@@ -1660,8 +1670,8 @@ type
     FontName: AnsiString;
     { the initial colour space was not decided }
     Unsure: Boolean;
-    { a pattern space with an underlying space was selected: veraPDF then
-      changes the start state of later tiling patterns }
+    { a pattern space with an underlying space was selected (the start
+      state of later tiling patterns is then not decided) }
     Under: Boolean;
     { the current fill and stroke colour spaces; the text rendering mode
       (-1 not decided) }
@@ -2655,18 +2665,15 @@ function CsValue(AWalk: TLandrixEInvoicePdfContentWalk; R, ARaw: TLandrixEInvoic
 { A name met in a colour space value of the resources R, as veraPDF
   resolves it: a device name takes the /Default* entry of R unless
   the value was itself selected by one (AWasDefault); /Pattern is the
-  pattern space; any other name is an alias looked up in R only. veraPDF
-  keeps resolved names by name, so a default reached again from a default,
-  and an alias named like a default, depend on the order of the lookups:
-  not decided.
-  DE: Ein Name in einem Farbraumwert der Ressourcen R, wie veraPDFs Fabrik
+  pattern space; any other name is an alias looked up in R only. A default
+  reached again from a default, and an alias named like a default: not
+  decided.
+  DE: Ein Name in einem Farbraumwert der Ressourcen R, wie veraPDF
   ihn aufloest: ein Geraetename nimmt den /Default*-Eintrag von R, ausser
   der Wert wurde selbst ueber einen ausgewaehlt (AWasDefault); /Pattern ist
   der Musterraum; jeder andere Name ist ein Alias, der nur in R gesucht
-  wird. veraPDF merkt sich aufgeloeste Namen nach dem Namen; ein Default,
-  der von einem Default aus wieder erreicht wird, und ein Alias, der wie
-  ein Default heisst, haengen daher von der Reihenfolge der Abfragen ab:
-  nicht entschieden. }
+  wird. Ein Default, der von einem Default aus wieder erreicht wird, und ein
+  Alias, der wie ein Default heisst: nicht entschieden. }
 function CsName(AWalk: TLandrixEInvoicePdfContentWalk; R: TLandrixEInvoicePdfObject; const AName: AnsiString;
   AWasDefault: Boolean; ADepth: Integer): TCsRef;
 var
@@ -2705,7 +2712,7 @@ end;
   array by its first name (/CalCMYK as DeviceCMYK; /Pattern a pattern space
   with an underlying space), a pattern dictionary or stream; null for
   anything else.
-  DE: Der Farbraum, den veraPDFs Fabrik aus dem Wert ARaw in den Ressourcen
+  DE: Der Farbraum, den veraPDF aus dem Wert ARaw in den Ressourcen
   R baut: ein Name (CsName), ein Array mit einem Element als dieses
   Element, ein Array nach seinem ersten Namen (/CalCMYK als DeviceCMYK;
   /Pattern ein Musterraum mit zugrunde liegendem Raum), ein
@@ -2811,8 +2818,7 @@ begin
         Result.Kind := csk_Unknown
       else
         Result := CsValue(AWalk, R, E, False, 1);
-      { a device name veraPDF then looks up in the page's resources with
-        their default: not modelled }
+      { a device name whose entry gives no space: not decided }
       if (Result.Kind = csk_Null) and (D <> csk_Null) then
         Result.Kind := csk_Unknown;
     end
@@ -2917,8 +2923,7 @@ begin
   if (S = nil) or (S.Kind <> pok_Stream) then
     Exit;
   N := AWalk.DGetRef(S, 'N');
-  { a string counts its bytes, which this reader may not read as veraPDF
-    does (an ASCII85 token): -2, not decided }
+  { a string: -2, not decided }
   if (N <> nil) and (N.Kind = pok_Str) then
     Result := -2
   else if IntegerOf(N, Result) then
@@ -3158,8 +3163,10 @@ begin
   Mark(pcc_SpecDirect, False, 'direct file specification, not associated');
 end;
 
-{ cm m l c v y re Tm d1: every number, and the items of an array (an item
-  that is no number gives veraPDF a link it cannot validate). }
+{ cm m l c v y re Tm d1: every number, and the items of an array; an item
+  that is no number makes veraPDF stop.
+  DE: cm m l c v y re Tm d1: jede Zahl und die Elemente eines Arrays; ein
+  Element, das keine Zahl ist, laesst veraPDF abbrechen. }
 procedure TInterpreter.NumberList(AOps: TObjectList);
 var
   I, K: Integer;
@@ -3177,7 +3184,11 @@ begin
         if (Item.Kind = cvk_Int) or (Item.Kind = cvk_Real) then
           ExposeNumber(Item)
         else
+        begin
           FParse.Uncertain := True;
+          FWalk.FMayThrow := True;
+          FWalk.FIncomplete := True;
+        end;
       end;
   end;
 end;
@@ -3449,8 +3460,7 @@ begin
         FState.OPMKnown := False;
     end
     else if F.Kind = pok_Str then
-      { the byte length of a string; this reader may not keep the bytes
-        veraPDF reads (an ASCII85 token): not decided }
+      { a string: not decided }
       FState.OPMKnown := False;
   end;
   F := FWalk.DGetRef(G, 'Font');
@@ -5956,8 +5966,8 @@ begin
     ExposeCs(NullCs, True, 0);
     Exit;
   end;
-  { a pattern space with an underlying space as the pattern: veraPDF keeps
-    the underlying space for the next tiling pattern }
+  { a pattern space with an underlying space as the pattern: the start
+    state of the next tiling pattern is not decided }
   if (P.Kind = pok_Arr) and (ClassifyIn(FWalk, FRes, nil, P, -1, 0, True, True) = csc_PatternUnder) then
   begin
     FState.Under := True;
@@ -5980,10 +5990,8 @@ begin
   end;
   if not P.IsDictLike or (PatternTypeOf(FWalk, P) <> 1) then
     Exit;
-  { veraPDF builds every tiling pattern of a stream (also one without a
-    stream) on the stream's shared start state, after the stream's last
-    operator: an underlying space changes it, an uncoloured pattern turns
-    colour off for all of them. Not followed: not decided. }
+  { a tiling pattern after an underlying pattern space or with an
+    uncoloured pattern: not decided }
   if FState.Under or FInit.Under then
     FParse.Uncertain := True;
   Uncoloured := IntegerOf(FWalk.DGetRef(P, 'PaintType'), PaintType) and (PaintType = 2);

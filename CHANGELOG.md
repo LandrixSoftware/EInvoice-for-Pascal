@@ -337,6 +337,11 @@ Supported invoice standards are documented per release.
   xpacket header attributes, the RDF forms veraPDF rejects, dates in XMP, extension schemas (the last of one
   namespace counts, choice and array types, type names in other case), configuration names compared after
   decoding, where associated files are registered, /Requirements, /ID and a catalog whose /Pages is missing.
+- PDF/A level 1: veraPDF stops (every rule stays open) on a content stream with operands before BI when the first
+  of them is no dictionary, and on an array operand of cm, m, l, c, v, y, re, Tm or d1 with an item that is no
+  number; before, the rules outside the content streams were decided there. New unit tests, compared with veraPDF by
+  the test oracle (806 test PDFs): where an operator ends, operands before BI, array operands, which entry of a form's
+  resources counts, CalCMYK, JPEG 2000 data after FlateDecode and /N of an ICC profile.
 - PDF/A level 1, stage E: a TrueType or CFF font program or a /CIDSet with a filter veraPDF does not know (as its only
   filter) is read undecoded, as veraPDF reads it (before, it counted as empty, so such a program was taken as
   rejected); a content stream or /CIDToGIDMap with such a filter still reads as empty, and such a filter before another
