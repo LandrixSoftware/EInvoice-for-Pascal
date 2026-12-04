@@ -19,9 +19,9 @@
   (2005) as the XMP parser of veraPDF applies it, so that a packet counts as
   valid or invalid where veraPDF says so: forms that parser rejects make the
   packet invalid; anything this reader cannot decide with certainty (XML its
-  strict reader rejects although a lenient parser might repair it, a
-  document type declaration, an encoding it does not know, a limit) leaves
-  the packet unknown, never invalid.
+  strict reader rejects although a lenient parser might repair it, an
+  encoding it does not know, a limit) leaves the packet unknown, never
+  invalid. A document type declaration makes the packet invalid.
 
   DE: Ein XMP-Paket, gelesen wie es die PDF/A-Metadatenregeln (ISO
   19005-2/-3, Abschnitt 6.6) brauchen: der xpacket-Kopf, das Encoding und
@@ -32,8 +32,9 @@
   das sagt: Formen, die dieser Parser ablehnt, machen das Paket ungueltig;
   alles, was dieser Leser nicht sicher entscheiden kann (XML, das sein
   strenger Leser ablehnt, obwohl ein nachsichtiger Parser es reparieren
-  koennte, eine Dokumenttyp-Deklaration, ein unbekanntes Encoding, eine
-  Grenze), laesst das Paket unbekannt, nie ungueltig. }
+  koennte, ein unbekanntes Encoding, eine Grenze), laesst das Paket
+  unbekannt, nie ungueltig. Eine Dokumenttyp-Deklaration macht das Paket
+  ungueltig. }
 
 { API: internal. May change in any release; use the facade LandrixEInvoice
   or the stable units instead.
@@ -153,6 +154,13 @@ type
     HasHeader: Boolean;
     Header: TLandrixEInvoiceString;
     Encoding: string;
+    { Set by Parse in every state: the first bytes are a UTF-16 or UTF-32
+      byte order mark, a zero byte, or '<' and a zero byte, so the packet is
+      not UTF-8 whatever its content.
+      DE: Von Parse in jedem Zustand gesetzt: die ersten Bytes sind eine
+      UTF-16- oder UTF-32-Bytereihenfolgemarke, ein Nullbyte oder '<' und
+      ein Nullbyte, das Paket ist also unabhaengig vom Inhalt nicht UTF-8. }
+    NotUtf8: Boolean;
     constructor Create;
     destructor Destroy; override;
     { Reads the decoded bytes of a metadata stream.
@@ -689,7 +697,8 @@ begin
 end;
 
 { The XML of the packet as a tree without comments. Raises EXmpUnknown for
-  anything the strict reader rejects, a document type and limits. }
+  anything the strict reader rejects and limits; EXmpReject for a document
+  type declaration. }
 function BuildDom(const AData: TLandrixEInvoicePdfBytes): TDom;
 var
   R: TLandrixXmlReader;
@@ -782,7 +791,7 @@ begin
               N.Text := R.ValueW;
             end;
           xttDocumentType:
-            NotDecided('document type declaration');
+            Reject('document type declaration');
         else
           { comments }
         end;
@@ -1360,6 +1369,8 @@ var
   Enc: string;
 begin
   Clear;
+  NotUtf8 := (Length(AData) >= 2) and ((AData[0] = 0) or ((AData[0] = $FE) and (AData[1] = $FF)) or
+    ((AData[0] = $FF) and (AData[1] = $FE)) or ((AData[0] = $3C) and (AData[1] = 0)));
   if Length(AData) = 0 then
   begin
     Reason := 'empty';

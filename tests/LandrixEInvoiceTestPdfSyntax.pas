@@ -4988,8 +4988,9 @@ end;
 
 { White space between XMP elements and the encoding of a packet: the
   characters veraPDF skips between elements (any other rejects the packet,
-  so it has no identification: 6.6.4-1), and the encodings that pass or fail
-  6.6.2.1-5. }
+  so it has no identification: 6.6.4-1), the encodings that pass or fail
+  6.6.2.1-5 (a packet not in UTF-8 fails it, also where this reader cannot
+  read it), and document type declarations (rejected). }
 procedure TestPdfAXmpEncoding;
 const
   X = XmpHead + XmpPdfA3B + XmpTail;
@@ -5003,6 +5004,24 @@ const
       '<rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/">' + S +
       '<xmp:CreatorTool>a</xmp:CreatorTool>' + S + '</rdf:Description>' + XmpTail)]), par_6_6_4_1, AExpected,
       AMessage);
+  end;
+
+  { AText (ASCII) in AUnits bytes per character, without byte order mark }
+  function Wide(const AText: AnsiString; ABig: Boolean; AUnits: Integer): AnsiString;
+  var
+    I, J: Integer;
+  begin
+    Result := '';
+    for I := 1 to Length(AText) do
+    begin
+      if ABig then
+        for J := 2 to AUnits do
+          Result := Result + AnsiChar(0);
+      Result := Result + AText[I];
+      if not ABig then
+        for J := 2 to AUnits do
+          Result := Result + AnsiChar(0);
+    end;
   end;
 
   procedure Enc(const AXml: AnsiString; AExpected: TLandrixEInvoicePdfARuleOutcome; const AMessage: string);
@@ -5034,6 +5053,22 @@ begin
   Enc('<?xml version="1.0" encoding="iso-8859-1"?>' + X, pro_Passed, 'a declaration naming iso-8859-1');
   Enc('<?xml version=''1.0'' encoding=''ISO-8859-1''?>' + X, pro_Passed, 'a declaration in single quotes');
   Enc(Utf16Be(X), pro_Failed, 'UTF-16BE with a byte order mark');
+  Enc(Wide(X, True, 2), pro_Failed, 'UTF-16BE without a byte order mark');
+  Enc(Wide(X, False, 2), pro_Failed, 'UTF-16LE without a byte order mark');
+  Enc(Utf16Le('<!DOCTYPE x:xmpmeta>' + X), pro_Failed, 'UTF-16LE with a document type declaration');
+  Enc(AnsiChar(255) + AnsiChar(254) + AnsiChar(0) + AnsiChar(0) + Wide(X, False, 4), pro_Failed,
+    'UTF-32LE with a byte order mark');
+  Enc(Wide(X, True, 4), pro_Failed, 'UTF-32BE without a byte order mark');
+  Enc(AnsiChar(0) + X, pro_Failed, 'a zero byte before UTF-8');
+
+  { any document type declaration makes the packet invalid }
+  CheckOutcome(CatalogPdf('/Metadata 20 0 R', '', '', '', '', [MetaObj(20, '<!DOCTYPE x:xmpmeta>' + X)]),
+    par_6_6_4_1, pro_Failed, 'a document type declaration before the packet');
+  CheckOutcome(CatalogPdf('/Metadata 20 0 R', '', '', '', '', [MetaObj(20,
+    '<!DOCTYPE x:xmpmeta SYSTEM "x.dtd">' + X)]), par_6_6_4_1, pro_Failed, 'a document type declaration with a system id');
+  CheckOutcome(CatalogPdf('/Metadata 20 0 R', '', '', '', '', [MetaObj(20,
+    '<!DOCTYPE x:xmpmeta [<!ELEMENT x:xmpmeta ANY>]>' + X)]), par_6_6_4_1, pro_Failed,
+    'a document type declaration with an internal subset');
 end;
 
 { Whether the property q:v (urn:q) written as AElement is a value of AType
@@ -5182,10 +5217,10 @@ begin
     Check(XmpState(P, XmpOf('<q:Thing xmlns:q="urn:q"/>')) = xms_Invalid, 'top-level typed node');
     Check(XmpState(P, XmpOf('<rdf:Description rdf:about="a"/><rdf:Description rdf:about="b"/>')) = xms_Invalid,
       'different rdf:about');
+    Check(XmpState(P, '<!DOCTYPE x>' + XmpDesc('')) = xms_Invalid, 'document type');
     { not decided here }
     Check(XmpState(P, XmpOf('<rdf:Description rdf:about="a"/><rdf:Description rdf:about=""/>')) = xms_Unknown,
       'empty rdf:about after a non-empty one');
-    Check(XmpState(P, '<!DOCTYPE x>' + XmpDesc('')) = xms_Unknown, 'document type');
     Check(XmpState(P, '<x:xmpmeta xmlns:x="adobe:ns:meta/" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">' +
       '<rdf:RDF><rdf:Description/></rdf:RDF></x:xmpmeta>') = xms_Valid, 'rdf:RDF without attributes (veraPDF reads it)');
     Check(XmpState(P, XmpDesc('<q:p>' + AnsiChar($C3) + '</q:p>')) = xms_Unknown, 'bytes that are no UTF-8');

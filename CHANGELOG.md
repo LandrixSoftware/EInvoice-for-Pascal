@@ -366,6 +366,9 @@ Supported invoice standards are documented per release.
   white space skipped between XMP elements (tab, U+1680, U+2000, U+2006, U+200A, U+2028, U+2029, U+205F, U+3000),
   the characters there that make a packet invalid (U+0085, U+00A0, U+2007, U+200B, U+202F, U+FEFF), UTF-8 with a
   byte order mark, XML declarations naming UTF-8 or ISO-8859-1, and UTF-16BE.
+- PDF/A level 1: an XMP packet whose first bytes show it is not UTF-8 (a UTF-16 or UTF-32 byte order mark, a zero
+  byte, `<` and a zero byte) fails 6.6.2.1-5 even where the native reader cannot read it (before: not decided), and
+  a packet with a document type declaration is invalid (before: not decided), as veraPDF judges them.
 - PDF/A level 1, stage E: a TrueType or CFF font program or a /CIDSet with a filter veraPDF does not know (as its only
   filter) is read undecoded, as veraPDF reads it (before, it counted as empty, so such a program was taken as
   rejected); a content stream or /CIDToGIDMap with such a filter still reads as empty, and such a filter before another

@@ -3828,10 +3828,12 @@ begin
 end;
 
 { 6.6.2.1-2 to -5 on one packet: a packet veraPDF rejects has no header and
-  no encoding (-4 and -5 fail); an unknown one leaves the rules incomplete.
+  no encoding (-4 and -5 fail); an unknown one leaves the rules incomplete,
+  except -5 for a packet not in UTF-8 (NotUtf8), which fails.
   DE: 6.6.2.1-2 bis -5 an einem Paket: ein Paket, das veraPDF ablehnt, hat
   weder Kopf noch Encoding (-4 und -5 verletzt); ein unbekanntes laesst die
-  Regeln unvollstaendig. }
+  Regeln unvollstaendig, ausser -5 bei einem Paket, das nicht UTF-8 ist
+  (NotUtf8): diese ist verletzt. }
 procedure TLandrixEInvoicePdfARuleCheck.JudgePacket(APacket: TLandrixEInvoiceXmpPacket; ANum: Integer);
 var
   Gen: Integer;
@@ -3845,7 +3847,14 @@ begin
         FIncomplete[par_6_6_2_1_2] := True;
         FIncomplete[par_6_6_2_1_3] := True;
         FIncomplete[par_6_6_2_1_4] := True;
-        FIncomplete[par_6_6_2_1_5] := True;
+        { a packet not in UTF-8 fails 6.6.2.1-5 whether it is valid, invalid
+          or without rdf:RDF
+          DE: ein Paket, das nicht UTF-8 ist, verletzt 6.6.2.1-5, ob es
+          gueltig, ungueltig oder ohne rdf:RDF ist }
+        if APacket.NotUtf8 then
+          Fail(par_6_6_2_1_5, ANum, Gen, pss_File, -1, Where + 'XMP packet not in UTF-8')
+        else
+          FIncomplete[par_6_6_2_1_5] := True;
       end;
     xms_Invalid:
       begin
