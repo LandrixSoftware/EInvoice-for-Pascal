@@ -4974,6 +4974,68 @@ begin
     Result := Result + AnsiChar(0) + AText[I];
 end;
 
+{ The UTF-8 bytes of the code point ACode (below U+10000). }
+function Utf8Of(ACode: Integer): AnsiString;
+begin
+  if ACode < $80 then
+    Result := AnsiChar(ACode)
+  else if ACode < $800 then
+    Result := AnsiChar($C0 or (ACode shr 6)) + AnsiChar($80 or (ACode and $3F))
+  else
+    Result := AnsiChar($E0 or (ACode shr 12)) + AnsiChar($80 or ((ACode shr 6) and $3F)) +
+      AnsiChar($80 or (ACode and $3F));
+end;
+
+{ White space between XMP elements and the encoding of a packet: the
+  characters veraPDF skips between elements (any other rejects the packet,
+  so it has no identification: 6.6.4-1), and the encodings that pass or fail
+  6.6.2.1-5. }
+procedure TestPdfAXmpEncoding;
+const
+  X = XmpHead + XmpPdfA3B + XmpTail;
+
+  procedure Space(ACode: Integer; AExpected: TLandrixEInvoicePdfARuleOutcome; const AMessage: string);
+  var
+    S: AnsiString;
+  begin
+    S := Utf8Of(ACode);
+    CheckOutcome(CatalogPdf('/Metadata 20 0 R', '', '', '', '', [MetaObj(20, XmpHead + XmpPdfA3B +
+      '<rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/">' + S +
+      '<xmp:CreatorTool>a</xmp:CreatorTool>' + S + '</rdf:Description>' + XmpTail)]), par_6_6_4_1, AExpected,
+      AMessage);
+  end;
+
+  procedure Enc(const AXml: AnsiString; AExpected: TLandrixEInvoicePdfARuleOutcome; const AMessage: string);
+  begin
+    CheckOutcome(CatalogPdf('/Metadata 20 0 R', '', '', '', '', [MetaObj(20, AXml)]), par_6_6_2_1_5, AExpected,
+      AMessage);
+  end;
+
+begin
+  Space($09, pro_Passed, 'a tab between elements');
+  Space($1680, pro_Passed, 'U+1680 between elements');
+  Space($2000, pro_Passed, 'U+2000 between elements');
+  Space($2006, pro_Passed, 'U+2006 between elements');
+  Space($200A, pro_Passed, 'U+200A between elements');
+  Space($2028, pro_Passed, 'U+2028 between elements');
+  Space($2029, pro_Passed, 'U+2029 between elements');
+  Space($205F, pro_Passed, 'U+205F between elements');
+  Space($3000, pro_Passed, 'U+3000 between elements');
+  Space($85, pro_Failed, 'U+0085 between elements is text');
+  Space($A0, pro_Failed, 'U+00A0 between elements is text');
+  Space($2007, pro_Failed, 'U+2007 between elements is text');
+  Space($200B, pro_Failed, 'U+200B between elements is text');
+  Space($202F, pro_Failed, 'U+202F between elements is text');
+  Space($FEFF, pro_Failed, 'U+FEFF between elements is text');
+
+  Enc(AnsiChar($EF) + AnsiChar($BB) + AnsiChar($BF) + X, pro_Passed, 'UTF-8 with a byte order mark');
+  Enc('<?xml version="1.0" encoding="UTF-8"?>' + X, pro_Passed, 'a declaration naming UTF-8');
+  Enc('<?xml version="1.0" encoding="ISO-8859-1"?>' + X, pro_Passed, 'a declaration naming ISO-8859-1');
+  Enc('<?xml version="1.0" encoding="iso-8859-1"?>' + X, pro_Passed, 'a declaration naming iso-8859-1');
+  Enc('<?xml version=''1.0'' encoding=''ISO-8859-1''?>' + X, pro_Passed, 'a declaration in single quotes');
+  Enc(Utf16Be(X), pro_Failed, 'UTF-16BE with a byte order mark');
+end;
+
 { Whether the property q:v (urn:q) written as AElement is a value of AType
   among the built-in types. }
 function XmpValue(APacket: TLandrixEInvoiceXmpPacket; ATypes: TLandrixEInvoiceXmpSchemaTypes;
@@ -5316,6 +5378,7 @@ begin
   RegisterTest('PdfA.CatalogEntries', TestPdfACatalogEntries);
   RegisterTest('PdfA.RdfForms', TestPdfARdfForms);
   RegisterTest('PdfA.XmpDates', TestPdfAXmpDates);
+  RegisterTest('PdfA.XmpEncoding', TestPdfAXmpEncoding);
   RegisterTest('PdfA.XmpSchemas', TestPdfAXmpSchemas);
   RegisterTest('PdfA.Review', TestPdfAReview);
   RegisterTest('PdfA.VeraPdf', TestPdfAVeraPdf);

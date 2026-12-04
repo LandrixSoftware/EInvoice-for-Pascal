@@ -211,7 +211,7 @@ type
     value ranges are not checked.
     Where the reading is not certain (characters beyond ASCII or line ends in
     a type name, XPath, a type defined in two places, a limit), the answer
-    is unknown. Lower case is that of veraPDF in an English locale.
+    is unknown. The letters A to Z in a type name count as lower case.
     DE: Die Werttypen und Eigenschaften, die ein Paket mit seinen
     PDF/A-Erweiterungsschemas definiert, und die Pruefung eines Werts gegen
     einen Typ, wie veraPDF sie liest (ISO 19005-3, 6.6.2.3).
@@ -244,8 +244,8 @@ type
     geprueft.
     Wo die Lesart nicht sicher ist (Zeichen jenseits von ASCII oder
     Zeilenenden in einem Typnamen, XPath, ein an zwei Stellen definierter
-    Typ, eine Grenze), ist die Antwort unbekannt. Kleinbuchstaben wie bei
-    veraPDF in englischer Locale. }
+    Typ, eine Grenze), ist die Antwort unbekannt. Die Buchstaben A bis Z
+    in einem Typnamen zaehlen als Kleinbuchstaben. }
   TLandrixEInvoiceXmpSchemaTypes = class(TObject)
   private
     FUris: array of TLandrixEInvoiceString;

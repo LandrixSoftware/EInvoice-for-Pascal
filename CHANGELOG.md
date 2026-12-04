@@ -362,6 +362,10 @@ Supported invoice standards are documented per release.
   (Boolean, Real, Integer with a sign, MIMEType, AgentName, ProperName, URL, RenditionClass, Rational, GPSCoordinate,
   Lang Alt), a closed choice of text, type names (`bag`, `seq` and `alt` alone, empty, with spaces around), Bag, Seq and
   Alt forms, the first of two properties of one name, and dates (empty and malformed).
+- PDF/A level 1: XMP white space and encodings compared with veraPDF by the test oracle (918 test PDFs): the
+  white space skipped between XMP elements (tab, U+1680, U+2000, U+2006, U+200A, U+2028, U+2029, U+205F, U+3000),
+  the characters there that make a packet invalid (U+0085, U+00A0, U+2007, U+200B, U+202F, U+FEFF), UTF-8 with a
+  byte order mark, XML declarations naming UTF-8 or ISO-8859-1, and UTF-16BE.
 - PDF/A level 1, stage E: a TrueType or CFF font program or a /CIDSet with a filter veraPDF does not know (as its only
   filter) is read undecoded, as veraPDF reads it (before, it counted as empty, so such a program was taken as
   rejected); a content stream or /CIDToGIDMap with such a filter still reads as empty, and such a filter before another
