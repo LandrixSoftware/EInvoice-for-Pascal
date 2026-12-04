@@ -980,7 +980,7 @@ begin
     '5 0 obj' + LF + '<< /Type /Page /Parent 2 0 R /CropBox [0 0 2 2] >>' + LF + 'endobj' + LF,
     '6  0 obj' + LF + '<< >>' + LF + 'endobj' + LF,
     '7 0 obj' + LF + '<< /Length 4 /Filter /Crypt >>' + LF + 'stream' + LF + 'abc' + CR + LF + 'endstream' + LF + 'endobj' + LF,
-    '8 0 obj' + LF + '<< /Length 4 /Filter [/FlateDecode /Crypt] /DecodeParms [null << /Name /Std >>] >>' + LF + 'stream' +
+    '8 0 obj' + LF + '<< /Length 4 /Filter /Crypt /DecodeParms << /Name /Std >> >>' + LF + 'stream' +
       LF + 'abcd' + LF + 'endstream' + LF + 'endobj' + LF,
     '9 0 obj' + LF + '<< /Type /Sig /Reference [ << /Type /SigRef /DigestMethod /MD5 >> ] >>' + LF + 'endobj' + LF],
     ' ' + LF, '', LF + 'junk');
@@ -2896,6 +2896,202 @@ begin
   Result := Result + AnsiChar(B and $FF);
   Result := Result + AnsiChar(A shr 8);
   Result := Result + AnsiChar(A and $FF);
+end;
+
+{ The filters of a content stream as veraPDF reads them: the content
+  1 0 0 rg ... fails 6.2.4.3-2 (DeviceRGB without an output intent) where it
+  is read and passes where the stream gives no data. }
+procedure TestPdfAContentFilters;
+const
+  C = '1 0 0 rg 0 0 10 10 re f';
+  NoExtra: array[0..0] of AnsiString = ('');
+var
+  Z, ZZ: AnsiString;
+
+  procedure T(const AData, ADict: AnsiString; AExpected: TLandrixEInvoicePdfARuleOutcome; const AMessage: string);
+  begin
+    CheckOutcome(ContentPdf(AData, ADict, '', '', NoExtra), par_6_2_4_3_2, AExpected, AMessage);
+  end;
+
+  { 6.1.7.2-1 on a stream the catalog names, with the dictionary entries ADict }
+  procedure U(const ADict: AnsiString; AExpected: TLandrixEInvoicePdfARuleOutcome; const AMessage: string);
+  begin
+    CheckOutcome(CatalogPdf('/Foo 11 0 R', '', '', '', '', [StreamObj(10, 'x', ADict),
+      '11 0 obj' + LF + '<< /A 10 0 R >>' + LF + 'endobj' + LF]), par_6_1_7_2_1, AExpected, AMessage);
+  end;
+
+  procedure F(const AData, ADict: AnsiString; AExpected: TLandrixEInvoicePdfARuleOutcome; const AMessage: string);
+  begin
+    CheckOutcome(ContentPdf('/X0 Do', '', '', '/XObject << /X0 10 0 R >>',
+      [StreamObj(10, AData, ' /Type /XObject /Subtype /Form /BBox [0 0 10 10]' + ADict)]), par_6_2_4_3_2, AExpected,
+      AMessage);
+  end;
+
+begin
+  Z := ZlibStored(C, False);
+  ZZ := ZlibStored(Z, False);
+  T(C, '', pro_Failed, 'content without a filter is read');
+  T(Z, ' /Filter /FlateDecode', pro_Failed, 'FlateDecode content is read');
+  { filters without a decoder here: no data as the last filter }
+  T(C, ' /Filter /AHx', pro_Passed, 'the short form AHx on a stream gives no data');
+  T(C, ' /Filter /A85', pro_Passed, 'the short form A85 on a stream gives no data');
+  T(C, ' /Filter /LZW', pro_Passed, 'the short form LZW on a stream gives no data');
+  T(C, ' /Filter /RL', pro_Passed, 'the short form RL on a stream gives no data');
+  T(C, ' /Filter /CCF', pro_Passed, 'the short form CCF on a stream gives no data');
+  T(C, ' /Filter /CCITTFaxDecode', pro_Passed, 'CCITTFaxDecode content gives no data');
+  T(C, ' /Filter /JBIG2Decode', pro_Passed, 'JBIG2Decode content gives no data');
+  T(C, ' /Filter /JPXDecode', pro_Passed, 'JPXDecode content gives no data');
+  T(Z, ' /Filter [/FlateDecode /JPXDecode]', pro_Passed, 'JPXDecode as the last filter gives no data');
+  T(Z, ' /Filter [/FlateDecode /Foo]', pro_Passed, 'an unknown last filter gives no data');
+  { before another filter they pass the bytes on }
+  T(Z, ' /Filter [/Foo /FlateDecode]', pro_Failed, 'an unknown filter before FlateDecode passes the bytes on');
+  T(Z, ' /Filter [/JPXDecode /FlateDecode]', pro_Failed, 'JPXDecode before FlateDecode passes the bytes on');
+  T(Z, ' /Filter [/DCTDecode /FlateDecode]', pro_Failed, 'DCTDecode before FlateDecode passes the bytes on');
+  T(Z, ' /Filter [/Foo /FlateDecode] /DecodeParms [<< /Predictor 12 >> null]', pro_Failed,
+    'decode parameters of an unknown filter');
+  T(Z, ' /Filter [/AHx /FlateDecode]', pro_Failed, 'the short form AHx before FlateDecode passes the bytes on');
+  T(Z, ' /Filter [/CCF /FlateDecode]', pro_Failed, 'the short form CCF before FlateDecode passes the bytes on');
+  T(Z, ' /Filter [/CCITTFaxDecode /FlateDecode]', pro_Failed, 'CCITTFaxDecode before FlateDecode passes the bytes on');
+  T(Z, ' /Filter [/JBIG2Decode /FlateDecode]', pro_Failed, 'JBIG2Decode before FlateDecode passes the bytes on');
+  T(C, ' /Filter /DCTDecode', pro_Passed, 'DCTDecode content gives no data');
+  T(C, ' /Filter /Foo /DecodeParms << /Predictor 12 >>', pro_Passed,
+    'an unknown last filter with decode parameters gives no data');
+  T(Z, ' /Filter [/FlateDecode /Foo] /DecodeParms [null << /X 1 >>]', pro_Passed,
+    'an unknown last filter after FlateDecode with decode parameters gives no data');
+  { Crypt without a name or with Identity }
+  T(C, ' /Filter /Crypt', pro_Failed, 'Crypt without decode parameters passes the bytes on');
+  T(C, ' /Filter /Crypt /DecodeParms << /Name /Identity >>', pro_Failed, 'Crypt with Identity');
+  T(C, ' /Filter [/Crypt] /DecodeParms [<< /Name /Identity >>]', pro_Failed, 'Crypt with Identity in arrays');
+  T(C, ' /Filter /Crypt /DecodeParms << /Type /CryptFilterDecodeParms >>', pro_Failed, 'Crypt without /Name');
+  T(C, ' /Filter [/Crypt /Crypt]', pro_Failed, 'two Crypt filters');
+  CheckOutcome(ContentPdf(C, ' /Filter /Crypt /DecodeParms << /Name 10 0 R >>', '', '',
+    ['10 0 obj' + LF + '/Identity' + LF + 'endobj' + LF]), par_6_2_4_3_2, pro_Failed, 'Crypt with an indirect Identity');
+  T(Z, ' /Filter [/Crypt /FlateDecode]', pro_Failed, 'Crypt before FlateDecode');
+  T(Z, ' /Filter [/FlateDecode /Crypt]', pro_Failed, 'Crypt after FlateDecode');
+  { a /Filter that names no filter }
+  T(C, ' /Filter []', pro_Failed, 'an empty filter array');
+  T(C, ' /Filter 5', pro_Failed, 'a number as /Filter');
+  T(C, ' /Filter (FlateDecode)', pro_Failed, 'a string as /Filter');
+  T(C, ' /Filter true', pro_Failed, 'a boolean as /Filter');
+  T(C, ' /Filter << /A 1 >>', pro_Failed, 'a dictionary as /Filter');
+  CheckOutcome(ContentPdf(C, ' /Filter 5', '', '', NoExtra), par_6_1_7_2_1, pro_Passed, 'a number as /Filter names no filter');
+  CheckOutcome(ContentPdf(C, ' /Filter (FlateDecode)', '', '', NoExtra), par_6_1_7_2_1, pro_Passed,
+    'a string as /Filter names no filter');
+  T(C, ' /DecodeParms [null null]', pro_Failed, 'decode parameters without a filter');
+  T(C, ' /Filter [] /DecodeParms << >>', pro_Failed, 'decode parameters with an empty filter array');
+  { decode parameters }
+  T(Z, ' /Filter /FlateDecode /DecodeParms << >>', pro_Failed, 'empty decode parameters');
+  T(Z, ' /Filter /FlateDecode /DecodeParms << /Predictor 1 /Columns 5 /Colors 3 >>', pro_Failed, 'predictor 1');
+  T(Z, ' /Filter /FlateDecode /DecodeParms null', pro_Failed, 'null decode parameters');
+  T(Z, ' /Filter /FlateDecode /DecodeParms 5', pro_Failed, 'a number as decode parameters');
+  T(ZZ, ' /Filter [/FlateDecode /FlateDecode] /DecodeParms 5', pro_Failed,
+    'a number as decode parameters of two filters');
+  T(Z, ' /Filter /FlateDecode /DecodeParms [null]', pro_Failed, 'one null decode parameter for a filter name');
+  T(Z, ' /Filter /FlateDecode /DecodeParms [<< >>]', pro_Failed, 'one empty decode parameter for a filter name');
+  T(Z, ' /Filter /FlateDecode /DecodeParms [null null]', pro_Passed, 'two decode parameters for one filter: no data');
+  T(Z, ' /Filter [/FlateDecode] /DecodeParms []', pro_Passed, 'no decode parameters for one filter: no data');
+  T(ZZ, ' /Filter [/FlateDecode /FlateDecode] /DecodeParms [null]', pro_Passed,
+    'one decode parameter for two filters: no data');
+  T(ZZ, ' /Filter [/FlateDecode /FlateDecode] /DecodeParms << >>', pro_Passed,
+    'a dictionary of decode parameters for two filters: no data');
+  T(Z, ' /Filter [/FlateDecode] /DecodeParms << >>', pro_Failed, 'a dictionary of decode parameters for one filter');
+  T(ZlibStored(ZZ, False), ' /Filter [/FlateDecode /FlateDecode /FlateDecode] /DecodeParms << >>', pro_Passed,
+    'a dictionary of decode parameters for three filters: no data');
+  T(ZlibStored(ZZ, False), ' /Filter [/FlateDecode /FlateDecode /FlateDecode] /DecodeParms [null null]', pro_Passed,
+    'two decode parameters for three filters: no data');
+  T(ZlibStored(ZZ, False), ' /Filter [/FlateDecode /FlateDecode /FlateDecode] /DecodeParms [null null null]',
+    pro_Failed, 'three decode parameters for three filters');
+  { indirect decode parameters count like direct ones }
+  CheckOutcome(ContentPdf(ZZ, ' /Filter [/FlateDecode /FlateDecode] /DecodeParms 10 0 R', '', '',
+    ['10 0 obj' + LF + '<< >>' + LF + 'endobj' + LF]), par_6_2_4_3_2, pro_Passed,
+    'an indirect dictionary of decode parameters for two filters: no data');
+  CheckOutcome(ContentPdf(Z, ' /Filter /FlateDecode /DecodeParms 10 0 R', '', '',
+    ['10 0 obj' + LF + '<< >>' + LF + 'endobj' + LF]), par_6_2_4_3_2, pro_Failed,
+    'an indirect dictionary of decode parameters for one filter');
+  CheckOutcome(ContentPdf(Z, ' /Filter /FlateDecode /DecodeParms 10 0 R', '', '',
+    ['10 0 obj' + LF + '[null null]' + LF + 'endobj' + LF]), par_6_2_4_3_2, pro_Passed,
+    'an indirect array of two decode parameters for one filter: no data');
+  CheckOutcome(ContentPdf(Z, ' /Filter [/FlateDecode] /DecodeParms [10 0 R]', '', '',
+    ['10 0 obj' + LF + '<< >>' + LF + 'endobj' + LF]), par_6_2_4_3_2, pro_Failed, 'an indirect decode parameter');
+  CheckOutcome(ContentPdf(Z, ' /Filter 10 0 R', '', '', ['10 0 obj' + LF + '[/FlateDecode]' + LF + 'endobj' + LF]),
+    par_6_2_4_3_2, pro_Failed, 'an indirect filter array');
+  CheckOutcome(ContentPdf(C, ' /Filter 10 0 R', '', '', ['10 0 obj' + LF + '<< /A 1 >>' + LF + 'endobj' + LF]),
+    par_6_2_4_3_2, pro_Failed, 'an indirect dictionary as /Filter');
+  { a form XObject is read the same way }
+  F(C, '', pro_Failed, 'a form XObject without a filter');
+  F(Z, ' /Filter [/Foo /FlateDecode]', pro_Failed, 'a form XObject with an unknown filter before FlateDecode');
+  F(C, ' /Filter /Foo', pro_Passed, 'a form XObject with an unknown filter');
+  F(Z, ' /Filter /FlateDecode /DecodeParms [null null]', pro_Passed,
+    'a form XObject with two decode parameters for one filter');
+  { a tiling pattern and an appearance stream too }
+  CheckOutcome(ContentPdf('/Pattern cs /P0 scn 0 0 10 10 re f', '', '', '/Pattern << /P0 10 0 R >>',
+    [StreamObj(10, Z, ' /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 10 10] /XStep 10 /YStep 10 ' +
+    '/Resources << >> /Filter [/Foo /FlateDecode]')]), par_6_2_4_3_2, pro_Failed,
+    'a pattern with an unknown filter before FlateDecode');
+  CheckOutcome(ContentPdf('/Pattern cs /P0 scn 0 0 10 10 re f', '', '', '/Pattern << /P0 10 0 R >>',
+    [StreamObj(10, C, ' /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 10 10] /XStep 10 /YStep 10 ' +
+    '/Resources << >> /Filter /Foo')]), par_6_2_4_3_2, pro_Passed, 'a pattern with an unknown filter');
+  CheckOutcome(ContentPdf('', '', '/Annots [11 0 R]', '',
+    [StreamObj(10, Z, ' /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Filter [/Foo /FlateDecode]'),
+    '11 0 obj' + LF + '<< /Type /Annot /Subtype /Square /Rect [0 0 10 10] /F 4 /AP << /N 10 0 R >> >>' + LF +
+    'endobj' + LF]), par_6_2_4_3_2, pro_Failed, 'an appearance with an unknown filter before FlateDecode');
+  CheckOutcome(ContentPdf('', '', '/Annots [11 0 R]', '',
+    [StreamObj(10, C, ' /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Filter /Foo'),
+    '11 0 obj' + LF + '<< /Type /Annot /Subtype /Square /Rect [0 0 10 10] /F 4 /AP << /N 10 0 R >> >>' + LF +
+    'endobj' + LF]), par_6_2_4_3_2, pro_Passed, 'an appearance with an unknown filter');
+  { 6.1.7.2-1 on other streams: a /Filter that is no name or array names no filter }
+  CheckOutcome(ContentPdf('q 10 0 0 10 0 0 cm /I0 Do Q', '', '', '/XObject << /I0 10 0 R >>',
+    [StreamObj(10, AnsiChar(255), ' /Type /XObject /Subtype /Image /Width 1 /Height 1 /BitsPerComponent 8 ' +
+    '/ColorSpace /DeviceGray /Filter true')]), par_6_1_7_2_1, pro_Passed, 'an image with a boolean as /Filter');
+  CheckOutcome(CatalogPdf('/Foo 11 0 R', '', '', '', '', [StreamObj(10, 'x', ' /Filter << /A 1 >>'),
+    '11 0 obj' + LF + '<< /A 10 0 R >>' + LF + 'endobj' + LF]), par_6_1_7_2_1, pro_Passed,
+    'a stream with a dictionary as /Filter');
+  { with /DecodeParms only the first filter of an array counts for 6.1.7.2-1 }
+  U(' /Filter [/FlateDecode /Foo]', pro_Failed, 'an unknown second filter');
+  U(' /Filter [/FlateDecode /Foo] /DecodeParms null', pro_Failed, 'an unknown second filter, null decode parameters');
+  U(' /Filter [/FlateDecode /Foo] /DecodeParms [null null]', pro_Passed,
+    'an unknown second filter with decode parameters');
+  U(' /Filter [/FlateDecode /Foo] /DecodeParms 5', pro_Passed, 'an unknown second filter with a number as decode parameters');
+  U(' /Filter [/FlateDecode /Foo] /DecodeParms []', pro_Passed, 'an unknown second filter with an empty parameter array');
+  U(' /Filter [/Foo /FlateDecode] /DecodeParms [null null]', pro_Failed, 'an unknown first filter with decode parameters');
+  U(' /Filter [/FlateDecode /Foo] /DecodeParms << >>', pro_Passed,
+    'an unknown second filter with a dictionary as decode parameters');
+  CheckOutcome(CatalogPdf('/Foo 11 0 R', '', '', '', '', [StreamObj(10, 'x', ' /Filter [/FlateDecode /Foo] ' +
+    '/DecodeParms 12 0 R'), '11 0 obj' + LF + '<< /A 10 0 R >>' + LF + 'endobj' + LF,
+    '12 0 obj' + LF + 'null' + LF + 'endobj' + LF]), par_6_1_7_2_1, pro_Passed,
+    'an unknown second filter with a reference to null as decode parameters');
+  U(' /Filter [/Crypt /FlateDecode] /DecodeParms [<< /Name /Std >> null]', pro_Failed,
+    'a first Crypt filter with Std in a parameter array');
+  U(' /Filter [/Crypt /FlateDecode] /DecodeParms [<< /Name /Identity >> null]', pro_Passed,
+    'a first Crypt filter with Identity in a parameter array');
+  U(' /Filter [/Crypt] /DecodeParms [<< /Name /Std >>]', pro_Failed, 'one Crypt filter with Std in a parameter array');
+  U(' /Filter /Crypt /DecodeParms [<< /Name /Std >>]', pro_Failed, 'a Crypt name with Std in a parameter array');
+  U(' /Filter [/Crypt] /DecodeParms << /Name /Std >>', pro_Failed, 'one Crypt filter with a Std dictionary');
+  U(' /Filter [/Crypt /FlateDecode] /DecodeParms << /Name /Std >>', pro_Passed,
+    'a Std dictionary for two filters is not looked at');
+  CheckOutcome(CatalogPdf('/Foo 11 0 R', '', '', '', '', [StreamObj(10, 'x', ' /Filter /Crypt /DecodeParms 12 0 R'),
+    '11 0 obj' + LF + '<< /A 10 0 R >>' + LF + 'endobj' + LF, '12 0 obj' + LF + '<< /Name /Std >>' + LF + 'endobj' + LF]),
+    par_6_1_7_2_1, pro_Passed, 'an indirect Std dictionary for a Crypt name is not looked at');
+  CheckOutcome(CatalogPdf('/Foo 11 0 R', '', '', '', '', [StreamObj(10, 'x', ' /Filter [/Crypt] /DecodeParms [12 0 R]'),
+    '11 0 obj' + LF + '<< /A 10 0 R >>' + LF + 'endobj' + LF, '12 0 obj' + LF + '<< /Name /Std >>' + LF + 'endobj' + LF]),
+    par_6_1_7_2_1, pro_Passed, 'an indirect Std entry for one Crypt filter is not looked at');
+  CheckOutcome(CatalogPdf('/Foo 11 0 R', '', '', '', '', [StreamObj(10, 'x',
+    ' /Filter [/Crypt /FlateDecode] /DecodeParms [12 0 R null]'), '11 0 obj' + LF + '<< /A 10 0 R >>' + LF + 'endobj' +
+    LF, '12 0 obj' + LF + '<< /Name /Std >>' + LF + 'endobj' + LF]), par_6_1_7_2_1, pro_Passed,
+    'an indirect Std entry for two filters is not looked at');
+  CheckOutcome(CatalogPdf('/Foo 11 0 R', '', '', '', '', [StreamObj(10, 'x',
+    ' /Filter [/Crypt /FlateDecode] /DecodeParms 12 0 R'), '11 0 obj' + LF + '<< /A 10 0 R >>' + LF + 'endobj' + LF,
+    '12 0 obj' + LF + '[<< /Name /Std >> null]' + LF + 'endobj' + LF]), par_6_1_7_2_1, pro_Failed,
+    'an indirect parameter array for two filters is read');
+  CheckOutcome(CatalogPdf('/Foo 11 0 R', '', '', '', '', [StreamObj(10, 'x', ' /Filter [/Crypt] /DecodeParms 12 0 R'),
+    '11 0 obj' + LF + '<< /A 10 0 R >>' + LF + 'endobj' + LF,
+    '12 0 obj' + LF + '[<< /Name /Std >> null]' + LF + 'endobj' + LF]), par_6_1_7_2_1, pro_Passed,
+    'an indirect parameter array for one Crypt filter is not looked at');
+  U(' /Filter [/FlateDecode 5]', pro_Incomplete, 'a second filter that is no name makes veraPDF stop');
+  U(' /Filter [/FlateDecode 5] /DecodeParms [null null]', pro_Passed,
+    'a second filter that is no name with decode parameters');
+  U(' /Filter [5 /FlateDecode] /DecodeParms [null null]', pro_Incomplete,
+    'a first filter that is no name with decode parameters makes veraPDF stop');
 end;
 
 { 6.2.3: output intents and their profiles. }
@@ -5410,6 +5606,7 @@ begin
   RegisterTest('PdfA.NameTrees', TestPdfANameTrees);
   RegisterTest('PdfA.OrderLoops', TestPdfAOrderLoops);
   RegisterTest('PdfA.ContentParse', TestPdfAContentParse);
+  RegisterTest('PdfA.ContentFilters', TestPdfAContentFilters);
   RegisterTest('PdfA.CatalogEntries', TestPdfACatalogEntries);
   RegisterTest('PdfA.RdfForms', TestPdfARdfForms);
   RegisterTest('PdfA.XmpDates', TestPdfAXmpDates);

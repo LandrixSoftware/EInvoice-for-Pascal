@@ -25,9 +25,10 @@
     these, e.g. w checks its last operand only), the q nesting depth, the
     filters of inline images, file specifications inside inline
     dictionaries and the files that /AF /Name BDC associates;
-  - what makes veraPDF see nothing: an unknown filter or DCTDecode gives no
-    data, a syntax error inside an array or dictionary drops the whole
-    stream, a stray ] ends it.
+  - what makes veraPDF see nothing: a filter it has no decoder for here as
+    the last filter, a /DecodeParms whose count differs from the number of
+    filters (ContentData), a syntax error inside an array or dictionary
+    drops the whole stream, a stray ] ends it.
   A stream veraPDF might read differently (damaged or tolerated Flate data,
   other filters, encryption, a value too close to a limit, a stream reached
   in several ways with different results) makes the affected checks
@@ -49,9 +50,11 @@
     Schachtelungstiefe von q, die Filter von Inline-Bildern,
     Dateispezifikationen in Inline-Dictionaries und die Dateien, die /AF
     /Name BDC zuordnet;
-  - was veraPDF nichts sehen laesst: ein unbekannter Filter oder DCTDecode
-    liefert keine Daten, ein Syntaxfehler in einem Array oder Dictionary
-    verwirft den ganzen Stream, ein einzelnes ] beendet ihn.
+  - was veraPDF nichts sehen laesst: ein Filter, fuer den es hier keinen
+    Decoder hat, als letzter Filter, ein /DecodeParms, dessen Anzahl von der
+    Zahl der Filter abweicht (ContentData), ein Syntaxfehler in einem Array
+    oder Dictionary verwirft den ganzen Stream, ein einzelnes ] beendet
+    ihn.
   Ein Stream, den veraPDF anders lesen koennte (beschaedigte oder nur
   nachsichtig lesbare Flate-Daten, andere Filter, Verschluesselung, ein Wert
   zu nah an einer Grenze, ein Stream, der auf mehreren Wegen mit
@@ -328,7 +331,9 @@ type
     function DGetRef(AObj: TLandrixEInvoicePdfObject; const AKey: AnsiString): TLandrixEInvoicePdfObject;
     function LastRefNum(ARaw: TLandrixEInvoicePdfObject): Integer;
     function StreamBytes(AStream: TLandrixEInvoicePdfObject; out AData: TLandrixEInvoicePdfBytes;
-      AProgram: Boolean = False): Boolean;
+      AProgram: Boolean = False; AContent: Boolean = False): Boolean;
+    function ContentData(AStream, F: TLandrixEInvoicePdfObject; const ARaw: TLandrixEInvoicePdfBytes;
+      out AData: TLandrixEInvoicePdfBytes): Boolean;
     function WalkPages(ANode, AInherited: TLandrixEInvoicePdfObject; ADepth: Integer): Integer;
     procedure WalkPage(APage, AInherited: TLandrixEInvoicePdfObject);
     procedure Finish;
@@ -2141,7 +2146,7 @@ begin
   Total := 0;
   for I := 0 to Integer(High(AStreams)) do
   begin
-    if not AWalk.StreamBytes(AStreams[I], Parts[I]) then
+    if not AWalk.StreamBytes(AStreams[I], Parts[I], False, True) then
     begin
       Unc := True;
       Break;
@@ -8993,14 +8998,156 @@ begin
     Result := IntToStr(AObj.Serial);
 end;
 
-{ The data veraPDF reads from a stream: with an unknown filter or DCTDecode
-  (the last filter) none, for a font program or /CIDSet (AProgram) with it
-  as the only filter the stored bytes; False (not decided) for such a
-  filter elsewhere in a chain, an encrypted document, a /Length that does
-  not hold, decode parameters, other filters and Flate data that is not a
+{ The data veraPDF reads from a content stream (AContent of StreamBytes),
+  given its stored bytes ARaw and its /Filter F (already resolved): no
+  filter, an empty array or anything but a name or an array: the bytes. /DecodeParms: a
+  dictionary counts as one entry, an array as its items, a number or null
+  as none given; a count that differs from the number of filters gives no
+  data. Then filter by filter: /Crypt without /Name or with /Identity
+  passes the bytes on; FlateDecode (no /Predictor other than 1) inflates;
+  a filter veraPDF has no decoder for here (the short forms, CCITTFaxDecode,
+  JBIG2Decode, DCTDecode, JPXDecode, an unknown name) gives no data as the
+  last filter and passes the bytes on before it. False (not decided) for
+  anything else: ASCIIHexDecode, ASCII85Decode, LZWDecode,
+  RunLengthDecode, other decode parameters, Flate data that is not a clean
+  zlib stream.
+  DE: Die Daten, die veraPDF aus einem Content-Stream liest (AContent von
+  StreamBytes), aus seinen gespeicherten Bytes ARaw und seinem /Filter F
+  (schon aufgeloest): kein Filter, ein leeres Array oder alles ausser Name
+  und Array: die Bytes. /DecodeParms: ein Dictionary zaehlt als ein
+  Eintrag, ein Array als seine Elemente, eine Zahl oder null als keine
+  Angabe; weicht die Anzahl von der Zahl der Filter ab, gibt es keine
+  Daten. Dann Filter fuer Filter: /Crypt ohne /Name oder mit /Identity
+  reicht die Bytes weiter; FlateDecode (kein /Predictor ausser 1) entpackt;
+  ein Filter, fuer den veraPDF hier keinen Decoder hat (die Kurzformen,
+  CCITTFaxDecode, JBIG2Decode, DCTDecode, JPXDecode, ein unbekannter Name),
+  liefert als letzter Filter keine Daten und reicht davor die Bytes weiter.
+  False (nicht entschieden) fuer alles andere: ASCIIHexDecode,
+  ASCII85Decode, LZWDecode, RunLengthDecode, andere Decode-Parameter,
+  Flate-Daten, die kein sauberer zlib-Stream sind. }
+function TLandrixEInvoicePdfContentWalk.ContentData(AStream, F: TLandrixEInvoicePdfObject;
+  const ARaw: TLandrixEInvoicePdfBytes; out AData: TLandrixEInvoicePdfBytes): Boolean;
+var
+  Names: array of AnsiString;
+  Parms: array of TLandrixEInvoicePdfObject;
+  P, Item, Sub: TLandrixEInvoicePdfObject;
+  Cur, Next: TLandrixEInvoicePdfBytes;
+  I, N: Integer;
+begin
+  Result := False;
+  AData := nil;
+  Cur := nil;
+  Next := nil;
+  if (F = nil) or not (F.Kind in [pok_Name, pok_Arr]) then
+  begin
+    AData := ARaw;
+    Result := True;
+    Exit;
+  end;
+  Names := nil;
+  if F.Kind = pok_Name then
+  begin
+    SetLength(Names, 1);
+    Names[0] := F.NameVal;
+  end
+  else if F.Kind = pok_Arr then
+  begin
+    SetLength(Names, F.ArrCount);
+    for I := 0 to F.ArrCount - 1 do
+    begin
+      Item := ResolveRef(F.ArrItem(I));
+      if (Item = nil) or (Item.Kind <> pok_Name) then
+        Exit;
+      Names[I] := Item.NameVal;
+    end;
+  end
+  else
+    Exit;
+  N := Integer(Length(Names));
+  if N = 0 then
+  begin
+    AData := ARaw;
+    Result := True;
+    Exit;
+  end;
+  Parms := nil;
+  SetLength(Parms, N);
+  for I := 0 to N - 1 do
+    Parms[I] := nil;
+  P := DGetRef(AStream, 'DecodeParms');
+  if (P <> nil) and (P.Kind = pok_Dict) then
+  begin
+    if N <> 1 then
+    begin
+      Result := True;
+      Exit;
+    end;
+    Parms[0] := P;
+  end
+  else if (P <> nil) and (P.Kind = pok_Arr) then
+  begin
+    if P.ArrCount <> N then
+    begin
+      Result := True;
+      Exit;
+    end;
+    for I := 0 to N - 1 do
+    begin
+      Item := ResolveRef(P.ArrItem(I));
+      if (Item <> nil) and (Item.Kind = pok_Dict) then
+        Parms[I] := Item
+      else if (Item <> nil) and (Item.Kind <> pok_Null) then
+        Exit;
+    end;
+  end
+  else if (P <> nil) and not (P.Kind in [pok_Null, pok_Num]) then
+    Exit;
+  Cur := ARaw;
+  for I := 0 to N - 1 do
+  begin
+    if Names[I] = 'Crypt' then
+    begin
+      if Parms[I] <> nil then
+      begin
+        Sub := DGetRef(Parms[I], 'Name');
+        if (Sub <> nil) and not ((Sub.Kind = pok_Name) and (Sub.NameVal = 'Identity')) then
+          Exit;
+      end;
+    end
+    else if Names[I] = 'FlateDecode' then
+    begin
+      if Parms[I] <> nil then
+      begin
+        Sub := DGetRef(Parms[I], 'Predictor');
+        if (Sub <> nil) and not ((Sub.Kind = pok_Num) and Sub.NumExact and (Sub.NumInt = 1)) then
+          Exit;
+      end;
+      if not LandrixEInvoicePdfInflateStrict(Cur, Next) then
+        Exit;
+      Cur := Next;
+    end
+    else if (Names[I] = 'ASCIIHexDecode') or (Names[I] = 'ASCII85Decode') or (Names[I] = 'LZWDecode') or
+      (Names[I] = 'RunLengthDecode') then
+      Exit
+    else if I = N - 1 then
+    begin
+      Result := True;
+      Exit;
+    end;
+  end;
+  AData := Cur;
+  Result := True;
+end;
+
+{ The data veraPDF reads from a stream: for a content stream (AContent)
+  as ContentData says; otherwise with an unknown filter or DCTDecode (the
+  last filter) none, for a font program or /CIDSet (AProgram) with it as
+  the only filter the stored bytes; False (not decided) for such a filter
+  elsewhere in a chain, an encrypted document, a /Length that does not
+  hold, decode parameters, other filters and Flate data that is not a
   clean zlib stream. }
 function TLandrixEInvoicePdfContentWalk.StreamBytes(AStream: TLandrixEInvoicePdfObject;
-  out AData: TLandrixEInvoicePdfBytes; AProgram: Boolean): Boolean;
+  out AData: TLandrixEInvoicePdfBytes; AProgram: Boolean; AContent: Boolean): Boolean;
 var
   Raw, Cur, Next: TLandrixEInvoicePdfBytes;
   F, Item, L, Parms: TLandrixEInvoicePdfObject;
@@ -9019,6 +9166,11 @@ begin
   if (L = nil) or (L.Kind <> pok_Num) or (L.AsInt <> Length(Raw)) then
     Exit;
   F := DGetRef(AStream, 'Filter');
+  if AContent then
+  begin
+    Result := ContentData(AStream, F, Raw, AData);
+    Exit;
+  end;
   if (F = nil) or (F.Kind = pok_Null) then
   begin
     AData := Raw;

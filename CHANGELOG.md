@@ -369,6 +369,18 @@ Supported invoice standards are documented per release.
 - PDF/A level 1: an XMP packet whose first bytes show it is not UTF-8 (a UTF-16 or UTF-32 byte order mark, a zero
   byte, `<` and a zero byte) fails 6.6.2.1-5 even where the native reader cannot read it (before: not decided), and
   a packet with a document type declaration is invalid (before: not decided), as veraPDF judges them.
+- PDF/A level 1: the filters of content streams (pages, form XObjects, patterns, Type 3 glyphs, appearances) read as
+  veraPDF reads them, compared by the test oracle (1020 test PDFs; before: not decided): a filter without a decoder
+  there (the short forms `AHx`, `A85`, `LZW`, `RL`, `CCF` on a stream, CCITTFaxDecode, JBIG2Decode, JPXDecode, an
+  unknown name) gives no data as the last filter and passes the bytes on before another one; `/Crypt` without
+  `/Name` or with `/Identity` passes the bytes on; a `/DecodeParms` whose count differs from the number of filters
+  gives no data; a number or null as `/DecodeParms` and a dictionary without `/Predictor` (or with 1) change
+  nothing. A `/Filter` that is neither a name nor an array names no filter: the stream is read as stored, and
+  6.1.7.2-1 no longer fails for it. With a `/DecodeParms` that is not null, 6.1.7.2-1 (and the stop on an entry
+  that is no name) looks only at the first entry of a filter array, as in veraPDF; a reference to null counts as
+  given. The parameters of `/Crypt` for 6.1.7.2-1: with one filter a direct dictionary or the first entry of a
+  direct array, with several filters the array entry (the array also through a reference); only a direct
+  dictionary counts.
 - PDF/A level 1, stage E: a TrueType or CFF font program or a /CIDSet with a filter veraPDF does not know (as its only
   filter) is read undecoded, as veraPDF reads it (before, it counted as empty, so such a program was taken as
   rejected); a content stream or /CIDToGIDMap with such a filter still reads as empty, and such a filter before another

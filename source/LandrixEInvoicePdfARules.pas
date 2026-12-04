@@ -1535,19 +1535,30 @@ const
     'CCITTFaxDecode', 'JBIG2Decode', 'DCTDecode', 'JPXDecode');
 var
   Filter, Parms, F, P, N, Raw: TLandrixEInvoicePdfObject;
-  I, K, Count: Integer;
+  I, K, Count, Limit: Integer;
   Ok: Boolean;
   Name: AnsiString;
 begin
   Filter := FDoc.DGet(AStream.Stream, 'Filter');
-  if (Filter = nil) or (Filter.Kind = pok_Null) then
+  { a /Filter that is neither a name nor an array names no filter
+    DE: ein /Filter, der weder Name noch Array ist, nennt keinen Filter }
+  if (Filter = nil) or not (Filter.Kind in [pok_Name, pok_Arr]) then
     Exit;
   Parms := FDoc.DGet(AStream.Stream, 'DecodeParms');
   if Filter.Kind = pok_Arr then
     Count := Filter.ArrCount
   else
     Count := 1;
-  for I := 0 to Count - 1 do
+  { with a /DecodeParms entry that is not a direct null (a reference to null
+    counts) veraPDF looks only at the first entry of a filter array
+    DE: mit einem /DecodeParms-Eintrag, der kein direktes null ist (ein
+    Verweis auf null zaehlt), betrachtet veraPDF nur den ersten Eintrag
+    eines Filter-Arrays }
+  Limit := Count;
+  Raw := AStream.Stream.RawGet('DecodeParms');
+  if (Limit > 1) and (Raw <> nil) and (Raw.Kind <> pok_Null) then
+    Limit := 1;
+  for I := 0 to Limit - 1 do
   begin
     if Filter.Kind = pok_Arr then
       F := FDoc.Resolve(Filter.ArrItem(I))
@@ -1571,18 +1582,31 @@ begin
     begin
       { the decode parameters of this filter; without them the Identity
         filter applies }
-      { veraPDF 1.30.4: with one filter the raw /DecodeParms,
-        which is a parameter dictionary only when it is a direct one; with
-        several filters the entry of the parameter array }
+      { veraPDF 1.30.4: with one filter (a name or an array of one) a
+        direct /DecodeParms dictionary or the first entry of a direct
+        /DecodeParms array; with several filters entry I of the
+        /DecodeParms array (also through a reference); in each case only a
+        direct dictionary counts
+        DE: veraPDF 1.30.4: bei einem Filter (Name oder Array mit einem
+        Eintrag) ein direktes /DecodeParms-Dictionary oder der erste Eintrag
+        eines direkten /DecodeParms-Arrays; bei mehreren Filtern Eintrag I
+        des /DecodeParms-Arrays (auch ueber einen Verweis); jeweils zaehlt
+        nur ein direktes Dictionary }
       P := nil;
       if Count = 1 then
       begin
         Raw := AStream.Stream.RawGet('DecodeParms');
+        if (Raw <> nil) and (Raw.Kind = pok_Arr) and (Raw.ArrCount >= 1) then
+          Raw := Raw.ArrItem(0);
         if (Raw <> nil) and (Raw.Kind = pok_Dict) then
           P := Raw;
       end
       else if (Parms <> nil) and (Parms.Kind = pok_Arr) and (I < Parms.ArrCount) then
-        P := FDoc.Resolve(Parms.ArrItem(I));
+      begin
+        Raw := Parms.ArrItem(I);
+        if (Raw <> nil) and (Raw.Kind = pok_Dict) then
+          P := Raw;
+      end;
       Ok := True;
       { a parameter dictionary without /Name names no filter (veraPDF:
         null is not Identity); parameters that are no dictionary count as
