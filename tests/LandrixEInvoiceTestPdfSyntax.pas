@@ -1806,7 +1806,7 @@ begin
   CheckOutcome(ContentPdf('2147483648 w', ' /Filter /Foo', '', '', NoExtra), par_6_1_13_1, pro_Passed,
     'an unknown filter gives no data');
   CheckOutcome(ContentPdf('2147483648 w', ' /Filter /ASCIIHexDecode', '', '', NoExtra), par_6_1_13_1,
-    pro_Incomplete, 'another filter: not decided');
+    pro_Incomplete, 'ASCIIHexDecode data with other characters: not decided');
   CheckOutcome(ContentPdf('2147483648 w', ' /Filter /FlateDecode', '', '', NoExtra), par_6_1_13_1, pro_Incomplete,
     'damaged Flate data: not decided');
   { file specifications in inline dictionaries: not the outer one }
@@ -4018,7 +4018,7 @@ begin
     pro_Failed, 'a non-symbolic program without a cmap');
   CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog2), StreamObj(12, TtfData([3, 0]), '')]), par_6_2_11_6_1,
     pro_Failed, 'a non-symbolic program with only a (3,0) cmap');
-  CheckOutcome(Pdf('3 Tr (a) Tj', Font, [ObjText(11, Prog2), StreamObj(12, '00', ' /Filter /ASCIIHexDecode')]),
+  CheckOutcome(Pdf('3 Tr (a) Tj', Font, [ObjText(11, Prog2), StreamObj(12, '00', ' /Filter /FlateDecode')]),
     par_6_2_11_6_1, pro_Incomplete, 'the cmaps of a program whose data are not decided');
   CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog2), StreamObj(12, Be32($10000) + Be16(1) + Zeros(6) + 'head' +
     Be32(0) + Be32($7FFFFFF0) + Be32(54), '')]), par_6_2_11_4_1_1, pro_Failed,
@@ -4151,7 +4151,7 @@ begin
     'a CFF program with a filter veraPDF does not know is read undecoded');
   CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog3T1), StreamObj(12, CffBuild(False, [#248#136#14, #248#136#14],
     [66]), ' /Subtype /Type1C /Filter [/FlateDecode /Foo]')]), par_6_2_11_4_1_1, pro_Incomplete,
-    'a filter veraPDF does not know after another one');
+    'FlateDecode on data that is no zlib stream');
   CheckOutcome(Pdf('(a) Tj', Font, [ObjText(11, Prog3T1), StreamObj(12, Copy(CffBuild(False, [#248#136#14,
     #248#136#14], [66]), 1, 30), ' /Subtype /Type1C')]), par_6_2_11_4_1_1, pro_Failed,
     'a truncated CFF program veraPDF rejects');
@@ -4561,6 +4561,472 @@ begin
     'a /CharSet of a subset over a CID-keyed program makes veraPDF stop');
 end;
 
+{ The filters of a font program, a /CIDSet and a /CIDToGIDMap as veraPDF
+  reads them: a CFF program it reads passes 6.2.11.4.1-1, a /CIDSet with
+  bit 1 passes 6.2.11.4.2-2 (bits 1 and 2 fail it), a /CIDToGIDMap it reads
+  as empty fails 6.2.11.4.1-2. }
+procedure TestPdfAProgramFilters;
+const
+  Desc = ' /FontDescriptor 11 0 R';
+  Prog3T1 = '<< /Type /FontDescriptor /FontName /Arial /Flags 32 /FontFile3 12 0 R >>';
+  Type1 = '<< /Type /Font /Subtype /Type1 /BaseFont /Arial /FirstChar 97 /LastChar 97 /Widths [500]' + Desc + ' >>';
+  Type0 = '<< /Type /Font /Subtype /Type0 /BaseFont /ABCDEF+Arial /Encoding /Identity-H /DescendantFonts [13 0 R] >>';
+  CidDesc = '<< /Type /FontDescriptor /FontName /ABCDEF+Arial /Flags 32 /FontFile2 12 0 R /CIDSet 14 0 R >>';
+  NoPairs: array[0..0] of Integer = (0);
+  Map = #0#0#0#1#0#5;
+var
+  K, Z, Long: AnsiString;
+
+  function Pdf(const AText, AFont: AnsiString; const AMore: array of AnsiString): AnsiString;
+  var
+    Extra: array of AnsiString;
+    I: Integer;
+  begin
+    Extra := nil;
+    SetLength(Extra, Length(AMore) + 1);
+    Extra[0] := ObjText(10, AFont);
+    for I := 0 to Integer(High(AMore)) do
+      Extra[I + 1] := AMore[I];
+    Result := ContentPdf('BT /F1 1 Tf ' + AText + ' ET', '', '', '/Font << /F1 10 0 R >>', Extra);
+  end;
+
+  { a CFF program (FontFile3) }
+  procedure C(const AData, ADict: AnsiString; AExpected: TLandrixEInvoicePdfARuleOutcome; const AMessage: string);
+  begin
+    CheckOutcome(Pdf('(a) Tj', Type1, [ObjText(11, Prog3T1), StreamObj(12, AData, ' /Subtype /Type1C' + ADict)]),
+      par_6_2_11_4_1_1, AExpected, AMessage);
+  end;
+
+  { the /CIDSet of a TrueType program with two glyphs }
+  procedure S(const AData, ADict: AnsiString; AExpected: TLandrixEInvoicePdfARuleOutcome; const AMessage: string);
+  begin
+    CheckOutcome(Pdf('<0001> Tj', Type0, [ObjText(13, '<< /Type /Font /Subtype /CIDFontType2 /BaseFont ' +
+      '/ABCDEF+Arial /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>' + Desc +
+      ' /CIDToGIDMap /Identity >>'), ObjText(11, CidDesc), StreamObj(12, TtfData(NoPairs), ''),
+      StreamObj(14, AData, ADict)]), par_6_2_11_4_2_2, AExpected, AMessage);
+  end;
+
+  { a /CIDToGIDMap stream: CID 1 to glyph 1, CID 2 to glyph 5 }
+  procedure M(const AData, ADict: AnsiString; AExpected: TLandrixEInvoicePdfARuleOutcome; const AMessage: string);
+  begin
+    CheckOutcome(Pdf('<0001> Tj', Type0, [ObjText(13, '<< /Type /Font /Subtype /CIDFontType2 /BaseFont ' +
+      '/ABCDEF+Arial /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>' + Desc +
+      ' /CIDToGIDMap 15 0 R >>'), ObjText(11, CidDesc), StreamObj(12, TtfData(NoPairs), ''),
+      StreamObj(14, #$40, ''), StreamObj(15, AData, ADict)]), par_6_2_11_4_1_2, AExpected, AMessage);
+  end;
+
+begin
+  K := CffBuild(False, [#248#136#14, #248#136#14], [66]);
+  Z := ZlibStored(K, False);
+  { a filter veraPDF has no decoder for here passes the bytes on, anywhere }
+  C(K, ' /Filter /AHx', pro_Passed, 'the short form AHx passes a font program on');
+  C(K, ' /Filter /Fl', pro_Passed, 'the short form Fl passes a font program on');
+  C(K, ' /Filter /JPXDecode', pro_Passed, 'JPXDecode passes a font program on');
+  C(K, ' /Filter [/Foo /Bar]', pro_Passed, 'two unknown filters pass a font program on');
+  C(Z, ' /Filter [/Foo /FlateDecode]', pro_Passed, 'an unknown filter before FlateDecode');
+  C(Z, ' /Filter [/AHx /FlateDecode]', pro_Passed, 'the short form AHx before FlateDecode');
+  C(Z, ' /Filter [/DCTDecode /FlateDecode]', pro_Passed, 'DCTDecode before FlateDecode');
+  C(Z, ' /Filter [/FlateDecode /Fl]', pro_Passed, 'the short form Fl after FlateDecode');
+  { Crypt passes the bytes on whatever its name }
+  C(K, ' /Filter /Crypt /DecodeParms << /Name /Std >>', pro_Passed, 'Crypt with another name on a font program');
+  C(Z, ' /Filter [/Crypt /FlateDecode] /DecodeParms [<< /Name /Std >> null]', pro_Passed,
+    'Crypt with another name before FlateDecode');
+  { decode parameters that do not fit the filters: the stored bytes }
+  C(K, ' /Filter /FlateDecode /DecodeParms [null null]', pro_Passed,
+    'two decode parameters for one filter: the stored bytes');
+  C(Z, ' /Filter /FlateDecode /DecodeParms [null null]', pro_Failed,
+    'two decode parameters for one filter: not inflated');
+  C(K, ' /Filter [/FlateDecode /FlateDecode] /DecodeParms << >>', pro_Passed,
+    'a dictionary of decode parameters for two filters: the stored bytes');
+  C(K, ' /Filter [/FlateDecode] /DecodeParms []', pro_Passed, 'no decode parameters for one filter: the stored bytes');
+  C(K, ' /Filter [/FlateDecode] /DecodeParms [5]', pro_Passed,
+    'a decode parameter that is no dictionary: the stored bytes');
+  { a /Predictor that counts as none }
+  C(Z, ' /Filter /FlateDecode /DecodeParms << /Predictor 0 >>', pro_Passed, 'predictor 0 on a font program');
+  C(Z, ' /Filter /FlateDecode /DecodeParms << /Predictor 3 >>', pro_Passed, 'predictor 3 on a font program');
+  C(Z, ' /Filter /FlateDecode /DecodeParms << /Predictor 9 >>', pro_Passed, 'predictor 9 on a font program');
+  C(Z, ' /Filter /FlateDecode /DecodeParms << /Predictor (x) >>', pro_Passed,
+    'a string as predictor on a font program');
+  C(Z, ' /Filter /FlateDecode /DecodeParms << /Predictor null >>', pro_Passed, 'a null predictor on a font program');
+  C(Z, ' /Filter /FlateDecode /DecodeParms << /Columns 3 /Colors 2 >>', pro_Passed,
+    'columns without a predictor on a font program');
+  { a /Filter that names no filter }
+  C(K, ' /Filter 5', pro_Passed, 'a number as /Filter of a font program');
+  C(K, ' /Filter << /A 1 >>', pro_Passed, 'a dictionary as /Filter of a font program');
+  { the same for a /CIDSet; a long one is read whole }
+  S(#$40, ' /Filter /AHx', pro_Passed, 'the short form AHx passes a /CIDSet on');
+  S(#$60, ' /Filter /AHx', pro_Failed, 'the short form AHx passes a /CIDSet with a CID too many on');
+  S(ZlibStored(#$40, False), ' /Filter [/Foo /FlateDecode]', pro_Passed, 'a /CIDSet with an unknown filter first');
+  S(#$40, ' /Filter /FlateDecode /DecodeParms [null null]', pro_Passed,
+    'a /CIDSet with decode parameters that do not fit');
+  S(#$40, ' /Filter /Crypt /DecodeParms << /Name /Std >>', pro_Passed, 'a /CIDSet with Crypt of another name');
+  Long := #$40 + Zeros(2500) + #$FF;
+  S(Long, ' /Filter /AHx', pro_Failed, 'a long /CIDSet the short form AHx passes on is read whole');
+  S(Long, ' /Filter [/Foo /Bar]', pro_Failed, 'a long /CIDSet two unknown filters pass on is read whole');
+  S(Long, ' /Filter /FlateDecode /DecodeParms [null null]', pro_Failed,
+    'a long /CIDSet with decode parameters that do not fit is read whole');
+  { a /CIDToGIDMap is read like a content stream }
+  M(Map, '', pro_Passed, 'a /CIDToGIDMap without a filter');
+  M(ZlibStored(Map, False), ' /Filter [/Foo /FlateDecode]', pro_Passed,
+    'a /CIDToGIDMap with an unknown filter before FlateDecode');
+  M(Map, ' /Filter /AHx', pro_Failed, 'a /CIDToGIDMap with the short form AHx reads as empty');
+  M(ZlibStored(Map, False), ' /Filter [/FlateDecode /Fl]', pro_Failed,
+    'a /CIDToGIDMap with the short form Fl last reads as empty');
+  M(Map, ' /Filter /FlateDecode /DecodeParms [null null]', pro_Failed,
+    'a /CIDToGIDMap with decode parameters that do not fit reads as empty');
+  M(Map, ' /Filter /Crypt', pro_Passed, 'a /CIDToGIDMap with Crypt');
+end;
+
+{ AData in hexadecimal digits (ASCIIHexDecode, without >). }
+function HexEnc(const AData: AnsiString): AnsiString;
+const
+  Digits: AnsiString = '0123456789ABCDEF';
+var
+  I: Integer;
+begin
+  Result := '';
+  for I := 1 to Length(AData) do
+    Result := Result + Digits[Ord(AData[I]) shr 4 + 1] + Digits[Ord(AData[I]) and 15 + 1];
+end;
+
+{ AData (a multiple of four bytes) in ASCII85 groups (without ~>). }
+function A85Enc(const AData: AnsiString): AnsiString;
+var
+  I, K: Integer;
+  V: Int64;
+  G: AnsiString;
+begin
+  Result := '';
+  I := 1;
+  while I + 3 <= Length(AData) do
+  begin
+    V := (Int64(Ord(AData[I])) shl 24) or (Ord(AData[I + 1]) shl 16) or (Ord(AData[I + 2]) shl 8) or Ord(AData[I + 3]);
+    G := '';
+    for K := 1 to 5 do
+    begin
+      G := AnsiChar(V mod 85 + 33) + G;
+      V := V div 85;
+    end;
+    Result := Result + G;
+    Inc(I, 4);
+  end;
+end;
+
+{ AData as RunLengthDecode literal runs, ended by 128. }
+function RlEnc(const AData: AnsiString): AnsiString;
+var
+  I, N: Integer;
+begin
+  Result := '';
+  I := 1;
+  while I <= Length(AData) do
+  begin
+    N := Length(AData) - I + 1;
+    if N > 128 then
+      N := 128;
+    Result := Result + AnsiChar(N - 1) + Copy(AData, I, N);
+    Inc(I, N);
+  end;
+  Result := Result + #128;
+end;
+
+{ AData LZW-coded (a clear code first, 257 last, codes widened one entry
+  earlier with AEarly 1); below 3800 bytes. }
+function LzwEnc(const AData: AnsiString; AEarly: Integer): AnsiString;
+var
+  Child: array of Integer;
+  Codes: array of Integer;
+  Count, NCodes, W, I, J, K, N, Width, Acc, Bits: Integer;
+  Outp: AnsiString;
+
+  procedure Emit(ACode: Integer);
+  begin
+    if NCodes >= Length(Codes) then
+      SetLength(Codes, 2 * Length(Codes) + 16);
+    Codes[NCodes] := ACode;
+    Inc(NCodes);
+  end;
+
+  procedure PutBits(ACode, AWidth: Integer);
+  var
+    B: Integer;
+  begin
+    for B := AWidth - 1 downto 0 do
+    begin
+      Acc := (Acc shl 1) or ((ACode shr B) and 1);
+      Inc(Bits);
+      if Bits = 8 then
+      begin
+        Outp := Outp + AnsiChar(Acc);
+        Acc := 0;
+        Bits := 0;
+      end;
+    end;
+  end;
+
+begin
+  Outp := '';
+  Child := nil;
+  Codes := nil;
+  SetLength(Child, 4096 * 256);
+  for I := 0 to Integer(Length(Child)) - 1 do
+    Child[I] := -1;
+  Count := 258;
+  NCodes := 0;
+  if Length(AData) > 0 then
+  begin
+    W := Ord(AData[1]);
+    for I := 2 to Length(AData) do
+    begin
+      K := Child[W * 256 + Ord(AData[I])];
+      if K >= 0 then
+        W := K
+      else
+      begin
+        Emit(W);
+        Child[W * 256 + Ord(AData[I])] := Count;
+        Inc(Count);
+        W := Ord(AData[I]);
+      end;
+    end;
+    Emit(W);
+  end;
+  Emit(257);
+  Acc := 0;
+  Bits := 0;
+  PutBits(256, 9);
+  for J := 0 to NCodes - 1 do
+  begin
+    if J = 0 then
+      N := 0
+    else
+      N := 258 + J - 1 + AEarly;
+    if N < 512 then
+      Width := 9
+    else if N < 1024 then
+      Width := 10
+    else if N < 2048 then
+      Width := 11
+    else
+      Width := 12;
+    PutBits(Codes[J], Width);
+  end;
+  if Bits > 0 then
+    Outp := Outp + AnsiChar(Acc shl (8 - Bits));
+  Result := Outp;
+end;
+
+{ AData in PNG rows of ARowLen bytes, each of the row type 0. }
+function PngRows(const AData: AnsiString; ARowLen: Integer): AnsiString;
+var
+  I: Integer;
+begin
+  Result := '';
+  I := 1;
+  while I <= Length(AData) do
+  begin
+    Result := Result + #0 + Copy(AData, I, ARowLen);
+    Inc(I, ARowLen);
+  end;
+end;
+
+{ The decoders veraPDF has for streams: a content stream it reads fails
+  6.2.4.3-2, a /CIDSet with bit 1 (only) passes 6.2.11.4.2-2, a CFF program
+  it reads passes 6.2.11.4.1-1, a /CIDToGIDMap it reads as empty fails
+  6.2.11.4.1-2. }
+procedure TestPdfADecoders;
+const
+  Desc = ' /FontDescriptor 11 0 R';
+  Prog3T1 = '<< /Type /FontDescriptor /FontName /Arial /Flags 32 /FontFile3 12 0 R >>';
+  Type1 = '<< /Type /Font /Subtype /Type1 /BaseFont /Arial /FirstChar 97 /LastChar 97 /Widths [500]' + Desc + ' >>';
+  Type0 = '<< /Type /Font /Subtype /Type0 /BaseFont /ABCDEF+Arial /Encoding /Identity-H /DescendantFonts [13 0 R] >>';
+  CidDesc = '<< /Type /FontDescriptor /FontName /ABCDEF+Arial /Flags 32 /FontFile2 12 0 R /CIDSet 14 0 R >>';
+  NoPairs: array[0..0] of Integer = (0);
+  NoExtra: array[0..0] of AnsiString = ('');
+  Map = #0#0#0#1#0#5;
+  Text = '1 0 0 rg 0 0 10 10 re f ';
+  Png = ' /Filter /FlateDecode /DecodeParms << /Predictor 12 /Columns 2';
+var
+  K, KL: AnsiString;
+  I: Integer;
+
+  function Pdf(const AText, AFont: AnsiString; const AMore: array of AnsiString): AnsiString;
+  var
+    Extra: array of AnsiString;
+    J: Integer;
+  begin
+    Extra := nil;
+    SetLength(Extra, Length(AMore) + 1);
+    Extra[0] := ObjText(10, AFont);
+    for J := 0 to Integer(High(AMore)) do
+      Extra[J + 1] := AMore[J];
+    Result := ContentPdf('BT /F1 1 Tf ' + AText + ' ET', '', '', '/Font << /F1 10 0 R >>', Extra);
+  end;
+
+  procedure T(const AData, ADict: AnsiString; AExpected: TLandrixEInvoicePdfARuleOutcome; const AMessage: string);
+  begin
+    CheckOutcome(ContentPdf(AData, ADict, '', '', NoExtra), par_6_2_4_3_2, AExpected, AMessage);
+  end;
+
+  procedure C(const AData, ADict: AnsiString; AExpected: TLandrixEInvoicePdfARuleOutcome; const AMessage: string);
+  begin
+    CheckOutcome(Pdf('(a) Tj', Type1, [ObjText(11, Prog3T1), StreamObj(12, AData, ' /Subtype /Type1C' + ADict)]),
+      par_6_2_11_4_1_1, AExpected, AMessage);
+  end;
+
+  procedure S(const AData, ADict: AnsiString; AExpected: TLandrixEInvoicePdfARuleOutcome; const AMessage: string);
+  begin
+    CheckOutcome(Pdf('<0001> Tj', Type0, [ObjText(13, '<< /Type /Font /Subtype /CIDFontType2 /BaseFont ' +
+      '/ABCDEF+Arial /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>' + Desc +
+      ' /CIDToGIDMap /Identity >>'), ObjText(11, CidDesc), StreamObj(12, TtfData(NoPairs), ''),
+      StreamObj(14, AData, ADict)]), par_6_2_11_4_2_2, AExpected, AMessage);
+  end;
+
+  procedure M(const AData, ADict: AnsiString; AExpected: TLandrixEInvoicePdfARuleOutcome; const AMessage: string);
+  begin
+    CheckOutcome(Pdf('<0001> Tj', Type0, [ObjText(13, '<< /Type /Font /Subtype /CIDFontType2 /BaseFont ' +
+      '/ABCDEF+Arial /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>' + Desc +
+      ' /CIDToGIDMap 15 0 R >>'), ObjText(11, CidDesc), StreamObj(12, TtfData(NoPairs), ''),
+      StreamObj(14, #$40, ''), StreamObj(15, AData, ADict)]), par_6_2_11_4_1_2, AExpected, AMessage);
+  end;
+
+begin
+  { content streams }
+  T(HexEnc(Text) + '>', ' /Filter /ASCIIHexDecode', pro_Failed, 'ASCIIHexDecode content is read');
+  T(A85Enc(Text) + '~>', ' /Filter /ASCII85Decode', pro_Failed, 'ASCII85Decode content is read');
+  T(A85Enc(Text), ' /Filter /ASCII85Decode', pro_Failed, 'ASCII85Decode content without ~> is read');
+  T(RlEnc(Text), ' /Filter /RunLengthDecode', pro_Failed, 'RunLengthDecode content is read');
+  T(LzwEnc(Text, 1), ' /Filter /LZWDecode', pro_Failed, 'LZWDecode content is read');
+  T(LzwEnc(Text + '      ', 1), ' /Filter /LZWDecode', pro_Failed,
+    'LZWDecode content with a code that is defined by its own use');
+  T(ZlibStored(PngRows(Text, 8), False), ' /Filter /FlateDecode /DecodeParms << /Predictor 12 /Columns 8 >>',
+    pro_Failed, 'content with PNG predictor rows is read');
+  T(ZlibStored(PngRows(Text, 24), False), ' /Filter /FlateDecode /DecodeParms << /Predictor 10 /Columns 24 >>',
+    pro_Failed, 'content with predictor 10 is read');
+  T(ZlibStored(Text, False), ' /Filter /FlateDecode /DecodeParms << /Predictor 3 >>', pro_Failed,
+    'predictor 3 on content counts as none');
+  T(ZlibStored(Text, False), ' /Filter /FlateDecode /DecodeParms << /Predictor (x) >>', pro_Failed,
+    'a string as predictor on content counts as none');
+  T(LzwEnc(PngRows(Text, 24), 1), ' /Filter /LZWDecode /DecodeParms << /Predictor 12 /Columns 24 >>', pro_Failed,
+    'LZWDecode content with a PNG predictor is read');
+  T(Text, ' /Filter /Crypt /DecodeParms << /Name /Std >>', pro_Passed,
+    'Crypt with another name as the last filter gives no data');
+  T(ZlibStored(Text, False), ' /Filter [/Crypt /FlateDecode] /DecodeParms [<< /Name /Std >> null]', pro_Failed,
+    'Crypt with another name before FlateDecode passes the bytes on');
+  T(Text, ' /Filter /Crypt /DecodeParms << /Name 5 >>', pro_Failed, 'Crypt with a number as name passes the bytes on');
+  T(ZlibStored(Text, False), ' /Filter [/FlateDecode] /DecodeParms [5]', pro_Passed,
+    'a decode parameter of content that is no dictionary gives no data');
+  { ASCIIHexDecode on a /CIDSet }
+  S('40>', ' /Filter /ASCIIHexDecode', pro_Passed, 'ASCIIHexDecode on a /CIDSet');
+  S('60>', ' /Filter /ASCIIHexDecode', pro_Failed, 'ASCIIHexDecode on a /CIDSet with a CID too many');
+  S('40', ' /Filter /ASCIIHexDecode', pro_Passed, 'ASCIIHexDecode without >');
+  S(' 4'#10'0 '#9'>', ' /Filter /ASCIIHexDecode', pro_Passed, 'ASCIIHexDecode skips spaces, tabs and line feeds');
+  S('4'#13'0'#12#0'>', ' /Filter /ASCIIHexDecode', pro_Passed,
+    'ASCIIHexDecode skips carriage returns, form feeds and zero bytes');
+  S('40>60', ' /Filter /ASCIIHexDecode', pro_Passed, 'ASCIIHexDecode ends at >');
+  S('c0>', ' /Filter /ASCIIHexDecode', pro_Passed, 'ASCIIHexDecode in lower case');
+  S('C0>', ' /Filter /ASCIIHexDecode', pro_Passed, 'ASCIIHexDecode in upper case');
+  S('4>', ' /Filter /ASCIIHexDecode', pro_Incomplete, 'ASCIIHexDecode with an odd number of digits: not decided');
+  { ASCII85Decode }
+  S('5QCca~>', ' /Filter /ASCII85Decode', pro_Passed, 'ASCII85Decode on a /CIDSet');
+  S('?iU0,~>', ' /Filter /ASCII85Decode', pro_Failed, 'ASCII85Decode on a /CIDSet with a CID too many');
+  S('5QCca', ' /Filter /ASCII85Decode', pro_Passed, 'ASCII85Decode without ~>');
+  S('5QCca~', ' /Filter /ASCII85Decode', pro_Passed, 'ASCII85Decode ends at ~');
+  S('5Q Cc'#10'a'#13#9'~>', ' /Filter /ASCII85Decode', pro_Passed, 'ASCII85Decode skips white space');
+  S('5QCcaz~>', ' /Filter /ASCII85Decode', pro_Passed, 'ASCII85Decode with z for four zero bytes');
+  S('5QCca~>?iU0,', ' /Filter /ASCII85Decode', pro_Passed, 'ASCII85Decode ends at ~>');
+  S('5QCc~>', ' /Filter /ASCII85Decode', pro_Incomplete, 'ASCII85Decode with a partial group: not decided');
+  S('5QCcv~>', ' /Filter /ASCII85Decode', pro_Incomplete, 'ASCII85Decode with another character: not decided');
+  S('s8W-"~>', ' /Filter /ASCII85Decode', pro_Incomplete, 'ASCII85Decode with a group above 32 bits: not decided');
+  { RunLengthDecode }
+  S(#0#$40#128, ' /Filter /RunLengthDecode', pro_Passed, 'RunLengthDecode on a /CIDSet');
+  S(#0#$60#128, ' /Filter /RunLengthDecode', pro_Failed, 'RunLengthDecode on a /CIDSet with a CID too many');
+  S(#0#$40, ' /Filter /RunLengthDecode', pro_Passed, 'RunLengthDecode without 128');
+  S(#0#$40#$FE#0#128, ' /Filter /RunLengthDecode', pro_Passed, 'RunLengthDecode with a repeated byte');
+  S(#0#$40#128#0#$60, ' /Filter /RunLengthDecode', pro_Passed, 'RunLengthDecode ends at 128');
+  S(#1#$40, ' /Filter /RunLengthDecode', pro_Incomplete, 'RunLengthDecode with a run cut short: not decided');
+  { LZWDecode (9-bit codes) }
+  S(#$80#$10#$20#$20, ' /Filter /LZWDecode', pro_Passed, 'LZWDecode on a /CIDSet');
+  S(#$80#$18#$20#$20, ' /Filter /LZWDecode', pro_Failed, 'LZWDecode on a /CIDSet with a CID too many');
+  S(#$20#$40#$40, ' /Filter /LZWDecode', pro_Passed, 'LZWDecode without a clear code first');
+  S(#$80#$10#$00, ' /Filter /LZWDecode', pro_Passed, 'LZWDecode without 257');
+  S(#$80, ' /Filter /LZWDecode', pro_Incomplete, 'LZWDecode with a code cut short: not decided');
+  S(#$80#$10#$01, ' /Filter /LZWDecode', pro_Incomplete, 'LZWDecode with bits after the last code: not decided');
+  S(#$80#$10#$25#$80, ' /Filter /LZWDecode', pro_Incomplete, 'LZWDecode with a code beyond the table: not decided');
+  S(#$80#$00#$08#$10#$10, ' /Filter /LZWDecode /DecodeParms << /Predictor 12 >>', pro_Passed,
+    'LZWDecode with a PNG predictor');
+  { PNG and TIFF predictors after FlateDecode }
+  S(ZlibStored(#0#$40, False), ' /Filter /FlateDecode /DecodeParms << /Predictor 12 >>', pro_Passed,
+    'a PNG row of type 0');
+  S(ZlibStored(#0#$60, False), ' /Filter /FlateDecode /DecodeParms << /Predictor 12 >>', pro_Failed,
+    'a PNG row of type 0 with a CID too many');
+  S(ZlibStored(#0#$40#2#$C0, False), ' /Filter /FlateDecode /DecodeParms << /Predictor 12 >>', pro_Passed,
+    'a PNG row of type 2 (up)');
+  S(ZlibStored(#1#$40#$C0, False), Png + ' >>', pro_Passed, 'a PNG row of type 1 (sub)');
+  S(ZlibStored(#3#$40#$E0, False), Png + ' >>', pro_Passed, 'a first PNG row of type 3 (average)');
+  S(ZlibStored(#4#$40#$C0, False), Png + ' >>', pro_Passed, 'a PNG row of type 4 (Paeth)');
+  S(ZlibStored(#0#$40#0#4#$C0#0, False), Png + ' >>', pro_Passed, 'a second PNG row of type 4 (Paeth)');
+  S(ZlibStored(#0#$40, False), ' /Filter /FlateDecode /DecodeParms << /Predictor 10 >>', pro_Passed, 'predictor 10');
+  S(ZlibStored(#5#$40, False), ' /Filter /FlateDecode /DecodeParms << /Predictor 12 >>', pro_Incomplete,
+    'a PNG row of type 5: not decided');
+  S(ZlibStored(#0#$40#0#3#0#0, False), Png + ' >>', pro_Incomplete, 'a second PNG row of type 3: not decided');
+  S(ZlibStored(#0#$40#0#0, False), Png + ' >>', pro_Incomplete, 'a PNG row cut short: not decided');
+  S(ZlibStored(#0#$40, False), ' /Filter /FlateDecode /DecodeParms << /Predictor 12 /Columns 1.0 >>',
+    pro_Incomplete, 'a real number as /Columns: not decided');
+  S(ZlibStored(#0#$40, False), ' /Filter /FlateDecode /DecodeParms << /Predictor 15 >>', pro_Passed, 'predictor 15');
+  S(ZlibStored(#0#$40, False), ' /Filter /FlateDecode /DecodeParms << /Predictor 99 >>', pro_Passed, 'predictor 99');
+  S(ZlibStored(#1#$40#0#0#$C0#0#0, False), Png + ' /Colors 3 >>', pro_Passed, 'PNG rows of three colours');
+  S(ZlibStored(#1#$40#0#$C0#0, False), Png + ' /BitsPerComponent 16 >>', pro_Passed, 'PNG rows of 16 bits');
+  S(ZlibStored(#1#$40#$C0, False), ' /Filter /FlateDecode /DecodeParms << /Predictor 12 /BitsPerComponent 1 ' +
+    '/Columns 16 >>', pro_Passed, 'PNG rows of 1 bit');
+  S(ZlibStored(#$40#$C0, False), ' /Filter /FlateDecode /DecodeParms << /Predictor 2 /Columns 2 >>', pro_Passed,
+    'the TIFF predictor');
+  S(ZlibStored(#$40#0#0#$C0#0#0, False), ' /Filter /FlateDecode /DecodeParms << /Predictor 2 /Colors 3 ' +
+    '/Columns 2 >>', pro_Passed, 'the TIFF predictor with three colours');
+  S(ZlibStored(#$40#0, False), ' /Filter /FlateDecode /DecodeParms << /Predictor 2 >>', pro_Incomplete,
+    'the TIFF predictor on two rows: not decided');
+  { chains }
+  S(HexEnc(ZlibStored(#$40, False)) + '>', ' /Filter [/ASCIIHexDecode /FlateDecode]', pro_Passed,
+    'ASCIIHexDecode before FlateDecode');
+  S(A85Enc(ZlibStored(#$40, False)) + '~>', ' /Filter [/ASCII85Decode /FlateDecode]', pro_Passed,
+    'ASCII85Decode before FlateDecode');
+  S(ZlibStored('40>', False), ' /Filter [/FlateDecode /ASCIIHexDecode]', pro_Passed,
+    'FlateDecode before ASCIIHexDecode');
+  S(RlEnc(ZlibStored(#$40, False)), ' /Filter [/RunLengthDecode /FlateDecode]', pro_Passed,
+    'RunLengthDecode before FlateDecode');
+  { a CFF program: long LZW data with codes of 9 to 11 bits }
+  K := CffBuild(False, [#248#136#14, #248#136#14], [66]);
+  KL := K;
+  for I := 1 to 1500 do
+    KL := KL + AnsiChar((I * 37 + I div 7) mod 251);
+  C(KL, '', pro_Passed, 'a CFF program with data after it');
+  C(HexEnc(K) + '>', ' /Filter /ASCIIHexDecode', pro_Passed, 'ASCIIHexDecode on a font program');
+  C(LzwEnc(KL, 1), ' /Filter /LZWDecode', pro_Passed, 'long LZW data widened one entry early');
+  C(LzwEnc(KL, 0), ' /Filter /LZWDecode /DecodeParms << /EarlyChange 0 >>', pro_Passed,
+    'long LZW data with /EarlyChange 0');
+  C(LzwEnc(KL, 1), ' /Filter /LZWDecode /DecodeParms << /EarlyChange 2 >>', pro_Passed,
+    '/EarlyChange 2 counts as 1');
+  for I := 1501 to 2600 do
+    KL := KL + AnsiChar((I * 37 + I div 7) mod 251);
+  C(LzwEnc(KL, 1), ' /Filter /LZWDecode', pro_Passed, 'LZW data with codes of 12 bits');
+  C(LzwEnc(KL, 1), ' /Filter /LZWDecode /DecodeParms << /EarlyChange (x) >>', pro_Passed,
+    'a string as /EarlyChange counts as 1');
+  { a /CIDToGIDMap }
+  M(HexEnc(Map) + '>', ' /Filter /ASCIIHexDecode', pro_Passed, 'ASCIIHexDecode on a /CIDToGIDMap');
+  M(LzwEnc(Map, 1), ' /Filter /LZWDecode', pro_Passed, 'LZWDecode on a /CIDToGIDMap');
+  M(Map, ' /Filter /Crypt /DecodeParms << /Name /Std >>', pro_Failed,
+    'a /CIDToGIDMap with Crypt of another name last reads as empty');
+  M(ZlibStored(Map, False), ' /Filter [/Crypt /FlateDecode] /DecodeParms [<< /Name /Std >> null]', pro_Passed,
+    'a /CIDToGIDMap with Crypt of another name before FlateDecode');
+  M(ZlibStored(Map, False), ' /Filter /FlateDecode /DecodeParms << /Predictor (x) >>', pro_Passed,
+    'a string as predictor of a /CIDToGIDMap counts as none');
+  M(ZlibStored(Map, False), ' /Filter [/FlateDecode] /DecodeParms [5]', pro_Failed,
+    'a /CIDToGIDMap with a decode parameter that is no dictionary reads as empty');
+  M(RlEnc(Map), ' /Filter /RunLengthDecode', pro_Incomplete, 'RunLengthDecode on a /CIDToGIDMap: not decided');
+  M(ZlibStored(Map, False), ' /Filter /FlateDecode /DecodeParms << /Predictor 2 >>', pro_Incomplete,
+    'a predictor on a /CIDToGIDMap: not decided');
+end;
+
 { 6.2.4: colour spaces used in content. }
 procedure TestPdfAColour;
 const
@@ -4958,7 +5424,7 @@ begin
   CheckOutcome(ContentPdf('BI /W 1 /H 1 /CS /G /BPC 8 ID x EI BI /W 1 /H 1 /CS /G /BPC 8 ID y EI 2147483648 w', '', '',
     '', NoExtra), par_6_1_13_1, pro_Incomplete, 'BI after EI is not decided');
   { an unread page may reach the appearance's form first, in another state }
-  CheckOutcome(ContentPdf('>', ' /Filter /ASCIIHexDecode', '/Annots [12 0 R]', '',
+  CheckOutcome(ContentPdf('>', ' /Filter /FlateDecode', '/Annots [12 0 R]', '',
     [StreamObj(11, '2147483648 g', ' /Type /XObject /Subtype /Form /BBox [0 0 1 1]'),
     '12 0 obj' + LF + '<< /Type /Annot /Subtype /Square /Rect [0 0 1 1] /AP << /N 11 0 R >> >>' + LF + 'endobj' + LF]),
     par_6_1_13_1, pro_Incomplete, 'an appearance behind an unread page');
@@ -5602,6 +6068,8 @@ begin
   RegisterTest('PdfA.Jpeg2000', TestPdfAJpeg2000);
   RegisterTest('PdfA.ContentObjects', TestPdfAContentObjects);
   RegisterTest('PdfA.Fonts', TestPdfAFonts);
+  RegisterTest('PdfA.ProgramFilters', TestPdfAProgramFilters);
+  RegisterTest('PdfA.Decoders', TestPdfADecoders);
   RegisterTest('PdfA.Signatures', TestPdfASignatures);
   RegisterTest('PdfA.NameTrees', TestPdfANameTrees);
   RegisterTest('PdfA.OrderLoops', TestPdfAOrderLoops);

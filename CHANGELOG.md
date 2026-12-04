@@ -381,10 +381,29 @@ Supported invoice standards are documented per release.
   given. The parameters of `/Crypt` for 6.1.7.2-1: with one filter a direct dictionary or the first entry of a
   direct array, with several filters the array entry (the array also through a reference); only a direct
   dictionary counts.
+- PDF/A level 1: the filters of font programs, `/CIDSet` and `/CIDToGIDMap` read as veraPDF reads them, and the
+  stream decoders ASCIIHexDecode, ASCII85Decode, LZWDecode, RunLengthDecode and the PNG and TIFF predictors for
+  them and for content streams, compared by the test oracle (1144 test PDFs; before: not decided for every chain but a
+  single FlateDecode or a single unknown filter, and for these decoders everywhere). A font program or `/CIDSet`: a
+  filter without a decoder there (the short forms, CCITTFaxDecode, JBIG2Decode, DCTDecode, JPXDecode, an unknown
+  name) and `/Crypt` of any name pass the bytes on wherever they stand; decode parameters that do not fit the filters
+  (another count, an entry that is neither a dictionary nor null) leave the stored bytes. A content stream or
+  `/CIDToGIDMap`: such parameters give no data, and `/Crypt` with a `/Name` other than `/Identity` is a filter without
+  a decoder (no data as the last filter). Another kind of `/DecodeParms` stays not decided. A `/Predictor` that is no
+  number or an integer from 0 to 9 other than 2 counts as none, 2 is the TIFF predictor (decided for 8 bits and one
+  row), 10 and above the PNG predictors (row types 0 to 4, an average row only first); `/EarlyChange` 0 of LZWDecode
+  counts, any other value as 1. ASCIIHexDecode and ASCII85Decode skip white space and end at `>` or `~` or with the
+  data. A `/CIDSet` filters only pass on is read whole, also above 2048 bytes. A `/CIDToGIDMap` with RunLengthDecode
+  or a predictor other than 1 stays not decided, and so do an odd number of hexadecimal digits, a partial ASCII85
+  group or one above 32 bits, a run cut short, an LZW code beyond the table, a full LZW table, LZW data that end
+  without 257 in a code cut short, a PNG row type above 4 or an average row after the first, a predictor row cut
+  short, the TIFF predictor on more than one row or other than 8 bits, a real number as a predictor entry and
+  `/Colors` outside 1 to 32. A filter chain whose decoders give more than the stream size limit in all stays not
+  decided too.
 - PDF/A level 1, stage E: a TrueType or CFF font program or a /CIDSet with a filter veraPDF does not know (as its only
   filter) is read undecoded, as veraPDF reads it (before, it counted as empty, so such a program was taken as
-  rejected); a content stream or /CIDToGIDMap with such a filter still reads as empty, and such a filter before another
-  one leaves the stream open. `tools/pdfcheck/glyph-oracle.py` shows these readings (6 cases).
+  rejected); a content stream or /CIDToGIDMap with such a filter as its last filter reads as empty (chains: see the
+  filter entries above). `tools/pdfcheck/glyph-oracle.py` shows these readings (6 cases).
 
 ### Changed
 - LandrixXML 0.5.1 (`a2305e0`, was 0.5.0): fixes of a complete review (many for very large or hostile input),

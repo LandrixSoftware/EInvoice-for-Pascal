@@ -27,7 +27,7 @@
     dictionaries and the files that /AF /Name BDC associates;
   - what makes veraPDF see nothing: a filter it has no decoder for here as
     the last filter, a /DecodeParms whose count differs from the number of
-    filters (ContentData), a syntax error inside an array or dictionary
+    filters (FilterData), a syntax error inside an array or dictionary
     drops the whole stream, a stray ] ends it.
   A stream veraPDF might read differently (damaged or tolerated Flate data,
   other filters, encryption, a value too close to a limit, a stream reached
@@ -52,7 +52,7 @@
     /Name BDC zuordnet;
   - was veraPDF nichts sehen laesst: ein Filter, fuer den es hier keinen
     Decoder hat, als letzter Filter, ein /DecodeParms, dessen Anzahl von der
-    Zahl der Filter abweicht (ContentData), ein Syntaxfehler in einem Array
+    Zahl der Filter abweicht (FilterData), ein Syntaxfehler in einem Array
     oder Dictionary verwirft den ganzen Stream, ein einzelnes ] beendet
     ihn.
   Ein Stream, den veraPDF anders lesen koennte (beschaedigte oder nur
@@ -331,9 +331,15 @@ type
     function DGetRef(AObj: TLandrixEInvoicePdfObject; const AKey: AnsiString): TLandrixEInvoicePdfObject;
     function LastRefNum(ARaw: TLandrixEInvoicePdfObject): Integer;
     function StreamBytes(AStream: TLandrixEInvoicePdfObject; out AData: TLandrixEInvoicePdfBytes;
-      AProgram: Boolean = False; AContent: Boolean = False): Boolean;
-    function ContentData(AStream, F: TLandrixEInvoicePdfObject; const ARaw: TLandrixEInvoicePdfBytes;
-      out AData: TLandrixEInvoicePdfBytes): Boolean;
+      AProgram: Boolean = False; AMap: Boolean = False): Boolean;
+    function ReadStream(AStream: TLandrixEInvoicePdfObject; out AData: TLandrixEInvoicePdfBytes;
+      AProgram, AMap: Boolean; out ADecoded: Boolean): Boolean;
+    function FilterData(AStream, F: TLandrixEInvoicePdfObject; const ARaw: TLandrixEInvoicePdfBytes;
+      AProgram, AMap: Boolean; out AData: TLandrixEInvoicePdfBytes; out ADecoded: Boolean): Boolean;
+    function ParmInt(AParms: TLandrixEInvoicePdfObject; const AKey: AnsiString; ADefault, AOther: Int64;
+      out AValue: Int64): Boolean;
+    function ApplyPredictor(AParms: TLandrixEInvoicePdfObject; AMap: Boolean;
+      var AData: TLandrixEInvoicePdfBytes): Boolean;
     function WalkPages(ANode, AInherited: TLandrixEInvoicePdfObject; ADepth: Integer): Integer;
     procedure WalkPage(APage, AInherited: TLandrixEInvoicePdfObject);
     procedure Finish;
@@ -577,11 +583,6 @@ const
   { the filters 6.1.10-1 allows for inline images }
   InlineFilters: array[0..11] of AnsiString = ('ASCIIHexDecode', 'ASCII85Decode', 'FlateDecode', 'RunLengthDecode',
     'CCITTFaxDecode', 'DCTDecode', 'AHx', 'A85', 'Fl', 'RL', 'CCF', 'DCT');
-  { stream filters veraPDF may decode; any other name (also the abbreviation
-    Fl, which veraPDF does not register for streams) gives no data }
-  KnownFilters: array[0..15] of AnsiString = ('ASCIIHexDecode', 'AHx', 'ASCII85Decode', 'A85', 'LZWDecode', 'LZW',
-    'FlateDecode', 'RunLengthDecode', 'RL', 'CCITTFaxDecode', 'CCF', 'JBIG2Decode', 'DCTDecode', 'DCT',
-    'JPXDecode', 'Crypt');
 
 function OpCode(const AName: AnsiString): Integer;
 var
@@ -2146,7 +2147,7 @@ begin
   Total := 0;
   for I := 0 to Integer(High(AStreams)) do
   begin
-    if not AWalk.StreamBytes(AStreams[I], Parts[I], False, True) then
+    if not AWalk.StreamBytes(AStreams[I], Parts[I]) then
     begin
       Unc := True;
       Break;
@@ -4957,7 +4958,7 @@ begin
     V := AWalk.DGetRef(D, 'CIDToGIDMap');
     if (V <> nil) and (V.Kind = pok_Stream) then
     begin
-      if not AWalk.StreamBytes(V, Data) then
+      if not AWalk.StreamBytes(V, Data, False, True) then
         Exit;
       Identity := False;
       N := (Integer(Length(Data)) + 1) div 2;
@@ -5001,10 +5002,10 @@ end;
   below the number of glyphs (of the maxp table, else the number of
   metrics); with a /CIDToGIDMap stream the CIDs other than 0 whose glyph is
   below that number. veraPDF takes at most the first 16384 bytes of the set,
-  and may cut a FlateDecode set short whose stream is above 2048 bytes;
-  such a set, one that decodes to more than 2048 bytes and one with another
-  filter are not decided; with a filter veraPDF does not know it reads the
-  bytes undecoded.
+  and may cut a set that FlateDecode inflates short when its stream is
+  above 2048 bytes; a set that a filter decodes is not decided when its
+  stream or its data is above 2048 bytes. The filters are read as for a
+  font program (FilterData).
   DE: 6.2.11.4.2-2 fuer den Nachkommen D vom Subtyp ASub, dessen Programm
   veraPDF parst (ACff, sonst sein TrueType-Programm), mit dem
   /CIDSet-Stream S: die CIDs des Programms ausser 0 muessen ihr Bit gesetzt
@@ -5018,18 +5019,19 @@ end;
   muss unter der Glyphenzahl liegen (der maxp-Tabelle, sonst der Zahl der
   Metriken); mit einem /CIDToGIDMap-Stream die CIDs ausser 0, deren Glyphe
   unter dieser Zahl liegt. veraPDF nimmt hoechstens die ersten 16384 Bytes
-  der Menge und kann eine FlateDecode-Menge kuerzen, deren Stream ueber
-  2048 Bytes hat; eine solche Menge, eine, die zu mehr als 2048 Bytes
-  dekodiert, und eine mit einem anderen Filter sind nicht entschieden; mit
-  einem Filter, den veraPDF nicht kennt, liest es die Bytes undekodiert. }
+  der Menge und kann eine Menge, die FlateDecode entpackt, kuerzen, wenn
+  ihr Stream ueber 2048 Bytes hat; eine Menge, die ein Filter dekodiert,
+  ist nicht entschieden, wenn ihr Stream oder ihre Daten ueber 2048 Bytes
+  haben. Die Filter werden wie bei einem Fontprogramm gelesen
+  (FilterData). }
 procedure CidSetRule(AWalk: TLandrixEInvoicePdfContentWalk; F: TFontFacts; D: TLandrixEInvoicePdfObject;
   const ASub: AnsiString; S: TLandrixEInvoicePdfObject; ACff: TLandrixEInvoicePdfCffProgram);
 var
   Data, MapData: TLandrixEInvoicePdfBytes;
-  Fl, L, V, FF, It: TLandrixEInvoicePdfObject;
+  V, FF: TLandrixEInvoicePdfObject;
   TT: TLandrixEInvoicePdfTrueTypeProgram;
   Gids: array of Integer;
-  Identity, Filtered: Boolean;
+  Identity, Decoded: Boolean;
   N, Bits, I, MapLen, Lacks, Extra: Integer;
 
   function Bit(AIndex: Integer): Boolean;
@@ -5069,37 +5071,15 @@ begin
   TT := nil;
   Identity := True;
   MapLen := 0;
-  { a filter other than one FlateDecode or one veraPDF does not know, or a
-    FlateDecode stream above 2048 bytes: not decided (checked before
-    decoding) }
-  Fl := AWalk.DGetRef(S, 'Filter');
-  L := AWalk.DGetRef(S, 'Length');
-  Filtered := (Fl <> nil) and (Fl.Kind <> pok_Null) and not ((Fl.Kind = pok_Arr) and (Fl.ArrCount = 0));
-  if Filtered then
-  begin
-    It := Fl;
-    if (Fl.Kind = pok_Arr) and (Fl.ArrCount = 1) then
-      It := AWalk.ResolveRef(Fl.ArrItem(0));
-    if (It <> nil) and (It.Kind = pok_Name) and ((It.NameVal = 'DCTDecode') or (It.NameVal = 'DCT') or
-      not InList(It.NameVal, KnownFilters)) then
-      { read undecoded, as without a filter }
-      Filtered := False
-    else if (It = nil) or (It.Kind <> pok_Name) or (It.NameVal <> 'FlateDecode') or (L = nil) or
-      (L.Kind <> pok_Num) or (L.AsInt > 2048) then
-    begin
-      F.Add(pcc_CidSet, True, ' /CIDSet not decided (filter)');
-      Exit;
-    end;
-  end;
-  if AWalk.FBudgetSpent or not AWalk.StreamBytes(S, Data, True) then
+  if AWalk.FBudgetSpent or not AWalk.ReadStream(S, Data, True, False, Decoded) then
   begin
     F.Add(pcc_CidSet, True, ' /CIDSet not decided');
     Exit;
   end;
   Inc(AWalk.FTotalBytes, Int64(Length(Data)));
-  if Filtered and (Length(Data) > 2048) then
+  if Decoded and ((AWalk.DGetRef(S, 'Length').AsInt > 2048) or (Length(Data) > 2048)) then
   begin
-    F.Add(pcc_CidSet, True, ' /CIDSet not decided (filtered, above 2048 bytes)');
+    F.Add(pcc_CidSet, True, ' /CIDSet not decided (decoded, above 2048 bytes)');
     Exit;
   end;
   N := Integer(Length(Data));
@@ -5123,7 +5103,7 @@ begin
     V := AWalk.DGetRef(D, 'CIDToGIDMap');
     if (V <> nil) and (V.Kind = pok_Stream) then
     begin
-      if not AWalk.StreamBytes(V, MapData) then
+      if not AWalk.StreamBytes(V, MapData, False, True) then
       begin
         F.Add(pcc_CidSet, True, ' /CIDSet not decided');
         Exit;
@@ -5241,7 +5221,8 @@ begin
       V := AWalk.DGetRef(D, 'CIDToGIDMap');
       { veraPDF reads a /CIDToGIDMap stream when it builds the program }
       Data := nil;
-      if (FF <> nil) and not ((V <> nil) and (V.Kind = pok_Stream) and not AWalk.StreamBytes(V, Data)) then
+      if (FF <> nil) and not ((V <> nil) and (V.Kind = pok_Stream) and
+        not AWalk.StreamBytes(V, Data, False, True)) then
       begin
         Inc(AWalk.FTotalBytes, Int64(Length(Data)));
         Throws := False;
@@ -8998,43 +8979,543 @@ begin
     Result := IntToStr(AObj.Serial);
 end;
 
-{ The data veraPDF reads from a content stream (AContent of StreamBytes),
-  given its stored bytes ARaw and its /Filter F (already resolved): no
-  filter, an empty array or anything but a name or an array: the bytes. /DecodeParms: a
-  dictionary counts as one entry, an array as its items, a number or null
-  as none given; a count that differs from the number of filters gives no
-  data. Then filter by filter: /Crypt without /Name or with /Identity
-  passes the bytes on; FlateDecode (no /Predictor other than 1) inflates;
-  a filter veraPDF has no decoder for here (the short forms, CCITTFaxDecode,
-  JBIG2Decode, DCTDecode, JPXDecode, an unknown name) gives no data as the
-  last filter and passes the bytes on before it. False (not decided) for
-  anything else: ASCIIHexDecode, ASCII85Decode, LZWDecode,
-  RunLengthDecode, other decode parameters, Flate data that is not a clean
-  zlib stream.
-  DE: Die Daten, die veraPDF aus einem Content-Stream liest (AContent von
-  StreamBytes), aus seinen gespeicherten Bytes ARaw und seinem /Filter F
-  (schon aufgeloest): kein Filter, ein leeres Array oder alles ausser Name
+{ An output buffer for the decoders below; False once it would exceed
+  LandrixEInvoicePdfObjectMaxStreamSize. }
+type
+  TDecodeSink = record
+    Data: TLandrixEInvoicePdfBytes;
+    Len: Integer;
+  end;
+
+procedure SinkInit(out ASink: TDecodeSink);
+begin
+  ASink.Data := nil;
+  ASink.Len := 0;
+end;
+
+function SinkPut(var ASink: TDecodeSink; AByte: Byte): Boolean;
+var
+  Cap: Integer;
+begin
+  Result := ASink.Len < LandrixEInvoicePdfObjectMaxStreamSize;
+  if not Result then
+    Exit;
+  if ASink.Len >= Length(ASink.Data) then
+  begin
+    Cap := 2 * Integer(Length(ASink.Data));
+    if Cap < 256 then
+      Cap := 256;
+    if Cap > LandrixEInvoicePdfObjectMaxStreamSize then
+      Cap := LandrixEInvoicePdfObjectMaxStreamSize;
+    SetLength(ASink.Data, Cap);
+  end;
+  ASink.Data[ASink.Len] := AByte;
+  Inc(ASink.Len);
+end;
+
+procedure SinkDone(var ASink: TDecodeSink; out AData: TLandrixEInvoicePdfBytes);
+begin
+  SetLength(ASink.Data, ASink.Len);
+  AData := ASink.Data;
+end;
+
+function IsPdfSpace(AByte: Byte): Boolean;
+begin
+  Result := AByte in [0, 9, 10, 12, 13, 32];
+end;
+
+{ ASCIIHexDecode as veraPDF reads it: white space skipped, > or the end of
+  the data ends it; False for another character and an odd number of
+  digits.
+  DE: ASCIIHexDecode, wie veraPDF es liest: Leerraum wird uebergangen, >
+  oder das Ende der Daten beendet es; False fuer ein anderes Zeichen und
+  eine ungerade Zahl von Ziffern. }
+function DecodeAsciiHex(const ASrc: TLandrixEInvoicePdfBytes; out ADst: TLandrixEInvoicePdfBytes): Boolean;
+var
+  Sink: TDecodeSink;
+  I, V, Hi: Integer;
+  C: Byte;
+begin
+  Result := False;
+  ADst := nil;
+  SinkInit(Sink);
+  Hi := -1;
+  for I := 0 to Integer(Length(ASrc)) - 1 do
+  begin
+    C := ASrc[I];
+    if IsPdfSpace(C) then
+      Continue;
+    if C = Ord('>') then
+      Break;
+    if (C >= Ord('0')) and (C <= Ord('9')) then
+      V := C - Ord('0')
+    else if (C >= Ord('a')) and (C <= Ord('f')) then
+      V := C - Ord('a') + 10
+    else if (C >= Ord('A')) and (C <= Ord('F')) then
+      V := C - Ord('A') + 10
+    else
+      V := -1;
+    if V < 0 then
+      Exit;
+    if Hi < 0 then
+      Hi := V
+    else
+    begin
+      if not SinkPut(Sink, Byte(Hi * 16 + V)) then
+        Exit;
+      Hi := -1;
+    end;
+  end;
+  if Hi >= 0 then
+    Exit;
+  SinkDone(Sink, ADst);
+  Result := True;
+end;
+
+{ ASCII85Decode as veraPDF reads it: white space skipped, z for four zero
+  bytes between groups, ~ or the end of the data ends it; False for a
+  group that is not complete, a value above 32 bits and another
+  character.
+  DE: ASCII85Decode, wie veraPDF es liest: Leerraum wird uebergangen, z
+  steht zwischen Gruppen fuer vier Nullbytes, ~ oder das Ende der Daten
+  beendet es; False fuer eine unvollstaendige Gruppe, einen Wert ueber 32
+  Bit und ein anderes Zeichen. }
+function DecodeAscii85(const ASrc: TLandrixEInvoicePdfBytes; out ADst: TLandrixEInvoicePdfBytes): Boolean;
+var
+  Sink: TDecodeSink;
+  I, N, K: Integer;
+  V: Int64;
+  C: Byte;
+begin
+  Result := False;
+  ADst := nil;
+  SinkInit(Sink);
+  N := 0;
+  V := 0;
+  for I := 0 to Integer(Length(ASrc)) - 1 do
+  begin
+    C := ASrc[I];
+    if IsPdfSpace(C) then
+      Continue;
+    if C = Ord('~') then
+      Break;
+    if C = Ord('z') then
+    begin
+      if N <> 0 then
+        Exit;
+      for K := 1 to 4 do
+        if not SinkPut(Sink, 0) then
+          Exit;
+      Continue;
+    end;
+    if (C < Ord('!')) or (C > Ord('u')) then
+      Exit;
+    V := V * 85 + (Int64(C) - Ord('!'));
+    Inc(N);
+    if N = 5 then
+    begin
+      if V > Int64($FFFFFFFF) then
+        Exit;
+      for K := 3 downto 0 do
+        if not SinkPut(Sink, Byte((V shr (8 * K)) and $FF)) then
+          Exit;
+      N := 0;
+      V := 0;
+    end;
+  end;
+  if N <> 0 then
+    Exit;
+  SinkDone(Sink, ADst);
+  Result := True;
+end;
+
+{ RunLengthDecode as veraPDF reads it: 128 or the end of the data ends it;
+  False for a run cut short by the end of the data.
+  DE: RunLengthDecode, wie veraPDF es liest: 128 oder das Ende der Daten
+  beendet es; False fuer einen Lauf, den das Ende der Daten abschneidet. }
+function DecodeRunLength(const ASrc: TLandrixEInvoicePdfBytes; out ADst: TLandrixEInvoicePdfBytes): Boolean;
+var
+  Sink: TDecodeSink;
+  I, K, B: Integer;
+begin
+  Result := False;
+  ADst := nil;
+  SinkInit(Sink);
+  I := 0;
+  while I < Integer(Length(ASrc)) do
+  begin
+    B := ASrc[I];
+    Inc(I);
+    if B = 128 then
+      Break;
+    if B < 128 then
+    begin
+      if I + B + 1 > Integer(Length(ASrc)) then
+        Exit;
+      for K := 0 to B do
+        if not SinkPut(Sink, ASrc[I + K]) then
+          Exit;
+      Inc(I, B + 1);
+    end
+    else
+    begin
+      if I >= Integer(Length(ASrc)) then
+        Exit;
+      for K := 1 to 257 - B do
+        if not SinkPut(Sink, ASrc[I]) then
+          Exit;
+      Inc(I);
+    end;
+  end;
+  SinkDone(Sink, ADst);
+  Result := True;
+end;
+
+{ LZWDecode as veraPDF reads it (codes of 9 to 12 bits, most significant
+  bit first; AEarly 1 widens the code one entry earlier): 257 or the end
+  of the data ends it, 256 clears the table; False for a code beyond the
+  table (also the next code right after 256), a full table and data that
+  end without 257 in 8 or more bits or bits that are not zero after the
+  last whole code (a code cut short).
+  DE: LZWDecode, wie veraPDF es liest (Codes von 9 bis 12 Bit, hoechstes
+  Bit zuerst; AEarly 1 verbreitert den Code einen Eintrag frueher): 257
+  oder das Ende der Daten beendet es, 256 leert die Tabelle; False fuer
+  einen Code jenseits der Tabelle (auch den naechsten Code direkt nach
+  256), eine volle Tabelle und Daten, die ohne 257 mit 8 oder mehr Bit
+  oder mit Bits ungleich null nach dem letzten ganzen Code enden (ein
+  abgeschnittener Code). }
+function DecodeLzw(const ASrc: TLandrixEInvoicePdfBytes; AEarly: Integer; out ADst: TLandrixEInvoicePdfBytes): Boolean;
+var
+  Sink: TDecodeSink;
+  Prefix: array[0..4095] of Integer;
+  Last: array[0..4095] of Byte;
+  First: array[0..4095] of Byte;
+  Stack: array[0..4095] of Byte;
+  Count, Width, Prev, Code, Cur, Depth, Total, BitPos, K: Integer;
+  FirstByte: Byte;
+  Ended: Boolean;
+begin
+  Result := False;
+  ADst := nil;
+  SinkInit(Sink);
+  for K := 0 to 255 do
+  begin
+    Prefix[K] := -1;
+    Last[K] := Byte(K);
+    First[K] := Byte(K);
+  end;
+  Count := 258;
+  Width := 9;
+  Prev := -1;
+  Total := 8 * Integer(Length(ASrc));
+  BitPos := 0;
+  Ended := False;
+  while BitPos + Width <= Total do
+  begin
+    Code := 0;
+    for K := 0 to Width - 1 do
+    begin
+      Code := Code shl 1;
+      if ASrc[(BitPos + K) shr 3] and ($80 shr ((BitPos + K) and 7)) <> 0 then
+        Code := Code or 1;
+    end;
+    Inc(BitPos, Width);
+    if Code = 256 then
+    begin
+      Count := 258;
+      Width := 9;
+      Prev := -1;
+      Continue;
+    end;
+    if Code = 257 then
+    begin
+      Ended := True;
+      Break;
+    end;
+    if (Code >= 258) and (Code > Count) then
+      Exit;
+    if (Code = Count) and (Prev < 0) then
+      Exit;
+    if Code = Count then
+      FirstByte := First[Prev]
+    else
+      FirstByte := First[Code];
+    if Prev >= 0 then
+    begin
+      if Count >= 4096 then
+        Exit;
+      Prefix[Count] := Prev;
+      Last[Count] := FirstByte;
+      First[Count] := First[Prev];
+      Inc(Count);
+    end;
+    { the entry of Code, written backwards }
+    Depth := 0;
+    Cur := Code;
+    while Cur >= 0 do
+    begin
+      Stack[Depth] := Last[Cur];
+      Inc(Depth);
+      Cur := Prefix[Cur];
+    end;
+    for K := Depth - 1 downto 0 do
+      if not SinkPut(Sink, Stack[K]) then
+        Exit;
+    Prev := Code;
+    if Count + AEarly >= 2048 then
+      Width := 12
+    else if Count + AEarly >= 1024 then
+      Width := 11
+    else if Count + AEarly >= 512 then
+      Width := 10
+    else
+      Width := 9;
+  end;
+  if not Ended then
+  begin
+    if Total - BitPos >= 8 then
+      Exit;
+    for K := BitPos to Total - 1 do
+      if ASrc[K shr 3] and ($80 shr (K and 7)) <> 0 then
+        Exit;
+  end;
+  SinkDone(Sink, ADst);
+  Result := True;
+end;
+
+{ The PNG predictors (APng) or the TIFF predictor 2 on ASrc, with
+  AColors components of ABits bits per sample and AColumns samples per
+  row: PNG rows of the types 0 to 4 (3 only in the first row); TIFF only
+  8 bits and exactly one row. False for anything else (a row cut short
+  too).
+  DE: Die PNG-Praediktoren (APng) oder der TIFF-Praediktor 2 auf ASrc,
+  mit AColors Komponenten zu ABits Bit je Wert und AColumns Werten je
+  Zeile: PNG-Zeilen der Typen 0 bis 4 (3 nur in der ersten Zeile); TIFF
+  nur 8 Bit und genau eine Zeile. False fuer alles andere (auch eine
+  abgeschnittene Zeile). }
+function DecodePredictor(const ASrc: TLandrixEInvoicePdfBytes; APng: Boolean; AColors, ABits, AColumns: Integer;
+  out ADst: TLandrixEInvoicePdfBytes): Boolean;
+var
+  RowLen, Bpp, Rows, R, I, A, B, C, P, PA, PB, PC: Integer;
+  Prior: Integer;
+begin
+  Result := False;
+  ADst := nil;
+  if (Int64(AColors) * ABits * AColumns + 7) div 8 > Length(ASrc) then
+    Exit;
+  RowLen := Integer((Int64(AColors) * ABits * AColumns + 7) div 8);
+  Bpp := (AColors * ABits + 7) div 8;
+  if Bpp < 1 then
+    Bpp := 1;
+  if not APng then
+  begin
+    if (ABits <> 8) or (Integer(Length(ASrc)) <> RowLen) then
+      Exit;
+    SetLength(ADst, RowLen);
+    for I := 0 to RowLen - 1 do
+      if I >= Bpp then
+        ADst[I] := Byte((ASrc[I] + ADst[I - Bpp]) and $FF)
+      else
+        ADst[I] := ASrc[I];
+    Result := True;
+    Exit;
+  end;
+  if (Integer(Length(ASrc)) mod (RowLen + 1)) <> 0 then
+    Exit;
+  Rows := Integer(Length(ASrc)) div (RowLen + 1);
+  SetLength(ADst, Rows * RowLen);
+  for R := 0 to Rows - 1 do
+  begin
+    P := ASrc[R * (RowLen + 1)];
+    if (P > 4) or ((P = 3) and (R > 0)) then
+    begin
+      ADst := nil;
+      Exit;
+    end;
+    for I := 0 to RowLen - 1 do
+    begin
+      C := ASrc[R * (RowLen + 1) + 1 + I];
+      if I >= Bpp then
+        A := ADst[R * RowLen + I - Bpp]
+      else
+        A := 0;
+      if R > 0 then
+        B := ADst[(R - 1) * RowLen + I]
+      else
+        B := 0;
+      if (R > 0) and (I >= Bpp) then
+        Prior := ADst[(R - 1) * RowLen + I - Bpp]
+      else
+        Prior := 0;
+      case P of
+        1: C := C + A;
+        2: C := C + B;
+        3: C := C + (A + B) div 2;
+        4:
+          begin
+            PA := Abs(B - Prior);
+            PB := Abs(A - Prior);
+            PC := Abs(A + B - 2 * Prior);
+            if (PA <= PB) and (PA <= PC) then
+              C := C + A
+            else if PB <= PC then
+              C := C + B
+            else
+              C := C + Prior;
+          end;
+      end;
+      ADst[R * RowLen + I] := Byte(C and $FF);
+    end;
+  end;
+  Result := True;
+end;
+
+{ An integer decode parameter AKey of AParms: ADefault when it is absent
+  (or AParms is nil), AOther when it is no number; False for a real
+  number.
+  DE: Ein ganzzahliger Decode-Parameter AKey von AParms: ADefault, wenn er
+  fehlt (oder AParms nil ist), AOther, wenn er keine Zahl ist; False fuer
+  eine reelle Zahl. }
+function TLandrixEInvoicePdfContentWalk.ParmInt(AParms: TLandrixEInvoicePdfObject; const AKey: AnsiString;
+  ADefault, AOther: Int64; out AValue: Int64): Boolean;
+var
+  V: TLandrixEInvoicePdfObject;
+begin
+  Result := True;
+  AValue := ADefault;
+  if AParms = nil then
+    Exit;
+  V := DGetRef(AParms, AKey);
+  if V = nil then
+    Exit;
+  if V.Kind <> pok_Num then
+  begin
+    AValue := AOther;
+    Exit;
+  end;
+  Result := V.NumExact;
+  AValue := V.NumInt;
+end;
+
+{ The predictor of /DecodeParms AParms applied to AData (FlateDecode and
+  LZWDecode): a /Predictor that is no number or an integer from 0 to 9
+  other than 2 changes nothing, 2 is the TIFF predictor, 10 and above the
+  PNG predictors (/Colors, /BitsPerComponent and /Columns as integers: 1 to
+  32, 1, 2, 4, 8 or 16, 1 to LandrixEInvoicePdfObjectMaxStreamSize;
+  DecodePredictor). For a /CIDToGIDMap (AMap) only a /Predictor that is no
+  number or 1 is decided. False (not decided) for anything else, a real
+  number as one of these entries too.
+  DE: Der Praediktor von /DecodeParms AParms auf AData (FlateDecode und
+  LZWDecode): ein /Predictor, der keine Zahl oder eine ganze Zahl von 0 bis
+  9 ausser 2 ist, aendert nichts, 2 ist der TIFF-Praediktor, ab 10 die
+  PNG-Praediktoren (/Colors, /BitsPerComponent und /Columns als ganze
+  Zahlen: 1 bis 32, 1, 2, 4, 8 oder 16, 1 bis
+  LandrixEInvoicePdfObjectMaxStreamSize; DecodePredictor). Bei einer
+  /CIDToGIDMap (AMap) ist nur ein /Predictor entschieden, der keine Zahl
+  oder 1 ist. False (nicht entschieden) fuer alles andere, auch fuer eine
+  reelle Zahl in einem dieser Eintraege. }
+function TLandrixEInvoicePdfContentWalk.ApplyPredictor(AParms: TLandrixEInvoicePdfObject; AMap: Boolean;
+  var AData: TLandrixEInvoicePdfBytes): Boolean;
+var
+  Pred, Colors, Bits, Columns: Int64;
+  Next: TLandrixEInvoicePdfBytes;
+begin
+  Result := False;
+  Next := nil;
+  if not ParmInt(AParms, 'Predictor', 1, 1, Pred) then
+    Exit;
+  if AMap then
+  begin
+    Result := Pred = 1;
+    Exit;
+  end;
+  if (Pred >= 0) and (Pred <= 9) and (Pred <> 2) then
+  begin
+    Result := True;
+    Exit;
+  end;
+  if Pred < 0 then
+    Exit;
+  if not ParmInt(AParms, 'Colors', 1, -1, Colors) or not ParmInt(AParms, 'BitsPerComponent', 8, -1, Bits) or
+    not ParmInt(AParms, 'Columns', 1, -1, Columns) then
+    Exit;
+  if (Colors < 1) or (Colors > 32) or not ((Bits = 1) or (Bits = 2) or (Bits = 4) or (Bits = 8) or (Bits = 16)) or
+    (Columns < 1) or (Columns > LandrixEInvoicePdfObjectMaxStreamSize) then
+    Exit;
+  if not DecodePredictor(AData, Pred >= 10, Integer(Colors), Integer(Bits), Integer(Columns), Next) then
+    Exit;
+  AData := Next;
+  Result := True;
+end;
+
+{ The data veraPDF reads from a stream, given its stored bytes ARaw and its
+  /Filter F (already resolved). AProgram: a font program or /CIDSet; AMap:
+  a /CIDToGIDMap; otherwise a content stream. No filter, an empty array or
+  anything but a name or an array: the bytes. /DecodeParms: a dictionary
+  counts as one entry, an array as its items, a number or null as none
+  given, any other kind is not decided. A count that differs from the
+  number of filters or an item that is neither a dictionary nor null gives
+  no data (AProgram: the bytes). Then filter by filter: FlateDecode,
+  ASCIIHexDecode, ASCII85Decode, LZWDecode (/EarlyChange 0, else 1) and
+  RunLengthDecode (not for AMap) decode, FlateDecode and LZWDecode with
+  their predictor (ApplyPredictor); /Crypt passes the bytes on, but for a
+  content stream or /CIDToGIDMap a /Name other than /Identity makes it a
+  filter without a decoder; a filter veraPDF has no decoder for here (the short forms,
+  CCITTFaxDecode, JBIG2Decode, DCTDecode, JPXDecode, an unknown name)
+  passes the bytes on, except as the last filter of a content stream or
+  /CIDToGIDMap, where it gives no data. ADecoded: a filter decoded. False
+  (not decided) for anything else: an array item that is no name, data a
+  decoder does not decide (Flate data that is not a clean zlib stream),
+  decoders that together give more than LandrixEInvoicePdfObjectMaxStreamSize
+  bytes (a bound on the work).
+  DE: Die Daten, die veraPDF aus einem Stream liest, aus seinen
+  gespeicherten Bytes ARaw und seinem /Filter F (schon aufgeloest).
+  AProgram: ein Fontprogramm oder /CIDSet; AMap: eine /CIDToGIDMap; sonst
+  ein Content-Stream. Kein Filter, ein leeres Array oder alles ausser Name
   und Array: die Bytes. /DecodeParms: ein Dictionary zaehlt als ein
   Eintrag, ein Array als seine Elemente, eine Zahl oder null als keine
-  Angabe; weicht die Anzahl von der Zahl der Filter ab, gibt es keine
-  Daten. Dann Filter fuer Filter: /Crypt ohne /Name oder mit /Identity
-  reicht die Bytes weiter; FlateDecode (kein /Predictor ausser 1) entpackt;
-  ein Filter, fuer den veraPDF hier keinen Decoder hat (die Kurzformen,
+  Angabe, jede andere Art ist nicht entschieden. Eine Anzahl, die von der
+  Zahl der Filter abweicht, oder ein Element, das weder Dictionary noch
+  null ist, gibt keine Daten (AProgram: die Bytes). Dann Filter fuer
+  Filter: FlateDecode, ASCIIHexDecode, ASCII85Decode, LZWDecode
+  (/EarlyChange 0, sonst 1) und RunLengthDecode (nicht bei AMap)
+  dekodieren, FlateDecode und LZWDecode mit ihrem Praediktor
+  (ApplyPredictor); /Crypt reicht die Bytes weiter, aber bei einem
+  Content-Stream oder einer /CIDToGIDMap macht ein /Name ausser /Identity
+  ihn zum Filter ohne Decoder; ein Filter,
+  fuer den veraPDF hier keinen Decoder hat (die Kurzformen,
   CCITTFaxDecode, JBIG2Decode, DCTDecode, JPXDecode, ein unbekannter Name),
-  liefert als letzter Filter keine Daten und reicht davor die Bytes weiter.
-  False (nicht entschieden) fuer alles andere: ASCIIHexDecode,
-  ASCII85Decode, LZWDecode, RunLengthDecode, andere Decode-Parameter,
-  Flate-Daten, die kein sauberer zlib-Stream sind. }
-function TLandrixEInvoicePdfContentWalk.ContentData(AStream, F: TLandrixEInvoicePdfObject;
-  const ARaw: TLandrixEInvoicePdfBytes; out AData: TLandrixEInvoicePdfBytes): Boolean;
+  reicht die Bytes weiter, ausser als letzter Filter eines Content-Streams
+  oder einer /CIDToGIDMap, wo er keine Daten liefert. ADecoded: ein Filter
+  hat dekodiert. False (nicht entschieden) fuer alles andere: ein
+  Array-Element, das kein Name ist, Daten, die ein Decoder nicht
+  entscheidet (Flate-Daten, die kein sauberer zlib-Stream sind), Decoder,
+  die zusammen mehr als LandrixEInvoicePdfObjectMaxStreamSize Bytes
+  liefern (eine Grenze fuer den Aufwand). }
+function TLandrixEInvoicePdfContentWalk.FilterData(AStream, F: TLandrixEInvoicePdfObject;
+  const ARaw: TLandrixEInvoicePdfBytes; AProgram, AMap: Boolean; out AData: TLandrixEInvoicePdfBytes;
+  out ADecoded: Boolean): Boolean;
 var
   Names: array of AnsiString;
   Parms: array of TLandrixEInvoicePdfObject;
   P, Item, Sub: TLandrixEInvoicePdfObject;
   Cur, Next: TLandrixEInvoicePdfBytes;
   I, N: Integer;
+  Early, Produced: Int64;
+  NoDecoder: Boolean;
+  Before: Pointer;
+
+  { decode parameters that do not fit the filters }
+  function Unfit: Boolean;
+  begin
+    if AProgram then
+      AData := ARaw;
+    Result := True;
+  end;
+
 begin
   Result := False;
+  ADecoded := False;
   AData := nil;
   Cur := nil;
   Next := nil;
@@ -9050,7 +9531,7 @@ begin
     SetLength(Names, 1);
     Names[0] := F.NameVal;
   end
-  else if F.Kind = pok_Arr then
+  else
   begin
     SetLength(Names, F.ArrCount);
     for I := 0 to F.ArrCount - 1 do
@@ -9060,9 +9541,7 @@ begin
         Exit;
       Names[I] := Item.NameVal;
     end;
-  end
-  else
-    Exit;
+  end;
   N := Integer(Length(Names));
   if N = 0 then
   begin
@@ -9079,7 +9558,7 @@ begin
   begin
     if N <> 1 then
     begin
-      Result := True;
+      Result := Unfit;
       Exit;
     end;
     Parms[0] := P;
@@ -9088,7 +9567,7 @@ begin
   begin
     if P.ArrCount <> N then
     begin
-      Result := True;
+      Result := Unfit;
       Exit;
     end;
     for I := 0 to N - 1 do
@@ -9097,39 +9576,74 @@ begin
       if (Item <> nil) and (Item.Kind = pok_Dict) then
         Parms[I] := Item
       else if (Item <> nil) and (Item.Kind <> pok_Null) then
+      begin
+        Result := Unfit;
         Exit;
+      end;
     end;
   end
   else if (P <> nil) and not (P.Kind in [pok_Null, pok_Num]) then
     Exit;
   Cur := ARaw;
+  Produced := 0;
   for I := 0 to N - 1 do
   begin
+    NoDecoder := False;
+    Before := Pointer(Cur);
     if Names[I] = 'Crypt' then
     begin
-      if Parms[I] <> nil then
+      if (Parms[I] <> nil) and not AProgram then
       begin
         Sub := DGetRef(Parms[I], 'Name');
-        if (Sub <> nil) and not ((Sub.Kind = pok_Name) and (Sub.NameVal = 'Identity')) then
-          Exit;
+        NoDecoder := (Sub <> nil) and (Sub.Kind = pok_Name) and (Sub.NameVal <> 'Identity');
       end;
     end
     else if Names[I] = 'FlateDecode' then
     begin
-      if Parms[I] <> nil then
-      begin
-        Sub := DGetRef(Parms[I], 'Predictor');
-        if (Sub <> nil) and not ((Sub.Kind = pok_Num) and Sub.NumExact and (Sub.NumInt = 1)) then
-          Exit;
-      end;
-      if not LandrixEInvoicePdfInflateStrict(Cur, Next) then
+      if not LandrixEInvoicePdfInflateStrict(Cur, Next) or not ApplyPredictor(Parms[I], AMap, Next) then
         Exit;
       Cur := Next;
+      ADecoded := True;
     end
-    else if (Names[I] = 'ASCIIHexDecode') or (Names[I] = 'ASCII85Decode') or (Names[I] = 'LZWDecode') or
-      (Names[I] = 'RunLengthDecode') then
-      Exit
-    else if I = N - 1 then
+    else if Names[I] = 'LZWDecode' then
+    begin
+      if not ParmInt(Parms[I], 'EarlyChange', 1, 1, Early) then
+        Exit;
+      if Early <> 0 then
+        Early := 1;
+      if not DecodeLzw(Cur, Integer(Early), Next) or not ApplyPredictor(Parms[I], AMap, Next) then
+        Exit;
+      Cur := Next;
+      ADecoded := True;
+    end
+    else if Names[I] = 'ASCIIHexDecode' then
+    begin
+      if not DecodeAsciiHex(Cur, Next) then
+        Exit;
+      Cur := Next;
+      ADecoded := True;
+    end
+    else if Names[I] = 'ASCII85Decode' then
+    begin
+      if not DecodeAscii85(Cur, Next) then
+        Exit;
+      Cur := Next;
+      ADecoded := True;
+    end
+    else if Names[I] = 'RunLengthDecode' then
+    begin
+      if AMap or not DecodeRunLength(Cur, Next) then
+        Exit;
+      Cur := Next;
+      ADecoded := True;
+    end
+    else
+      NoDecoder := True;
+    if Pointer(Cur) <> Before then
+      Produced := Produced + Length(Cur);
+    if Produced > LandrixEInvoicePdfObjectMaxStreamSize then
+      Exit;
+    if NoDecoder and (I = N - 1) and not AProgram then
     begin
       Result := True;
       Exit;
@@ -9139,25 +9653,23 @@ begin
   Result := True;
 end;
 
-{ The data veraPDF reads from a stream: for a content stream (AContent)
-  as ContentData says; otherwise with an unknown filter or DCTDecode (the
-  last filter) none, for a font program or /CIDSet (AProgram) with it as
-  the only filter the stored bytes; False (not decided) for such a filter
-  elsewhere in a chain, an encrypted document, a /Length that does not
-  hold, decode parameters, other filters and Flate data that is not a
-  clean zlib stream. }
-function TLandrixEInvoicePdfContentWalk.StreamBytes(AStream: TLandrixEInvoicePdfObject;
-  out AData: TLandrixEInvoicePdfBytes; AProgram: Boolean; AContent: Boolean): Boolean;
+{ The data veraPDF reads from a stream (AProgram: a font program or
+  /CIDSet; AMap: a /CIDToGIDMap; otherwise a content stream) as FilterData
+  says; False (not decided) for an encrypted document and a /Length that
+  does not hold.
+  DE: Die Daten, die veraPDF aus einem Stream liest (AProgram: ein
+  Fontprogramm oder /CIDSet; AMap: eine /CIDToGIDMap; sonst ein
+  Content-Stream), wie FilterData sie bestimmt; False (nicht entschieden)
+  fuer ein verschluesseltes Dokument und eine /Length, die nicht stimmt. }
+function TLandrixEInvoicePdfContentWalk.ReadStream(AStream: TLandrixEInvoicePdfObject;
+  out AData: TLandrixEInvoicePdfBytes; AProgram, AMap: Boolean; out ADecoded: Boolean): Boolean;
 var
-  Raw, Cur, Next: TLandrixEInvoicePdfBytes;
-  F, Item, L, Parms: TLandrixEInvoicePdfObject;
-  Names: array of AnsiString;
-  I: Integer;
+  Raw: TLandrixEInvoicePdfBytes;
+  L: TLandrixEInvoicePdfObject;
 begin
   Result := False;
+  ADecoded := False;
   AData := nil;
-  Cur := nil;
-  Next := nil;
   if FDoc.Encrypted then
     Exit;
   if not FDoc.GetStreamRaw(AStream, Raw) then
@@ -9165,71 +9677,16 @@ begin
   L := DGetRef(AStream, 'Length');
   if (L = nil) or (L.Kind <> pok_Num) or (L.AsInt <> Length(Raw)) then
     Exit;
-  F := DGetRef(AStream, 'Filter');
-  if AContent then
-  begin
-    Result := ContentData(AStream, F, Raw, AData);
-    Exit;
-  end;
-  if (F = nil) or (F.Kind = pok_Null) then
-  begin
-    AData := Raw;
-    Result := True;
-    Exit;
-  end;
-  Names := nil;
-  if F.Kind = pok_Name then
-  begin
-    SetLength(Names, 1);
-    Names[0] := F.NameVal;
-  end
-  else if F.Kind = pok_Arr then
-  begin
-    SetLength(Names, F.ArrCount);
-    for I := 0 to F.ArrCount - 1 do
-    begin
-      Item := ResolveRef(F.ArrItem(I));
-      if (Item = nil) or (Item.Kind <> pok_Name) then
-        Exit;
-      Names[I] := Item.NameVal;
-    end;
-  end
-  else
-    Exit;
-  for I := 0 to Integer(Length(Names)) - 1 do
-    if (Names[I] = 'DCTDecode') or (Names[I] = 'DCT') or not InList(Names[I], KnownFilters) then
-    begin
-      { veraPDF has no decoder here: a content stream or /CIDToGIDMap
-        reads as empty, a font program or /CIDSet (AProgram) as its bytes
-        undecoded (other filters with it: not decided) }
-      if AProgram then
-      begin
-        if Length(Names) = 1 then
-        begin
-          AData := Raw;
-          Result := True;
-        end;
-        Exit;
-      end;
-      { a known filter after it would read through it: not decided }
-      Result := I = Integer(Length(Names)) - 1;
-      Exit;
-    end;
-  for I := 0 to Integer(Length(Names)) - 1 do
-    if Names[I] <> 'FlateDecode' then
-      Exit;
-  Parms := DGetRef(AStream, 'DecodeParms');
-  if (Parms <> nil) and (Parms.Kind <> pok_Null) then
-    Exit;
-  Cur := Raw;
-  for I := 0 to Integer(Length(Names)) - 1 do
-  begin
-    if not LandrixEInvoicePdfInflateStrict(Cur, Next) then
-      Exit;
-    Cur := Next;
-  end;
-  AData := Cur;
-  Result := True;
+  Result := FilterData(AStream, DGetRef(AStream, 'Filter'), Raw, AProgram, AMap, AData, ADecoded);
+end;
+
+{ ReadStream without ADecoded. }
+function TLandrixEInvoicePdfContentWalk.StreamBytes(AStream: TLandrixEInvoicePdfObject;
+  out AData: TLandrixEInvoicePdfBytes; AProgram, AMap: Boolean): Boolean;
+var
+  Decoded: Boolean;
+begin
+  Result := ReadStream(AStream, AData, AProgram, AMap, Decoded);
 end;
 
 procedure TLandrixEInvoicePdfContentWalk.Run;
