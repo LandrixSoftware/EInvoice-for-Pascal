@@ -5125,13 +5125,297 @@ begin
   CheckOutcome(Doc(Show, 'Type1', Tag, Tag, '(/a)', 'FontFile3', #1#0#4#4'garbage'), par_6_2_11_4_2_1, pro_Passed,
     'a program veraPDF does not parse is not checked');
   CheckOutcome(Doc(Show, 'Type1', Tag, Tag, '(/a)', 'FontFile', '%!PS-AdobeFont-1.0: Probe'), par_6_2_11_4_2_1,
-    pro_Incomplete, 'a Type 1 program: not decided');
+    pro_Passed, 'a Type 1 program veraPDF does not parse is not checked');
   CheckOutcome(Doc('BT /F1 1 Tf ET', 'Type1', Tag, Tag, '(/a)', 'FontFile3', K), par_6_2_11_4_2_1, pro_Passed,
     'a font only selected is not checked');
   CheckOutcome(Doc('BT /F1 1 Tf () Tj ET', 'Type1', Tag, Tag, '(/a)', 'FontFile3', K), par_6_2_11_4_2_1, pro_Failed,
     'a font showing an empty string is checked');
   CheckOutcome(Doc('BT 3 Tr /F1 1 Tf (a) Tj ET', 'Type1', Tag, Tag, '(/a)', 'FontFile3', K), par_6_2_11_4_2_1,
     pro_Failed, 'a font of invisible text is checked');
+end;
+
+{ A Type 1 charstring number. }
+function T1Num(V: Integer): AnsiString;
+begin
+  if (V >= -107) and (V <= 107) then
+    Result := AnsiChar(V + 139)
+  else if (V >= 108) and (V <= 1131) then
+    Result := AnsiChar(247 + (V - 108) shr 8) + AnsiChar((V - 108) and $FF)
+  else if (V >= -1131) and (V <= -108) then
+    Result := AnsiChar(251 + (-V - 108) shr 8) + AnsiChar((-V - 108) and $FF)
+  else
+    Result := #255 + AnsiChar((V shr 24) and $FF) + AnsiChar((V shr 16) and $FF) + AnsiChar((V shr 8) and $FF) +
+      AnsiChar(V and $FF);
+end;
+
+{ A charstring: 0 AWidth hsbw endchar. }
+function T1Hsbw(AWidth: Integer): AnsiString;
+begin
+  Result := T1Num(0) + T1Num(AWidth) + #13#14;
+end;
+
+{ Type 1 encryption with key AKey after ACount zero bytes. }
+function T1Crypt(const AData: AnsiString; AKey: Integer; ACount: Integer): AnsiString;
+var
+  I: Integer;
+  R: Int64;
+  Plain: AnsiString;
+  C: Byte;
+begin
+  Plain := StringOfChar(AnsiChar(#0), ACount) + AData;
+  Result := '';
+  SetLength(Result, Length(Plain));
+  R := AKey;
+  for I := 1 to Length(Plain) do
+  begin
+    C := Byte(Ord(Plain[I]) xor (R shr 8));
+    Result[I] := AnsiChar(C);
+    R := ((C + R) * 52845 + 22719) and $FFFF;
+  end;
+end;
+
+{ A Type 1 program with the glyphs ANames (charstrings AStrings) and the
+  subroutines ASubrs: AEncoding after /Encoding ('' none), AMatrix after
+  /FontMatrix ('' none), ALenIV (4: no /lenIV entry), ARdName and ANdName the
+  names of RD and ND, ASep the bytes after eexec, ATrailer the zeros and
+  cleartomark. }
+function T1Build(const ANames, AStrings, ASubrs: array of AnsiString; const AEncoding, AMatrix, ARdName, ANdName,
+  ASep: AnsiString; ALenIV: Integer; ATrailer: Boolean): AnsiString;
+var
+  Clear, Priv, E: AnsiString;
+  I: Integer;
+begin
+  Clear := '%!PS-AdobeFont-1.0: Probe 001.000'#10'11 dict begin'#10'/FontName /Probe def'#10;
+  if AEncoding <> '' then
+    Clear := Clear + '/Encoding ' + AEncoding + ' def'#10;
+  Clear := Clear + '/PaintType 0 def'#10'/FontType 1 def'#10;
+  if AMatrix <> '' then
+    Clear := Clear + '/FontMatrix ' + AMatrix + ' readonly def'#10;
+  Clear := Clear + '/FontBBox {0 0 1000 1000} readonly def'#10'currentdict end'#10'currentfile eexec' + ASep;
+  Priv := 'dup /Private 8 dict dup begin'#10'/RD{string currentfile exch readstring pop}executeonly def'#10 +
+    '/ND{noaccess def}executeonly def'#10'/NP{noaccess put}executeonly def'#10;
+  if ALenIV <> 4 then
+    Priv := Priv + '/lenIV ' + IntToAnsi(ALenIV) + ' def'#10;
+  Priv := Priv + '/MinFeature{16 16}def'#10'/password 5839 def'#10'/BlueValues [] def'#10 + '/Subrs ' +
+    IntToAnsi(Integer(Length(ASubrs))) + ' array'#10;
+  for I := 0 to Integer(High(ASubrs)) do
+  begin
+    E := ASubrs[I];
+    if ALenIV >= 0 then
+      E := T1Crypt(E, 4330, ALenIV);
+    Priv := Priv + 'dup ' + IntToAnsi(I) + ' ' + IntToAnsi(Length(E)) + ' ' + ARdName + ' ' + E + ' NP'#10;
+  end;
+  Priv := Priv + ANdName + #10'2 index /CharStrings ' + IntToAnsi(Integer(Length(ANames))) + ' dict dup begin'#10;
+  for I := 0 to Integer(High(AStrings)) do
+  begin
+    E := AStrings[I];
+    if ALenIV >= 0 then
+      E := T1Crypt(E, 4330, ALenIV);
+    Priv := Priv + '/' + ANames[I] + ' ' + IntToAnsi(Length(E)) + ' ' + ARdName + ' ' + E + ' ' + ANdName + #10;
+  end;
+  Priv := Priv + 'end'#10'end'#10'readonly put'#10'noaccess put'#10'dup /FontName get exch definefont pop'#10 +
+    'mark currentfile closefile'#10;
+  Result := Clear + T1Crypt(Priv, 55665, 4);
+  if ATrailer then
+  begin
+    for I := 1 to 8 do
+      Result := Result + StringOfChar(AnsiChar('0'), 64) + #10;
+    Result := Result + 'cleartomark'#10;
+  end;
+end;
+
+{ 6.2.11.4.1-1, 6.2.11.4.1-2, 6.2.11.5-1, 6.2.11.8-1 and 6.2.11.4.2-1 on
+  simple Type 1 fonts with a Type 1 program (/FontFile): which programs
+  veraPDF parses, which glyphs are present, the widths of hsbw and sbw. }
+procedure TestPdfAType1;
+const
+  Std = 'StandardEncoding';
+  Mtx = '[0.001 0 0 0.001 0 0]';
+  Cust98 = '256 array 0 1 255 {1 index exch /.notdef put} for dup 98 /a put readonly';
+  Tag = '/ABCDEF+Probe';
+var
+  P, PAB, PNow, P300, K: AnsiString;
+  I: Integer;
+
+  { a program with the defaults of T1Build }
+  function Prog(const AGlyphNames, AGlyphStrings: array of AnsiString): AnsiString;
+  begin
+    Result := T1Build(AGlyphNames, AGlyphStrings, [], Std, Mtx, 'RD', 'ND', #10, 4, True);
+  end;
+
+  function Doc(const AText, AProgram, AEnc: AnsiString; AFirst: Integer; const AWidths, ADesc: AnsiString;
+    const ABase: AnsiString = '/Probe'): AnsiString;
+  var
+    Count, I: Integer;
+  begin
+    Count := 1;
+    for I := 1 to Length(AWidths) do
+      if AWidths[I] = ' ' then
+        Inc(Count);
+    Result := ContentPdf('BT /F1 1 Tf ' + AText + ' Tj ET', '', '', '/Font << /F1 10 0 R >>',
+      [ObjText(10, '<< /Type /Font /Subtype /Type1 /BaseFont ' + ABase + ' ' + AEnc + ' /FirstChar ' +
+      IntToAnsi(AFirst) + ' /LastChar ' + IntToAnsi(AFirst + Count - 1) + ' /Widths [' + AWidths +
+      '] /FontDescriptor 11 0 R >>'), ObjText(11, '<< /Type /FontDescriptor /FontName ' + ABase +
+      ' /Flags 32 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /CapHeight 700 /StemV 80' +
+      ' /FontFile 12 0 R' + ADesc + ' >>'), StreamObj(12, AProgram, ' /Length1 ' + IntToAnsi(Length(AProgram)) +
+      ' /Length2 0 /Length3 0')]);
+  end;
+
+  procedure C(const AText, AProgram: AnsiString; ARule: TLandrixEInvoicePdfARule;
+    AExpected: TLandrixEInvoicePdfARuleOutcome; const AMessage: string);
+  begin
+    CheckOutcome(Doc(AText, AProgram, '', Ord(AText[2]), '500', ''), ARule, AExpected, AMessage);
+  end;
+
+  procedure W(const AText, AProgram, AEnc: AnsiString; AFirst: Integer; const AWidths, ADesc: AnsiString;
+    AExpected: TLandrixEInvoicePdfARuleOutcome; const AMessage: string);
+  begin
+    CheckOutcome(Doc(AText, AProgram, AEnc, AFirst, AWidths, ADesc), par_6_2_11_5_1, AExpected, AMessage);
+  end;
+
+  { the program P with its separator after eexec replaced by ASep }
+  function Sep(const ASep: AnsiString): AnsiString;
+  begin
+    Result := T1Build(['.notdef', 'a'], [T1Hsbw(0), T1Hsbw(500)], [], Std, Mtx, 'RD', 'ND', ASep, 4, True);
+  end;
+
+begin
+  P := Prog(['.notdef', 'a'], [T1Hsbw(0), T1Hsbw(500)]);
+  PAB := Prog(['.notdef', 'a', 'b'], [T1Hsbw(0), T1Hsbw(500), T1Hsbw(500)]);
+  PNow := Prog(['.notdef', 'a', 'b'], [T1Hsbw(0), T1Hsbw(500), #14]);
+  P300 := Prog(['.notdef', 'a'], [T1Hsbw(300), T1Hsbw(500)]);
+  { which programs veraPDF parses }
+  C('(a)', P, par_6_2_11_4_1_1, pro_Passed, 'a Type 1 program');
+  C('(a)', 'garbage', par_6_2_11_4_1_1, pro_Failed, 'a Type 1 program without eexec');
+  C('(a)', '', par_6_2_11_4_1_1, pro_Failed, 'an empty Type 1 program');
+  C('(a)', Copy(P, 1, RawPos('eexec', P, 1) + 6), par_6_2_11_4_1_1, pro_Failed,
+    'the clear text part of a Type 1 program alone');
+  C('(a)', T1Build(['.notdef', 'a'], [T1Hsbw(0), T1Hsbw(500)], [], Std, Mtx, 'RD', 'ND', #10, 4, False),
+    par_6_2_11_4_1_1, pro_Passed, 'a Type 1 program without the zeros at its end');
+  C('(a)', Sep(#13#10), par_6_2_11_4_1_2, pro_Passed, 'CR LF after eexec');
+  C('(a)', Sep(#13), par_6_2_11_4_1_2, pro_Passed, 'CR after eexec');
+  C('(a)', Sep(' '), par_6_2_11_4_1_2, pro_Passed, 'a space after eexec');
+  C('(a)', Sep(#9), par_6_2_11_4_1_2, pro_Passed, 'a tab after eexec');
+  C('(a)', Sep(#10#10), par_6_2_11_4_1_2, pro_Passed, 'two line feeds after eexec');
+  C('(a)', Sep(''), par_6_2_11_4_1_1, pro_Incomplete, 'the encrypted part right after eexec: not decided');
+  I := RawPos('currentfile ', P, 1);
+  C('(a)', Copy(P, 1, I) + Copy(P, I + 13, MaxInt), par_6_2_11_4_1_2, pro_Passed, 'eexec without currentfile');
+  C('(a)', T1Build(['.notdef', 'a'], [T1Hsbw(0), T1Hsbw(500)], [], Std, Mtx, '-|', '|-', #10, 4, True),
+    par_6_2_11_4_1_2, pro_Passed, '-| and |- for RD and ND');
+  C('(a)', T1Build(['.notdef', 'a'], [T1Hsbw(0), T1Hsbw(500)], [], Std, Mtx, 'RD', 'ND', #10, 0, True),
+    par_6_2_11_4_1_2, pro_Passed, '/lenIV 0');
+  C('(a)', T1Build(['.notdef', 'a'], [T1Hsbw(0), T1Hsbw(500)], [], Std, Mtx, 'RD', 'ND', #10, 2, True),
+    par_6_2_11_4_1_2, pro_Passed, '/lenIV 2');
+  C('(a)', T1Build(['.notdef', 'a'], [T1Hsbw(0), T1Hsbw(500)], [], Std, Mtx, 'RD', 'ND', #10, -1, True),
+    par_6_2_11_4_1_2, pro_Incomplete, '/lenIV -1: not decided');
+  { which glyphs are present }
+  C('(b)', P, par_6_2_11_4_1_2, pro_Failed, 'a name the program lacks');
+  C('(a)', Prog(['.notdef', 'a'], [T1Hsbw(0), #14]), par_6_2_11_4_1_2, pro_Failed,
+    'a glyph without hsbw counts as missing');
+  C('(a)', Prog(['a'], [T1Hsbw(500)]), par_6_2_11_4_1_2, pro_Passed, 'a program without .notdef');
+  C('(a)', T1Build(['.notdef', 'a'], [T1Hsbw(0), T1Hsbw(500)], [], '', Mtx, 'RD', 'ND', #10, 4, True),
+    par_6_2_11_4_1_2, pro_Failed, 'a program without /Encoding gives no code a name');
+  C('(b)', T1Build(['.notdef', 'a'], [T1Hsbw(0), T1Hsbw(500)], [], Cust98, Mtx, 'RD', 'ND', #10, 4, True),
+    par_6_2_11_4_1_2, pro_Passed, 'the program''s own encoding');
+  CheckOutcome(Doc('(b)', T1Build(['.notdef', 'a'], [T1Hsbw(0), T1Hsbw(500)], [], Cust98, Mtx, 'RD', 'ND', #10, 4,
+    True), '/Encoding << /Differences [97 /a] >>', 98, '500', ''), par_6_2_11_4_1_2, pro_Passed,
+    'a code /Differences leaves out takes the program''s encoding');
+  CheckOutcome(Doc('(b)', T1Build(['.notdef', 'a'], [T1Hsbw(0), T1Hsbw(500)], [], Cust98, Mtx, 'RD', 'ND', #10, 4,
+    True), '/Encoding /WinAnsiEncoding', 98, '500', ''), par_6_2_11_4_1_2, pro_Failed,
+    '/WinAnsiEncoding replaces the program''s encoding');
+  CheckOutcome(Doc('<01>', P300, '', 1, '300', ''), par_6_2_11_4_1_2, pro_Failed,
+    'a code the program''s encoding maps to .notdef is missing');
+  CheckOutcome(Doc('<00>', P, '', 0, '0', ''), par_6_2_11_4_1_2, pro_Passed, 'code 0 counts as present');
+  C('(a)', Prog(['.notdef', 'a'], [T1Hsbw(0), T1Num(0) + T1Num(3) + #12#16 + T1Hsbw(500)]),
+    par_6_2_11_4_1_2, pro_Incomplete, 'callothersubr before hsbw: not decided');
+  { .notdef }
+  CheckOutcome(Doc('(a)', P, '/Encoding << /Differences [97 /.notdef] >>', 97, '0', ''), par_6_2_11_8_1,
+    pro_Failed, 'the font''s encoding names .notdef');
+  CheckOutcome(Doc('(a)', P, '/Encoding << /Differences [97 /.notdef] >>', 97, '0', ''), par_6_2_11_4_1_2,
+    pro_Failed, 'a code named .notdef is missing');
+  CheckOutcome(Doc('<00>', P, '', 0, '0', ''), par_6_2_11_8_1, pro_Passed,
+    '.notdef through the program''s encoding');
+  { widths }
+  W('(a)', P, '', 97, '500', '', pro_Passed, 'the width of hsbw');
+  W('(a)', P, '', 97, '600', '', pro_Failed, 'a width other than that of hsbw');
+  W('(a)', Prog(['.notdef', 'a'], [T1Hsbw(0), T1Num(0) + T1Num(0) + T1Num(500) + T1Num(0) + #12#7#14]), '', 97,
+    '600', '', pro_Failed, 'the width of sbw');
+  W('(a)', Prog(['.notdef', 'a'], [T1Hsbw(0), T1Num(0) + T1Num(0) + T1Num(500) + T1Num(0) + #12#7#14]), '', 97,
+    '500', '', pro_Passed, 'the width of sbw matches');
+  W('(a)', T1Build(['.notdef', 'a'], [T1Hsbw(0), T1Num(0) + #10#14], [T1Num(0) + T1Num(500) + #13#11], Std, Mtx,
+    'RD', 'ND', #10, 4, True), '', 97, '600', '', pro_Failed, 'hsbw in a subroutine');
+  W('(a)', T1Build(['.notdef', 'a'], [T1Hsbw(0), T1Num(0) + #10#14], [T1Num(0) + T1Num(500) + #13#11], Std, Mtx,
+    'RD', 'ND', #10, 4, True), '', 97, '500', '', pro_Passed, 'hsbw in a subroutine matches');
+  W('(a)', Prog(['.notdef', 'a'], [T1Hsbw(0), T1Num(0) + T1Num(1000) + T1Num(2) + #12#12#13#14]), '', 97, '600', '',
+    pro_Failed, 'a width from div');
+  W('(a)', Prog(['.notdef', 'a'], [T1Hsbw(0), T1Num(0) + T1Num(1000) + T1Num(2) + #12#12#13#14]), '', 97, '500', '',
+    pro_Passed, 'a width from div matches');
+  W('(a)', Prog(['.notdef', 'a'], [T1Hsbw(0), T1Num(0) + #255#0#0#1#$F4#13#14]), '', 97, '500', '', pro_Passed,
+    'a width of five bytes');
+  W('(a)', Prog(['.notdef', 'a', 'b', 'c'], [T1Hsbw(0), T1Num(0) + T1Num(700) + #13 + T1Num(0) + T1Num(0) +
+    T1Num(0) + T1Num(98) + T1Num(99) + #12#6, T1Hsbw(300), T1Hsbw(400)]), '', 97, '500', '', pro_Failed,
+    'seac takes the width of hsbw');
+  W('(a)', Prog(['.notdef', 'a', 'a'], [T1Hsbw(0), T1Hsbw(500), T1Hsbw(600)]), '', 97, '600', '', pro_Passed,
+    'the last glyph of a name counts');
+  W('(a)', Prog(['.notdef', 'a', 'a'], [T1Hsbw(0), T1Hsbw(500), T1Hsbw(600)]), '', 97, '500', '', pro_Failed,
+    'the first glyph of a name does not count');
+  W('(a)', T1Build(['.notdef', 'a'], [T1Hsbw(0), T1Hsbw(500)], [], Std, '[0.002 0 0 0.002 0 0]', 'RD', 'ND', #10, 4,
+    True), '', 97, '500', '', pro_Failed, '/FontMatrix scales the width');
+  W('(a)', T1Build(['.notdef', 'a'], [T1Hsbw(0), T1Hsbw(500)], [], Std, '[0.002 0 0 0.002 0 0]', 'RD', 'ND', #10, 4,
+    True), '', 97, '1000', '', pro_Passed, '/FontMatrix scales the width, matching');
+  W('(a)', T1Build(['.notdef', 'a'], [T1Hsbw(0), T1Hsbw(500)], [], Std, '[0.001 0.001 0 0.001 0 0]', 'RD', 'ND',
+    #10, 4, True), '', 97, '500', '', pro_Passed, 'only the first element of /FontMatrix counts');
+  W('(a)', T1Build(['.notdef', 'a'], [T1Hsbw(0), T1Hsbw(500)], [], Std, '[1 0 0 1 0 0]', 'RD', 'ND', #10, 4, True),
+    '', 97, '500000', '', pro_Passed, 'an integer /FontMatrix');
+  W('(a)', T1Build(['.notdef', 'a'], [T1Hsbw(0), T1Hsbw(500)], [], Std, '', 'RD', 'ND', #10, 4, True), '', 97,
+    '0', '', pro_Failed, 'without /FontMatrix the scale is 0.001');
+  W('(a)', Prog(['.notdef', 'a'], [T1Hsbw(0), T1Num(0) + T1Num(0) + #21 + T1Hsbw(500)]), '', 97, '600', '',
+    pro_Failed, 'rmoveto before hsbw');
+  W('(a)', Prog(['.notdef', 'a'], [T1Hsbw(0), T1Num(0) + T1Num(500) + #13]), '', 97, '500', '', pro_Passed,
+    'a charstring without endchar');
+  W('(a)', Prog(['.notdef', 'a'], [T1Hsbw(0), T1Num(0) + T1Num(500) + #13#0#0#2]), '', 97, '600', '', pro_Failed,
+    'bytes after hsbw do not count');
+  W('(a)', Prog(['.notdef', 'a'], [T1Hsbw(0), #14]), '', 97, '0', '', pro_Passed, 'a glyph without hsbw has width 0');
+  W('(a)', Prog(['.notdef', 'a'], [T1Hsbw(0), #14]), '', 97, '500', '', pro_Failed,
+    'a glyph without hsbw has width 0, not 500');
+  W('(b)', P300, '', 98, '0', '', pro_Passed, 'a missing glyph has width 0, not that of .notdef');
+  W('(b)', P300, '', 98, '300', '', pro_Failed, 'a missing glyph does not take the width of .notdef');
+  W('(c)', PNow, '', 99, '300', ' /MissingWidth 300', pro_Passed, 'a missing glyph takes /MissingWidth');
+  W('(c)', PNow, '', 99, '0', ' /MissingWidth 300', pro_Failed, 'a missing glyph takes /MissingWidth, not 0');
+  W('(b)', PNow, '', 98, '300', ' /MissingWidth 300', pro_Passed, 'a glyph without hsbw takes /MissingWidth');
+  W('<01>', P300, '', 1, '300', '', pro_Passed, 'a code the program''s encoding maps to .notdef');
+  W('<01>', P300, '', 1, '0', '', pro_Failed, 'a code the program''s encoding maps to .notdef, not 0');
+  W('(c)', T1Build(['.notdef', 'a'], [T1Hsbw(300), T1Hsbw(500)], [], Cust98, Mtx, 'RD', 'ND', #10, 4, True), '', 99,
+    '300', '', pro_Passed, 'a code a custom encoding of the program maps to .notdef');
+  W('<01>', Prog(['a'], [T1Hsbw(500)]), '', 1, '0', '', pro_Passed, '.notdef the program lacks has width 0');
+  W('<00>', Prog(['a'], [T1Hsbw(500)]), '', 0, '300', ' /MissingWidth 300', pro_Passed,
+    '.notdef the program lacks takes /MissingWidth');
+  W('<00>', Prog(['.notdef', 'a'], [#14, T1Hsbw(500)]), '', 0, '0', '', pro_Passed, '.notdef without hsbw');
+  { values beyond what this reader decides }
+  W('(a)', T1Build(['.notdef', 'a'], [T1Hsbw(0), T1Hsbw(500)], [], Std, '[1000000000000000000000000 0 0 0.001 0 0]',
+    'RD', 'ND', #10, 4, True), '', 97, '500', '', pro_Incomplete, 'a number of 25 digits in /FontMatrix: not decided');
+  W('(a)', T1Build(['.notdef', 'a'], [T1Hsbw(0), T1Hsbw(500)], [], Std, '[10000000 0 0 0.001 0 0]', 'RD', 'ND', #10,
+    4, True), '', 97, '500', '', pro_Incomplete, 'a large /FontMatrix: not decided');
+  K := T1Num(1);
+  for I := 1 to 4 do
+    K := K + T1Num(1) + T1Num(30000) + #12#12#12#12;
+  W('(a)', Prog(['.notdef', 'a'], [T1Hsbw(0), K + T1Num(500) + #13#14]), '', 97, '500', '', pro_Incomplete,
+    'div growing beyond the limit: not decided');
+  W('(a)', Prog(['.notdef', 'a'], [T1Hsbw(0), T1Num(2147483647) + #10 + T1Hsbw(500)]), '', 97, '500', '',
+    pro_Incomplete, 'callsubr with a large index: not decided');
+  { /CharSet }
+  CheckOutcome(Doc('(a)', PAB, '', 97, '500', ' /CharSet (/a/b)', Tag), par_6_2_11_4_2_1, pro_Passed,
+    'a /CharSet with the glyphs of a Type 1 program');
+  CheckOutcome(Doc('(a)', PAB, '', 97, '500', ' /CharSet (/a)', Tag), par_6_2_11_4_2_1, pro_Failed,
+    'a /CharSet without a glyph of a Type 1 program');
+  CheckOutcome(Doc('(a)', PAB, '', 97, '500', ' /CharSet (/a/b/c)', Tag), par_6_2_11_4_2_1, pro_Failed,
+    'a /CharSet with a name a Type 1 program lacks');
+  CheckOutcome(Doc('(a)', PAB, '', 97, '500', ' /CharSet (/.notdef/a/b)', Tag), par_6_2_11_4_2_1, pro_Passed,
+    '.notdef may be listed for a Type 1 program');
+  CheckOutcome(Doc('(a)', PNow, '', 97, '500', ' /CharSet (/a/b)', Tag), par_6_2_11_4_2_1, pro_Failed,
+    'a glyph without hsbw is not in the program');
+  CheckOutcome(Doc('(a)', PNow, '', 97, '500', ' /CharSet (/a)', Tag), par_6_2_11_4_2_1, pro_Passed,
+    'a glyph without hsbw need not be listed');
 end;
 
 { 6.2.4: colour spaces used in content. }
@@ -6178,6 +6462,7 @@ begin
   RegisterTest('PdfA.ProgramFilters', TestPdfAProgramFilters);
   RegisterTest('PdfA.Decoders', TestPdfADecoders);
   RegisterTest('PdfA.CharSet', TestPdfACharSet);
+  RegisterTest('PdfA.Type1', TestPdfAType1);
   RegisterTest('PdfA.Signatures', TestPdfASignatures);
   RegisterTest('PdfA.NameTrees', TestPdfANameTrees);
   RegisterTest('PdfA.OrderLoops', TestPdfAOrderLoops);

@@ -438,7 +438,7 @@ implementation
 
 uses
   SysUtils, LandrixEInvoicePdfFontProgram, LandrixEInvoicePdfTrueType, LandrixEInvoicePdfFontGlyphs,
-  LandrixEInvoicePdfGlyphList, LandrixEInvoicePdfCff;
+  LandrixEInvoicePdfGlyphList, LandrixEInvoicePdfCff, LandrixEInvoicePdfType1;
 
 const
   { q may nest 28 levels deep (ISO 19005-2, 6.1.13) }
@@ -3593,9 +3593,11 @@ type
     Last: Int64;
     Widths: TLandrixEInvoicePdfObject;
     MissingW: Double;
-    { a Type 1 font: its CFF program (not owned, nil without one veraPDF
-      parses) and the names its dictionary's encoding gives (HasName) }
+    { a Type 1 font: its CFF or Type 1 program (not owned, nil without one
+      veraPDF parses) and the names its dictionary's encoding gives
+      (HasName) }
     Cff: TLandrixEInvoicePdfCffProgram;
+    T1: TLandrixEInvoicePdfType1Program;
     HasName: array[0..255] of Boolean;
     Names: array[0..255] of AnsiString;
     destructor Destroy; override;
@@ -4037,6 +4039,86 @@ begin
   else
     { not decided: 1, and every rule stays open }
     AMayThrow := True;
+  end;
+end;
+
+{ The Type 1 program of the stream AStream (FontFile), read once; nil
+  where its data are not decided (or the decoding budget is spent). }
+function Type1Of(AWalk: TLandrixEInvoicePdfContentWalk; AStream: TLandrixEInvoicePdfObject): TLandrixEInvoicePdfType1Program;
+var
+  Key: string;
+  Idx: Integer;
+  Data: TLandrixEInvoicePdfBytes;
+begin
+  Key := 't1/' + AWalk.ObjId(AStream);
+  if AWalk.FTrueTypeCache.Find(Key, Idx) then
+  begin
+    Result := TLandrixEInvoicePdfType1Program(AWalk.FTrueTypeCache.Objects[Idx]);
+    Exit;
+  end;
+  Result := nil;
+  Data := nil;
+  if not AWalk.FBudgetSpent and AWalk.StreamBytes(AStream, Data, True) then
+  begin
+    Inc(AWalk.FTotalBytes, Int64(Length(Data)));
+    if AWalk.FTotalBytes > MaxTotalBytes then
+    begin
+      AWalk.FBudgetSpent := True;
+      AWalk.FIncomplete := True;
+    end
+    else
+    begin
+      Result := TLandrixEInvoicePdfType1Program.Create(Data);
+      { the decryption, the charstrings run and ordering the names count
+        against the same budget }
+      Inc(AWalk.FTotalBytes, 2 * Int64(Length(Data)) + 4 * Result.Work + 20 * Result.NameBytes);
+      if AWalk.FTotalBytes > MaxTotalBytes then
+      begin
+        AWalk.FBudgetSpent := True;
+        AWalk.FIncomplete := True;
+      end;
+    end;
+  end;
+  AWalk.FTrueTypeCache.AddObject(Key, Result);
+end;
+
+{ The state of the Type 1 program (/FontFile) of the simple font D of
+  /Subtype Type1 as Prog (TFontFacts): an accepted program is parsed (2), a
+  rejected one not parsed (3); not decided (1) next to /FontFile2 or
+  /FontFile3, for a /BaseFont that is not a name or whose subset tag is not
+  decided. AProgram: the program.
+  DE: Der Zustand des Type-1-Programms (/FontFile) der einfachen Schrift D
+  mit /Subtype Type1 als Prog (TFontFacts): ein angenommenes Programm ist
+  geparst (2), ein abgelehntes nicht geparst (3); nicht entschieden (1)
+  neben /FontFile2 oder /FontFile3, fuer einen /BaseFont, der kein Name
+  ist oder dessen Teilmengen-Kennzeichen nicht entschieden ist. AProgram:
+  das Programm. }
+function Type1Prog(AWalk: TLandrixEInvoicePdfContentWalk; D: TLandrixEInvoicePdfObject;
+  out AProgram: TLandrixEInvoicePdfType1Program): Integer;
+var
+  Desc, FF, V: TLandrixEInvoicePdfObject;
+  Subset: Integer;
+begin
+  Result := 1;
+  AProgram := nil;
+  Desc := FontDescriptor(AWalk, D);
+  FF := DescStream(AWalk, Desc, 'FontFile');
+  if (FF = nil) or (DescStream(AWalk, Desc, 'FontFile2') <> nil) or (DescStream(AWalk, Desc, 'FontFile3') <> nil) then
+    Exit;
+  V := AWalk.DGetRef(D, 'BaseFont');
+  if (V = nil) or (V.Kind <> pok_Name) then
+    Exit;
+  Subset := NameSubset(V.NameVal);
+  if (Subset = 2) or (Subset = -1) then
+    Exit;
+  AProgram := Type1Of(AWalk, FF);
+  if AProgram = nil then
+    Exit;
+  case AProgram.Load of
+    pfl_Accepted:
+      Result := 2;
+    pfl_Rejected:
+      Result := 3;
   end;
 end;
 
@@ -4515,7 +4597,8 @@ end;
   MacExpertEncoding or WinAnsiEncoding by name, or as /BaseEncoding of a
   dictionary, with /Differences), whatever the program; no name otherwise.
   A standard 14 name with an empty or no descriptor: not decided. Presence and widths: with a CFF
-  program veraPDF parses (ACff, not CID-keyed) only (see SimpleCode).
+  program veraPDF parses (ACff, not CID-keyed) or a Type 1 program it
+  parses (AT1) only (see SimpleCode).
   DE: Die Glyph-Fakten einer Type-1-Schrift D (GlyphKind 4), oder wo ihre
   Namen nicht entschieden sind GlyphKind 1 (3 ohne ein Programm, das
   veraPDF parst). Name: allein die Kodierung des Dictionarys
@@ -4524,9 +4607,10 @@ end;
   Programm; sonst kein Name. Ein Standard-14-Name mit leerem oder ohne
   Deskriptor: nicht entschieden.
   Vorhandensein und Breiten: nur mit einem CFF-Programm, das veraPDF parst
-  (ACff, nicht CID-basiert; siehe SimpleCode). }
+  (ACff, nicht CID-basiert), oder einem Type-1-Programm, das es parst
+  (AT1; siehe SimpleCode). }
 procedure Type1GlyphFacts(AWalk: TLandrixEInvoicePdfContentWalk; F: TFontFacts; D: TLandrixEInvoicePdfObject;
-  AProg: Integer; ACff: TLandrixEInvoicePdfCffProgram);
+  AProg: Integer; ACff: TLandrixEInvoicePdfCffProgram; AT1: TLandrixEInvoicePdfType1Program);
 var
   Raw, E, B, Desc, V: TLandrixEInvoicePdfObject;
   Names: TLandrixEInvoicePdfGlyphNames;
@@ -4584,7 +4668,8 @@ begin
     end;
   if Unsure then
     Exit;
-  Full := (AProg = 2) and (ACff <> nil) and (ACff.Load = pfl_Accepted) and not ACff.IsCid;
+  Full := (AProg = 2) and (((ACff <> nil) and (ACff.Load = pfl_Accepted) and not ACff.IsCid) or
+    ((AT1 <> nil) and (AT1.Load = pfl_Accepted)));
   S := TSimpleFacts.Create;
   F.Glyphs := S;
   for C := 0 to 255 do
@@ -4612,11 +4697,19 @@ begin
   F.GlyphKind := 4;
   if not Full then
     Exit;
-  S.Cff := ACff;
   SimpleDictSetup(AWalk, F, D, S);
   { a code looks up two names in the charset, each comparing up to 20
     names byte by byte }
-  Longest := ACff.MaxNameLen;
+  if AT1 <> nil then
+  begin
+    S.T1 := AT1;
+    Longest := AT1.MaxNameLen;
+  end
+  else
+  begin
+    S.Cff := ACff;
+    Longest := ACff.MaxNameLen;
+  end;
   for C := 0 to 255 do
     if Length(Names[C]) > Longest then
       Longest := Length(Names[C]);
@@ -4631,7 +4724,13 @@ end;
   a code without a name the glyph the program's own encoding gives (by
   name for Standard and Expert), glyph 0 for a name the charset lacks or a
   glyph beyond the charstrings; where the program has no width (-1), the
-  descriptor's /MissingWidth, else 0.
+  descriptor's /MissingWidth, else 0. With a Type 1 program: the name of the
+  font's encoding, for a code without one the name of the program's own
+  encoding (no name without one); code 0 and a name other than .notdef
+  whose glyph has a width (hsbw or sbw) are present; the width of the
+  glyph of the name, /MissingWidth (else 0) for a name the program lacks
+  or whose glyph has no width; not decided for a code without a name and
+  for .notdef named by the font's encoding.
   DE: Vorhandensein und Breiten von Code C der einfachen Schrift S (siehe
   SimpleGlyphFacts und Type1GlyphFacts), einmal; ist das Budget
   verbraucht, nicht entschieden. Mit einem CFF-Programm: die Glyphe des
@@ -4641,7 +4740,14 @@ end;
   Kodierung des Programms gibt (ueber den Namen bei Standard und Expert),
   Glyphe 0 fuer einen Namen, den das Charset nicht hat, oder eine Glyphe
   jenseits der Charstrings; wo das Programm keine Breite hat (-1),
-  /MissingWidth des Deskriptors, sonst 0. }
+  /MissingWidth des Deskriptors, sonst 0. Mit einem Type-1-Programm: der
+  Name aus der Kodierung der Schrift, fuer einen Code ohne ihn der Name aus
+  der eigenen Kodierung des Programms (ohne sie kein Name); Code 0 und ein
+  Name ausser .notdef, dessen Glyphe eine Breite hat (hsbw oder sbw), sind
+  vorhanden; die Breite der Glyphe des Namens, /MissingWidth (sonst 0)
+  fuer einen Namen, den das Programm nicht hat oder dessen Glyphe keine
+  Breite hat; nicht entschieden fuer einen Code ohne Namen und fuer
+  .notdef aus der Kodierung der Schrift. }
 procedure SimpleCode(AWalk: TLandrixEInvoicePdfContentWalk; S: TSimpleFacts; C: Integer);
 var
   U: Boolean;
@@ -4650,6 +4756,9 @@ var
   Gid: Integer;
   W: Single;
   K: TLandrixEInvoicePdfCffWidthKind;
+  TK: TLandrixEInvoicePdfType1WidthKind;
+  TW: Double;
+  Named: Boolean;
 begin
   S.Done[C] := True;
   S.PresKind[C] := 2;
@@ -4691,6 +4800,40 @@ begin
     end
     else
       S.ProgW[C] := W;
+  end
+  else if S.T1 <> nil then
+  begin
+    { a Type 1 program: the name of the font's encoding, else of the
+      program's own encoding (none without one) }
+    if S.HasName[C] then
+    begin
+      Name := S.Names[C];
+      Named := True;
+    end
+    else
+      Named := S.T1.BuiltinName(C, Name);
+    TK := ptw_None;
+    TW := 0;
+    if Named then
+      TW := S.T1.Width(Name, TK);
+    if C = 0 then
+      S.PresKind[C] := 0
+    else if Named and (Name <> '.notdef') and (TK = ptw_Value) then
+      S.PresKind[C] := 0
+    else if not Named or (Name = '.notdef') or (TK = ptw_None) then
+      S.PresKind[C] := 1;
+    { the width: of the glyph of the name (.notdef only through the
+      program's encoding), /MissingWidth for a glyph the program lacks or
+      that has no width; a code without a name and .notdef through the
+      font's encoding: not decided }
+    if not Named or (S.HasName[C] and (Name = '.notdef')) or (TK = ptw_Unsure) then
+      Exit;
+    if TK = ptw_Value then
+      S.ProgW[C] := TW
+    else if S.KM = 2 then
+      Exit
+    else
+      S.ProgW[C] := S.MissingW;
   end
   else
   begin
@@ -5075,31 +5218,34 @@ begin
 end;
 
 { 6.2.11.4.2-1 on the simple Type 1 font D with its /BaseFont ABase, its
-  program state AProg (TFontFacts) and its CFF program ACff: a subset (a
+  program state AProg (TFontFacts) and its CFF program ACff or Type 1
+  program AT1: a subset (a
   /BaseFont with a subset tag) with a program veraPDF parses and a
   /CharSet string fails when the names of the string (CharSetNames) and
   the glyph names of the program differ: a name the program lacks, or a
   glyph name other than .notdef the string lacks (order and repeats do not
-  count). Not decided for a program not decided, a Type 1 program
-  (/FontFile, not read yet, also next to /FontFile3), a /FontFile3 other
-  than Type1C (OpenType) and when the decoding budget is spent.
+  count); the glyphs of a Type 1 program are those with a width. Not
+  decided for a program not decided, a /FontFile next to /FontFile3, a
+  /FontFile3 other than Type1C (OpenType) and when the decoding budget is
+  spent.
   DE: 6.2.11.4.2-1 fuer die einfache Type-1-Schrift D mit ihrem /BaseFont
   ABase, dem Zustand ihres Programms AProg (TFontFacts) und ihrem
-  CFF-Programm ACff: eine Teilmenge (ein /BaseFont mit
+  CFF-Programm ACff oder Type-1-Programm AT1: eine Teilmenge (ein /BaseFont mit
   Teilmengen-Kennzeichen) mit einem Programm, das veraPDF parst, und einem
   /CharSet-String scheitert, wenn die Namen des Strings (CharSetNames) und
   die Glyphnamen des Programms verschieden sind: ein Name, den das
   Programm nicht hat, oder ein Glyphname ausser .notdef, der im String
-  fehlt (Reihenfolge und Wiederholungen zaehlen nicht). Nicht entschieden
-  fuer ein nicht entschiedenes Programm, ein Type-1-Programm (/FontFile,
-  noch nicht gelesen, auch neben /FontFile3), ein /FontFile3 ausser Type1C
-  (OpenType) und wenn das Dekodier-Budget verbraucht ist. }
+  fehlt (Reihenfolge und Wiederholungen zaehlen nicht); die Glyphen eines
+  Type-1-Programms sind die mit einer Breite. Nicht entschieden fuer ein
+  nicht entschiedenes Programm, ein /FontFile neben /FontFile3, ein
+  /FontFile3 ausser Type1C (OpenType) und wenn das Dekodier-Budget
+  verbraucht ist. }
 procedure CharSetRule(AWalk: TLandrixEInvoicePdfContentWalk; F: TFontFacts; D, ABase: TLandrixEInvoicePdfObject;
-  AProg: Integer; ACff: TLandrixEInvoicePdfCffProgram);
+  AProg: Integer; ACff: TLandrixEInvoicePdfCffProgram; AT1: TLandrixEInvoicePdfType1Program);
 var
   S, FF: TLandrixEInvoicePdfObject;
   Names: TCharSetNames;
-  HasMissing, HasExtra: Boolean;
+  HasMissing, HasExtra, Compared: Boolean;
   Missing, Extra: AnsiString;
 begin
   if (ABase = nil) or (ABase.Kind <> pok_Name) or not SubsetTag(ABase.NameVal) or (AProg = 0) or (AProg = 3) then
@@ -5108,8 +5254,9 @@ begin
   if (S = nil) or (S.Kind <> pok_Str) then
     Exit;
   FF := DescStream(AWalk, FontDescriptor(AWalk, D), 'FontFile3');
-  if (AProg <> 2) or (ACff = nil) or ACff.IsCid or (DescStream(AWalk, FontDescriptor(AWalk, D), 'FontFile') <> nil) or
-    (FF = nil) or (SubtypeName(AWalk, FF) <> 'Type1C') then
+  if not ((AProg = 2) and (AT1 <> nil) and (AT1.Load = pfl_Accepted)) and ((AProg <> 2) or (ACff = nil) or
+    ACff.IsCid or (DescStream(AWalk, FontDescriptor(AWalk, D), 'FontFile') <> nil) or (FF = nil) or
+    (SubtypeName(AWalk, FF) <> 'Type1C')) then
   begin
     { a CID-keyed program: veraPDF stops (FontFacts) }
     if (ACff = nil) or not ACff.IsCid then
@@ -5124,7 +5271,13 @@ begin
     AWalk.FBudgetSpent := True;
     AWalk.FIncomplete := True;
   end;
-  if AWalk.FBudgetSpent or not CharSetNames(S.StrVal, Names) or not ACff.CompareNames(Names, HasMissing, HasExtra, Missing, Extra) then
+  if AWalk.FBudgetSpent or not CharSetNames(S.StrVal, Names) then
+    Compared := False
+  else if AT1 <> nil then
+    Compared := AT1.CompareNames(Names, HasMissing, HasExtra, Missing, Extra)
+  else
+    Compared := ACff.CompareNames(Names, HasMissing, HasExtra, Missing, Extra);
+  if not Compared then
   begin
     F.Add(pcc_CharSet, True, ' /CharSet not decided');
     Exit;
@@ -5470,6 +5623,7 @@ var
   Idx, Prog, Std: Integer;
   V, V2, FF, Raw: TLandrixEInvoicePdfObject;
   Cff: TLandrixEInvoicePdfCffProgram;
+  T1: TLandrixEInvoicePdfType1Program;
   TT: TLandrixEInvoicePdfTrueTypeProgram;
   Throws: Boolean;
 begin
@@ -5487,6 +5641,7 @@ begin
   else
     Result.Lbl := 'font';
   Cff := nil;
+  T1 := nil;
   Sub := SubtypeName(AWalk, F);
   if Sub = 'Type0' then
   begin
@@ -5525,6 +5680,9 @@ begin
         Result.Throws := True;
     end;
   end;
+  { a Type 1 program (/FontFile); MMType1: not decided }
+  if (Sub = 'Type1') and (Prog = 1) and (DescStream(AWalk, FontDescriptor(AWalk, F), 'FontFile') <> nil) then
+    Prog := Type1Prog(AWalk, F, T1);
   if (Sub = 'TrueType') and (Prog = 1) then
   begin
     FF := DescStream(AWalk, FontDescriptor(AWalk, F), 'FontFile2');
@@ -5563,7 +5721,7 @@ begin
   else
     Result.GlyphKind := 1;
   { a Type 1 font with a program not decided and no /BaseFont name: every
-    rule stays open (not decided before Type 1 programs are read) }
+    rule stays open (not decided) }
   if ((Sub = 'Type1') or (Sub = 'MMType1')) and (Prog = 1) and ((V = nil) or (V.Kind <> pok_Name)) then
     Result.Throws := True;
   Std := 0;
@@ -5577,8 +5735,8 @@ begin
   FontWidths(AWalk, Result, F, Std);
   if (Sub = 'Type1') or (Sub = 'MMType1') then
   begin
-    Type1GlyphFacts(AWalk, Result, F, Prog, Cff);
-    CharSetRule(AWalk, Result, F, V, Prog, Cff);
+    Type1GlyphFacts(AWalk, Result, F, Prog, Cff, T1);
+    CharSetRule(AWalk, Result, F, V, Prog, Cff, T1);
   end;
   if Sub = 'TrueType' then
   begin

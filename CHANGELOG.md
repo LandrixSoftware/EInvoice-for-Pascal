@@ -315,9 +315,23 @@ Supported invoice standards are documented per release.
   `/CharSet` string must name exactly the glyphs of the program: a name the program lacks or a glyph name other than
   `.notdef` it lacks fails; order and repeats do not count. The string is read as veraPDF reads it: PDF names apart by
   white space and comments, up to the first token that is no name, `#` not decoded. Not decided: a name with `#`, a
-  token after the names that starts with `(`, `<`, `>` or `[`, a Type 1 program (`/FontFile`, not read yet) and an
-  OpenType program. A `/CharSet` that is no string, a font without a program and a program veraPDF does not parse are
+  token after the names that starts with `(`, `<`, `>` or `[` and an OpenType program (Type 1 programs: see the
+  ninth part). A `/CharSet` that is no string, a font without a program and a program veraPDF does not parse are
   not checked. Compared by the test oracle (1196 test PDFs); corpus: all 6 failures found, no false positives.
+- PDF/A level 1, stage E, ninth part (Type 1 programs): the new internal unit `LandrixEInvoicePdfType1` reads Type 1
+  font programs (`/FontFile`) as veraPDF does, so 6.2.11.4.1-1, 6.2.11.4.1-2, 6.2.11.5-1, 6.2.11.8-1 and 6.2.11.4.2-1
+  are decided for simple `/Type1` fonts with such a program. A program without the bytes `eexec` or with nothing
+  after it is not parsed; `/Length1` to `/Length3` do not count. The clear text part gives `/Encoding`
+  (`StandardEncoding` or the usual array) and `/FontMatrix` (only its first element scales the widths; default
+  0.001); the encrypted part `/lenIV`, `/Subrs` and `/CharStrings` (`RD`/`-|`, `ND`/`|-`). The width of a glyph comes
+  from `hsbw` or `sbw` at the start of its charstring (numbers, `callsubr`, `return`, `div` and `rmoveto` before it);
+  a glyph whose charstring ends before a width counts as missing and is not part of the program for `/CharSet`; of
+  two glyphs of one name the last counts. A code takes the name of the font's encoding, else of the program's own
+  encoding (none without one); a missing glyph takes `/MissingWidth`, else 0, a code the program's encoding maps to
+  `.notdef` the width of `.notdef`. Not decided: the encrypted part in hexadecimal form, PFB segments, white space
+  after `eexec` other than CR, LF, CR LF, two LF, a space or a tab, a layout other than the usual one, a negative
+  `/lenIV`, other operators before the width (such as `callothersubr`), `MMType1` fonts, a `/FontFile` next to
+  `/FontFile2` or `/FontFile3` and standard 14 names. Compared by the test oracle (1268 test PDFs, no differences).
 - `tools/pdfcheck/test-oracle.py`: runs veraPDF on the PDF of every PDF/A unit test (the test runner writes them with
   `-pdfa-dump=<folder>`) and compares every rule the native check decides, its prediction that veraPDF stops, and
   every test that says veraPDF stops, with veraPDF itself (627 test PDFs, ~5 minutes; known conservative differences
