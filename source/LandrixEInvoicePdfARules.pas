@@ -487,7 +487,7 @@ const
       Text: 'The CMap of a Type 0 font is an Identity CMap or matches the CIDSystemInfo of its CIDFont'),
     (Number: '6.2.11.3.2-1'; Coverage: prc_Full; Text: 'An embedded CIDFontType2 font has /CIDToGIDMap'),
     (Number: '6.2.11.3.3-1'; Coverage: prc_Full; Text: 'The CMap of a Type 0 font is predefined or embedded'),
-    (Number: '6.2.11.3.3-2'; Coverage: prc_None; Text: 'An embedded CMap has the /WMode of its dictionary'),
+    (Number: '6.2.11.3.3-2'; Coverage: prc_Full; Text: 'An embedded CMap has the /WMode of its dictionary'),
     (Number: '6.2.11.3.3-3'; Coverage: prc_Full; Text: 'A CMap named by /UseCMap is a predefined one'),
     (Number: '6.2.11.4.1-1'; Coverage: prc_Full;
       Text: 'A font other than Type 3 and Type 0 used for visible text is embedded'),
@@ -2863,7 +2863,8 @@ const
     par_6_2_8_3_3, par_6_2_8_3_4, par_6_2_8_3_5, par_6_2_11_2_1, par_6_2_11_2_2, par_6_2_11_2_3, par_6_2_11_2_4,
     par_6_2_11_2_5, par_6_2_11_2_6, par_6_2_11_2_7, par_6_2_11_3_1_1, par_6_2_11_3_2_1, par_6_2_11_3_3_1,
     par_6_2_11_3_3_3, par_6_2_11_4_1_1, par_6_2_11_6_2, par_6_2_11_6_3, par_6_2_11_6_1, par_6_2_11_6_4,
-    par_6_2_11_4_1_2, par_6_2_11_5_1, par_6_2_11_8_1, par_6_2_11_4_2_2, par_6_2_11_4_2_1);
+    par_6_2_11_4_1_2, par_6_2_11_5_1, par_6_2_11_8_1, par_6_2_11_4_2_2, par_6_2_11_4_2_1,
+    par_6_2_11_3_3_2);
 var
   Walk: TLandrixEInvoicePdfContentWalk;
   F: TLandrixEInvoicePdfContentFinding;

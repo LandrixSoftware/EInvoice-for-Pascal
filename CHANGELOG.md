@@ -332,6 +332,16 @@ Supported invoice standards are documented per release.
   after `eexec` other than CR, LF, CR LF, two LF, a space or a tab, a layout other than the usual one, a negative
   `/lenIV`, other operators before the width (such as `callothersubr`), `MMType1` fonts, a `/FontFile` next to
   `/FontFile2` or `/FontFile3` and standard 14 names. Compared by the test oracle (1268 test PDFs, no differences).
+- PDF/A level 1, stage E, tenth part (WMode of embedded CMaps): the new internal unit `LandrixEInvoicePdfCMap` reads
+  embedded CMap programs (the stream of a Type 0 font's `/Encoding`) as veraPDF does, and 6.2.11.3.3-2 is decided for
+  Type 0 fonts that a text operator shows (also an empty string): the `/WMode` of the CMap dictionary (0 without
+  one) must equal the one of the program. veraPDF takes the tokens `/WMode`, a number and `def` anywhere in the
+  program outside procedures and arrays (also inside a dictionary, before `begincmap`, after `endcmap`, after stray
+  closing brackets), the last one wins, `1.0` counts as 1, and a program without one (or one it cannot read) has 0.
+  Not decided: a `/WMode` not followed by an integer and `def`, a real with a fraction or a value beyond 32 bits (in
+  the dictionary or the program), a string or name as the dictionary's value, a name with `#`, a string that is not
+  closed, `/UseCMap` or the `usecmap` operator and filters other than FlateDecode. Compared by the test oracle
+  (1324 test PDFs, no differences); corpus: both failures found, no false positives.
 - `tools/pdfcheck/test-oracle.py`: runs veraPDF on the PDF of every PDF/A unit test (the test runner writes them with
   `-pdfa-dump=<folder>`) and compares every rule the native check decides, its prediction that veraPDF stops, and
   every test that says veraPDF stops, with veraPDF itself (627 test PDFs, ~5 minutes; known conservative differences

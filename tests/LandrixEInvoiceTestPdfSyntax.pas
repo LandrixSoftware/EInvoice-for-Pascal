@@ -5418,6 +5418,113 @@ begin
     'a glyph without hsbw need not be listed');
 end;
 
+{ 6.2.11.3.3-2 on Type 0 fonts with an embedded CMap: the /WMode of the
+  CMap dictionary (0 without one) and of the CMap program agree. }
+procedure TestPdfACMapWMode;
+const
+  Csi = '<< /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>';
+var
+  K: AnsiString;
+
+  { a CMap program with AWMode before its code space }
+  function Prog(const AWMode: AnsiString): AnsiString;
+  begin
+    Result := '%!PS-Adobe-3.0 Resource-CMap'#10'/CIDInit /ProcSet findresource begin'#10'12 dict begin'#10 +
+      'begincmap'#10'/CIDSystemInfo ' + Csi + ' def'#10'/CMapName /Probe-H def'#10'/CMapType 1 def'#10 + AWMode +
+      #10'1 begincodespacerange'#10'<0000> <FFFF>'#10'endcodespacerange'#10'1 begincidrange'#10 +
+      '<0000> <FFFF> 0'#10'endcidrange'#10'endcmap'#10'CMapName currentdict /CMap defineresource pop'#10'end'#10 +
+      'end'#10;
+  end;
+
+  function Doc(const AText, AProgram, ADict: AnsiString): AnsiString;
+  begin
+    Result := ContentPdf('BT /F1 12 Tf ' + AText + ' ET', '', '', '/Font << /F1 10 0 R >>', [ObjText(10,
+      '<< /Type /Font /Subtype /Type0 /BaseFont /Probe /Encoding 14 0 R /DescendantFonts [13 0 R] >>'),
+      ObjText(11, '<< /Type /FontDescriptor /FontName /Probe /Flags 32 /FontBBox [0 0 1000 1000] /ItalicAngle 0' +
+      ' /Ascent 800 /Descent -200 /CapHeight 700 /StemV 80 /FontFile3 12 0 R >>'),
+      StreamObj(12, K, ' /Subtype /CIDFontType0C'), ObjText(13, '<< /Type /Font /Subtype /CIDFontType0 ' +
+      '/BaseFont /Probe /CIDSystemInfo ' + Csi + ' /FontDescriptor 11 0 R /DW 500 >>'), StreamObj(14, AProgram,
+      ' /Type /CMap /CMapName /Probe-H /CIDSystemInfo ' + Csi + ADict), ObjText(15, '1')]);
+  end;
+
+  procedure C(const AWMode, ADict: AnsiString; AExpected: TLandrixEInvoicePdfARuleOutcome; const AMessage: string);
+  begin
+    CheckOutcome(Doc('<0001> Tj', Prog(AWMode), ADict), par_6_2_11_3_3_2, AExpected, AMessage);
+  end;
+
+begin
+  K := CffBuild(True, [#248#136#14, #248#136#14], [1]);
+  { the values }
+  C('/WMode 0 def', ' /WMode 0', pro_Passed, '/WMode 0 in both');
+  C('/WMode 1 def', ' /WMode 1', pro_Passed, '/WMode 1 in both');
+  C('/WMode 0 def', ' /WMode 1', pro_Failed, '/WMode 1 in the dictionary, 0 in the program');
+  C('/WMode 1 def', ' /WMode 0', pro_Failed, '/WMode 0 in the dictionary, 1 in the program');
+  C('/WMode 1 def', '', pro_Failed, 'a dictionary without /WMode has 0');
+  C('/WMode 0 def', '', pro_Passed, 'a dictionary without /WMode and 0 in the program');
+  C('', ' /WMode 1', pro_Failed, 'a program without /WMode has 0');
+  C('', ' /WMode 0', pro_Passed, 'a program without /WMode and 0 in the dictionary');
+  C('', '', pro_Passed, '/WMode in neither');
+  C('/WMode 2 def', ' /WMode 2', pro_Passed, '/WMode 2 in both');
+  C('/WMode 2 def', ' /WMode 0', pro_Failed, '/WMode 2 in the program');
+  C('/WMode -1 def', ' /WMode 0', pro_Failed, 'a negative /WMode in the program');
+  C('/WMode -1 def', ' /WMode -1', pro_Passed, 'a negative /WMode in both');
+  C('/WMode 1.0 def', ' /WMode 1', pro_Passed, 'a real without fraction in the program');
+  C('/WMode 1.0 def', ' /WMode 0', pro_Failed, 'a real without fraction in the program, 0 in the dictionary');
+  C('/WMode 1 def', ' /WMode 1.0', pro_Passed, 'a real without fraction in the dictionary');
+  C('/WMode 1 def', ' /WMode 15 0 R', pro_Passed, 'an indirect /WMode in the dictionary');
+  C('/WMode 01 def', ' /WMode 1', pro_Passed, 'a leading zero');
+  C('/WMode +1 def', ' /WMode 1', pro_Passed, 'a plus sign');
+  C('/WMode 1.5 def', ' /WMode 1', pro_Incomplete, 'a real with a fraction in the program: not decided');
+  C('/WMode 1 def', ' /WMode 1.5', pro_Incomplete, 'a real with a fraction in the dictionary: not decided');
+  C('/WMode 4294967297 def', ' /WMode 1', pro_Incomplete, 'a value beyond 32 bits: not decided');
+  C('/WMode 1 def', ' /WMode (1)', pro_Incomplete, 'a string as /WMode of the dictionary: not decided');
+  C('/WMode 0 def', ' /WMode /One', pro_Incomplete, 'a name as /WMode of the dictionary: not decided');
+  { reading the program }
+  C('/WMode 0 def /WMode 1 def', ' /WMode 1', pro_Passed, 'the last /WMode counts');
+  C('/WMode 0 def /WMode 1 def', ' /WMode 0', pro_Failed, 'the last /WMode counts, not the first');
+  C('def/WMode 1 def/X', ' /WMode 0', pro_Failed, '/WMode without white space around it');
+  C('/WMode %x'#10' 1 %y'#10' def', ' /WMode 0', pro_Failed, 'comments between the tokens');
+  C('%/WMode 1 def', ' /WMode 0', pro_Passed, '/WMode in a comment does not count');
+  C('(/WMode 1 def)', ' /WMode 0', pro_Passed, '/WMode in a string does not count');
+  C('<2F574D6F6465203120646566>', ' /WMode 0', pro_Passed, '/WMode in a hexadecimal string does not count');
+  C('/X << /WMode 1 def >> def', ' /WMode 0', pro_Failed, '/WMode in a dictionary counts');
+  C('/X { /WMode 1 def } def', ' /WMode 0', pro_Passed, '/WMode in a procedure does not count');
+  C('/X [ /WMode 1 def ] def', ' /WMode 0', pro_Passed, '/WMode in an array does not count');
+  C(') /WMode 1 def', ' /WMode 0', pro_Failed, '/WMode after a stray parenthesis');
+  C('} /WMode 1 def', ' /WMode 0', pro_Failed, '/WMode after a stray curly bracket');
+  C(#$80#$81#$FF' /WMode 1 def', ' /WMode 0', pro_Failed, '/WMode after bytes of no token');
+  C('/WMode 1', ' /WMode 0', pro_Incomplete, '/WMode without def: not decided');
+  C('/WMode 1 2 def', ' /WMode 0', pro_Incomplete, '/WMode with two numbers: not decided');
+  C('/WMode /One def', ' /WMode 0', pro_Incomplete, 'a name as /WMode of the program: not decided');
+  C('/WMod#65 1 def', ' /WMode 0', pro_Incomplete, 'a name with #: not decided');
+  C('(abc'#10'/WMode 1 def', ' /WMode 0', pro_Incomplete, 'a string not closed: not decided');
+  C('/WMode 1. def', ' /WMode 1', pro_Incomplete, 'a real with a point and no digits after it: not decided');
+  C('/WMode ' + StringOfChar(AnsiChar('9'), 400) + ' def', ' /WMode 1', pro_Incomplete,
+    'a number of 400 digits: not decided');
+  C('/WMode 0.' + StringOfChar(AnsiChar('9'), 400) + ' def', ' /WMode 1', pro_Incomplete,
+    'a real of 400 digits: not decided');
+  C('[ } /WMode 1 def', ' /WMode 0', pro_Incomplete, 'brackets of two kinds: not decided');
+  C('<2F57', ' /WMode 0', pro_Incomplete, 'a hexadecimal string not closed: not decided');
+  CheckOutcome(Doc('<0001> Tj', Prog('') + '/WMode', ' /WMode 0'), par_6_2_11_3_3_2, pro_Incomplete,
+    '/WMode at the end of the program: not decided');
+  CheckOutcome(Doc('<0001> Tj', Prog('/Identity-V usecmap'), ' /WMode 0'), par_6_2_11_3_3_2, pro_Incomplete,
+    'the usecmap operator without /UseCMap: not decided');
+  CheckOutcome(Doc('<0001> Tj', '20>', ' /WMode 0 /Filter /ASCIIHexDecode'), par_6_2_11_3_3_2, pro_Incomplete,
+    'a filter other than FlateDecode: not decided');
+  CheckOutcome(Doc('<0001> Tj', 'garbage', ' /WMode 0'), par_6_2_11_3_3_2, pro_Passed,
+    'a program veraPDF cannot read has /WMode 0');
+  CheckOutcome(Doc('<0001> Tj', 'garbage', ' /WMode 1'), par_6_2_11_3_3_2, pro_Failed,
+    'a program veraPDF cannot read has /WMode 0, not 1');
+  CheckOutcome(Doc('<0001> Tj', '', ' /WMode 1'), par_6_2_11_3_3_2, pro_Failed, 'an empty program has /WMode 0');
+  { which fonts }
+  CheckOutcome(Doc('() Tj', Prog('/WMode 1 def'), ' /WMode 0'), par_6_2_11_3_3_2, pro_Failed,
+    'a font shown by an empty string is checked');
+  CheckOutcome(Doc('', Prog('/WMode 1 def'), ' /WMode 0'), par_6_2_11_3_3_2, pro_Passed,
+    'a font that shows no text is not checked');
+  CheckOutcome(Doc('<0001> Tj', Prog('/Identity-V usecmap'#10'/WMode 0 def'), ' /WMode 0 /UseCMap /Identity-V'),
+    par_6_2_11_3_3_2, pro_Incomplete, 'a CMap with usecmap: not decided');
+end;
+
 { 6.2.4: colour spaces used in content. }
 procedure TestPdfAColour;
 const
@@ -6463,6 +6570,7 @@ begin
   RegisterTest('PdfA.Decoders', TestPdfADecoders);
   RegisterTest('PdfA.CharSet', TestPdfACharSet);
   RegisterTest('PdfA.Type1', TestPdfAType1);
+  RegisterTest('PdfA.CMapWMode', TestPdfACMapWMode);
   RegisterTest('PdfA.Signatures', TestPdfASignatures);
   RegisterTest('PdfA.NameTrees', TestPdfANameTrees);
   RegisterTest('PdfA.OrderLoops', TestPdfAOrderLoops);

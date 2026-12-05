@@ -128,6 +128,7 @@ type
     resource name), or that is .notdef; the /CIDSet of a CIDFont subset that
     does not list exactly the CIDs of its font program; the /CharSet of a
     Type 1 subset that does not list exactly the glyph names of its font
+    program; an embedded CMap whose /WMode differs from the one of its
     program.
     DE: Worum es bei einem Befund in einem Content-Stream geht: eine ganze
     Zahl, eine reelle Zahl ausserhalb des Bereichs oder zu nah an null, ein
@@ -183,7 +184,8 @@ type
     unter einem Ressourcennamen gezeigt wird), oder die .notdef ist; das
     /CIDSet einer CIDFont-Teilmenge, das nicht genau die CIDs ihres
     Fontprogramms auffuehrt; das /CharSet einer Type-1-Teilmenge, das nicht
-    genau die Glyphnamen ihres Fontprogramms auffuehrt. }
+    genau die Glyphnamen ihres Fontprogramms auffuehrt; eine eingebettete
+    CMap, deren /WMode von dem ihres Programms abweicht. }
   TLandrixEInvoicePdfContentCheck = (pcc_Integer, pcc_Real, pcc_SmallReal, pcc_StringLength, pcc_HexOdd,
     pcc_HexDigits, pcc_NameLength, pcc_InlineFilter, pcc_Nesting, pcc_SpecNames, pcc_SpecRelationship,
     pcc_SpecDirect, pcc_Undefined, pcc_TR, pcc_TR2, pcc_HTP, pcc_HalftoneType, pcc_HalftoneName,
@@ -194,7 +196,7 @@ type
     pcc_JpxEnum, pcc_JpxDepth, pcc_FontType, pcc_FontSubtype, pcc_FontName, pcc_FirstChar, pcc_LastChar,
     pcc_Widths, pcc_FontFileSubtype, pcc_CidSystemInfo, pcc_CidToGid, pcc_CMapName, pcc_UseCMapName, pcc_FontEmbedded,
     pcc_TrueTypeEncoding, pcc_TrueTypeSymbolic, pcc_TrueTypeCmaps, pcc_SymbolicCmaps, pcc_GlyphPresent,
-    pcc_GlyphWidth, pcc_GlyphNotdef, pcc_CidSet, pcc_CharSet);
+    pcc_GlyphWidth, pcc_GlyphNotdef, pcc_CidSet, pcc_CharSet, pcc_CMapWMode);
 
   { A finding that veraPDF certainly reports: the content stream object
     (for the /Contents array of a page its first stream) and a short text.
@@ -438,7 +440,7 @@ implementation
 
 uses
   SysUtils, LandrixEInvoicePdfFontProgram, LandrixEInvoicePdfTrueType, LandrixEInvoicePdfFontGlyphs,
-  LandrixEInvoicePdfGlyphList, LandrixEInvoicePdfCff, LandrixEInvoicePdfType1;
+  LandrixEInvoicePdfGlyphList, LandrixEInvoicePdfCff, LandrixEInvoicePdfType1, LandrixEInvoicePdfCMap;
 
 const
   { q may nest 28 levels deep (ISO 19005-2, 6.1.13) }
@@ -5465,7 +5467,83 @@ begin
     F.Add(pcc_CidSet, False, ' /CIDSet lists CID ' + IntToStr(Extra) + ', which the font program lacks');
 end;
 
-{ 6.2.11.3.1-1, 6.2.11.3.3-1 and -3 on a Type 0 font T, and 6.2.11.2-1 to
+{ 6.2.11.3.3-2 on the embedded CMap E (the stream of a Type 0 font's
+  /Encoding): the /WMode of its dictionary (0 without one) and of its
+  program (TLandrixEInvoicePdfCMapProgram) must be equal. Not decided: a
+  /WMode in the dictionary that is no integer (or a real with a fraction),
+  a value beyond 32 bits, a CMap with /UseCMap or the usecmap operator, a
+  filter other than FlateDecode, data veraPDF might read otherwise, and a
+  program whose /WMode is not decided.
+  DE: 6.2.11.3.3-2 fuer die eingebettete CMap E (der Stream des /Encoding
+  einer Type-0-Schrift): der /WMode ihres Dictionarys (0 ohne ihn) und
+  ihres Programms (TLandrixEInvoicePdfCMapProgram) muessen gleich sein.
+  Nicht entschieden: ein /WMode im Dictionary, der keine ganze Zahl ist
+  (oder eine reelle Zahl mit Nachkommastellen), ein Wert jenseits von 32
+  Bit, eine CMap mit /UseCMap oder dem Operator usecmap, ein anderer
+  Filter als FlateDecode, Daten, die veraPDF anders lesen koennte, und ein
+  Programm, dessen /WMode nicht entschieden ist. }
+procedure CMapWModeRule(AWalk: TLandrixEInvoicePdfContentWalk; F: TFontFacts; E: TLandrixEInvoicePdfObject);
+var
+  V: TLandrixEInvoicePdfObject;
+  Data: TLandrixEInvoicePdfBytes;
+  P: TLandrixEInvoicePdfCMapProgram;
+  DictW, ProgW: Int64;
+  Known: Boolean;
+begin
+  if (E = nil) or (E.Kind <> pok_Stream) then
+    Exit;
+  Known := True;
+  DictW := 0;
+  ProgW := 0;
+  V := AWalk.DGetRef(E, 'WMode');
+  if V <> nil then
+    if (V.Kind = pok_Num) and V.NumExact and (V.NumInt >= -2147483647) and (V.NumInt <= 2147483647) then
+      DictW := V.NumInt
+    else if (V.Kind = pok_Num) and not V.NumExact and (V.NumVal = Int(V.NumVal)) and
+      (Abs(V.NumVal) < 2147483647) then
+      DictW := Round(V.NumVal)
+    else
+      Known := False;
+  if AWalk.DictGet(E, 'UseCMap') <> nil then
+    Known := False;
+  V := AWalk.DGetRef(E, 'Filter');
+  if (V <> nil) and not ((V.Kind = pok_Name) and (V.NameVal = 'FlateDecode')) then
+    Known := False;
+  if AWalk.DictGet(E, 'DecodeParms') <> nil then
+    Known := False;
+  Data := nil;
+  if Known then
+    if AWalk.FBudgetSpent or not AWalk.StreamBytes(E, Data, True) then
+      Known := False
+    else
+    begin
+      { the data and reading them count against the decoding budget }
+      Inc(AWalk.FTotalBytes, 2 * Int64(Length(Data)));
+      if AWalk.FTotalBytes > MaxTotalBytes then
+      begin
+        AWalk.FBudgetSpent := True;
+        AWalk.FIncomplete := True;
+        Known := False;
+      end
+      else
+      begin
+        P := TLandrixEInvoicePdfCMapProgram.Create(Data);
+        try
+          Known := P.WModeKnown and not P.UseCMap;
+          ProgW := P.WMode;
+        finally
+          P.Free;
+        end;
+      end;
+    end;
+  if not Known then
+    F.Add(pcc_CMapWMode, True, ' /WMode of the embedded CMap not decided')
+  else if DictW <> ProgW then
+    F.Add(pcc_CMapWMode, False, ' embedded CMap with /WMode ' + IntToStr(DictW) + ' in its dictionary and ' +
+      IntToStr(ProgW) + ' in its program');
+end;
+
+{ 6.2.11.3.1-1, 6.2.11.3.3-1 to -3 on a Type 0 font T, and 6.2.11.2-1 to
   -3 and -7, 6.2.11.3.2-1 and 6.2.11.4.1-1 on its descendant CIDFont D
   (veraPDF also takes the Type 0 font's /Type, name and descriptor from D). }
 procedure FontType0(AWalk: TLandrixEInvoicePdfContentWalk; F: TFontFacts; T: TLandrixEInvoicePdfObject);
@@ -5583,6 +5661,7 @@ begin
       F.Add(pcc_CMapName, False, ' CMap /' + TextOf(Name) + ' is neither predefined nor embedded');
   if (E <> nil) and E.IsDictLike then
     FontUseCMap(AWalk, F, AWalk.DictGet(E, 'UseCMap'));
+  CMapWModeRule(AWalk, F, E);
   { 6.2.11.3.1-1 }
   if NameKind = 2 then
   begin
@@ -10991,7 +11070,7 @@ begin
   { a parse keeps level 2 for a font check only with a certain finding left }
   Sure := nil;
   SetLength(Sure, FParses.Count);
-  for Chk := pcc_FontType to pcc_CharSet do
+  for Chk := pcc_FontType to pcc_CMapWMode do
   begin
     for I := 0 to Integer(FParses.Count) - 1 do
       Sure[I] := False;
