@@ -126,7 +126,9 @@ type
     lacks, whose widths in the dictionary and the program differ by more
     than 1 (both certain only for a font shown in one parse under one
     resource name), or that is .notdef; the /CIDSet of a CIDFont subset that
-    does not list exactly the CIDs of its font program.
+    does not list exactly the CIDs of its font program; the /CharSet of a
+    Type 1 subset that does not list exactly the glyph names of its font
+    program.
     DE: Worum es bei einem Befund in einem Content-Stream geht: eine ganze
     Zahl, eine reelle Zahl ausserhalb des Bereichs oder zu nah an null, ein
     zu langer String, ein hexadezimaler String mit ungerader Zeichenzahl
@@ -180,7 +182,8 @@ type
     als 1 abweichen (beides sicher nur fuer eine Schrift, die in einer Parse
     unter einem Ressourcennamen gezeigt wird), oder die .notdef ist; das
     /CIDSet einer CIDFont-Teilmenge, das nicht genau die CIDs ihres
-    Fontprogramms auffuehrt. }
+    Fontprogramms auffuehrt; das /CharSet einer Type-1-Teilmenge, das nicht
+    genau die Glyphnamen ihres Fontprogramms auffuehrt. }
   TLandrixEInvoicePdfContentCheck = (pcc_Integer, pcc_Real, pcc_SmallReal, pcc_StringLength, pcc_HexOdd,
     pcc_HexDigits, pcc_NameLength, pcc_InlineFilter, pcc_Nesting, pcc_SpecNames, pcc_SpecRelationship,
     pcc_SpecDirect, pcc_Undefined, pcc_TR, pcc_TR2, pcc_HTP, pcc_HalftoneType, pcc_HalftoneName,
@@ -191,7 +194,7 @@ type
     pcc_JpxEnum, pcc_JpxDepth, pcc_FontType, pcc_FontSubtype, pcc_FontName, pcc_FirstChar, pcc_LastChar,
     pcc_Widths, pcc_FontFileSubtype, pcc_CidSystemInfo, pcc_CidToGid, pcc_CMapName, pcc_UseCMapName, pcc_FontEmbedded,
     pcc_TrueTypeEncoding, pcc_TrueTypeSymbolic, pcc_TrueTypeCmaps, pcc_SymbolicCmaps, pcc_GlyphPresent,
-    pcc_GlyphWidth, pcc_GlyphNotdef, pcc_CidSet);
+    pcc_GlyphWidth, pcc_GlyphNotdef, pcc_CidSet, pcc_CharSet);
 
   { A finding that veraPDF certainly reports: the content stream object
     (for the /Contents array of a page its first stream) and a short text.
@@ -4990,6 +4993,148 @@ begin
     F.GlyphKind := 2;
 end;
 
+const
+  { The most names of a /CharSet string this check reads. }
+  MaxCharSetNames = 100000;
+
+type
+  TCharSetNames = array of AnsiString;
+
+{ The glyph names of a /CharSet string AText as veraPDF reads them for
+  6.2.11.4.2-1: the PDF names from the start, apart by white space and
+  comments, up to the first token that is no name (a name ends at white
+  space, at curly brackets and at each of ( ) < > [ ] / %); # in a name is
+  not decoded. False (not decided) for a name with #, a token after the
+  names that starts with (, <, > or [ (veraPDF then fails the rule for
+  some of them), and more than MaxCharSetNames names.
+  DE: Die Glyphnamen eines /CharSet-Strings AText, wie veraPDF sie fuer
+  6.2.11.4.2-1 liest: die PDF-Namen vom Anfang an, getrennt durch Leerraum
+  und Kommentare, bis zum ersten Token, das kein Name ist (ein Name endet
+  an Leerraum, an geschweiften Klammern und an jedem von ( ) < > [ ] / %);
+  # in einem Namen wird nicht dekodiert. False (nicht entschieden) fuer
+  einen Namen mit #, ein Token nach den Namen, das mit (, <, > oder [
+  beginnt (veraPDF laesst die Regel dann bei einigen davon scheitern), und
+  mehr als MaxCharSetNames Namen. }
+function CharSetNames(const AText: TLandrixEInvoicePdfBytes; out ANames: TCharSetNames): Boolean;
+var
+  I, N, Start, Count: Integer;
+  C: Byte;
+  Name: AnsiString;
+begin
+  Result := False;
+  ANames := nil;
+  Count := 0;
+  N := Integer(Length(AText));
+  I := 0;
+  while True do
+  begin
+    while I < N do
+    begin
+      C := AText[I];
+      if C in [0, 9, 10, 12, 13, 32] then
+        Inc(I)
+      else if C = Ord('%') then
+      begin
+        while (I < N) and not (AText[I] in [10, 13]) do
+          Inc(I);
+      end
+      else
+        Break;
+    end;
+    if I >= N then
+      Break;
+    C := AText[I];
+    if C <> Ord('/') then
+    begin
+      if C in [Ord('('), Ord('<'), Ord('>'), Ord('[')] then
+        Exit;
+      Break;
+    end;
+    Inc(I);
+    Start := I;
+    while (I < N) and not (AText[I] in [0, 9, 10, 12, 13, 32, Ord('('), Ord(')'), Ord('<'), Ord('>'), Ord('['),
+      Ord(']'), Ord('{'), Ord('}'), Ord('/'), Ord('%')]) do
+    begin
+      if AText[I] = Ord('#') then
+        Exit;
+      Inc(I);
+    end;
+    if I > Start then
+      SetString(Name, PAnsiChar(@AText[Start]), I - Start)
+    else
+      Name := '';
+    if Count >= MaxCharSetNames then
+      Exit;
+    if Count >= Integer(Length(ANames)) then
+      SetLength(ANames, 2 * Count + 16);
+    ANames[Count] := Name;
+    Inc(Count);
+  end;
+  SetLength(ANames, Count);
+  Result := True;
+end;
+
+{ 6.2.11.4.2-1 on the simple Type 1 font D with its /BaseFont ABase, its
+  program state AProg (TFontFacts) and its CFF program ACff: a subset (a
+  /BaseFont with a subset tag) with a program veraPDF parses and a
+  /CharSet string fails when the names of the string (CharSetNames) and
+  the glyph names of the program differ: a name the program lacks, or a
+  glyph name other than .notdef the string lacks (order and repeats do not
+  count). Not decided for a program not decided, a Type 1 program
+  (/FontFile, not read yet, also next to /FontFile3), a /FontFile3 other
+  than Type1C (OpenType) and when the decoding budget is spent.
+  DE: 6.2.11.4.2-1 fuer die einfache Type-1-Schrift D mit ihrem /BaseFont
+  ABase, dem Zustand ihres Programms AProg (TFontFacts) und ihrem
+  CFF-Programm ACff: eine Teilmenge (ein /BaseFont mit
+  Teilmengen-Kennzeichen) mit einem Programm, das veraPDF parst, und einem
+  /CharSet-String scheitert, wenn die Namen des Strings (CharSetNames) und
+  die Glyphnamen des Programms verschieden sind: ein Name, den das
+  Programm nicht hat, oder ein Glyphname ausser .notdef, der im String
+  fehlt (Reihenfolge und Wiederholungen zaehlen nicht). Nicht entschieden
+  fuer ein nicht entschiedenes Programm, ein Type-1-Programm (/FontFile,
+  noch nicht gelesen, auch neben /FontFile3), ein /FontFile3 ausser Type1C
+  (OpenType) und wenn das Dekodier-Budget verbraucht ist. }
+procedure CharSetRule(AWalk: TLandrixEInvoicePdfContentWalk; F: TFontFacts; D, ABase: TLandrixEInvoicePdfObject;
+  AProg: Integer; ACff: TLandrixEInvoicePdfCffProgram);
+var
+  S, FF: TLandrixEInvoicePdfObject;
+  Names: TCharSetNames;
+  HasMissing, HasExtra: Boolean;
+  Missing, Extra: AnsiString;
+begin
+  if (ABase = nil) or (ABase.Kind <> pok_Name) or not SubsetTag(ABase.NameVal) or (AProg = 0) or (AProg = 3) then
+    Exit;
+  S := AWalk.DGetRef(FontDescriptor(AWalk, D), 'CharSet');
+  if (S = nil) or (S.Kind <> pok_Str) then
+    Exit;
+  FF := DescStream(AWalk, FontDescriptor(AWalk, D), 'FontFile3');
+  if (AProg <> 2) or (ACff = nil) or ACff.IsCid or (DescStream(AWalk, FontDescriptor(AWalk, D), 'FontFile') <> nil) or
+    (FF = nil) or (SubtypeName(AWalk, FF) <> 'Type1C') then
+  begin
+    { a CID-keyed program: veraPDF stops (FontFacts) }
+    if (ACff = nil) or not ACff.IsCid then
+      F.Add(pcc_CharSet, True, ' /CharSet not decided (font program not decided)');
+    Exit;
+  end;
+  Names := nil;
+  { the string counts against the decoding budget }
+  Inc(AWalk.FTotalBytes, Int64(Length(S.StrVal)));
+  if AWalk.FTotalBytes > MaxTotalBytes then
+  begin
+    AWalk.FBudgetSpent := True;
+    AWalk.FIncomplete := True;
+  end;
+  if AWalk.FBudgetSpent or not CharSetNames(S.StrVal, Names) or not ACff.CompareNames(Names, HasMissing, HasExtra, Missing, Extra) then
+  begin
+    F.Add(pcc_CharSet, True, ' /CharSet not decided');
+    Exit;
+  end;
+  if HasExtra then
+    F.Add(pcc_CharSet, False, ' /CharSet lists /' + TextOf(Extra) + ', which the font program lacks')
+  else if HasMissing then
+    F.Add(pcc_CharSet, False, ' /CharSet lacks /' + TextOf(Missing) + ' of the font program');
+end;
+
 { 6.2.11.4.2-2 for the descendant D of the subtype ASub whose program
   veraPDF parses (ACff, else its TrueType program), with the /CIDSet stream
   S: the CIDs of the program other than 0 must have their bit set (CID i:
@@ -5431,7 +5576,10 @@ begin
         Std := 1;
   FontWidths(AWalk, Result, F, Std);
   if (Sub = 'Type1') or (Sub = 'MMType1') then
+  begin
     Type1GlyphFacts(AWalk, Result, F, Prog, Cff);
+    CharSetRule(AWalk, Result, F, V, Prog, Cff);
+  end;
   if Sub = 'TrueType' then
   begin
     SimpleGlyphFacts(AWalk, Result, F, Prog, TT, Result.EncOut = 5);
@@ -10685,7 +10833,7 @@ begin
   { a parse keeps level 2 for a font check only with a certain finding left }
   Sure := nil;
   SetLength(Sure, FParses.Count);
-  for Chk := pcc_FontType to pcc_CidSet do
+  for Chk := pcc_FontType to pcc_CharSet do
   begin
     for I := 0 to Integer(FParses.Count) - 1 do
       Sure[I] := False;

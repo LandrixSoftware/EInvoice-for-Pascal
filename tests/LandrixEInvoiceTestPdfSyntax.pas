@@ -5027,6 +5027,113 @@ begin
     'a predictor on a /CIDToGIDMap: not decided');
 end;
 
+{ 6.2.11.4.2-1 on Type 1 fonts with a CFF program (glyphs .notdef, a and
+  b): the /CharSet of a subset (its /BaseFont starts with six capital
+  letters and +) names exactly the glyphs of the program. }
+procedure TestPdfACharSet;
+const
+  W = #248#136#14;
+  Show = 'BT /F1 1 Tf (a) Tj ET';
+  Tag = '/ABCDEF+Probe';
+var
+  K: AnsiString;
+
+  function Doc(const AContent, AType, ABase, AName, ACharSet, AFile, AProgram: AnsiString): AnsiString;
+  var
+    Desc, Sub: AnsiString;
+  begin
+    Desc := '<< /Type /FontDescriptor /FontName ' + AName + ' /Flags 32';
+    if AFile <> '' then
+      Desc := Desc + ' /' + AFile + ' 12 0 R';
+    if ACharSet <> '' then
+      Desc := Desc + ' /CharSet ' + ACharSet;
+    if AFile = 'FontFile' then
+      Sub := ' /Length1 ' + IntToAnsi(Length(AProgram)) + ' /Length2 0 /Length3 0'
+    else
+      Sub := ' /Subtype /Type1C';
+    Result := ContentPdf(AContent, '', '', '/Font << /F1 10 0 R >>', [ObjText(10, '<< /Type /Font /Subtype /' +
+      AType + ' /BaseFont ' + ABase + ' /FirstChar 97 /LastChar 97 /Widths [500] /FontDescriptor 11 0 R >>'),
+      ObjText(11, Desc + ' >>'), StreamObj(12, AProgram, Sub), ObjText(20, '(/a/b)'), ObjText(21, '(/a)')]);
+  end;
+
+  procedure T(const ACharSet: AnsiString; AExpected: TLandrixEInvoicePdfARuleOutcome; const AMessage: string);
+  begin
+    CheckOutcome(Doc(Show, 'Type1', Tag, Tag, ACharSet, 'FontFile3', K), par_6_2_11_4_2_1, AExpected, AMessage);
+  end;
+
+  procedure N(const ABase, AName: AnsiString; AExpected: TLandrixEInvoicePdfARuleOutcome; const AMessage: string);
+  begin
+    CheckOutcome(Doc(Show, 'Type1', ABase, AName, '(/a)', 'FontFile3', K), par_6_2_11_4_2_1, AExpected, AMessage);
+  end;
+
+begin
+  K := CffBuild(False, [W, W, W], [66, 67]);
+  { the comparison }
+  T('(/a/b)', pro_Passed, 'a /CharSet with the glyphs of the program');
+  T('(/b/a)', pro_Passed, 'the order does not count');
+  T('(/a/b/a)', pro_Passed, 'a repeated name does not count');
+  T('(/.notdef/a/b)', pro_Passed, '.notdef may be listed');
+  CheckOutcome(Doc(Show, 'Type1', Tag, Tag, '(/a/b)', 'FontFile3', CffBuild(False, [W, W, W, W], [66, 67, 66])),
+    par_6_2_11_4_2_1, pro_Passed, 'a program with two glyphs of one name');
+  CheckOutcome(Doc(Show, 'Type1', Tag, Tag, '(/a)', 'FontFile3', CffBuild(False, [W, W, W], [66, 0])),
+    par_6_2_11_4_2_1, pro_Incomplete, 'a glyph other than glyph 0 named .notdef: not decided');
+  T('(/a)', pro_Failed, 'a /CharSet without a glyph of the program');
+  T('(/a/b/c)', pro_Failed, 'a /CharSet with a name the program lacks');
+  T('(/.notdef)', pro_Failed, '.notdef alone does not list the glyphs');
+  T('()', pro_Failed, 'an empty /CharSet');
+  T('(/a/b/'#$E9')', pro_Failed, 'a name with a byte above 127 the program lacks');
+  { reading the string }
+  T('( /a /b )', pro_Passed, 'names apart by spaces');
+  T('(/a'#9'/b'#10')', pro_Passed, 'names apart by a tab and a line feed');
+  T('(/a'#13'/b'#12#0')', pro_Passed, 'names apart by a carriage return, a form feed and a zero byte');
+  T('(/a%x'#10'/b)', pro_Passed, 'a comment up to the end of the line');
+  T('(/a/b%c)', pro_Passed, 'a comment at the end');
+  T('(/a/b x/c)', pro_Passed, 'reading stops at a token that is no name');
+  T('(/a/b 5)', pro_Passed, 'reading stops at a number');
+  T('(/a/b (x))', pro_Incomplete, 'a string after the names: not decided');
+  T('(/a/b])', pro_Passed, 'reading stops at ]');
+  T('(/a/b\))', pro_Passed, 'reading stops at )');
+  T('(/a/b{)', pro_Passed, 'reading stops at {');
+  T('(/a/b})', pro_Passed, 'reading stops at }');
+  T('(x/a/b)', pro_Failed, 'a first token that is no name: no names');
+  T('(/a b)', pro_Failed, 'a name ends at a space');
+  T('(/a/b/)', pro_Failed, 'an empty name the program lacks');
+  T('(/a/b'#1')', pro_Failed, 'a control character belongs to the name');
+  T('(/a/b[)', pro_Incomplete, 'a [ after the names: not decided');
+  T('(/a/b<)', pro_Incomplete, 'a < after the names: not decided');
+  T('(/a/b>)', pro_Incomplete, 'a > after the names: not decided');
+  T('(/a/b\()', pro_Incomplete, 'a ( after the names: not decided');
+  T('(/#61/b)', pro_Incomplete, 'a name with #: not decided');
+  T('<2F612F62>', pro_Passed, 'a hexadecimal string');
+  T('<2F61>', pro_Failed, 'a hexadecimal string without a glyph');
+  T('20 0 R', pro_Passed, 'an indirect /CharSet');
+  T('21 0 R', pro_Failed, 'an indirect /CharSet without a glyph');
+  T('/a', pro_Passed, 'a /CharSet that is no string is not checked');
+  T('5', pro_Passed, 'a number as /CharSet is not checked');
+  { which fonts }
+  N('/Probe', '/Probe', pro_Passed, 'a font without a subset tag is not checked');
+  N('/Probe', Tag, pro_Passed, 'a subset tag in /FontName only does not count');
+  N(Tag, '/Probe', pro_Failed, 'the subset tag of /BaseFont counts');
+  N('/abcdef+Probe', '/abcdef+Probe', pro_Passed, 'a subset tag in lower case does not count');
+  N('/ABCDE1+Probe', '/ABCDE1+Probe', pro_Passed, 'a subset tag with a digit does not count');
+  N('/ABCDE+Probe', '/ABCDE+Probe', pro_Passed, 'a subset tag of five letters does not count');
+  N('/ABCDEF+', '/ABCDEF+', pro_Failed, 'a subset tag alone');
+  CheckOutcome(Doc(Show, 'MMType1', Tag, Tag, '(/a)', 'FontFile3', K), par_6_2_11_4_2_1, pro_Failed,
+    'an MMType1 subset is checked');
+  CheckOutcome(Doc(Show, 'Type1', Tag, Tag, '(/a)', '', K), par_6_2_11_4_2_1, pro_Passed,
+    'a subset without a font program is not checked');
+  CheckOutcome(Doc(Show, 'Type1', Tag, Tag, '(/a)', 'FontFile3', #1#0#4#4'garbage'), par_6_2_11_4_2_1, pro_Passed,
+    'a program veraPDF does not parse is not checked');
+  CheckOutcome(Doc(Show, 'Type1', Tag, Tag, '(/a)', 'FontFile', '%!PS-AdobeFont-1.0: Probe'), par_6_2_11_4_2_1,
+    pro_Incomplete, 'a Type 1 program: not decided');
+  CheckOutcome(Doc('BT /F1 1 Tf ET', 'Type1', Tag, Tag, '(/a)', 'FontFile3', K), par_6_2_11_4_2_1, pro_Passed,
+    'a font only selected is not checked');
+  CheckOutcome(Doc('BT /F1 1 Tf () Tj ET', 'Type1', Tag, Tag, '(/a)', 'FontFile3', K), par_6_2_11_4_2_1, pro_Failed,
+    'a font showing an empty string is checked');
+  CheckOutcome(Doc('BT 3 Tr /F1 1 Tf (a) Tj ET', 'Type1', Tag, Tag, '(/a)', 'FontFile3', K), par_6_2_11_4_2_1,
+    pro_Failed, 'a font of invisible text is checked');
+end;
+
 { 6.2.4: colour spaces used in content. }
 procedure TestPdfAColour;
 const
@@ -6070,6 +6177,7 @@ begin
   RegisterTest('PdfA.Fonts', TestPdfAFonts);
   RegisterTest('PdfA.ProgramFilters', TestPdfAProgramFilters);
   RegisterTest('PdfA.Decoders', TestPdfADecoders);
+  RegisterTest('PdfA.CharSet', TestPdfACharSet);
   RegisterTest('PdfA.Signatures', TestPdfASignatures);
   RegisterTest('PdfA.NameTrees', TestPdfANameTrees);
   RegisterTest('PdfA.OrderLoops', TestPdfAOrderLoops);

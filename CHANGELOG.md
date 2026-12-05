@@ -309,6 +309,15 @@ Supported invoice standards are documented per release.
   cut a FlateDecode set short whose stream is above 2048 bytes; such a set, one that decodes to more than 2048 bytes
   and one with another filter stay open.
   `tools/pdfcheck/glyph-oracle.py` gains 18 cases for it. Corpus: all 8 failures found, no false positives.
+- PDF/A level 1, stage E, eighth part (CharSet of CFF programs): 6.2.11.4.2-1 is decided for Type 1 and MMType1 fonts
+  that a text operator shows (also an empty string or invisible text), whose `/BaseFont` starts with a subset tag (six
+  letters A to Z and `+`; `/FontName` does not count) and whose `/FontFile3 /Type1C` program veraPDF parses. A
+  `/CharSet` string must name exactly the glyphs of the program: a name the program lacks or a glyph name other than
+  `.notdef` it lacks fails; order and repeats do not count. The string is read as veraPDF reads it: PDF names apart by
+  white space and comments, up to the first token that is no name, `#` not decoded. Not decided: a name with `#`, a
+  token after the names that starts with `(`, `<`, `>` or `[`, a Type 1 program (`/FontFile`, not read yet) and an
+  OpenType program. A `/CharSet` that is no string, a font without a program and a program veraPDF does not parse are
+  not checked. Compared by the test oracle (1196 test PDFs); corpus: all 6 failures found, no false positives.
 - `tools/pdfcheck/test-oracle.py`: runs veraPDF on the PDF of every PDF/A unit test (the test runner writes them with
   `-pdfa-dump=<folder>`) and compares every rule the native check decides, its prediction that veraPDF stops, and
   every test that says veraPDF stops, with veraPDF itself (627 test PDFs, ~5 minutes; known conservative differences

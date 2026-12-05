@@ -251,6 +251,22 @@ type
       der Namenssuche). }
     property NameBytes: Int64 read FNameBytes;
     property MaxNameLen: Integer read FMaxNameLen;
+    { For a font that is not CID-keyed: compares the glyph names of the
+      program with ANames (any order, repeats allowed) as 6.2.11.4.2-1 does:
+      AHasExtra and AExtra a name of ANames that no glyph has, AHasMissing
+      and AMissing a glyph name other than .notdef that ANames lacks. False
+      (not decided) for a CID-keyed font, a glyph other than glyph 0 named
+      .notdef and a charset whose names do not match the glyphs one to one.
+      DE: Fuer eine nicht CID-basierte Schrift: vergleicht die Glyphnamen
+      des Programms mit ANames (beliebige Reihenfolge, Wiederholungen
+      erlaubt) wie 6.2.11.4.2-1: AHasExtra und AExtra ein Name aus ANames,
+      den keine Glyphe hat, AHasMissing und AMissing ein Glyphname ausser
+      .notdef, der in ANames fehlt. False (nicht entschieden) fuer eine
+      CID-basierte Schrift, eine Glyphe ausser Glyphe 0 mit dem Namen
+      .notdef und ein Charset, dessen Namen nicht eins zu eins zu den
+      Glyphen passen. }
+    function CompareNames(const ANames: array of AnsiString; out AHasMissing, AHasExtra: Boolean;
+      out AMissing, AExtra: AnsiString): Boolean;
   end;
 
 const
@@ -1927,6 +1943,106 @@ begin
     else
       Hi := Mid - 1;
   end;
+end;
+
+function TLandrixEInvoicePdfCffProgram.CompareNames(const ANames: array of AnsiString; out AHasMissing,
+  AHasExtra: Boolean; out AMissing, AExtra: AnsiString): Boolean;
+var
+  Sorted, Tmp: array of AnsiString;
+  N, Width, Lo, Mid, Hi, I, J, K, G: Integer;
+
+  function Listed(const AName: AnsiString): Boolean;
+  var
+    L, H, M, C: Integer;
+  begin
+    Result := False;
+    L := 0;
+    H := N - 1;
+    while L <= H do
+    begin
+      M := (L + H) div 2;
+      C := CompareBytes(Sorted[M], AName);
+      if C = 0 then
+      begin
+        Result := True;
+        Exit;
+      end;
+      if C < 0 then
+        L := M + 1
+      else
+        H := M - 1;
+    end;
+  end;
+
+begin
+  Result := False;
+  AHasMissing := False;
+  AHasExtra := False;
+  AMissing := '';
+  AExtra := '';
+  if FIsCid or (FNameCount <> FGlyphCount) then
+    Exit;
+  for G := 1 to FNameCount - 1 do
+    if FGidNames[G] = '.notdef' then
+      Exit;
+  { ANames ordered by bytes (a merge sort) }
+  N := Integer(Length(ANames));
+  Sorted := nil;
+  Tmp := nil;
+  SetLength(Sorted, N);
+  SetLength(Tmp, N);
+  for I := 0 to N - 1 do
+    Sorted[I] := ANames[I];
+  Width := 1;
+  while Width < N do
+  begin
+    Lo := 0;
+    while Lo < N do
+    begin
+      Mid := Lo + Width;
+      if Mid > N then
+        Mid := N;
+      Hi := Mid + Width;
+      if Hi > N then
+        Hi := N;
+      I := Lo;
+      J := Mid;
+      K := Lo;
+      while (I < Mid) or (J < Hi) do
+      begin
+        if (J >= Hi) or ((I < Mid) and (CompareBytes(Sorted[I], Sorted[J]) <= 0)) then
+        begin
+          Tmp[K] := Sorted[I];
+          Inc(I);
+        end
+        else
+        begin
+          Tmp[K] := Sorted[J];
+          Inc(J);
+        end;
+        Inc(K);
+      end;
+      Lo := Hi;
+    end;
+    for I := 0 to N - 1 do
+      Sorted[I] := Tmp[I];
+    Width := 2 * Width;
+  end;
+  for I := 0 to N - 1 do
+    if GidOfName(Sorted[I]) < 0 then
+    begin
+      AHasExtra := True;
+      AExtra := Sorted[I];
+      Break;
+    end;
+  for G := 1 to FNameCount - 1 do
+    if not Listed(FGidNames[G]) then
+    begin
+      AHasMissing := True;
+      AMissing := FGidNames[G];
+      Break;
+    end;
+  Result := True;
 end;
 
 function TLandrixEInvoicePdfCffProgram.BuiltinName(ACode: Integer): AnsiString;
