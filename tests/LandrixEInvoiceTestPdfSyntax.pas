@@ -5625,6 +5625,123 @@ begin
     par_6_2_11_3_3_2, pro_Incomplete, 'a CMap with usecmap: not decided');
 end;
 
+{ 6.2.11.4.1-2, 6.2.11.5-1 and 6.2.11.8-1 on Type 3 fonts: the glyph name
+  of the encoding, its /CharProcs entry and the width of its glyph
+  description against /Widths (the font has /FirstChar and /LastChar 97). }
+procedure TestPdfAType3Glyphs;
+const
+  D1 = '1000 0 0 0 750 750 d1 0 0 750 750 re f';
+  DA = '<< /Differences [97 /a] >>';
+  Std = '[0.001 0 0 0.001 0 0]';
+  FD = ' /FontDescriptor << /Type /FontDescriptor /FontName /T3 /Flags 4 /FontBBox [0 0 750 750] /ItalicAngle 0' +
+    ' /Ascent 750 /Descent 0 /CapHeight 750 /StemV 80 /MissingWidth ';
+
+  { S with AOld (of the same length as ANew, so the offsets stay) replaced by ANew }
+  function RawSwap(const S, AOld, ANew: AnsiString): AnsiString;
+  var
+    I: Integer;
+  begin
+    I := RawPos(AOld, S, 1);
+    Check((I > 0) and (Length(AOld) = Length(ANew)), 'RawSwap: text not found or of another length');
+    Result := S;
+    if (I > 0) and (Length(AOld) = Length(ANew)) then
+      Result := Copy(S, 1, I - 1) + ANew + Copy(S, I + Length(AOld), MaxInt);
+  end;
+
+  function Doc(const AText, AProcs, AEnc, AWidths, AMatrix, AGlyph: AnsiString): AnsiString;
+  begin
+    Result := ContentPdf('BT /F1 12 Tf 10 10 Td ' + AText + ' ET', '', '', '/Font << /F1 10 0 R >>',
+      [ObjText(10, '<< /Type /Font /Subtype /Type3 /FontBBox [0 0 750 750] /FontMatrix ' + AMatrix +
+      ' /CharProcs << ' + AProcs + ' >> /Encoding ' + AEnc + ' /FirstChar 97 /LastChar 97 /Widths ' + AWidths +
+      ' /Resources << >> >>'), StreamObj(20, AGlyph, '')]);
+  end;
+
+  { the width of glyph description AGlyph against the /Widths entry AWidths }
+  procedure W(const AGlyph, AWidths: AnsiString; AExpected: TLandrixEInvoicePdfARuleOutcome; const AMessage: string);
+  begin
+    CheckOutcome(Doc('(a) Tj', '/a 20 0 R', DA, AWidths, Std, AGlyph), par_6_2_11_5_1, AExpected, AMessage);
+  end;
+
+  { presence of the glyph of (a) with the encoding AEnc and the entries AProcs }
+  procedure P(const AProcs, AEnc: AnsiString; AExpected: TLandrixEInvoicePdfARuleOutcome; const AMessage: string);
+  begin
+    CheckOutcome(Doc('(a) Tj', AProcs, AEnc, '[1000]', Std, D1), par_6_2_11_4_1_2, AExpected, AMessage);
+  end;
+
+begin
+  { widths }
+  W(D1, '[1000]', pro_Passed, 'the d1 width and /Widths agree');
+  W(D1, '[0]', pro_Failed, 'a /Widths entry other than the d1 width');
+  W(D1, '[999.5]', pro_Passed, 'widths within one unit');
+  W(D1, '[998.9]', pro_Failed, 'widths more than one unit apart');
+  W('1000 0 d0', '[1000]', pro_Passed, 'the d0 width');
+  W('1000.0 0 d0', '[1000]', pro_Passed, 'a real d0 width');
+  W('-500 0 d0', '[500]', pro_Failed, 'the sign of the width counts');
+  W('500 0 d0 1000 0 d0', '[500]', pro_Passed, 'the first d0 counts');
+  W('% c' + #10 + '500 0 d0', '[500]', pro_Passed, 'a comment before d0');
+  W('q Q 500 0 d0', '[500]', pro_Failed, 'd0 after another operator is not read');
+  W('q Q 500 0 d0', '[0]', pro_Passed, 'd0 after another operator gives width 0');
+  W('500 d0', '[500]', pro_Failed, 'd0 with one operand is not read');
+  W('7 500 0 d0', '[7]', pro_Failed, 'd0 with three operands is not read');
+  W('7 500 0 d0', '[0]', pro_Passed, 'd0 with three operands gives width 0');
+  W('1000 0 0 0 750 d1', '[0]', pro_Passed, 'd1 with five operands gives width 0');
+  W('1000 /x d0', '[1000]', pro_Passed, 'only the first operand of d0 must be a number');
+  W('1000 0 /x 0 750 750 d1', '[1000]', pro_Passed, 'only the first operand of d1 must be a number');
+  W('/x 0 d0', '[0]', pro_Passed, 'a d0 width that is no number gives 0');
+  W('0 0 750 750 re f', '[1000]', pro_Failed, 'a glyph without d0 or d1 has width 0');
+  W('', '[0]', pro_Passed, 'an empty glyph description has width 0');
+  CheckOutcome(Doc('(a) Tj', '/a 20 0 R', DA, '[1000]', '[0.002 0 0 0.002 0 0]', '500 0 d0'), par_6_2_11_5_1,
+    pro_Failed, 'the widths are compared as given, whatever the font matrix');
+  CheckOutcome(Doc('(a) Tj', '/a 20 0 R', DA, '[500.75]', '[0.002 0 0 0.002 0 0]', '500 0 d0'), par_6_2_11_5_1,
+    pro_Passed, 'widths within one unit with another font matrix');
+  CheckOutcome(Doc('(a) Tj', '/a 20 0 R', DA, '[501.5]', '[0.002 0 0 0.002 0 0]', '500 0 d0'), par_6_2_11_5_1,
+    pro_Failed, 'the tolerance does not scale with the font matrix');
+  W('1000 0 ] d0', '[0]', pro_Passed, 'a stray ] before d0 gives width 0');
+  CheckOutcome(Doc('(b) Tj', '/a 20 0 R', '<< /Differences [98 /a] >>', '[1000]', Std, D1), par_6_2_11_5_1,
+    pro_Failed, 'a code outside /FirstChar to /LastChar has dictionary width 0');
+  CheckOutcome(Doc('(b) Tj', '/a 20 0 R', '<< /Differences [98 /a] >>', '[0]' + FD + '1000 >>', Std, D1),
+    par_6_2_11_5_1, pro_Passed, 'a code outside /FirstChar to /LastChar has the /MissingWidth');
+  CheckOutcome(Doc('(b) Tj', '/a 20 0 R', '<< /Differences [98 /a] >>', '[0]' + FD + '500 >>', Std, D1),
+    par_6_2_11_5_1, pro_Failed, 'a /MissingWidth other than the glyph width');
+  CheckOutcome(Doc('(b) Tj', '/a 20 0 R', '<< /Differences [98 /a] >>', '[0]' + FD + 'null >>', Std, D1),
+    par_6_2_11_5_1, pro_Failed, 'a null /MissingWidth is 0');
+  CheckOutcome(RawSwap(Doc('(a) Tj', '/a 20 0 R', DA, '[1000]', Std, D1), '/FirstChar 97', '/FirstChar /x'),
+    par_6_2_11_5_1, pro_Incomplete, 'a /FirstChar that is no number makes veraPDF stop');
+  CheckOutcome(Doc('(a) Tj', '/b 20 0 R', DA, '[1000]', Std, D1), par_6_2_11_5_1, pro_Failed,
+    'a missing glyph has width 0');
+  { presence }
+  P('/a 20 0 R', DA, pro_Passed, 'a glyph in /CharProcs');
+  P('/b 20 0 R', DA, pro_Failed, 'a glyph name not in /CharProcs');
+  P('/a null', DA, pro_Failed, 'a null /CharProcs entry is missing');
+  P('', DA, pro_Failed, 'an empty /CharProcs');
+  P('/a 5', DA, pro_Incomplete, 'a /CharProcs entry that is no stream makes veraPDF stop');
+  P('/a 99 0 R', DA, pro_Incomplete, 'a /CharProcs entry that refers to nothing makes veraPDF stop');
+  P('/a 20 0 R', '/WinAnsiEncoding', pro_Passed, 'the name from WinAnsiEncoding');
+  P('/a 20 0 R', '/MacRomanEncoding', pro_Passed, 'the name from MacRomanEncoding');
+  P('/a 20 0 R', '<< /BaseEncoding /WinAnsiEncoding >>', pro_Passed, 'the name from a base encoding');
+  P('/a 20 0 R', '/StandardEncoding', pro_Failed, 'StandardEncoding gives a Type 3 font no names');
+  P('/a 20 0 R', '/MacExpertEncoding', pro_Failed, 'MacExpertEncoding gives a Type 3 font no names');
+  P('/a 20 0 R', '<< /BaseEncoding /StandardEncoding >>', pro_Failed, 'a StandardEncoding base gives no names');
+  P('/a 20 0 R', '<< >>', pro_Failed, 'an encoding dictionary without base or differences gives no names');
+  P('/a 20 0 R', '[/a]', pro_Failed, 'an encoding array gives no names');
+  P('/a 20 0 R', '99 0 R', pro_Failed, 'an encoding that refers to nothing gives no names');
+  CheckOutcome(Doc('<00> Tj', '/a 20 0 R', '<< /Differences [0 /a] >>', '[1000]', Std, D1), par_6_2_11_4_1_2,
+    pro_Passed, 'code 0 with a glyph');
+  CheckOutcome(Doc('<00> Tj', '/a 20 0 R', DA, '[1000]', Std, D1), par_6_2_11_4_1_2, pro_Failed,
+    'code 0 is not special for a Type 3 font');
+  { .notdef }
+  CheckOutcome(Doc('(a) Tj', '/.notdef 20 0 R', '<< /Differences [97 /.notdef] >>', '[1000]', Std, D1),
+    par_6_2_11_8_1, pro_Failed, 'a code named .notdef');
+  CheckOutcome(Doc('(a) Tj', '/.notdef 20 0 R', '<< /Differences [97 /.notdef] >>', '[1000]', Std, D1),
+    par_6_2_11_4_1_2, pro_Passed, 'a .notdef glyph in /CharProcs is present');
+  CheckOutcome(Doc('3 Tr (a) Tj', '/.notdef 20 0 R', '<< /Differences [97 /.notdef] >>', '[1000]', Std, D1),
+    par_6_2_11_8_1, pro_Failed, '.notdef counts in rendering mode 3');
+  CheckOutcome(Doc('3 Tr (a) Tj', '/b 20 0 R', DA, '[0]', Std, D1), par_6_2_11_4_1_2, pro_Passed,
+    'presence does not count in rendering mode 3');
+  CheckOutcome(Doc('(a) Tj', '/a 20 0 R', DA, '[1000]', Std, D1), par_6_2_11_8_1, pro_Passed,
+    'a named glyph is no .notdef');
+end;
+
 { 6.2.11.4.1-2, 6.2.11.5-1, 6.2.11.8-1 and 6.1.13-10 on Type 0 fonts with
   an embedded CMap: the codes and CIDs of its program. The CFF program has
   the CIDs 0, 1 (width 500) and 5 (width 700), /DW is 500: a code on CID 1
@@ -6971,6 +7088,7 @@ begin
   RegisterTest('PdfA.Type1', TestPdfAType1);
   RegisterTest('PdfA.CMapWMode', TestPdfACMapWMode);
   RegisterTest('PdfA.CMapGlyphs', TestPdfACMapGlyphs);
+  RegisterTest('PdfA.Type3Glyphs', TestPdfAType3Glyphs);
   RegisterTest('PdfA.Signatures', TestPdfASignatures);
   RegisterTest('PdfA.NameTrees', TestPdfANameTrees);
   RegisterTest('PdfA.OrderLoops', TestPdfAOrderLoops);

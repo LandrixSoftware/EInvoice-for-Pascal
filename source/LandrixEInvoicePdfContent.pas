@@ -3579,7 +3579,8 @@ end;
 
 { The glyph facts of a simple TrueType font per code (GlyphKind 4):
   NameKind 0 a name other than .notdef, 1 .notdef; PresKind 0 present, 1
-  missing, 2 not decided, 3 not checked (veraPDF has no parsed program);
+  missing, 2 not decided, 3 not checked (veraPDF has no parsed program), 4
+  veraPDF stops (a Type 3 glyph, see Type3GlyphFacts);
   WidthKind 0 decided (ProgW, DictW), 2 not decided, 3 not checked.
   Presence and widths are computed when a code is first shown (Done), with
   Glyphs (owned, nil without a parsed program) and the width entries of the
@@ -4728,6 +4729,36 @@ begin
   S.Cost := 64 + 40 * Int64(Longest);
 end;
 
+{ The width the font dictionary gives code C (S.DictW, see SimpleDictSetup):
+  the /Widths entry from /FirstChar to /LastChar (0 past the end of the
+  array), else /MissingWidth; False where not decided.
+  DE: Die Breite, die das Schrift-Dictionary dem Code C gibt (S.DictW,
+  siehe SimpleDictSetup): der /Widths-Eintrag von /FirstChar bis
+  /LastChar (0 hinter dem Ende des Arrays), sonst /MissingWidth; False, wo
+  nicht entschieden. }
+function SimpleDictWidth(AWalk: TLandrixEInvoicePdfContentWalk; S: TSimpleFacts; C: Integer): Boolean;
+var
+  Idx: Int64;
+begin
+  Result := False;
+  if S.DictKind = 2 then
+    Exit;
+  if S.UseArr and (C >= S.First) and (C <= S.Last) then
+  begin
+    Idx := C - S.First;
+    { an index beyond 32 bits: not decided }
+    if Idx > MaxInt then
+      Exit;
+    if Idx < S.Widths.ArrCount then
+      S.DictW[C] := WidthValue(AWalk.ResolveRef(S.Widths.ArrItem(Integer(Idx))));
+  end
+  else if S.KM = 2 then
+    Exit
+  else
+    S.DictW[C] := S.MissingW;
+  Result := True;
+end;
+
 { Presence and widths of code C of the simple font S (see
   SimpleGlyphFacts and Type1GlyphFacts), once; with the decoding budget
   spent, not decided. With a CFF program: the glyph of the code's name in
@@ -4763,7 +4794,6 @@ end;
 procedure SimpleCode(AWalk: TLandrixEInvoicePdfContentWalk; S: TSimpleFacts; C: Integer);
 var
   U: Boolean;
-  Idx: Int64;
   Name: AnsiString;
   Gid: Integer;
   W: Single;
@@ -4863,22 +4893,219 @@ begin
     if U then
       Exit;
   end;
-  if S.DictKind = 2 then
+  if SimpleDictWidth(AWalk, S, C) then
+    S.WidthKind[C] := 0;
+end;
+
+{ The width veraPDF reads from the glyph description AStream of a Type 3
+  font: the first operand of d0 with two operands or of d1 with six as the
+  first operator (a first operand that is no number: 0 for d0, not decided
+  for d1); 0 for any other first operator, another number of operands and
+  a stream without operator. False where not decided (data not read, a
+  token the lexer does not decide, the decoding budget spent).
+  DE: Die Breite, die veraPDF aus der Glyphenbeschreibung AStream einer
+  Type-3-Schrift liest: der erste Operand von d0 mit zwei Operanden oder
+  von d1 mit sechs als erstem Operator (ein erster Operand, der keine Zahl
+  ist: 0 bei d0, nicht entschieden bei d1); 0 bei jedem anderen ersten
+  Operator, einer anderen Zahl von Operanden und einem Stream ohne
+  Operator. False, wo nicht entschieden (Daten nicht gelesen, ein Token,
+  das der Lexer nicht entscheidet, das Dekodierbudget verbraucht). }
+function Type3Width(AWalk: TLandrixEInvoicePdfContentWalk; AStream: TLandrixEInvoicePdfObject;
+  out AW: Double): Boolean;
+var
+  Data: TLandrixEInvoicePdfBytes;
+  Lex: TContentLexer;
+  T, First: TCv;
+  N: Integer;
+begin
+  Result := False;
+  AW := 0;
+  if AWalk.FBudgetSpent or not AWalk.StreamBytes(AStream, Data) then
     Exit;
-  if S.UseArr and (C >= S.First) and (C <= S.Last) then
+  Inc(AWalk.FTotalBytes, Int64(Length(Data)) + 1);
+  if AWalk.FTotalBytes > MaxTotalBytes then
   begin
-    Idx := C - S.First;
-    { an index beyond 32 bits: not decided }
-    if Idx > MaxInt then
+    AWalk.FBudgetSpent := True;
+    AWalk.FIncomplete := True;
+    Exit;
+  end;
+  Lex := TContentLexer.Create(AWalk, Data);
+  try
+    N := 0;
+    First := nil;
+    while True do
+    begin
+      T := Lex.Next;
+      if T = nil then
+      begin
+        { no operator: width 0 }
+        Result := Lex.Status = lxs_Ok;
+        Exit;
+      end;
+      if T.Kind <> cvk_Op then
+      begin
+        if N = 0 then
+          First := T;
+        Inc(N);
+        Continue;
+      end;
+      if ((T.Text = 'd0') and (N = 2)) or ((T.Text = 'd1') and (N = 6)) then
+      begin
+        if First.Kind = cvk_Int then
+          AW := First.IntVal
+        else if First.Kind = cvk_Real then
+          AW := First.RealVal
+        else if T.Text = 'd1' then
+          Exit;
+      end;
+      Result := True;
       Exit;
-    if Idx < S.Widths.ArrCount then
-      S.DictW[C] := WidthValue(AWalk.ResolveRef(S.Widths.ArrItem(Integer(Idx))));
+    end;
+  finally
+    Lex.Free;
+  end;
+end;
+
+{ The glyph facts of a Type 3 font D (GlyphKind 4), or where they are not
+  decided GlyphKind 1. Name: the encoding of the dictionary (MacRomanEncoding
+  or WinAnsiEncoding by name, or as /BaseEncoding of a dictionary, with
+  /Differences; any other name, base, kind, null or a reference to nothing
+  gives no name; a missing /Encoding or a /BaseEncoding that is no name: not
+  decided). Presence: the name is a key of /CharProcs (an empty or missing
+  /CharProcs holds none; /CharProcs of another kind: not decided) whose value
+  is a stream; null is missing; a reference to nothing or any other value
+  makes veraPDF stop (PresKind 4). Code 0 is not special. Width: of the
+  glyph description (Type3Width; 0 without one) against the dictionary
+  width, as given, whatever the /FontMatrix.
+  DE: Die Glyph-Fakten einer Type-3-Schrift D (GlyphKind 4), oder wo sie
+  nicht entschieden sind GlyphKind 1. Name: die Kodierung des Dictionarys
+  (MacRomanEncoding oder WinAnsiEncoding als Name oder als /BaseEncoding
+  eines Dictionarys, mit /Differences; jeder andere Name, jede andere Basis,
+  Art, null oder eine Referenz ins Leere gibt keinen Namen; ein fehlendes
+  /Encoding oder eine /BaseEncoding, die kein Name ist: nicht entschieden).
+  Vorhandensein: der Name ist ein Schluessel von /CharProcs (ein leeres
+  oder fehlendes /CharProcs hat keinen; /CharProcs anderer Art: nicht
+  entschieden), dessen Wert ein Stream ist; null fehlt; eine Referenz ins
+  Leere oder jeder andere Wert laesst veraPDF abbrechen (PresKind 4). Code 0
+  ist nicht besonders. Breite: die der Glyphenbeschreibung (Type3Width; 0
+  ohne eine) gegen die Dictionary-Breite, so wie angegeben, gleich welche
+  /FontMatrix. }
+procedure Type3GlyphFacts(AWalk: TLandrixEInvoicePdfContentWalk; F: TFontFacts; D: TLandrixEInvoicePdfObject);
+var
+  Raw, E, B, CP, Ent, G: TLandrixEInvoicePdfObject;
+  Names: TLandrixEInvoicePdfGlyphNames;
+  NameSet: array[0..255] of Boolean;
+  Unsure, Known: Boolean;
+  Enc: TLandrixEInvoicePdfSimpleEncoding;
+  S: TSimpleFacts;
+  C, K: Integer;
+  W: Double;
+  Seen: array of TLandrixEInvoicePdfObject;
+  SeenW: array of Double;
+  SeenK: array of Boolean;
+begin
+  F.GlyphKind := 1;
+  Raw := AWalk.DictGet(D, 'Encoding');
+  if Raw = nil then
+    Exit;
+  for C := 0 to 255 do
+  begin
+    Names[C] := '';
+    NameSet[C] := False;
+  end;
+  Unsure := False;
+  E := AWalk.ResolveRef(Raw);
+  if (E <> nil) and (E.Kind = pok_Name) then
+  begin
+    if StdEncodingOf(E.NameVal, False, Enc) then
+    begin
+      FillEncoding(Names, Enc);
+      for C := 0 to 255 do
+        NameSet[C] := True;
+    end;
   end
-  else if S.KM = 2 then
-    Exit
-  else
-    S.DictW[C] := S.MissingW;
-  S.WidthKind[C] := 0;
+  else if (E <> nil) and (E.Kind = pok_Dict) then
+  begin
+    B := AWalk.DGetRef(E, 'BaseEncoding');
+    if (B <> nil) and (B.Kind <> pok_Name) then
+      Exit;
+    if (B <> nil) and StdEncodingOf(B.NameVal, False, Enc) then
+    begin
+      FillEncoding(Names, Enc);
+      for C := 0 to 255 do
+        NameSet[C] := True;
+    end;
+    SimpleDifferences(AWalk, E, Names, NameSet, Unsure);
+  end;
+  if Unsure then
+    Exit;
+  CP := nil;
+  if AWalk.DictGet(D, 'CharProcs') <> nil then
+  begin
+    CP := AWalk.DGetRef(D, 'CharProcs');
+    if (CP = nil) or (CP.Kind <> pok_Dict) then
+      Exit;
+  end;
+  S := TSimpleFacts.Create;
+  F.Glyphs := S;
+  F.GlyphKind := 4;
+  SimpleDictSetup(AWalk, F, D, S);
+  Seen := nil;
+  SeenW := nil;
+  SeenK := nil;
+  for C := 0 to 255 do
+  begin
+    if NameSet[C] and (Names[C] = '.notdef') then
+      S.NameKind[C] := 1
+    else
+      S.NameKind[C] := 0;
+    S.HasName[C] := NameSet[C];
+    S.Names[C] := Names[C];
+    S.Done[C] := True;
+    S.ProgW[C] := 0;
+    S.DictW[C] := 0;
+    S.PresKind[C] := 2;
+    S.WidthKind[C] := 2;
+    Ent := nil;
+    if NameSet[C] and (CP <> nil) then
+      Ent := AWalk.DictGet(CP, Names[C]);
+    if (Ent = nil) or (Ent.Kind = pok_Null) then
+      S.PresKind[C] := 1
+    else
+    begin
+      G := AWalk.ResolveRef(Ent);
+      if (G = nil) or (G.Kind <> pok_Stream) then
+      begin
+        S.PresKind[C] := 4;
+        Continue;
+      end;
+      { one reading per glyph description }
+      K := 0;
+      while (K < Length(Seen)) and (Seen[K] <> G) do
+        Inc(K);
+      if K < Length(Seen) then
+      begin
+        Known := SeenK[K];
+        W := SeenW[K];
+      end
+      else
+      begin
+        Known := Type3Width(AWalk, G, W);
+        SetLength(Seen, K + 1);
+        SetLength(SeenW, K + 1);
+        SetLength(SeenK, K + 1);
+        Seen[K] := G;
+        SeenW[K] := W;
+        SeenK[K] := Known;
+      end;
+      S.PresKind[C] := 0;
+      if not Known then
+        Continue;
+      S.ProgW[C] := W;
+    end;
+    if SimpleDictWidth(AWalk, S, C) then
+      S.WidthKind[C] := 0;
+  end;
 end;
 
 { The CIDSystemInfo veraPDF takes for the /Encoding E of a Type 0 font: a
@@ -5811,8 +6038,8 @@ begin
   FontCommon(AWalk, Result, F, Sub = 'Type3');
   if Sub = 'Type3' then
   begin
-    Result.GlyphKind := 1;
     FontWidths(AWalk, Result, F, 0);
+    Type3GlyphFacts(AWalk, Result, F);
     Exit;
   end;
   Prog := FontProgram(AWalk, F, Sub, False, Throws);
@@ -5988,7 +6215,8 @@ end;
   single resource name (see FinishFonts); veraPDF takes the glyph names of a
   Type 0 font from the program it has parsed, those of a simple TrueType
   font from its encoding or program (see SimpleGlyphFacts), those of a
-  Type 1 font from its encoding (see Type1GlyphFacts). Each code
+  Type 1 font from its encoding (see Type1GlyphFacts), those of a Type 3
+  font from its encoding and /CharProcs (see Type3GlyphFacts). Each code
   is checked once per font, paint and certainty of the mode.
   DE: 6.2.11.4.1-2, 6.2.11.5-1 und 6.2.11.8-1 fuer die Glyphen der Strings
   des ersten Operanden (veraPDF liest bei einer Identity-CMap zwei Bytes je
@@ -6002,7 +6230,8 @@ end;
   Type-0-Schrift nimmt veraPDF aus dem geparsten Programm, die einer
   einfachen TrueType-Schrift aus ihrer Kodierung oder ihrem Programm (siehe
   SimpleGlyphFacts), die einer Type-1-Schrift aus ihrer Kodierung (siehe
-  Type1GlyphFacts). Jeder Code wird je
+  Type1GlyphFacts), die einer Type-3-Schrift aus ihrer Kodierung und
+  /CharProcs (siehe Type3GlyphFacts). Jeder Code wird je
   Schrift, Malen und Sicherheit des Modus einmal geprueft. }
 procedure TInterpreter.GlyphMark(AFacts: TObject; ACheck: TLandrixEInvoicePdfContentCheck; AMaybe: Boolean;
   const AText: string);
@@ -6228,6 +6457,13 @@ begin
             Facts.Seen[Code shr 1] := Byte(Facts.Seen[Code shr 1] or Bit);
             if S.NameKind[Code] = 1 then
               GlyphMark(Facts, pcc_GlyphNotdef, False, ': code ' + IntToStr(Code) + ' is .notdef');
+            { a Type 3 glyph veraPDF stops on
+              DE: eine Type-3-Glyphe, bei der veraPDF abbricht }
+            if S.PresKind[Code] = 4 then
+            begin
+              FWalk.FMayThrow := True;
+              FWalk.FIncomplete := True;
+            end;
             if not Paint then
               Continue;
             if not S.Done[Code] then

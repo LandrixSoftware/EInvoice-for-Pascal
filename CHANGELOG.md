@@ -379,6 +379,15 @@ Supported invoice standards are documented per release.
   profile has no header, so an output profile fails 6.2.3-1 and leaves no output colour space (DeviceRGB then fails
   6.2.4.3-2), and an ICCBased space fails 6.2.4.2-1. Other damaged data stay open. Corpus: `6-2-3-t01-fail-b` of the
   veraPDF test suite now gives veraPDF's failures exactly.
+- PDF/A level 1, the glyphs of Type 3 fonts (6.2.11.4.1-2, 6.2.11.5-1, 6.2.11.8-1) are now decided. The code's name
+  comes from `/WinAnsiEncoding` or `/MacRomanEncoding` (as the encoding or its `/BaseEncoding`) and `/Differences`;
+  other encodings (also one that refers to nothing) give no name. A glyph is present when its name is a key of
+  `/CharProcs` with a stream; a direct `null` counts as missing, any other value makes veraPDF stop. The glyph width
+  is the first operand of `d0` (two operands) or `d1` (six operands) when that operator comes first in the glyph
+  description, otherwise 0 (also for a `d0` width that is no number); it is compared as it stands with the
+  `/Widths` entry (outside `/FirstChar`..`/LastChar` the descriptor's `/MissingWidth`, else 0), whatever the
+  `/FontMatrix`, and may differ by up to 1. The name `.notdef` fails 6.2.11.8-1, also in text rendering mode 3,
+  where presence and width are not checked. A font without `/Encoding` stays open.
 - `tools/pdfcheck/test-oracle.py`: runs veraPDF on the PDF of every PDF/A unit test (the test runner writes them with
   `-pdfa-dump=<folder>`) and compares every rule the native check decides, its prediction that veraPDF stops, and
   every test that says veraPDF stops, with veraPDF itself (627 test PDFs, ~5 minutes; known conservative differences
