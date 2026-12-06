@@ -374,6 +374,11 @@ Supported invoice standards are documented per release.
   for such images in page content (before, a name the resources changed left them open); inline images in a form
   with its own resources stay open. Corpus: `6-2-4-3-t01-fail-l` of the veraPDF test suite now fails 6.2.4.3-2 as
   veraPDF does.
+- PDF/A level 1, ICC profiles with damaged FlateDecode data: where veraPDF reads no byte at all (fewer than two bytes,
+  a zlib header that is not valid, also with white space before it, or data that end before the first byte), the
+  profile has no header, so an output profile fails 6.2.3-1 and leaves no output colour space (DeviceRGB then fails
+  6.2.4.3-2), and an ICCBased space fails 6.2.4.2-1. Other damaged data stay open. Corpus: `6-2-3-t01-fail-b` of the
+  veraPDF test suite now gives veraPDF's failures exactly.
 - `tools/pdfcheck/test-oracle.py`: runs veraPDF on the PDF of every PDF/A unit test (the test runner writes them with
   `-pdfa-dump=<folder>`) and compares every rule the native check decides, its prediction that veraPDF stops, and
   every test that says veraPDF stops, with veraPDF itself (627 test PDFs, ~5 minutes; known conservative differences

@@ -397,9 +397,10 @@ type
     6.2.3 and 6.2.4.2 (this check reads at most 128 decoded bytes). Known is False
     when the bytes veraPDF reads are not certain (a filter other than
     FlateDecode, decode parameters, a /Length that is no integer, an
-    external file, an encrypted document, zlib data that is not intact, an
-    unfiltered profile of fewer than 20 bytes); the other fields are then
-    empty. Count is the number of bytes read. DeviceClass (bytes 12 to 15)
+    external file, an encrypted document, zlib data that is not intact
+    unless veraPDF reads no byte of it (LandrixEInvoicePdfInflateNothing:
+    then Count is 0), an unfiltered profile of fewer than 20 bytes); the
+    other fields are then empty. Count is the number of bytes read. DeviceClass (bytes 12 to 15)
     and ColorSpace (bytes 16 to 19) are empty when the bytes are missing or
     all zero; Major (byte 8) is -1 when fewer than 10 bytes were read.
     DE: Die Kopffelder eines ICC-Profil-Streams, wie veraPDF sie fuer 6.2.3
@@ -407,9 +408,10 @@ type
     Known ist False, wenn die Bytes, die veraPDF liest, nicht sicher sind
     (ein anderer Filter als FlateDecode, Dekodierparameter, eine /Length,
     die keine ganze Zahl ist, eine externe Datei, ein verschluesseltes
-    Dokument, zlib-Daten, die nicht intakt sind, ein ungefiltertes Profil
-    unter 20 Bytes); die uebrigen Felder sind dann leer. Count ist die Zahl der
-    gelesenen Bytes.
+    Dokument, zlib-Daten, die nicht intakt sind, ausser veraPDF liest kein
+    Byte davon (LandrixEInvoicePdfInflateNothing: dann ist Count 0), ein
+    ungefiltertes Profil unter 20 Bytes); die uebrigen Felder sind dann
+    leer. Count ist die Zahl der gelesenen Bytes.
     DeviceClass (Bytes 12 bis 15) und ColorSpace (Bytes 16 bis 19) sind
     leer, wenn die Bytes fehlen oder alle null sind; Major (Byte 8) ist -1,
     wenn weniger als 10 Bytes gelesen wurden. }
@@ -11924,11 +11926,18 @@ begin
     Exit;
   if not ADoc.GetStreamRaw(AStream, Raw) then
     Exit;
-  { damaged zlib data: not decided }
+  { damaged zlib data: no bytes where veraPDF certainly reads none, else not
+    decided
+    DE: beschaedigte zlib-Daten: keine Bytes, wo veraPDF sicher keine
+    liest, sonst nicht entschieden }
   if Flate then
   begin
     if not LandrixEInvoicePdfInflateStrict(Raw, Data) then
-      Exit;
+    begin
+      if not LandrixEInvoicePdfInflateNothing(Raw) then
+        Exit;
+      Data := nil;
+    end;
   end
   else
   begin

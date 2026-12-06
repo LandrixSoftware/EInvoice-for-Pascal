@@ -613,6 +613,19 @@ function LandrixEInvoicePdfInflateStrict(const ASrc: TLandrixEInvoicePdfBytes; o
   Daten nach der Pruefsumme werden nicht beachtet. }
 function LandrixEInvoicePdfInflateContent(const ASrc: TLandrixEInvoicePdfBytes; out ADst: TLandrixEInvoicePdfBytes): Boolean;
 
+{ True when veraPDF reads no byte at all from these FlateDecode data: fewer
+  than two bytes, a zlib header that is not valid (compression method other
+  than 8, window above 32 KiB, a preset dictionary, a wrong check of the
+  header, also white space before it) or data that end before the first
+  byte is decoded. False otherwise (also for other errors in the data).
+  DE: True, wenn veraPDF aus diesen FlateDecode-Daten gar kein Byte liest:
+  weniger als zwei Bytes, ein ungueltiger zlib-Kopf (Kompressionsmethode
+  nicht 8, Fenster ueber 32 KiB, ein vorgegebenes Woerterbuch, eine falsche
+  Pruefung des Kopfes, auch Leerraum davor) oder Daten, die enden, bevor das
+  erste Byte dekodiert ist. Sonst False (auch bei anderen Fehlern in den
+  Daten). }
+function LandrixEInvoicePdfInflateNothing(const ASrc: TLandrixEInvoicePdfBytes): Boolean;
+
 { The length veraPDF gives a string with these bytes (ISO 19005-2, 6.1.13,
   as veraPDF measures it): veraPDF decodes the bytes as UTF-8 and counts
   UTF-16 code units. Malformed bytes and a literal string (ALiteral) of
@@ -1274,6 +1287,7 @@ type
     FTooBig: Boolean;
     FEnd: Integer;
     FEndOfData: Boolean;
+    FBadHeader: Boolean;
     function Bits(N: Integer): Integer;
     procedure Grow(ANeed: Integer);
     function Decode(const H: TPdfHuffman): Integer;
@@ -1293,6 +1307,9 @@ type
     { After an incomplete run: the data ended before the last block did (no
       other error). }
     property EndOfData: Boolean read FEndOfData;
+    { After a run that is not raw: fewer than two bytes or a zlib header that
+      is not valid. }
+    property BadHeader: Boolean read FBadHeader;
   end;
 
 const
@@ -1578,17 +1595,24 @@ begin
   FTooBig := False;
   FEnd := -1;
   FEndOfData := False;
+  FBadHeader := False;
   AComplete := False;
   try
     if not ARaw then
     begin
       if FPos + 2 > Length(FSrc) then
+      begin
+        FBadHeader := True;
         raise EPdfInflate.Create('no zlib header');
+      end;
       Cmf := FSrc[FPos];
       Flg := FSrc[FPos + 1];
       if ((Cmf and $0F) <> 8) or ((Cmf shr 4) > 7) or (((Cmf shl 8) + Flg) mod 31 <> 0) or
         ((Flg and $20) <> 0) then
+      begin
+        FBadHeader := True;
         raise EPdfInflate.Create('invalid zlib header');
+      end;
       Inc(FPos, 2);
     end;
     repeat
@@ -1717,6 +1741,21 @@ end;
 function LandrixEInvoicePdfInflateContent(const ASrc: TLandrixEInvoicePdfBytes; out ADst: TLandrixEInvoicePdfBytes): Boolean;
 begin
   Result := InflateZlib(ASrc, True, ADst);
+end;
+
+function LandrixEInvoicePdfInflateNothing(const ASrc: TLandrixEInvoicePdfBytes): Boolean;
+var
+  Inflater: TPdfInflater;
+  Dst: TLandrixEInvoicePdfBytes;
+  Complete, TooBig: Boolean;
+begin
+  Inflater := TPdfInflater.Create;
+  try
+    Inflater.Run(ASrc, 0, False, LandrixEInvoicePdfObjectMaxStreamSize, Dst, Complete, TooBig);
+    Result := Inflater.BadHeader or (not Complete and Inflater.EndOfData and (Length(Dst) = 0));
+  finally
+    Inflater.Free;
+  end;
 end;
 
 { UTF-16 code units of the first ACount bytes decoded as UTF-8 the way

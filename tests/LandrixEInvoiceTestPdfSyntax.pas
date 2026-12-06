@@ -3099,12 +3099,13 @@ procedure TestPdfAOutputIntents;
 const
   NoExtra: array[0..0] of AnsiString = ('');
 var
-  Rgb, Cmyk, Bad: AnsiString;
+  Rgb, Cmyk, Bad, ZOk: AnsiString;
   Chain: array of AnsiString;
   I: Integer;
 begin
   Bad := StreamObj(10, IccHead('scnr', 'RGB ', 4), ' /N 3');
   Rgb := StreamObj(10, IccHead('mntr', 'RGB ', 4), ' /N 3');
+  ZOk := ZlibStored(IccHead('mntr', 'RGB ', 4), False);
   Cmyk := StreamObj(11, IccHead('prtr', 'CMYK', 2), ' /N 4');
   CheckOutcome(ContentPdf('', '', '', '', NoExtra), par_6_2_3_1, pro_Passed, 'no output intents');
   CheckOutcome(CatalogPdf('/OutputIntents [<< /S /GTS_PDFA1 /DestOutputProfile 10 0 R >>]', '', '', '', '', [Rgb]),
@@ -3181,6 +3182,51 @@ begin
   CheckOutcome(CatalogPdf('/OutputIntents [<< /S /GTS_PDFA1 /DestOutputProfile 10 0 R >>]', '', '', '', '',
     [StreamObj(10, ZlibStored(IccHead('mntr', 'RGB ', 4), True), ' /N 3 /Filter /FlateDecode')]), par_6_2_3_1,
     pro_Incomplete, 'a damaged check value');
+  CheckOutcome(CatalogPdf('/OutputIntents [<< /S /GTS_PDFA1 /DestOutputProfile 10 0 R >>]', '', '', '', '',
+    [StreamObj(10, #$72#$77 + Copy(ZOk, 3, MaxInt), ' /N 3 /Filter /FlateDecode')]), par_6_2_3_1, pro_Failed,
+    'a zlib header with another compression method gives no bytes');
+  CheckOutcome(CatalogPdf('/OutputIntents [<< /S /GTS_PDFA1 /DestOutputProfile 10 0 R >>]', '', '', '', '',
+    [StreamObj(10, #$78#$02 + Copy(ZOk, 3, MaxInt), ' /N 3 /Filter /FlateDecode')]), par_6_2_3_1, pro_Failed,
+    'a zlib header with a wrong check gives no bytes');
+  CheckOutcome(CatalogPdf('/OutputIntents [<< /S /GTS_PDFA1 /DestOutputProfile 10 0 R >>]', '', '', '', '',
+    [StreamObj(10, #$78#$20 + Copy(ZOk, 3, MaxInt), ' /N 3 /Filter /FlateDecode')]), par_6_2_3_1, pro_Failed,
+    'a zlib header with a preset dictionary gives no bytes');
+  CheckOutcome(CatalogPdf('/OutputIntents [<< /S /GTS_PDFA1 /DestOutputProfile 10 0 R >>]', '', '', '', '',
+    [StreamObj(10, #$88#$1C + Copy(ZOk, 3, MaxInt), ' /N 3 /Filter /FlateDecode')]), par_6_2_3_1, pro_Failed,
+    'a zlib header with a window above 32 KiB gives no bytes');
+  CheckOutcome(CatalogPdf('/OutputIntents [<< /S /GTS_PDFA1 /DestOutputProfile 10 0 R >>]', '', '', '', '',
+    [StreamObj(10, #10 + ZOk, ' /N 3 /Filter /FlateDecode')]), par_6_2_3_1, pro_Failed,
+    'white space before the zlib header gives no bytes');
+  CheckOutcome(CatalogPdf('/OutputIntents [<< /S /GTS_PDFA1 /DestOutputProfile 10 0 R >>]', '', '', '', '',
+    [StreamObj(10, '', ' /N 3 /Filter /FlateDecode')]), par_6_2_3_1, pro_Failed,
+    'empty FlateDecode data give no bytes');
+  CheckOutcome(CatalogPdf('/OutputIntents [<< /S /GTS_PDFA1 /DestOutputProfile 10 0 R >>]', '', '', '', '',
+    [StreamObj(10, #$78, ' /N 3 /Filter /FlateDecode')]), par_6_2_3_1, pro_Failed,
+    'one byte of FlateDecode data gives no bytes');
+  CheckOutcome(CatalogPdf('/OutputIntents [<< /S /GTS_PDFA1 /DestOutputProfile 10 0 R >>]', '', '', '', '',
+    [StreamObj(10, #$78#$01, ' /N 3 /Filter /FlateDecode')]), par_6_2_3_1, pro_Failed,
+    'a zlib header alone gives no bytes');
+  CheckOutcome(CatalogPdf('/OutputIntents [<< /S /GTS_PDFA1 /DestOutputProfile 10 0 R >>]', '', '', '', '',
+    [StreamObj(10, Copy(ZOk, 1, 5), ' /N 3 /Filter /FlateDecode')]), par_6_2_3_1, pro_Failed,
+    'FlateDecode data that end before the first byte give no bytes');
+  CheckOutcome(CatalogPdf('/OutputIntents [<< /S /GTS_PDFA1 /DestOutputProfile 10 0 R >>]', '', '', '', '',
+    [StreamObj(10, Copy(ZOk, 1, 7), ' /N 3 /Filter /FlateDecode')]), par_6_2_3_1, pro_Failed,
+    'FlateDecode data that end after the length of a stored block give no bytes');
+  CheckOutcome(CatalogPdf('/OutputIntents [<< /S /GTS_PDFA1 /DestOutputProfile 10 0 R >>]', '', '', '', '',
+    [StreamObj(10, AnsiString(#$78#$01#$00#$00#$00#$FF#$FF), ' /N 3 /Filter /FlateDecode')]), par_6_2_3_1, pro_Failed,
+    'FlateDecode data that end after an empty block give no bytes');
+  CheckOutcome(CatalogPdf('/OutputIntents [<< /S /GTS_PDFA1 /DestOutputProfile 10 0 R >>]', '', '', '', '',
+    [StreamObj(10, Copy(ZOk, 1, 7 + 30), ' /N 3 /Filter /FlateDecode')]), par_6_2_3_1, pro_Incomplete,
+    'FlateDecode data that end after some bytes: not decided');
+  CheckOutcome(CatalogPdf('/OutputIntents [<< /S /GTS_PDFA1 /DestOutputProfile 10 0 R >>]', '', '', '', '',
+    [StreamObj(10, #$78#$01#$07, ' /N 3 /Filter /FlateDecode')]), par_6_2_3_1, pro_Incomplete,
+    'an invalid block right after the zlib header: not decided');
+  CheckOutcome(CatalogPdf('/OutputIntents [<< /S /GTS_PDFA1 /DestOutputProfile 10 0 R >>]', '1 0 0 rg', '', '', '',
+    [StreamObj(10, #$72#$77 + Copy(ZOk, 3, MaxInt), ' /N 3 /Filter /FlateDecode')]), par_6_2_4_3_2, pro_Failed,
+    'an output profile of no bytes does not allow DeviceRGB');
+  CheckOutcome(ContentPdf('/CS0 cs 0 0 0 sc 0 0 1 1 re f', '', '', '/ColorSpace << /CS0 [/ICCBased 10 0 R] >>',
+    [StreamObj(10, #$78#$02 + Copy(ZOk, 3, MaxInt), ' /N 3 /Filter /FlateDecode')]), par_6_2_4_2_1, pro_Failed,
+    'an ICCBased profile of no bytes');
   CheckOutcome(CatalogPdf('/OutputIntents [<< /S /GTS_PDFA1 /DestOutputProfile 10 0 R >>]', '', '', '', '',
     [StreamObj(10, ZlibStored(IccHead('mntr', 'RGB ', 4), False), ' /N 3 /Filter /FlateDecode ' +
     '/DecodeParms << /Predictor 2 /Columns 20 >>')]), par_6_2_3_1, pro_Incomplete, 'a predictor');
