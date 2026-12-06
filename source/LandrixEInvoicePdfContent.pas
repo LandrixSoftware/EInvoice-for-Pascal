@@ -9606,14 +9606,20 @@ begin
 end;
 
 { ASCII85Decode as veraPDF reads it: white space skipped, z for four zero
-  bytes between groups, ~ or the end of the data ends it; False for a
-  group that is not complete, a value above 32 bits and another
-  character.
+  bytes between groups, ~ or the end of the data ends it. AContent (a
+  content stream): a last group of two to four characters gives one byte
+  less than it has characters (filled up with u), a single last character
+  gives nothing. False for a value above 32 bits (also of a filled up last
+  group), another character and, without AContent, a last group that is
+  not complete.
   DE: ASCII85Decode, wie veraPDF es liest: Leerraum wird uebergangen, z
   steht zwischen Gruppen fuer vier Nullbytes, ~ oder das Ende der Daten
-  beendet es; False fuer eine unvollstaendige Gruppe, einen Wert ueber 32
-  Bit und ein anderes Zeichen. }
-function DecodeAscii85(const ASrc: TLandrixEInvoicePdfBytes; out ADst: TLandrixEInvoicePdfBytes): Boolean;
+  beendet es. AContent (ein Content-Stream): eine letzte Gruppe aus zwei
+  bis vier Zeichen gibt ein Byte weniger, als sie Zeichen hat (mit u
+  aufgefuellt), ein einzelnes letztes Zeichen gibt nichts. False fuer einen
+  Wert ueber 32 Bit (auch einer aufgefuellten letzten Gruppe), ein anderes
+  Zeichen und, ohne AContent, eine unvollstaendige letzte Gruppe. }
+function DecodeAscii85(const ASrc: TLandrixEInvoicePdfBytes; AContent: Boolean; out ADst: TLandrixEInvoicePdfBytes): Boolean;
 var
   Sink: TDecodeSink;
   I, N, K: Integer;
@@ -9656,8 +9662,18 @@ begin
       V := 0;
     end;
   end;
-  if N <> 0 then
+  if (N <> 0) and not AContent then
     Exit;
+  if N > 1 then
+  begin
+    for K := N + 1 to 5 do
+      V := V * 85 + 84;
+    if V > Int64($FFFFFFFF) then
+      Exit;
+    for K := 3 downto 5 - N do
+      if not SinkPut(Sink, Byte((V shr (8 * K)) and $FF)) then
+        Exit;
+  end;
   SinkDone(Sink, ADst);
   Result := True;
 end;
@@ -9998,7 +10014,9 @@ end;
   passes the bytes on, except as the last filter of a content stream or
   /CIDToGIDMap, where it gives no data. ADecoded: a filter decoded. False
   (not decided) for anything else: an array item that is no name, data a
-  decoder does not decide (Flate data that is not a clean zlib stream),
+  decoder does not decide (Flate data that is not a clean zlib stream; for
+  a content stream, a last FlateDecode without a parameter dictionary reads as
+  LandrixEInvoicePdfInflateContent does),
   decoders that together give more than LandrixEInvoicePdfObjectMaxStreamSize
   bytes (a bound on the work).
   DE: Die Daten, die veraPDF aus einem Stream liest, aus seinen
@@ -10022,7 +10040,9 @@ end;
   oder einer /CIDToGIDMap, wo er keine Daten liefert. ADecoded: ein Filter
   hat dekodiert. False (nicht entschieden) fuer alles andere: ein
   Array-Element, das kein Name ist, Daten, die ein Decoder nicht
-  entscheidet (Flate-Daten, die kein sauberer zlib-Stream sind), Decoder,
+  entscheidet (Flate-Daten, die kein sauberer zlib-Stream sind; bei einem
+  Content-Stream liest ein letztes FlateDecode ohne Parameter-Dictionary wie
+  LandrixEInvoicePdfInflateContent), Decoder,
   die zusammen mehr als LandrixEInvoicePdfObjectMaxStreamSize Bytes
   liefern (eine Grenze fuer den Aufwand). }
 function TLandrixEInvoicePdfContentWalk.FilterData(AStream, F: TLandrixEInvoicePdfObject;
@@ -10133,7 +10153,16 @@ begin
     end
     else if Names[I] = 'FlateDecode' then
     begin
-      if not LandrixEInvoicePdfInflateStrict(Cur, Next) or not ApplyPredictor(Parms[I], AMap, Next) then
+      { a content stream: the last filter without a parameter dictionary may
+        end early.
+        DE: ein Content-Stream: der letzte Filter ohne Parameter-Dictionary
+        darf vorzeitig enden. }
+      if not AProgram and not AMap and (I = N - 1) and (Parms[I] = nil) then
+      begin
+        if not LandrixEInvoicePdfInflateContent(Cur, Next) then
+          Exit;
+      end
+      else if not LandrixEInvoicePdfInflateStrict(Cur, Next) or not ApplyPredictor(Parms[I], AMap, Next) then
         Exit;
       Cur := Next;
       ADecoded := True;
@@ -10158,7 +10187,7 @@ begin
     end
     else if Names[I] = 'ASCII85Decode' then
     begin
-      if not DecodeAscii85(Cur, Next) then
+      if not DecodeAscii85(Cur, not AProgram and not AMap, Next) then
         Exit;
       Cur := Next;
       ADecoded := True;

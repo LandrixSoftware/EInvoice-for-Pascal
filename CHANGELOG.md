@@ -360,6 +360,14 @@ Supported invoice standards are documented per release.
   `usecmap` operator and `/UseCMap` (for 6.1.13-10 only below the limit). Compared by the test oracle (1561 test
   PDFs, no differences); corpus: all three 6.1.13-10 failures and the glyph failures of both Type 0 fonts with an
   embedded CMap found, no false positives.
+- PDF/A level 1, content streams with damaged or partial filter data: veraPDF reads them, so the content rules are
+  now decided for them too. A last ASCII85 group of two to four characters gives one byte less than it has
+  characters, a single last character gives nothing. A last FlateDecode without a decode parameter dictionary that ends early gives
+  the bytes decoded up to there, and a check value of fewer than four bytes is not needed. Still not decided: a
+  wrong check value, other errors in the data, a padded last group above 32 bits, and the same cases in font
+  programs, `/CIDSet` and `/CIDToGIDMap`.
+  Corpus: one ZUGFeRD sample PDF whose first page has a cut-short content stream now gives veraPDF's failures
+  exactly.
 - `tools/pdfcheck/test-oracle.py`: runs veraPDF on the PDF of every PDF/A unit test (the test runner writes them with
   `-pdfa-dump=<folder>`) and compares every rule the native check decides, its prediction that veraPDF stops, and
   every test that says veraPDF stops, with veraPDF itself (627 test PDFs, ~5 minutes; known conservative differences

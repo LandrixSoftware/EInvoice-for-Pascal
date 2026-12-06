@@ -4712,6 +4712,25 @@ begin
   end;
 end;
 
+{ AData in ASCII85 groups (without ~>), a last partial group of one to
+  three bytes as two to four characters. }
+function A85EncAll(const AData: AnsiString): AnsiString;
+var
+  N, K: Integer;
+  G: AnsiString;
+begin
+  N := Length(AData) - Length(AData) mod 4;
+  Result := A85Enc(Copy(AData, 1, N));
+  if N < Length(AData) then
+  begin
+    G := Copy(AData, N + 1, 4);
+    K := Length(G);
+    while Length(G) < 4 do
+      G := G + #0;
+    Result := Result + Copy(A85Enc(G), 1, K + 1);
+  end;
+end;
+
 { AData as RunLengthDecode literal runs, ended by 128. }
 function RlEnc(const AData: AnsiString): AnsiString;
 var
@@ -4847,7 +4866,7 @@ const
   Text = '1 0 0 rg 0 0 10 10 re f ';
   Png = ' /Filter /FlateDecode /DecodeParms << /Predictor 12 /Columns 2';
 var
-  K, KL: AnsiString;
+  K, KL, Z: AnsiString;
   I: Integer;
 
   function Pdf(const AText, AFont: AnsiString; const AMore: array of AnsiString): AnsiString;
@@ -4916,6 +4935,41 @@ begin
   T(Text, ' /Filter /Crypt /DecodeParms << /Name 5 >>', pro_Failed, 'Crypt with a number as name passes the bytes on');
   T(ZlibStored(Text, False), ' /Filter [/FlateDecode] /DecodeParms [5]', pro_Passed,
     'a decode parameter of content that is no dictionary gives no data');
+  { ASCII85Decode content: partial last groups }
+  T(A85EncAll(' 1 0 0 rg') + '~>', ' /Filter /ASCII85Decode', pro_Failed,
+    'ASCII85Decode content with a last group of two characters');
+  T(A85EncAll('  1 0 0 rg') + '~>', ' /Filter /ASCII85Decode', pro_Failed,
+    'ASCII85Decode content with a last group of three characters');
+  T(A85EncAll('   1 0 0 rg'), ' /Filter /ASCII85Decode', pro_Failed,
+    'ASCII85Decode content with a last group of four characters, without ~>');
+  T(A85EncAll('  1 0 0 r') + '~>', ' /Filter /ASCII85Decode', pro_Passed,
+    'ASCII85Decode content: a partial last group gives one byte less than it has characters');
+  T(A85Enc('1 0 0 rg') + '6~>', ' /Filter /ASCII85Decode', pro_Failed,
+    'ASCII85Decode content: a single last character gives nothing');
+  T(A85Enc('1 0 0 rg') + ' 6 ', ' /Filter /ASCII85Decode', pro_Failed,
+    'ASCII85Decode content: a single last character between spaces gives nothing');
+  T(A85Enc('1 0 0 rg') + 'uu~>', ' /Filter /ASCII85Decode', pro_Incomplete,
+    'ASCII85Decode content with a partial last group above 32 bits: not decided');
+  T(A85Enc('1 0 0 rg') + '6z~>', ' /Filter /ASCII85Decode', pro_Incomplete,
+    'ASCII85Decode content with z inside a group: not decided');
+  { FlateDecode content that ends early }
+  Z := ZlibStored(Text, False);
+  T(Copy(Z, 1, Length(Z) - 4), ' /Filter /FlateDecode', pro_Failed, 'FlateDecode content without the check value');
+  T(Copy(Z, 1, Length(Z) - 1), ' /Filter /FlateDecode', pro_Failed,
+    'FlateDecode content with three bytes of the check value');
+  T(ZlibStored(Text, True), ' /Filter /FlateDecode', pro_Incomplete,
+    'FlateDecode content with a wrong check value: not decided');
+  T(Copy(Z, 1, 7 + 8), ' /Filter /FlateDecode', pro_Failed, 'FlateDecode content cut short after rg is read up to there');
+  T(Copy(Z, 1, 7 + 7), ' /Filter /FlateDecode', pro_Passed, 'FlateDecode content cut short inside rg');
+  T(Copy(Z, 1, 2), ' /Filter /FlateDecode', pro_Passed, 'FlateDecode content of a zlib header only gives no bytes');
+  T(Copy(Z, 1, 1), ' /Filter /FlateDecode', pro_Incomplete,
+    'FlateDecode content without a whole zlib header: not decided');
+  T(A85EncAll(Copy(Z, 1, 7 + 8)) + '~>', ' /Filter [/ASCII85Decode /FlateDecode]', pro_Failed,
+    'ASCII85Decode before FlateDecode content cut short');
+  T(Copy(Z, 1, 7 + 8), ' /Filter /FlateDecode /DecodeParms << /Predictor 1 >>', pro_Incomplete,
+    'FlateDecode content cut short with decode parameters: not decided');
+  T(Copy(Z, 1, 7 + 8), ' /Filter [/FlateDecode /Crypt]', pro_Incomplete,
+    'FlateDecode content cut short before another filter: not decided');
   { ASCIIHexDecode on a /CIDSet }
   S('40>', ' /Filter /ASCIIHexDecode', pro_Passed, 'ASCIIHexDecode on a /CIDSet');
   S('60>', ' /Filter /ASCIIHexDecode', pro_Failed, 'ASCIIHexDecode on a /CIDSet with a CID too many');

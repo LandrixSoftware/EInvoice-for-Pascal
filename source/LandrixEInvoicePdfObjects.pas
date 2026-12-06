@@ -599,6 +599,20 @@ function LandrixEInvoicePdfBytesToAnsi(const ABuf: TLandrixEInvoicePdfBytes; APo
   Daten nach der Pruefsumme werden nicht beachtet. }
 function LandrixEInvoicePdfInflateStrict(const ASrc: TLandrixEInvoicePdfBytes; out ADst: TLandrixEInvoicePdfBytes): Boolean;
 
+{ Inflates a zlib stream the way veraPDF reads a content stream: a valid
+  header is needed; data that ends early gives the bytes decoded up to
+  there, a check value of fewer than four bytes is not needed; a wrong check
+  value, any other error in the data and an output beyond
+  LandrixEInvoicePdfObjectMaxStreamSize give False. Data after the check
+  value is ignored.
+  DE: Entpackt einen zlib-Strom so, wie veraPDF einen Content-Stream liest:
+  ein gueltiger Kopf ist noetig; Daten, die vorzeitig enden, geben die bis
+  dahin dekodierten Bytes, eine Pruefsumme mit weniger als vier Bytes ist
+  nicht noetig; eine falsche Pruefsumme, jeder andere Fehler in den Daten
+  und eine Ausgabe ueber LandrixEInvoicePdfObjectMaxStreamSize geben False.
+  Daten nach der Pruefsumme werden nicht beachtet. }
+function LandrixEInvoicePdfInflateContent(const ASrc: TLandrixEInvoicePdfBytes; out ADst: TLandrixEInvoicePdfBytes): Boolean;
+
 { The length veraPDF gives a string with these bytes (ISO 19005-2, 6.1.13,
   as veraPDF measures it): veraPDF decodes the bytes as UTF-8 and counts
   UTF-16 code units. Malformed bytes and a literal string (ALiteral) of
@@ -1259,6 +1273,7 @@ type
     FLimit: Integer;
     FTooBig: Boolean;
     FEnd: Integer;
+    FEndOfData: Boolean;
     function Bits(N: Integer): Integer;
     procedure Grow(ANeed: Integer);
     function Decode(const H: TPdfHuffman): Integer;
@@ -1275,6 +1290,9 @@ type
     { After a complete run: the position right after the deflate data, -1
       otherwise. }
     property EndPos: Integer read FEnd;
+    { After an incomplete run: the data ended before the last block did (no
+      other error). }
+    property EndOfData: Boolean read FEndOfData;
   end;
 
 const
@@ -1338,7 +1356,10 @@ begin
   while FBitCnt < N do
   begin
     if FPos >= Length(FSrc) then
+    begin
+      FEndOfData := True;
       raise EPdfInflate.Create('unexpected end of data');
+    end;
     V := V or (Cardinal(FSrc[FPos]) shl FBitCnt);
     Inc(FPos);
     Inc(FBitCnt, 8);
@@ -1400,7 +1421,10 @@ begin
   FBitBuf := 0;
   FBitCnt := 0;
   if FPos + 4 > Length(FSrc) then
+  begin
+    FEndOfData := True;
     raise EPdfInflate.Create('unexpected end of data');
+  end;
   Len := FSrc[FPos] or (FSrc[FPos + 1] shl 8);
   NLen := FSrc[FPos + 2] or (FSrc[FPos + 3] shl 8);
   Inc(FPos, 4);
@@ -1415,7 +1439,10 @@ begin
   Inc(FOutLen, Avail);
   Inc(FPos, Avail);
   if Avail < Len then
+  begin
+    FEndOfData := True;
     raise EPdfInflate.Create('unexpected end of data');
+  end;
 end;
 
 procedure TPdfInflater.Codes(const ALenCode, ADistCode: TPdfHuffman);
@@ -1550,6 +1577,7 @@ begin
   FLimit := ALimit;
   FTooBig := False;
   FEnd := -1;
+  FEndOfData := False;
   AComplete := False;
   try
     if not ARaw then
@@ -1635,26 +1663,41 @@ begin
   end;
 end;
 
-function LandrixEInvoicePdfInflateStrict(const ASrc: TLandrixEInvoicePdfBytes; out ADst: TLandrixEInvoicePdfBytes): Boolean;
+{ AShort: data that ends early and a check value of fewer than four bytes
+  are accepted (LandrixEInvoicePdfInflateContent).
+  DE: AShort: Daten, die vorzeitig enden, und eine Pruefsumme mit weniger
+  als vier Bytes werden angenommen (LandrixEInvoicePdfInflateContent). }
+function InflateZlib(const ASrc: TLandrixEInvoicePdfBytes; AShort: Boolean; out ADst: TLandrixEInvoicePdfBytes): Boolean;
 var
   Inflater: TPdfInflater;
-  Complete, TooBig: Boolean;
+  Complete, TooBig, Ended: Boolean;
   I, E: Integer;
   A, B: Cardinal;
 begin
   Result := False;
   Inflater := TPdfInflater.Create;
   try
-    if not Inflater.Run(ASrc, 0, False, LandrixEInvoicePdfObjectMaxStreamSize, ADst, Complete, TooBig) then
-      Exit;
-    if not Complete or TooBig then
-      Exit;
+    Inflater.Run(ASrc, 0, False, LandrixEInvoicePdfObjectMaxStreamSize, ADst, Complete, TooBig);
+    Ended := Inflater.EndOfData;
     E := Inflater.EndPos;
   finally
     Inflater.Free;
   end;
-  if (E < 0) or (E + 4 > Length(ASrc)) then
+  if TooBig then
     Exit;
+  if not Complete then
+  begin
+    { a missing header is no end of data }
+    Result := AShort and Ended;
+    Exit;
+  end;
+  if E < 0 then
+    Exit;
+  if E + 4 > Length(ASrc) then
+  begin
+    Result := AShort;
+    Exit;
+  end;
   A := 1;
   B := 0;
   for I := 0 to Integer(Length(ADst)) - 1 do
@@ -1664,6 +1707,16 @@ begin
   end;
   Result := ((B shr 8) and $FF = ASrc[E]) and (B and $FF = ASrc[E + 1]) and ((A shr 8) and $FF = ASrc[E + 2]) and
     (A and $FF = ASrc[E + 3]);
+end;
+
+function LandrixEInvoicePdfInflateStrict(const ASrc: TLandrixEInvoicePdfBytes; out ADst: TLandrixEInvoicePdfBytes): Boolean;
+begin
+  Result := InflateZlib(ASrc, False, ADst);
+end;
+
+function LandrixEInvoicePdfInflateContent(const ASrc: TLandrixEInvoicePdfBytes; out ADst: TLandrixEInvoicePdfBytes): Boolean;
+begin
+  Result := InflateZlib(ASrc, True, ADst);
 end;
 
 { UTF-16 code units of the first ACount bytes decoded as UTF-8 the way
