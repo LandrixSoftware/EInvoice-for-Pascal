@@ -342,6 +342,24 @@ Supported invoice standards are documented per release.
   the dictionary or the program), a string or name as the dictionary's value, a name with `#`, a string that is not
   closed, `/UseCMap` or the `usecmap` operator and filters other than FlateDecode. Compared by the test oracle
   (1324 test PDFs, no differences); corpus: both failures found, no false positives.
+- PDF/A level 1, stage E, eleventh part (codes and CIDs of embedded CMaps): `LandrixEInvoicePdfCMap` also reads the
+  codespace ranges and the `cidrange`, `cidchar` and `notdefrange` entries of an embedded CMap as veraPDF does, so
+  the glyph rules 6.2.11.4.1-2, 6.2.11.5-1 and 6.2.11.8-1 are decided for Type 0 fonts with an embedded CMap (before
+  only for Identity-H/-V), and 6.1.13-10 (no CID above 65535) is now checked. veraPDF reads the blocks outside
+  procedures and arrays with exactly the number of entries their count gives; it compares a source code as a number
+  whatever its length; the last `cidrange` or `cidchar` entry that holds a code gives its CID, the first
+  `notdefrange` entry only where none does, and a code without entry has CID 0 (a code other than 0 on CID 0 fails
+  presence and `.notdef`). It splits a string by the codespace ranges in their order: the first range whose first
+  byte matches decides, giving its code when every byte lies between the bytes of the bounds and code 0 of that
+  length otherwise; a first byte of no range gives code 0 as long as the first range; bytes beyond the string count
+  as FF. A CID outside 0 to 65535 has no glyph (its widths stay open). 6.1.13-10 fails for a CMap of a shown Type 0
+  font whose `cidchar` CIDs or last `cidrange` CIDs (first CID plus high minus low bound) go above 65535, whether a
+  code uses them or not; `notdefrange` entries and `/W` do not count. Not decided: codespace ranges shorter than one
+  before them, codespace bounds of two lengths, entries other than hexadecimal strings of one to four bytes and
+  integers of 32 bits, a block without count or not complete, `bfchar`/`bfrange` blocks, codes beyond 31 bits, the
+  `usecmap` operator and `/UseCMap` (for 6.1.13-10 only below the limit). Compared by the test oracle (1561 test
+  PDFs, no differences); corpus: all three 6.1.13-10 failures and the glyph failures of both Type 0 fonts with an
+  embedded CMap found, no false positives.
 - `tools/pdfcheck/test-oracle.py`: runs veraPDF on the PDF of every PDF/A unit test (the test runner writes them with
   `-pdfa-dump=<folder>`) and compares every rule the native check decides, its prediction that veraPDF stops, and
   every test that says veraPDF stops, with veraPDF itself (627 test PDFs, ~5 minutes; known conservative differences

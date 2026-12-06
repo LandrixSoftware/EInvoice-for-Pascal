@@ -423,7 +423,7 @@ const
     (Number: '6.1.13-7'; Coverage: prc_Full; Text: 'At most 8388607 indirect objects'),
     (Number: '6.1.13-8'; Coverage: prc_Full; Text: 'q/Q pairs are nested at most 28 levels deep'),
     (Number: '6.1.13-9'; Coverage: prc_Full; Text: 'A DeviceN colour space has at most 32 colourants'),
-    (Number: '6.1.13-10'; Coverage: prc_None; Text: 'CID values are at most 65535'),
+    (Number: '6.1.13-10'; Coverage: prc_Full; Text: 'CID values are at most 65535'),
     (Number: '6.1.13-11'; Coverage: prc_Full; Text: 'Page boundaries are between 3 and 14400 units in each direction'),
     (Number: '6.2.2-1'; Coverage: prc_Full; Text: 'Content streams use only operators defined in ISO 32000-1'),
     (Number: '6.2.2-2'; Coverage: prc_Full;
@@ -2864,7 +2864,7 @@ const
     par_6_2_11_2_5, par_6_2_11_2_6, par_6_2_11_2_7, par_6_2_11_3_1_1, par_6_2_11_3_2_1, par_6_2_11_3_3_1,
     par_6_2_11_3_3_3, par_6_2_11_4_1_1, par_6_2_11_6_2, par_6_2_11_6_3, par_6_2_11_6_1, par_6_2_11_6_4,
     par_6_2_11_4_1_2, par_6_2_11_5_1, par_6_2_11_8_1, par_6_2_11_4_2_2, par_6_2_11_4_2_1,
-    par_6_2_11_3_3_2);
+    par_6_2_11_3_3_2, par_6_1_13_10);
 var
   Walk: TLandrixEInvoicePdfContentWalk;
   F: TLandrixEInvoicePdfContentFinding;

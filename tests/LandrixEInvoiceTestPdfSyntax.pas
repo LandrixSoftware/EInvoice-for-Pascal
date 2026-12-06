@@ -5525,6 +5525,283 @@ begin
     par_6_2_11_3_3_2, pro_Incomplete, 'a CMap with usecmap: not decided');
 end;
 
+{ 6.2.11.4.1-2, 6.2.11.5-1, 6.2.11.8-1 and 6.1.13-10 on Type 0 fonts with
+  an embedded CMap: the codes and CIDs of its program. The CFF program has
+  the CIDs 0, 1 (width 500) and 5 (width 700), /DW is 500: a code on CID 1
+  passes, on CID 5 fails the widths, on a CID the program lacks fails
+  presence and .notdef, on CID 0 fails .notdef. }
+procedure TestPdfACMapGlyphs;
+const
+  Csi = '<< /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>';
+  Cs2 = '1 begincodespacerange'#10'<0000> <FFFF>'#10'endcodespacerange'#10;
+  Cs1 = '1 begincodespacerange <00> <7F> endcodespacerange'#10;
+  Sj = '2 begincodespacerange <00> <7F> <8140> <9FFC> endcodespacerange'#10;
+  IdMap = '1 begincidrange <0000> <FFFF> 0 endcidrange'#10;
+  GidMap = '/CIDToGIDMap /Identity';
+  Digits: AnsiString = '0123456789ABCDEF';
+var
+  K, T, Many: AnsiString;
+  I: Integer;
+
+  { a CMap program with the codespace ASpace and the entries AMap }
+  function Prog(const ASpace, AMap: AnsiString): AnsiString;
+  begin
+    Result := '%!PS-Adobe-3.0 Resource-CMap'#10'/CIDInit /ProcSet findresource begin'#10'12 dict begin'#10 +
+      'begincmap'#10'/CIDSystemInfo ' + Csi + ' def'#10'/CMapName /Probe-H def'#10'/CMapType 1 def'#10 + ASpace +
+      AMap + 'endcmap'#10'CMapName currentdict /CMap defineresource pop'#10'end'#10'end'#10;
+  end;
+
+  { the font over the CFF program, or with ACidFont the CIDFontType2 font
+    (with ACidFont in its dictionary) over the TrueType program }
+  function Doc(const AText, AProgram, ADict, ACidFont, AW: AnsiString): AnsiString;
+  var
+    Sub, FontFile, FontProg: AnsiString;
+  begin
+    if ACidFont <> '' then
+    begin
+      Sub := 'CIDFontType2 ' + ACidFont;
+      FontFile := '/FontFile2';
+      FontProg := StreamObj(12, T, '');
+    end
+    else
+    begin
+      Sub := 'CIDFontType0';
+      FontFile := '/FontFile3';
+      FontProg := StreamObj(12, K, ' /Subtype /CIDFontType0C');
+    end;
+    Result := ContentPdf('BT /F1 12 Tf ' + AText + ' ET', '', '', '/Font << /F1 10 0 R >>', [ObjText(10,
+      '<< /Type /Font /Subtype /Type0 /BaseFont /Probe /Encoding 14 0 R /DescendantFonts [13 0 R] >>'),
+      ObjText(11, '<< /Type /FontDescriptor /FontName /Probe /Flags 32 /FontBBox [0 0 1000 1000] /ItalicAngle 0' +
+      ' /Ascent 800 /Descent -200 /CapHeight 700 /StemV 80 ' + FontFile + ' 12 0 R >>'), FontProg,
+      ObjText(13, '<< /Type /Font ' +
+      '/Subtype /' + Sub + ' /BaseFont /Probe /CIDSystemInfo ' + Csi + ' /FontDescriptor 11 0 R /DW 500' + AW +
+      ' >>'), StreamObj(14, AProgram, ' /Type /CMap /CMapName /Probe-H /CIDSystemInfo ' + Csi + ADict)]);
+  end;
+
+  { the three glyph rules for the string AText }
+  procedure G(const AText, ASpace, AMap: AnsiString; APresent, AWidth, ANotdef: TLandrixEInvoicePdfARuleOutcome;
+    const AMessage: string);
+  var
+    D: AnsiString;
+  begin
+    D := Doc(AText + ' Tj', Prog(ASpace, AMap), '', '', '');
+    CheckOutcome(D, par_6_2_11_4_1_2, APresent, AMessage + ' (presence)');
+    CheckOutcome(D, par_6_2_11_5_1, AWidth, AMessage + ' (widths)');
+    CheckOutcome(D, par_6_2_11_8_1, ANotdef, AMessage + ' (.notdef)');
+  end;
+
+  { 6.1.13-10 for the entries AMap, the font showing AText }
+  procedure L(const AText, AMap, ADict: AnsiString; AExpected: TLandrixEInvoicePdfARuleOutcome;
+    const AMessage: string);
+  begin
+    CheckOutcome(Doc(AText, Prog(Cs2, AMap), ADict, '', ''), par_6_1_13_10, AExpected, AMessage);
+  end;
+
+  { the three glyph rules over the TrueType program }
+  procedure TT(const AText, AMap, AW: AnsiString; APresent, AWidth, ANotdef: TLandrixEInvoicePdfARuleOutcome;
+    const AMessage: string);
+  var
+    D: AnsiString;
+  begin
+    D := Doc(AText + ' Tj', Prog(Cs2, AMap), '', GidMap, AW);
+    CheckOutcome(D, par_6_2_11_4_1_2, APresent, AMessage + ' (presence)');
+    CheckOutcome(D, par_6_2_11_5_1, AWidth, AMessage + ' (widths)');
+    CheckOutcome(D, par_6_2_11_8_1, ANotdef, AMessage + ' (.notdef)');
+  end;
+
+begin
+  K := CffBuild(True, [#248#136#14, #248#136#14, #249#80#14], [1, 5]);
+  T := TtfBuild([3, 1], Fmt0([97, 1]), '');
+  { CIDs }
+  G('<0001>', Cs2, IdMap, pro_Passed, pro_Passed, pro_Passed, 'a code on CID 1');
+  G('<0005>', Cs2, IdMap, pro_Passed, pro_Failed, pro_Passed, 'a code on CID 5');
+  G('<0003>', Cs2, IdMap, pro_Failed, pro_Passed, pro_Failed, 'a code on a CID the program lacks');
+  G('<0000>', Cs2, IdMap, pro_Passed, pro_Passed, pro_Failed, 'code 0 on CID 0');
+  G('<0002>', Cs2, '1 begincidrange <0000> <00FF> 3 endcidrange'#10, pro_Passed, pro_Failed, pro_Passed,
+    'a cidrange from CID 3');
+  G('<0002>', Cs2, '1 begincidchar <0002> 5 endcidchar'#10, pro_Passed, pro_Failed, pro_Passed, 'a cidchar');
+  G('<0002>', Cs2, '1 begincidchar <0003> 1 endcidchar'#10, pro_Failed, pro_Passed, pro_Failed,
+    'a code without entry is CID 0');
+  G('<0002>', Cs2, '1 beginnotdefrange <0000> <00FF> 5 endnotdefrange'#10, pro_Passed, pro_Failed, pro_Passed,
+    'a notdefrange gives its CID to every code');
+  G('<0002>', Cs2, '1 begincidchar <0002> 5 endcidchar'#10'1 beginnotdefrange <0000> <00FF> 1 endnotdefrange'#10,
+    pro_Passed, pro_Failed, pro_Passed, 'a cidchar wins over a later notdefrange');
+  G('<0002>', Cs2, '1 beginnotdefrange <0000> <00FF> 1 endnotdefrange'#10'1 begincidchar <0002> 5 endcidchar'#10,
+    pro_Passed, pro_Failed, pro_Passed, 'a cidchar wins over an earlier notdefrange');
+  G('<0002>', Cs2, '2 beginnotdefrange <0000> <00FF> 5 <0000> <00FF> 1 endnotdefrange'#10, pro_Passed, pro_Failed,
+    pro_Passed, 'the first notdefrange wins');
+  G('<0002>', Cs2, '2 begincidrange <0000> <00FF> 0 <0002> <0002> 5 endcidrange'#10, pro_Passed, pro_Failed,
+    pro_Passed, 'the last cidrange wins');
+  G('<0002>', Cs2, '2 begincidrange <0002> <0002> 5 <0000> <00FF> 0 endcidrange'#10, pro_Failed, pro_Passed,
+    pro_Failed, 'the last cidrange wins, not the first');
+  G('<0002>', Cs2, '1 begincidrange <0000> <00FF> 3 endcidrange'#10'1 begincidrange <0000> <00FF> 0 endcidrange'#10,
+    pro_Failed, pro_Passed, pro_Failed, 'the last block wins');
+  G('<0005>', Cs2, '1 begincidchar <05> 5 endcidchar'#10, pro_Passed, pro_Failed, pro_Passed,
+    'a source code of one byte matches a code of two with its value');
+  G('<0101>', Cs2, '1 begincidrange <00FC> <0105> 0 endcidrange'#10, pro_Passed, pro_Failed, pro_Passed,
+    'a cidrange across a byte boundary');
+  G('<0005>', Cs2, '1 begincidrange <0009> <0001> 0 endcidrange'#10, pro_Failed, pro_Passed, pro_Failed,
+    'a cidrange with the high bound below the low one has no codes');
+  G('<0000>', Cs2, '1 begincidchar <0000> 3 endcidchar'#10, pro_Passed, pro_Passed, pro_Failed,
+    'code 0 on a CID the program lacks is not checked for presence');
+  G('<0002>', Cs2, '1 begincidchar <0002> 0 endcidchar'#10, pro_Failed, pro_Passed, pro_Failed,
+    'another code on CID 0');
+  G('<00000002>', Cs2, '2 begincidchar <0000> 3 <0002> 3 endcidchar'#10, pro_Failed, pro_Passed, pro_Failed,
+    'code 0 and another code on one CID the program lacks');
+  G('<0001>', Cs2, '1 begincidchar <0001> 65535 endcidchar'#10, pro_Failed, pro_Passed, pro_Failed, 'CID 65535');
+  G('<0001>', Cs2, '1 begincidchar <0001> 65536 endcidchar'#10, pro_Failed, pro_Incomplete, pro_Failed,
+    'CID 65536 has no glyph, its widths are not decided');
+  G('<0001>', Cs2, '1 begincidchar <0001> -1 endcidchar'#10, pro_Failed, pro_Incomplete, pro_Failed,
+    'a negative CID has no glyph');
+  { codes }
+  G('<0105>', '1 begincodespacerange <00> <FF> endcodespacerange'#10, '1 begincidrange <00> <FF> 0 endcidrange'#10,
+    pro_Passed, pro_Failed, pro_Passed, 'codes of one byte');
+  G('<00000005>', '1 begincodespacerange <00000000> <FFFFFFFF> endcodespacerange'#10,
+    '1 begincidrange <00000000> <000000FF> 0 endcidrange'#10, pro_Passed, pro_Failed, pro_Passed, 'codes of four bytes');
+  G('<80000005>', '1 begincodespacerange <00000000> <FFFFFFFF> endcodespacerange'#10,
+    '1 begincidchar <00000005> 5 endcidchar'#10, pro_Incomplete, pro_Incomplete, pro_Incomplete,
+    'a code beyond 31 bits: not decided');
+  G('<000005>', '1 begincodespacerange <000000> <FFFFFF> endcodespacerange'#10,
+    '1 begincidrange <000000> <0000FF> 0 endcidrange'#10, pro_Passed, pro_Failed, pro_Passed, 'codes of three bytes');
+  G('<01800501>', '2 begincodespacerange <00> <7F> <8000> <FFFF> endcodespacerange'#10,
+    '2 begincidrange <00> <7F> 0 <8000> <80FF> 0 endcidrange'#10, pro_Passed, pro_Failed, pro_Passed,
+    'codes of one and two bytes');
+  G('<85>', Cs1, '1 begincidchar <85> 5 endcidchar'#10, pro_Passed, pro_Passed, pro_Failed,
+    'a byte outside the codespace is code 0');
+  G('<85>', Cs1, '1 begincidchar <00> 5 endcidchar'#10, pro_Passed, pro_Failed, pro_Passed,
+    'code 0 outside the codespace takes the CID of code 0');
+  G('<8505>', Cs1, '1 begincidchar <05> 5 endcidchar'#10, pro_Passed, pro_Failed, pro_Failed,
+    'a byte outside the codespace is one code');
+  G('<812005>', Sj, '2 begincidchar <20> 5 <05> 1 endcidchar'#10, pro_Passed, pro_Passed, pro_Failed,
+    'a first byte of a two-byte range takes two bytes');
+  G('<A02005>', Sj, '2 begincidchar <20> 5 <05> 1 endcidchar'#10, pro_Passed, pro_Failed, pro_Failed,
+    'a first byte of no range takes the length of the first range');
+  G('<820005>', Sj, '2 begincidchar <8200> 5 <05> 1 endcidchar'#10, pro_Passed, pro_Passed, pro_Failed,
+    'each byte of a code lies in the bytes of the bounds');
+  G('<0181>', Sj, '2 begincidchar <01> 1 <81FF> 5 endcidchar'#10, pro_Passed, pro_Passed, pro_Failed,
+    'a byte beyond the string is FF');
+  G('<000105>', Cs2, IdMap + '1 begincidchar <05FF> 5 endcidchar'#10, pro_Passed, pro_Failed, pro_Passed,
+    'a last single byte reads FF after it');
+  G('<0590>', '2 begincodespacerange <00> <7F> <9000> <90FF> endcodespacerange'#10,
+    '2 begincidchar <90FF> 5 <05> 1 endcidchar'#10, pro_Passed, pro_Failed, pro_Passed,
+    'a last first byte of a two-byte range reads FF after it');
+  G('<8120>', '2 begincodespacerange <8140> <81FC> <8100> <81FF> endcodespacerange'#10,
+    '2 begincidchar <8120> 5 <00> 1 endcidchar'#10, pro_Passed, pro_Passed, pro_Passed,
+    'the first range whose first byte matches decides');
+  G('<8120814005>', '1 begincodespacerange <814000> <81FFFF> endcodespacerange'#10,
+    '2 begincidchar <814005> 5 <00> 1 endcidchar'#10, pro_Passed, pro_Passed, pro_Passed,
+    'a code not in its range takes the length of the range');
+  G('<058005>', '2 begincodespacerange <8000> <8FFF> <900000> <9FFFFF> endcodespacerange'#10,
+    '2 begincidchar <8005> 5 <00> 1 endcidchar'#10, pro_Passed, pro_Passed, pro_Passed,
+    'a first byte of no range takes two bytes after a two-byte range');
+  G('<81200505>', '2 begincodespacerange <8140> <81FC> <810000> <81FFFF> endcodespacerange'#10,
+    '2 begincidchar <812005> 5 <00> 1 endcidchar'#10, pro_Passed, pro_Passed, pro_Passed,
+    'a two-byte range stops the search before a longer one');
+  G('<0005>', '', '1 begincidchar <0005> 5 endcidchar'#10, pro_Passed, pro_Passed, pro_Failed,
+    'without codespace every code is 0');
+  { more than 64 entries (a lookup table): the same choice of entry }
+  Many := '';
+  for I := 16 to 99 do
+    Many := Many + '<00' + Digits[I div 16 + 1] + Digits[I mod 16 + 1] + '> 3'#10;
+  Many := '84 begincidchar'#10 + Many + 'endcidchar'#10 +
+    '2 beginnotdefrange <0000> <00FF> 5 <0000> <FFFF> 1 endnotdefrange'#10 +
+    '3 begincidrange <0042> <0050> 1 <0045> <0045> 5 <0060> <0001> 5 endcidrange'#10 +
+    '1 begincidrange <FFF0> <00010010> 5 endcidrange'#10;
+  G('<0042>', Cs2, Many, pro_Passed, pro_Passed, pro_Passed, 'a table: a later cidrange over cidchar entries');
+  G('<0045>', Cs2, Many, pro_Passed, pro_Failed, pro_Passed, 'a table: the last cidrange wins');
+  G('<0060>', Cs2, Many, pro_Failed, pro_Passed, pro_Failed, 'a table: a cidchar entry');
+  G('<0002>', Cs2, Many, pro_Passed, pro_Failed, pro_Passed, 'a table: the first notdefrange');
+  G('<0105>', Cs2, Many, pro_Passed, pro_Passed, pro_Passed, 'a table: the second notdefrange');
+  G('<FFF5>', Cs2, Many, pro_Failed, pro_Passed, pro_Failed, 'a table: a cidrange beyond 65535');
+  { reading the program }
+  G('<0005>', Cs2, '1 begincidchar <0005> 1 endcidchar'#10'/X { 1 begincidchar <0005> 5 endcidchar } def'#10,
+    pro_Passed, pro_Passed, pro_Passed, 'a block in a procedure does not count');
+  G('<0005>', Cs2, '1 begincidchar <0005> 1 endcidchar'#10'/X [ 1 begincidchar <0005> 5 endcidchar ] def'#10,
+    pro_Passed, pro_Passed, pro_Passed, 'a block in an array does not count');
+  G('<0005>', Cs2, '1 begincidchar <0005> 1 endcidchar'#10'/X << 1 begincidchar <0005> 5 endcidchar >> def'#10,
+    pro_Passed, pro_Failed, pro_Passed, 'a block in a dictionary counts');
+  G('<0001>', Cs2, '1 begincidchar <0005> 5 <0001> 1 endcidchar'#10, pro_Failed, pro_Passed, pro_Failed,
+    'a block has the entries its count gives');
+  G('<0005>', Cs2, '0 begincidchar endcidchar'#10'1 begincidchar <0005> 5 endcidchar'#10, pro_Passed, pro_Failed,
+    pro_Passed, 'an empty block');
+  G('<0005>', Cs2, '1 begincidchar %c'#10'<0005> %x'#10' 5 %y'#10'endcidchar'#10, pro_Passed, pro_Failed, pro_Passed,
+    'comments in a block');
+  G('<0005>', Cs2, '1 begincidchar <00 05> 5 endcidchar'#10, pro_Passed, pro_Failed, pro_Passed,
+    'white space in a source code');
+  G('<0005>', Cs2, '1 begincidchar <0005> +5'#10, pro_Passed, pro_Failed, pro_Passed,
+    'a plus sign, no end keyword');
+  G('<0005>', Cs2, '1 begincidchar <0005> <0005> endcidchar'#10, pro_Incomplete, pro_Incomplete, pro_Incomplete,
+    'a hexadecimal string as CID: not decided');
+  G('<0005>', Cs2, '1 begincidchar <0005> /five endcidchar'#10, pro_Incomplete, pro_Incomplete, pro_Incomplete,
+    'a name as CID: not decided');
+  G('<0005>', Cs2, '1 begincidchar <0005> 5.0 endcidchar'#10, pro_Incomplete, pro_Incomplete, pro_Incomplete,
+    'a real as CID: not decided');
+  G('<0005>', Cs2, '1 begincidchar <005> 5 endcidchar'#10, pro_Incomplete, pro_Incomplete, pro_Incomplete,
+    'an odd number of digits: not decided');
+  G('<0005>', Cs2, '1 begincidchar <0000000005> 5 endcidchar'#10, pro_Incomplete, pro_Incomplete, pro_Incomplete,
+    'a source code of five bytes: not decided');
+  G('<0005>', Cs2, '3 begincidchar <0005> 5 endcidchar'#10, pro_Incomplete, pro_Incomplete, pro_Incomplete,
+    'a block shorter than its count: not decided');
+  G('<0005>', Cs2, '1.0 begincidchar <0005> 5 endcidchar'#10, pro_Incomplete, pro_Incomplete, pro_Incomplete,
+    'a real as count: not decided');
+  G('<0005>', Cs2, 'begincidchar <0005> 5 endcidchar'#10, pro_Incomplete, pro_Incomplete, pro_Incomplete,
+    'a block without count: not decided');
+  G('<0005>', Cs2, IdMap + '1 beginbfchar <0005> <0041> endbfchar'#10, pro_Incomplete, pro_Incomplete,
+    pro_Incomplete, 'a bfchar block: not decided');
+  G('<0005>', '1 begincodespacerange <00> <FFFF> endcodespacerange'#10, '1 begincidchar <0005> 5 endcidchar'#10,
+    pro_Incomplete, pro_Incomplete, pro_Incomplete, 'codespace bounds of two lengths: not decided');
+  G('<8005>', '2 begincodespacerange <8000> <FFFF> <00> <FF> endcodespacerange'#10,
+    '3 begincidchar <80> 1 <05> 5 <8005> 1 endcidchar'#10, pro_Incomplete, pro_Incomplete, pro_Incomplete,
+    'a codespace range shorter than one before it: not decided');
+  G('<0005>', Cs2, '/Identity-H usecmap'#10'1 begincidchar <0005> 5 endcidchar'#10, pro_Incomplete,
+    pro_Incomplete, pro_Incomplete, 'the usecmap operator: not decided');
+  CheckOutcome(Doc('<0005> Tj', Prog(Cs2, IdMap), ' /Filter /ASCIIHexDecode', '', ''), par_6_2_11_5_1,
+    pro_Incomplete, 'a filter other than FlateDecode: not decided');
+  CheckOutcome(Doc('<0005> Tj', Prog(Cs2, IdMap), ' /UseCMap /Identity-H', '', ''), par_6_2_11_5_1,
+    pro_Incomplete, '/UseCMap: not decided');
+  { the TrueType program: glyphs 0 and 1 of width 500 }
+  TT('<0002>', '1 begincidchar <0002> 1 endcidchar'#10, ' /W [1 [700]]', pro_Passed, pro_Failed, pro_Passed,
+    'a TrueType program: a code on CID 1');
+  TT('<0001>', '1 begincidchar <0001> 2 endcidchar'#10, '', pro_Failed, pro_Passed, pro_Failed,
+    'a TrueType program: a code on a CID the program lacks');
+  TT('<0001>', '1 begincidchar <0001> 70000 endcidchar'#10, '', pro_Failed, pro_Incomplete, pro_Failed,
+    'a TrueType program: CID 70000');
+  TT('<0000>', '1 begincidchar <0000> 2 endcidchar'#10, '', pro_Passed, pro_Passed, pro_Failed,
+    'a TrueType program: code 0');
+  { 6.1.13-10 }
+  L('<0001> Tj', '2 begincidchar <0001> 1 <0009> 70000 endcidchar'#10, '', pro_Failed,
+    'a CID above 65535 a code does not use');
+  L('<0001> Tj', '1 begincidchar <0001> 65535 endcidchar'#10, '', pro_Passed, 'CID 65535');
+  L('<0001> Tj', '1 begincidchar <0001> 65536 endcidchar'#10, '', pro_Failed, 'CID 65536');
+  L('<0001> Tj', '1 begincidchar <0001> -1 endcidchar'#10, '', pro_Passed, 'a negative CID');
+  L('<0001> Tj', '1 begincidrange <0000> <0010> 65530 endcidrange'#10, '', pro_Failed,
+    'the last CID of a cidrange above 65535');
+  L('<0001> Tj', '1 begincidrange <0000> <0005> 65530 endcidrange'#10, '', pro_Passed,
+    'the last CID of a cidrange at 65535');
+  L('<0001> Tj', '1 begincidrange <0009> <0001> 65540 endcidrange'#10, '', pro_Passed,
+    'a cidrange with the high bound below the low one: its last CID counts');
+  L('<0001> Tj', '1 begincidrange <0009> <0001> 70000 endcidrange'#10, '', pro_Failed,
+    'a cidrange with the high bound below the low one above 65535');
+  L('<0001> Tj', '1 begincidrange <00> <0100> 65400 endcidrange'#10, '', pro_Failed,
+    'a cidrange with bounds of two lengths');
+  L('<0001> Tj', '2 begincidchar <0009> 70000 <0009> 1 endcidchar'#10, '', pro_Failed,
+    'a CID above 65535 replaced by a later entry');
+  L('<0001> Tj', '1 beginnotdefrange <0009> <0009> 70000 endnotdefrange'#10, '', pro_Passed,
+    'a notdefrange does not count');
+  L('<0001> Tj', '1 begincidchar <0009> 70000.0 endcidchar'#10, '', pro_Incomplete, 'a real as CID: not decided');
+  L('<0001> Tj', '/X { 1 begincidchar <0009> 70000 endcidchar } def'#10, '', pro_Passed,
+    'a block in a procedure does not count');
+  L('() Tj', '1 begincidchar <0009> 70000 endcidchar'#10, '', pro_Failed, 'a font shown by an empty string');
+  L('', '1 begincidchar <0009> 70000 endcidchar'#10, '', pro_Passed, 'a font that shows no text is not checked');
+  L('3 Tr <0001> Tj', '1 begincidchar <0009> 70000 endcidchar'#10, '', pro_Failed, 'text rendering mode 3');
+  L('<0001> Tj', '1 begincidchar <0009> 70000 endcidchar'#10, ' /UseCMap /Identity-H', pro_Failed,
+    'a CID above 65535 with /UseCMap');
+  L('<0001> Tj', '1 begincidchar <0009> 1 endcidchar'#10, ' /UseCMap /Identity-H', pro_Incomplete,
+    '/UseCMap below the limit: not decided');
+  CheckOutcome(Doc('<0001> Tj', Prog(Cs2, IdMap), '', '', ' /W [70000 [700]]'), par_6_1_13_10, pro_Passed,
+    '/W does not count');
+end;
+
 { 6.2.4: colour spaces used in content. }
 procedure TestPdfAColour;
 const
@@ -6571,6 +6848,7 @@ begin
   RegisterTest('PdfA.CharSet', TestPdfACharSet);
   RegisterTest('PdfA.Type1', TestPdfAType1);
   RegisterTest('PdfA.CMapWMode', TestPdfACMapWMode);
+  RegisterTest('PdfA.CMapGlyphs', TestPdfACMapGlyphs);
   RegisterTest('PdfA.Signatures', TestPdfASignatures);
   RegisterTest('PdfA.NameTrees', TestPdfANameTrees);
   RegisterTest('PdfA.OrderLoops', TestPdfAOrderLoops);

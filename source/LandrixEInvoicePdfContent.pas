@@ -129,7 +129,7 @@ type
     does not list exactly the CIDs of its font program; the /CharSet of a
     Type 1 subset that does not list exactly the glyph names of its font
     program; an embedded CMap whose /WMode differs from the one of its
-    program.
+    program, an embedded CMap with a CID above 65535.
     DE: Worum es bei einem Befund in einem Content-Stream geht: eine ganze
     Zahl, eine reelle Zahl ausserhalb des Bereichs oder zu nah an null, ein
     zu langer String, ein hexadezimaler String mit ungerader Zeichenzahl
@@ -185,7 +185,8 @@ type
     /CIDSet einer CIDFont-Teilmenge, das nicht genau die CIDs ihres
     Fontprogramms auffuehrt; das /CharSet einer Type-1-Teilmenge, das nicht
     genau die Glyphnamen ihres Fontprogramms auffuehrt; eine eingebettete
-    CMap, deren /WMode von dem ihres Programms abweicht. }
+    CMap, deren /WMode von dem ihres Programms abweicht, eine eingebettete
+    CMap mit einer CID ueber 65535. }
   TLandrixEInvoicePdfContentCheck = (pcc_Integer, pcc_Real, pcc_SmallReal, pcc_StringLength, pcc_HexOdd,
     pcc_HexDigits, pcc_NameLength, pcc_InlineFilter, pcc_Nesting, pcc_SpecNames, pcc_SpecRelationship,
     pcc_SpecDirect, pcc_Undefined, pcc_TR, pcc_TR2, pcc_HTP, pcc_HalftoneType, pcc_HalftoneName,
@@ -196,7 +197,7 @@ type
     pcc_JpxEnum, pcc_JpxDepth, pcc_FontType, pcc_FontSubtype, pcc_FontName, pcc_FirstChar, pcc_LastChar,
     pcc_Widths, pcc_FontFileSubtype, pcc_CidSystemInfo, pcc_CidToGid, pcc_CMapName, pcc_UseCMapName, pcc_FontEmbedded,
     pcc_TrueTypeEncoding, pcc_TrueTypeSymbolic, pcc_TrueTypeCmaps, pcc_SymbolicCmaps, pcc_GlyphPresent,
-    pcc_GlyphWidth, pcc_GlyphNotdef, pcc_CidSet, pcc_CharSet, pcc_CMapWMode);
+    pcc_GlyphWidth, pcc_GlyphNotdef, pcc_CidSet, pcc_CharSet, pcc_CMapWMode, pcc_CMapCid);
 
   { A finding that veraPDF certainly reports: the content stream object
     (for the /Contents array of a page its first stream) and a short text.
@@ -3548,8 +3549,15 @@ type
     CtxName: AnsiString;
     CtxSet: Boolean;
     MultiCtx: Boolean;
-    { the codes checked so far, per paint and unsure (4 bits a code) }
+    { the codes checked so far, per paint and unsure (4 bits a code; with
+      CMap the CIDs 0 to 65535 of codes other than 0); Seen0 those of code
+      0, SeenOut those of CIDs outside 0 to 65535 (bit 4 up: code 0) }
     Seen: array of Byte;
+    Seen0: Byte;
+    SeenOut: Byte;
+    { the embedded CMap that splits the strings into codes and gives their
+      CIDs (GlyphKind 2, not owned); nil for an Identity CMap }
+    CMap: TLandrixEInvoicePdfCMapProgram;
     { /W makes veraPDF throw when it reads the width of a glyph }
     WThrows: Boolean;
     { veraPDF may stop when it reads a glyph of the font (a width of its
@@ -5041,10 +5049,60 @@ begin
   end;
 end;
 
+{ The program of the embedded CMap E (a stream), read once per stream (the
+  data and reading them count against the decoding budget); nil when
+  veraPDF might read the data otherwise (a filter other than FlateDecode,
+  /DecodeParms), they cannot be decoded or the budget is spent.
+  DE: Das Programm der eingebetteten CMap E (ein Stream), einmal je Stream
+  gelesen (die Daten und ihr Lesen zaehlen gegen das Dekodier-Budget); nil,
+  wenn veraPDF die Daten anders lesen koennte (ein Filter ausser
+  FlateDecode, /DecodeParms), sie sich nicht dekodieren lassen oder das
+  Budget verbraucht ist. }
+function CMapProgOf(AWalk: TLandrixEInvoicePdfContentWalk; E: TLandrixEInvoicePdfObject):
+  TLandrixEInvoicePdfCMapProgram;
+var
+  Key: string;
+  Idx: Integer;
+  V: TLandrixEInvoicePdfObject;
+  Data: TLandrixEInvoicePdfBytes;
+begin
+  Key := 'cmap/' + AWalk.ObjId(E);
+  if AWalk.FTrueTypeCache.Find(Key, Idx) then
+  begin
+    Result := TLandrixEInvoicePdfCMapProgram(AWalk.FTrueTypeCache.Objects[Idx]);
+    Exit;
+  end;
+  Result := nil;
+  Data := nil;
+  V := AWalk.DGetRef(E, 'Filter');
+  if ((V = nil) or ((V.Kind = pok_Name) and (V.NameVal = 'FlateDecode'))) and
+    (AWalk.DictGet(E, 'DecodeParms') = nil) and not AWalk.FBudgetSpent and AWalk.StreamBytes(E, Data, True) then
+  begin
+    Inc(AWalk.FTotalBytes, 2 * Int64(Length(Data)));
+    if AWalk.FTotalBytes > MaxTotalBytes then
+    begin
+      AWalk.FBudgetSpent := True;
+      AWalk.FIncomplete := True;
+    end
+    else
+      Result := TLandrixEInvoicePdfCMapProgram.Create(Data);
+  end;
+  AWalk.FTrueTypeCache.AddObject(Key, Result);
+end;
+
 { The glyph rules for a Type 0 font T with the descendant D: decided for an
-  Identity CMap over a CIDFontType2 font whose TrueType program veraPDF
-  parses (AProg 2) or over a descendant whose CFF program ACff veraPDF
-  parses; nothing to find without such a program; else not decided. }
+  Identity CMap or an embedded CMap whose codes and CIDs are decided (see
+  TLandrixEInvoicePdfCMapProgram; without /UseCMap and usecmap) over a
+  CIDFontType2 font whose TrueType program veraPDF parses (AProg 2) or
+  over a descendant whose CFF program ACff veraPDF parses; nothing to find
+  without such a program; else not decided.
+  DE: Die Glyph-Regeln fuer eine Type-0-Schrift T mit der CIDFont D:
+  entschieden fuer eine Identity-CMap oder eine eingebettete CMap, deren
+  Codes und CIDs entschieden sind (siehe TLandrixEInvoicePdfCMapProgram;
+  ohne /UseCMap und usecmap), ueber einer CIDFontType2-Schrift, deren
+  TrueType-Programm veraPDF parst (AProg 2), oder ueber einer CIDFont,
+  deren CFF-Programm ACff veraPDF parst; ohne ein solches Programm ist
+  nichts zu finden; sonst nicht entschieden. }
 procedure CidGlyphKind(AWalk: TLandrixEInvoicePdfContentWalk; F: TFontFacts; T, D: TLandrixEInvoicePdfObject;
   const ASub: AnsiString; AProg: Integer; ACff: TLandrixEInvoicePdfCffProgram);
 var
@@ -5053,9 +5111,11 @@ var
   Data: TLandrixEInvoicePdfBytes;
   Gids: array of Integer;
   G: TLandrixEInvoicePdfCidGlyphs;
+  P: TLandrixEInvoicePdfCMapProgram;
   I, N: Integer;
   Identity, Throws, Unsure: Boolean;
   DefW: Double;
+  W0: Int64;
 begin
   if (D = nil) or (AProg = 0) or (AProg = 3) then
   begin
@@ -5076,9 +5136,17 @@ begin
       Exit;
     end;
   end;
+  if AProg <> 2 then
+    Exit;
   E := AWalk.DGetRef(T, 'Encoding');
-  if (AProg <> 2) or (E = nil) or (E.Kind <> pok_Name) or
-    ((E.NameVal <> 'Identity-H') and (E.NameVal <> 'Identity-V')) then
+  P := nil;
+  if (E <> nil) and (E.Kind = pok_Stream) then
+  begin
+    P := CMapProgOf(AWalk, E);
+    if (P = nil) or not P.SplitKnown or P.UseCMap or (AWalk.DictGet(E, 'UseCMap') <> nil) then
+      Exit;
+  end
+  else if (E = nil) or (E.Kind <> pok_Name) or ((E.NameVal <> 'Identity-H') and (E.NameVal <> 'Identity-V')) then
     Exit;
   DefW := 1000;
   Dw := AWalk.DGetRef(D, 'DW');
@@ -5120,6 +5188,14 @@ begin
     G := TLandrixEInvoicePdfCidGlyphs.Create(TT, Identity, Gids, DefW);
   end;
   F.Glyphs := G;
+  F.CMap := P;
+  if P <> nil then
+  begin
+    { the lookup table counts against the decoding budget }
+    W0 := P.Work;
+    P.Prepare;
+    Inc(AWalk.FTotalBytes, 4 * (P.Work - W0));
+  end;
   V := AWalk.DGetRef(D, 'W');
   Throws := False;
   Unsure := False;
@@ -5485,7 +5561,6 @@ end;
 procedure CMapWModeRule(AWalk: TLandrixEInvoicePdfContentWalk; F: TFontFacts; E: TLandrixEInvoicePdfObject);
 var
   V: TLandrixEInvoicePdfObject;
-  Data: TLandrixEInvoicePdfBytes;
   P: TLandrixEInvoicePdfCMapProgram;
   DictW, ProgW: Int64;
   Known: Boolean;
@@ -5506,41 +5581,44 @@ begin
       Known := False;
   if AWalk.DictGet(E, 'UseCMap') <> nil then
     Known := False;
-  V := AWalk.DGetRef(E, 'Filter');
-  if (V <> nil) and not ((V.Kind = pok_Name) and (V.NameVal = 'FlateDecode')) then
-    Known := False;
-  if AWalk.DictGet(E, 'DecodeParms') <> nil then
-    Known := False;
-  Data := nil;
-  if Known then
-    if AWalk.FBudgetSpent or not AWalk.StreamBytes(E, Data, True) then
-      Known := False
-    else
-    begin
-      { the data and reading them count against the decoding budget }
-      Inc(AWalk.FTotalBytes, 2 * Int64(Length(Data)));
-      if AWalk.FTotalBytes > MaxTotalBytes then
-      begin
-        AWalk.FBudgetSpent := True;
-        AWalk.FIncomplete := True;
-        Known := False;
-      end
-      else
-      begin
-        P := TLandrixEInvoicePdfCMapProgram.Create(Data);
-        try
-          Known := P.WModeKnown and not P.UseCMap;
-          ProgW := P.WMode;
-        finally
-          P.Free;
-        end;
-      end;
-    end;
+  P := CMapProgOf(AWalk, E);
+  if (P = nil) or not P.WModeKnown or P.UseCMap then
+    Known := False
+  else
+    ProgW := P.WMode;
   if not Known then
     F.Add(pcc_CMapWMode, True, ' /WMode of the embedded CMap not decided')
   else if DictW <> ProgW then
     F.Add(pcc_CMapWMode, False, ' embedded CMap with /WMode ' + IntToStr(DictW) + ' in its dictionary and ' +
       IntToStr(ProgW) + ' in its program');
+end;
+
+{ 6.1.13-10 on the embedded CMap E (the stream of a Type 0 font's
+  /Encoding): no cidchar entry and no last CID of a cidrange entry of its
+  program (TLandrixEInvoicePdfCMapProgram.MaxCid) is above 65535, whether a
+  code uses it or not (other entries, /W and the codes shown do not count).
+  Not decided: a program whose entries are not decided, and below the limit
+  a CMap with the usecmap operator or /UseCMap.
+  DE: 6.1.13-10 fuer die eingebettete CMap E (der Stream des /Encoding
+  einer Type-0-Schrift): kein cidchar-Eintrag und keine letzte CID eines
+  cidrange-Eintrags ihres Programms (TLandrixEInvoicePdfCMapProgram.MaxCid)
+  liegt ueber 65535, ob ein Code sie nutzt oder nicht (andere Eintraege, /W
+  und die gezeigten Codes zaehlen nicht). Nicht entschieden: ein Programm,
+  dessen Eintraege nicht entschieden sind, und unter der Grenze eine CMap
+  mit dem Operator usecmap oder /UseCMap. }
+procedure CMapCidRule(AWalk: TLandrixEInvoicePdfContentWalk; F: TFontFacts; E: TLandrixEInvoicePdfObject);
+var
+  P: TLandrixEInvoicePdfCMapProgram;
+begin
+  if (E = nil) or (E.Kind <> pok_Stream) then
+    Exit;
+  P := CMapProgOf(AWalk, E);
+  if (P = nil) or not P.MapKnown then
+    F.Add(pcc_CMapCid, True, ' CIDs of the embedded CMap not decided')
+  else if P.HasCid and (P.MaxCid > 65535) then
+    F.Add(pcc_CMapCid, P.UseCMap, ' embedded CMap with CID ' + IntToStr(P.MaxCid) + ', above 65535')
+  else if P.UseCMap or (AWalk.DictGet(E, 'UseCMap') <> nil) then
+    F.Add(pcc_CMapCid, True, ' CIDs of the embedded CMap not decided (usecmap)');
 end;
 
 { 6.2.11.3.1-1, 6.2.11.3.3-1 to -3 on a Type 0 font T, and 6.2.11.2-1 to
@@ -5662,6 +5740,7 @@ begin
   if (E <> nil) and E.IsDictLike then
     FontUseCMap(AWalk, F, AWalk.DictGet(E, 'UseCMap'));
   CMapWModeRule(AWalk, F, E);
+  CMapCidRule(AWalk, F, E);
   { 6.2.11.3.1-1 }
   if NameKind = 2 then
   begin
@@ -5898,7 +5977,10 @@ end;
 
 { 6.2.11.4.1-2, 6.2.11.5-1 and 6.2.11.8-1 for the glyphs of the strings of
   the first operand (veraPDF reads two bytes per code for an Identity CMap,
-  a last single byte with FF; one byte per code for a simple font).
+  a last single byte with FF; the codes of an embedded CMap as
+  TLandrixEInvoicePdfCMapProgram splits them, a code that is 0 only there
+  is not checked for presence, a CID outside 0 to 65535 has no glyph; one
+  byte per code for a simple font).
   Presence and widths do not apply in rendering mode 3. A finding of
   presence or width is certain for a font shown in a single parse under a
   single resource name (see FinishFonts); veraPDF takes the glyph names of a
@@ -5908,8 +5990,10 @@ end;
   is checked once per font, paint and certainty of the mode.
   DE: 6.2.11.4.1-2, 6.2.11.5-1 und 6.2.11.8-1 fuer die Glyphen der Strings
   des ersten Operanden (veraPDF liest bei einer Identity-CMap zwei Bytes je
-  Code, ein letztes einzelnes Byte mit FF; bei einer einfachen Schrift ein
-  Byte je Code). Vorhandensein und Breiten gelten nicht im
+  Code, ein letztes einzelnes Byte mit FF; die Codes einer eingebetteten
+  CMap, wie TLandrixEInvoicePdfCMapProgram sie teilt, ein Code 0 wird nicht
+  auf Vorhandensein geprueft, eine CID ausserhalb 0 bis 65535 hat keine
+  Glyphe; bei einer einfachen Schrift ein Byte je Code). Vorhandensein und Breiten gelten nicht im
   Darstellungsmodus 3. Ein Befund zu Vorhandensein oder Breite ist sicher
   fuer eine Schrift, die in einer einzigen Parse unter einem einzigen
   Ressourcennamen gezeigt wird (siehe FinishFonts); die Glyphnamen einer
@@ -5933,11 +6017,13 @@ procedure TInterpreter.CheckGlyphs(AFirst: TCv);
 var
   Facts: TFontFacts;
   Strs: array of TCv;
-  I, J, K, Code, N, Bit: Integer;
-  Any, Paint, Unsure, U: Boolean;
+  I, J, K, Code, N, Bit, Key: Integer;
+  Any, Paint, Unsure, U, Known: Boolean;
   G: TLandrixEInvoicePdfCidGlyphs;
   S: TSimpleFacts;
   Diff, W: Double;
+  Code64, Cid, W0: Int64;
+  CodeText: string;
 begin
   if (FState.Font = nil) or (AFirst = nil) then
     Exit;
@@ -6011,38 +6097,100 @@ begin
           J := 0;
           while J < N do
           begin
-            if J + 1 < N then
-              Code := Strs[I].Data[J] * 256 + Strs[I].Data[J + 1]
+            if Facts.CMap <> nil then
+            begin
+              { the codes and CIDs of the embedded CMap; splitting and
+                looking up count against the decoding budget }
+              W0 := Facts.CMap.Work;
+              Facts.CMap.NextCode(Strs[I].Data, N, J, Code64, Known);
+              Code := 0;
+              Cid := 0;
+              if Known and not FWalk.FBudgetSpent then
+              begin
+                Code := Integer(Code64);
+                Cid := Facts.CMap.CidOf(Code64);
+              end;
+              Inc(FWalk.FTotalBytes, Facts.CMap.Work - W0);
+              if FWalk.FTotalBytes > MaxTotalBytes then
+              begin
+                FWalk.FBudgetSpent := True;
+                FWalk.FIncomplete := True;
+              end;
+              if FWalk.FBudgetSpent or not Known then
+              begin
+                Mark(pcc_GlyphNotdef, True, Facts.Lbl + ': codes not decided');
+                if Paint then
+                begin
+                  Mark(pcc_GlyphPresent, True, Facts.Lbl + ': codes not decided');
+                  Mark(pcc_GlyphWidth, True, Facts.Lbl + ': codes not decided');
+                end;
+                Break;
+              end;
+              CodeText := 'code ' + IntToStr(Code) + ' (CID ' + IntToStr(Cid) + ')';
+            end
             else
-              Code := Strs[I].Data[J] * 256 + 255;
-            Inc(J, 2);
-            if Facts.Seen = nil then
             begin
-              SetLength(Facts.Seen, LandrixEInvoicePdfCidCodes div 2);
-              for K := 0 to Integer(Length(Facts.Seen)) - 1 do
-                Facts.Seen[K] := 0;
+              if J + 1 < N then
+                Code := Strs[I].Data[J] * 256 + Strs[I].Data[J + 1]
+              else
+                Code := Strs[I].Data[J] * 256 + 255;
+              Inc(J, 2);
+              Cid := Code;
+              CodeText := 'code ' + IntToStr(Code);
             end;
-            Bit := 1 shl ((Code and 1) * 4 + Ord(Paint) * 2 + Ord(Unsure));
-            if Facts.Seen[Code shr 1] and Bit <> 0 then
-              Continue;
-            Facts.Seen[Code shr 1] := Byte(Facts.Seen[Code shr 1] or Bit);
-            if not G.Present(Code) then
+            if (Cid < 0) or (Cid >= LandrixEInvoicePdfCidCodes) then
             begin
-              GlyphMark(Facts, pcc_GlyphNotdef, False, ': code ' + IntToStr(Code) + ' is .notdef');
+              { a CID outside 0 to 65535 has no glyph; its widths are not
+                decided }
+              Bit := 1 shl (Ord(Code = 0) * 4 + Ord(Paint) * 2 + Ord(Unsure));
+              if Facts.SeenOut and Bit <> 0 then
+                Continue;
+              Facts.SeenOut := Byte(Facts.SeenOut or Bit);
+              GlyphMark(Facts, pcc_GlyphNotdef, False, ': ' + CodeText + ' is .notdef');
               if Paint and (Code <> 0) then
-                GlyphMark(Facts, pcc_GlyphPresent, Unsure, ': no glyph for code ' + IntToStr(Code));
+                GlyphMark(Facts, pcc_GlyphPresent, Unsure, ': no glyph for ' + CodeText);
+              if Paint then
+                Mark(pcc_GlyphWidth, True, Facts.Lbl + ': widths of ' + CodeText + ' not decided');
+              Continue;
+            end;
+            Key := Integer(Cid);
+            if (Facts.CMap <> nil) and (Code = 0) then
+            begin
+              Bit := 1 shl (Ord(Paint) * 2 + Ord(Unsure));
+              if Facts.Seen0 and Bit <> 0 then
+                Continue;
+              Facts.Seen0 := Byte(Facts.Seen0 or Bit);
+            end
+            else
+            begin
+              if Facts.Seen = nil then
+              begin
+                SetLength(Facts.Seen, LandrixEInvoicePdfCidCodes div 2);
+                for K := 0 to Integer(Length(Facts.Seen)) - 1 do
+                  Facts.Seen[K] := 0;
+              end;
+              Bit := 1 shl ((Key and 1) * 4 + Ord(Paint) * 2 + Ord(Unsure));
+              if Facts.Seen[Key shr 1] and Bit <> 0 then
+                Continue;
+              Facts.Seen[Key shr 1] := Byte(Facts.Seen[Key shr 1] or Bit);
+            end;
+            if not G.Present(Key) then
+            begin
+              GlyphMark(Facts, pcc_GlyphNotdef, False, ': ' + CodeText + ' is .notdef');
+              if Paint and (Code <> 0) then
+                GlyphMark(Facts, pcc_GlyphPresent, Unsure, ': no glyph for ' + CodeText);
             end;
             if Paint then
             begin
-              W := G.ProgramWidthOf(Code, U);
+              W := G.ProgramWidthOf(Key, U);
               if U then
-                Mark(pcc_GlyphWidth, True, Facts.Lbl + ': widths of code ' + IntToStr(Code) + ' not decided')
+                Mark(pcc_GlyphWidth, True, Facts.Lbl + ': widths of ' + CodeText + ' not decided')
               else
               begin
-                Diff := Abs(W - G.DictWidth(Code));
+                Diff := Abs(W - G.DictWidth(Key));
                 if not (Diff <= 0.99) then
-                  GlyphMark(Facts, pcc_GlyphWidth, Unsure or not (Diff > 1.01), ': widths of code ' +
-                    IntToStr(Code) + ' differ');
+                  GlyphMark(Facts, pcc_GlyphWidth, Unsure or not (Diff > 1.01), ': widths of ' + CodeText +
+                    ' differ');
               end;
             end;
           end;
@@ -11070,7 +11218,7 @@ begin
   { a parse keeps level 2 for a font check only with a certain finding left }
   Sure := nil;
   SetLength(Sure, FParses.Count);
-  for Chk := pcc_FontType to pcc_CMapWMode do
+  for Chk := pcc_FontType to pcc_CMapCid do
   begin
     for I := 0 to Integer(FParses.Count) - 1 do
       Sure[I] := False;
