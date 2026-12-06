@@ -368,6 +368,12 @@ Supported invoice standards are documented per release.
   programs, `/CIDSet` and `/CIDToGIDMap`.
   Corpus: one ZUGFeRD sample PDF whose first page has a cut-short content stream now gives veraPDF's failures
   exactly.
+- PDF/A level 1, the colour space name of an inline image: veraPDF takes a device name (also abbreviated) as that
+  device or the `/Default*` entry of the stream's own resources, without looking at a resource entry named like the
+  device, and looks any other name up in the stream's resources, then the page's. The colour rules are now decided
+  for such images in page content (before, a name the resources changed left them open); inline images in a form
+  with its own resources stay open. Corpus: `6-2-4-3-t01-fail-l` of the veraPDF test suite now fails 6.2.4.3-2 as
+  veraPDF does.
 - `tools/pdfcheck/test-oracle.py`: runs veraPDF on the PDF of every PDF/A unit test (the test runner writes them with
   `-pdfa-dump=<folder>`) and compares every rule the native check decides, its prediction that veraPDF stops, and
   every test that says veraPDF stops, with veraPDF itself (627 test PDFs, ~5 minutes; known conservative differences

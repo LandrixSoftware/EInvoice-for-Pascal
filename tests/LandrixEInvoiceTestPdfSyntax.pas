@@ -6005,7 +6005,29 @@ begin
     [StreamObj(14, 'abc', ImageDict + ' /ColorSpace [/DeviceRGB] /BitsPerComponent 8')]), par_6_2_4_3_2,
     pro_Incomplete, 'a one-name image array the resources may change');
   CheckOutcome(ContentPdf('BI /W 1 /H 1 /CS /RGB /BPC 8 ID abc EI', '', '', '/ColorSpace << /DeviceRGB /DeviceCMYK >>',
-    NoExtra), par_6_2_4_3_3, pro_Incomplete, 'an inline name the resources may change');
+    NoExtra), par_6_2_4_3_3, pro_Passed, 'an inline device name does not look at an entry named like the device');
+  CheckOutcome(ContentPdf('BI /W 1 /H 1 /CS /DeviceRGB /BPC 8 ID abc EI', '', '',
+    '/ColorSpace << /DeviceRGB [/ICCBased 11 0 R] >>', [Good]), par_6_2_4_3_2, pro_Failed,
+    'an inline device name stays the device space whatever the entry of its name');
+  CheckOutcome(ContentPdf('BI /W 1 /H 1 /CS /RGB /BPC 8 ID abc EI', '', '',
+    '/ColorSpace << /DefaultRGB [/ICCBased 11 0 R] >>', [Good]), par_6_2_4_3_2, pro_Passed,
+    'an inline device name takes /DefaultRGB');
+  CheckOutcome(ContentPdf('BI /W 1 /H 1 /CS /CS0 /BPC 8 ID a EI', '', '',
+    '/ColorSpace << /CS0 15 0 R >>', [ObjText(15, '[/Indexed /DeviceRGB 0 <000000>]')]), par_6_2_4_3_2, pro_Failed,
+    'an inline image takes a named space from the resources');
+  CheckOutcome(ContentPdf('BI /W 1 /H 1 /CS /CS0 /BPC 8 ID abc EI', '', '',
+    '/ColorSpace << /CS0 [/ICCBased 11 0 R] >>', [Good]), par_6_2_4_3_2, pro_Passed,
+    'an inline image with an ICC space from the resources');
+  CheckOutcome(ContentPdf('BI /W 1 /H 1 /CS /CS0 /BPC 8 ID abc EI', '', '',
+    '/ColorSpace << /CS0 /DeviceRGB /DefaultRGB [/ICCBased 11 0 R] >>', [Good]), par_6_2_4_3_2, pro_Passed,
+    'an inline name that selects a device name takes its default');
+  CheckOutcome(ContentPdf('BI /W 1 /H 1 /CS /CS0 /BPC 8 ID a EI', '', '',
+    '/ColorSpace << /CS1 [/ICCBased 11 0 R] >>', [Good]), par_6_2_4_3_4, pro_Failed,
+    'an inline name the resources do not hold is the empty space');
+  CheckOutcome(ContentPdf('/Fm1 Do', '', '', '/XObject << /Fm1 14 0 R >> /ColorSpace << /CS0 [/Indexed /DeviceRGB 0 ' +
+    '<000000>] >>', [StreamObj(14, 'BI /W 1 /H 1 /CS /CS0 /BPC 8 ID a EI', ' /Type /XObject /Subtype /Form /BBox ' +
+    '[0 0 1 1] /Resources << >>')]), par_6_2_4_3_2, pro_Incomplete,
+    'an inline name in a form with its own resources: not decided');
   CheckOutcome(ContentPdf('BI /W 1 /H 1 /CS [/X] /BPC 8 ID a EI /X cs', '', '',
     '/ColorSpace << /X [/Indexed /DeviceRGB 0 <000000>] >>', NoExtra), par_6_2_4_3_2, pro_Incomplete,
     'an inline array not modelled leaves the colour rules open');

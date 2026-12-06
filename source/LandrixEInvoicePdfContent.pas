@@ -8608,22 +8608,30 @@ begin
 end;
 
 { An inline image at EI: a stencil (/IM or /ImageMask true) takes the
-  current fill space (null: no link); another image its /CS: missing, a
-  name that selects nothing or no name at all is veraPDF's empty space
+  current fill space (null: no link); another image its /CS: a device name
+  (also abbreviated) takes only the /Default* entry of the stream's own
+  resources, an entry named like the device is not looked at; another name
+  is looked up in the stream's resources, then the page's; missing, a name
+  that selects nothing or no name at all is veraPDF's empty space
   (DeviceGray); abbreviations count only as a name, not inside an array.
   An array is decided only as an /Indexed space with a named base.
   DE: Ein Inline-Bild bei EI: eine Schablone (/IM oder /ImageMask true)
   nimmt den aktuellen Fuellfarbraum (null: keine Verknuepfung); ein anderes
-  Bild seinen /CS: fehlend, ein Name, der nichts auswaehlt, oder gar kein
-  Name ist veraPDFs leerer Raum (DeviceGray); Abkuerzungen gelten nur als
+  Bild seinen /CS: ein Geraetename (auch abgekuerzt) nimmt nur den
+  /Default*-Eintrag der eigenen Ressourcen des Streams, ein Eintrag, der wie
+  das Geraet heisst, wird nicht beachtet; ein anderer Name wird in den
+  Ressourcen des Streams, dann in denen der Seite gesucht; fehlend, ein
+  Name, der nichts auswaehlt, oder gar kein Name ist veraPDFs leerer Raum
+  (DeviceGray); Abkuerzungen gelten nur als
   Name, nicht in einem Array. Ein Array wird nur als /Indexed-Raum mit
   benannter Basis entschieden. }
 procedure TInterpreter.InlineColour(D: TCv);
 var
   M, CS, First, Base: TCv;
-  C, Plain: TCsRef;
+  C: TCsRef;
   R: TLandrixEInvoicePdfObject;
-  Loose, Differs: Boolean;
+  Loose: Boolean;
+  N: AnsiString;
 begin
   M := D.Get('IM');
   if M = nil then
@@ -8643,26 +8651,15 @@ begin
   try
     if (CS <> nil) and (CS.Kind = cvk_Name) then
     begin
-      { an inline image's space name where the resources matter: not
-        decided }
-      C := ResolveName(FWalk, FRes, InlineSpaceName(CS.Text));
-      Plain := CsName(FWalk, nil, InlineSpaceName(CS.Text), False, 0);
-      Differs := (C.Kind <> Plain.Kind) or (C.V <> Plain.V);
-      if Differs then
-        Inc(FCsMaybe);
-      try
-        if (C.Kind = csk_PatternUnder) or (Plain.Kind = csk_PatternUnder) then
-          MaybeColour('inline image with a pattern colour space')
-        else
-        begin
-          ExposeCs(C, True, 0);
-          if Differs then
-            ExposeCs(Plain, True, 0);
-        end;
-      finally
-        if Differs then
-          Dec(FCsMaybe);
-      end;
+      N := InlineSpaceName(CS.Text);
+      if DeviceKind(N) <> csk_Null then
+        C := CsName(FWalk, FRes.Local, N, False, 0)
+      else
+        C := ResolveName(FWalk, FRes, N);
+      if C.Kind = csk_PatternUnder then
+        MaybeColour('inline image with a pattern colour space')
+      else
+        ExposeCs(C, True, 0);
     end
     else if (CS <> nil) and (CS.Kind = cvk_Arr) then
     begin
