@@ -550,6 +550,11 @@ Supported invoice standards are documented per release.
   remaining 32-bit x86 effect on the FPU control word is described there.
 
 ### Fixed
+- CII reading: of several net payment terms (Factur-X EXTENDED), a later one with nothing but a due date and a
+  description no longer gets lost when the first has no due date; its date becomes BT-9, its description is taken when
+  the first has none and reported when it differs. Before, the whole term was reported as further payment term and
+  BT-9 stayed empty. A later term with more (a partial payment amount, a mandate reference) or with `#SKONTO#` text is
+  still reported as a whole.
 - Compiler hints and warnings on FPC 3.2.2 i386 (Int64 subtraction, signed with unsigned) and Delphi 13 Win32/Win64
   (W1072 for NativeInt lengths and counts, W1057 to W1060 for string casts, now byte-wise ASCII conversions); no
   change in behaviour.

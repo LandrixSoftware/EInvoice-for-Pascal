@@ -830,6 +830,19 @@ begin
     '</ram:SpecifiedTradePaymentTerms>';
 end;
 
+{ A net payment term with only a description (ADescription) or only a due
+  date (ADue), whichever is not empty. }
+function NetTermPartXml(const ADescription, ADue: string): string;
+begin
+  Result := '<ram:SpecifiedTradePaymentTerms>';
+  if ADescription <> '' then
+    Result := Result + '<ram:Description>' + ADescription + '</ram:Description>';
+  if ADue <> '' then
+    Result := Result + '<ram:DueDateDateTime><udt:DateTimeString format="102">' + ADue +
+      '</udt:DateTimeString></ram:DueDateDateTime>';
+  Result := Result + '</ram:SpecifiedTradePaymentTerms>';
+end;
+
 { Reads AXml into AInvoice (cleared first); D gets the diagnostics. }
 procedure ReadInvoiceXml(const AXml: string; AInvoice: TLandrixInvoice; D: TLandrixEInvoiceDiagnostics);
 var
@@ -842,6 +855,63 @@ begin
     LandrixEInvoiceCIIToInvoice(CII, AInvoice, D);
   finally
     CII.Free;
+  end;
+end;
+
+{ Two net payment terms (Factur-X EXTENDED): the due date of the second is
+  kept when the first has none. }
+procedure TestPaymentTermsSecondNetTerm;
+var
+  Invoice: TLandrixInvoice;
+  D: TLandrixEInvoiceDiagnostics;
+begin
+  D := TLandrixEInvoiceDiagnostics.Create;
+  Invoice := TLandrixInvoice.Create;
+  try
+    ReadInvoiceXml(PaymentTermsXml('20261111', NetTermPartXml('Zahlbar ohne Abzug', '') +
+      NetTermPartXml('', '20261211')), Invoice, D);
+    Check(Invoice.PaymentTermsType = iptt_Net, 'net terms');
+    Check(Invoice.InvoiceDueDate = EncodeDate(2026, 12, 11), 'due date of the second term');
+    CheckEqualsInvoiceStr('Zahlbar ohne Abzug', Invoice.PaymentTermNetNote, 'description of the first term');
+    CheckEquals(0, D.CountOf(edk_NotMapped), 'nothing lost: ' + string(D.ToText));
+
+    ReadInvoiceXml(PaymentTermsXml('20261111', NetTermPartXml('', '') + NetTermXml('20261211')), Invoice, D);
+    Check(Invoice.InvoiceDueDate = EncodeDate(2026, 12, 11), 'due date after an empty term');
+    CheckEqualsInvoiceStr('Net', Invoice.PaymentTermNetNote, 'description of the second term');
+    CheckEquals(0, D.CountOf(edk_NotMapped), 'nothing lost after an empty term: ' + string(D.ToText));
+
+    ReadInvoiceXml(PaymentTermsXml('20261111', NetTermPartXml('Zahlbar ohne Abzug', '') +
+      NetTermXml('20261211')), Invoice, D);
+    Check(Invoice.InvoiceDueDate = EncodeDate(2026, 12, 11), 'due date beside two descriptions');
+    CheckEqualsInvoiceStr('Zahlbar ohne Abzug', Invoice.PaymentTermNetNote, 'the first description stays');
+    CheckEquals(1, D.CountOf(edk_NotMapped), 'the second description is reported: ' + string(D.ToText));
+
+    ReadInvoiceXml(PaymentTermsXml('20261111', NetTermXml('20261204') + NetTermXml('20261211')), Invoice, D);
+    Check(Invoice.InvoiceDueDate = EncodeDate(2026, 12, 4), 'the first due date wins');
+    CheckEquals(1, D.CountOf(edk_NotMapped), 'the second term is reported: ' + string(D.ToText));
+
+    { a discount term first: the net due date wins over the fallback from
+      the discount term, which is reported }
+    ReadInvoiceXml(PaymentTermsXml('20261111', DiscountTermXml('20261111', '10', 'DAY', '20261231') +
+      NetTermPartXml('Zahlbar ohne Abzug', '') + NetTermPartXml('', '20261211')), Invoice, D);
+    Check(Invoice.PaymentTermsType = iptt_CashDiscount1, 'cash discount kept');
+    Check(Invoice.InvoiceDueDate = EncodeDate(2026, 12, 11), 'net due date beside a discount term');
+    CheckEquals(1, D.CountOf(edk_NotMapped), 'the discount due date is reported: ' + string(D.ToText));
+
+    { not merged: a partial payment amount, a #SKONTO# text }
+    ReadInvoiceXml(PaymentTermsXml('20261111', NetTermPartXml('Zahlbar ohne Abzug', '') +
+      '<ram:SpecifiedTradePaymentTerms><ram:DueDateDateTime><udt:DateTimeString format="102">20261211' +
+      '</udt:DateTimeString></ram:DueDateDateTime><ram:PartialPaymentAmount>50.00</ram:PartialPaymentAmount>' +
+      '</ram:SpecifiedTradePaymentTerms>'), Invoice, D);
+    Check(Invoice.InvoiceDueDate = 0, 'a partial payment date is no due date of the invoice');
+    CheckEquals(1, D.CountOf(edk_NotMapped), 'the partial payment term is reported: ' + string(D.ToText));
+    ReadInvoiceXml(PaymentTermsXml('20261111', NetTermPartXml('', '') +
+      NetTermPartXml('#SKONTO#TAGE=10#PROZENT=2.00#', '20261211')), Invoice, D);
+    Check(Invoice.InvoiceDueDate = 0, 'no due date from a #SKONTO# term');
+    CheckEquals(1, D.CountOf(edk_NotMapped), 'the #SKONTO# term is reported: ' + string(D.ToText));
+  finally
+    Invoice.Free;
+    D.Free;
   end;
 end;
 
@@ -1751,6 +1821,7 @@ begin
   RegisterTest('MapCII.Phase2EN16931', TestPhase2EN16931);
   RegisterTest('MapCII.PaymentTermsOrder', TestPaymentTermsOrder);
   RegisterTest('MapCII.PaymentTermsNetDueBesideDiscount', TestPaymentTermsNetDueBesideDiscount);
+  RegisterTest('MapCII.PaymentTermsSecondNetTerm', TestPaymentTermsSecondNetTerm);
   RegisterTest('MapCII.PaymentTermsTextBesideStructured', TestPaymentTermsTextBesideStructured);
   RegisterTest('MapCII.TaxPointDateWrite', TestTaxPointDateWrite);
   RegisterTest('MapCII.TaxPointDateRead', TestTaxPointDateRead);

@@ -3036,7 +3036,7 @@ var
   Terms: TLandrixCIITradePaymentTermsList;
   Term: TLandrixCIITradePaymentTerms;
   Discount: TLandrixCIITradePaymentDiscountTerms;
-  I: TLandrixEInvoiceListIndex;
+  I, J: TLandrixEInvoiceListIndex;
   Path: TLandrixEInvoiceString;
   Days, PeriodDays: Integer;
   Percent, Period, DayCount: Double;
@@ -3045,7 +3045,7 @@ var
   TermDues: array of TDateTime;
   Texts: TCIITexts;
   DiscountLevels: TCIIDiscountLevels;
-  NetFound, InDays, PeriodOk, DaysOk: Boolean;
+  NetFound, InDays, PeriodOk, DaysOk, DateOnly: Boolean;
   PeriodUnit: TLandrixEInvoiceString;
 begin
   Terms := ASettlement.SpecifiedTradePaymentTerms;
@@ -3074,6 +3074,40 @@ begin
     begin
       if NetFound then
       begin
+        { Factur-X EXTENDED allows several payment terms: a later net term
+          with nothing but a due date and a description gives the due date
+          (BT-9) the first one lacks; its description is taken when the
+          first has none, another one is reported. A term with more (a
+          partial payment amount, a mandate reference ...) or with #SKONTO#
+          text is reported as before: its date is not the due date of the
+          whole invoice, or its text would read back as a cash discount.
+          DE: Factur-X EXTENDED erlaubt mehrere Zahlungsbedingungen: eine
+          spaetere Nettobedingung nur mit Faelligkeitsdatum und Beschreibung
+          liefert das Faelligkeitsdatum (BT-9), das der ersten fehlt; ihre
+          Beschreibung wird uebernommen, wenn die erste keine hat, eine
+          andere wird gemeldet. Eine Bedingung mit mehr (Teilzahlungsbetrag,
+          Mandatsreferenz ...) oder mit #SKONTO#-Text wird wie bisher
+          gemeldet: ihr Datum ist nicht die Faelligkeit der ganzen Rechnung,
+          oder ihr Text liese sich wieder als Skonto lesen. }
+        if (FInvoice.InvoiceDueDate = 0) and (Term.DueDateDateTime.Value <> '') and
+           (Pos('#SKONTO#', Term.Description) = 0) then
+        begin
+          Term.ListFilledChildren(FFilled);
+          DateOnly := True;
+          for J := 0 to FFilled.Count - 1 do
+            if (FFilled[J] <> 'ram:Description') and (FFilled[J] <> 'ram:DueDateDateTime') then
+              DateOnly := False;
+          FFilled.Clear;
+          if DateOnly then
+          begin
+            FInvoice.InvoiceDueDate := Date(Term.DueDateDateTime, Path + '/ram:DueDateDateTime');
+            if FInvoice.PaymentTermNetNote = '' then
+              FInvoice.PaymentTermNetNote := Term.Description
+            else if (Term.Description <> '') and (Term.Description <> FInvoice.PaymentTermNetNote) then
+              NotMapped(Path + '/ram:Description', 'description of a further payment term');
+            Continue;
+          end;
+        end;
         NotMapped(Path, 'further payment term');
         Continue;
       end;
