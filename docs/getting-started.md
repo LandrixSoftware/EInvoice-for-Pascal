@@ -105,7 +105,7 @@ build on each other: run WriteXRechnung first, the others read its output. Workb
 | [CheckInvoice](../examples/CheckInvoice/CheckInvoice.dpr) | Checking the business rules, strict mode, refused writes |
 | [ConvertCIIToUBL](../examples/ConvertCIIToUBL/ConvertCIIToUBL.dpr) | Converting between the syntaxes |
 | [CompatXRechnung](../examples/CompatXRechnung/CompatXRechnung.dpr) | Code written for XRechnung-for-Delphi |
-| [BusinessCases](../examples/BusinessCases/BusinessCases.dpr) | 26 business cases for every target they fit (119 files) |
+| [BusinessCases](../examples/BusinessCases/BusinessCases.dpr) | 28 business cases for every target they fit (129 files) |
 | [Workbench](../examples/Workbench/Workbench.dpr) | A window: create a business case or open XML or PDF, check it natively (own rules, KoSIT), read it back, show it as text and HTML |
 
 Workbench: open `examples/Workbench/Workbench.dproj` in Delphi (created with Delphi 13; the

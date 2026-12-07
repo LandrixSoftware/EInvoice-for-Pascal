@@ -16,7 +16,7 @@
   business cases (overall example, credit note, reverse charge, small
   business regulation, direct debit, payment card, corrected invoice, title
   line groups and more), and RunAllScenarios, which writes every case for
-  the targets it fits (119 output files). BusinessCases.dpr writes them
+  the targets it fits (129 output files). BusinessCases.dpr writes them
   through the facade; the test runner compares them with the golden files
   of XRechnung-for-Delphi (one call of ASave per output file, same order,
   same file names, same per-target changes).
@@ -45,7 +45,7 @@ type
     const AFileName: string; AData: Pointer);
 
 { Replays the golden file sequence and calls ASave once per output file
-  (119 calls). AAttachmentDir is the folder with attachment.pdf/.png/.jpg/.csv
+  (129 calls). AAttachmentDir is the folder with attachment.pdf/.png/.jpg/.csv
   and ends with a path delimiter. }
 procedure RunAllScenarios(ASave: TScenarioSave; AData: Pointer; const AAttachmentDir: string);
 
@@ -73,6 +73,8 @@ procedure ScenarioTitleLineGroups(AInvoice: TLandrixInvoice);
 procedure ScenarioTitleLineGroupsExtended(AInvoice: TLandrixInvoice);
 procedure ScenarioSubLinesThreeLevels(AInvoice: TLandrixInvoice);
 procedure ScenarioMetalSurcharge(AInvoice: TLandrixInvoice);
+procedure ScenarioQuantityPriceDecimals(AInvoice: TLandrixInvoice);
+procedure ScenarioPayee(AInvoice: TLandrixInvoice);
 procedure ScenarioFourDecimalPlaces(AInvoice: TLandrixInvoice);
 procedure ScenarioBaseQuantityDecimals(AInvoice: TLandrixInvoice);
 procedure ScenarioPeppolEndpointSchemeID(AInvoice: TLandrixInvoice;
@@ -105,6 +107,20 @@ function Quot(A, B: Integer): Double;
 begin
   Result := A;
   Result := Result / B;
+end;
+
+{ AMantissa / 10^ADecimals, the nearest Double to that decimal (one division
+  of two exact values; no literal, which Delphi 13 Win64 reports with W1066). }
+function DecimalOf(AMantissa: Int64; ADecimals: Integer): Double;
+var
+  Scale: Double;
+  I: Integer;
+begin
+  Scale := 1;
+  for I := 1 to ADecimals do
+    Scale := Scale * 10;
+  Result := AMantissa;
+  Result := Result / Scale;
 end;
 
 function AUml: TLandrixEInvoiceString;
@@ -1595,6 +1611,102 @@ begin
   SetTotals(AInvoice, 185.65, 977.12, 977.12, 1162.77, 1162.77);
 end;
 
+{ Quantities and unit prices with more than four decimals (0.175 t at
+  123.456789 per t, 2.123456987 kg at 0.012345678 per kg): EN 16931 limits
+  the decimals of amounts only, so they are written as given and the line
+  amounts follow PEPPOL-EN16931-R120. }
+procedure ScenarioQuantityPriceDecimals(AInvoice: TLandrixInvoice);
+begin
+  FillHeader(AInvoice, LandrixEInvoiceLeitwegIDNonExistent);
+  AddManagerNote(AInvoice);
+  FillSeller(AInvoice);
+  FillBuyer(AInvoice, False);
+  MakeMinimalParties(AInvoice);
+  AInvoice.DeliveryInformation.ActualDeliveryDate := PeriodEndDate;
+  AInvoice.PaymentTypes.AddPaymentType.PaymentMeansCode := ipmc_InstrumentNotDefined;
+  AInvoice.PaymentTermsType := iptt_None;
+
+  with AInvoice.InvoiceLines.AddInvoiceLine do
+  begin
+    ID := '01';
+    Name := 'Kurzinfo Artikel 1';
+    Description := LongText3;
+    Quantity := DecimalOf(175, 3); { must not come out as 0.17499999 }
+    UnitCode := iuc_tonne_metric_ton;
+    TaxPercent := 19;
+    TaxCategory := idtfcc_S_StandardRate;
+    GrossPriceAmount := DecimalOf(12512345678, 8);
+    DiscountOnTheGrossPrice := DecimalOf(166666778, 8); { gross - discount = net }
+    NetPriceAmount := DecimalOf(123456789, 6);
+    BaseQuantity := 1;
+    BaseQuantityUnitCode := iuc_tonne_metric_ton;
+    LineAmount := Cents(2160); { 0.175 * 123.456789 = 21.604938... }
+  end;
+
+  with AInvoice.InvoiceLines.AddInvoiceLine do
+  begin
+    ID := '02';
+    Name := 'Kurzinfo Artikel 2';
+    Quantity := DecimalOf(2123456987, 9);
+    UnitCode := iuc_kilogram;
+    TaxPercent := 19;
+    TaxCategory := idtfcc_S_StandardRate;
+    GrossPriceAmount := DecimalOf(12345678, 9);
+    NetPriceAmount := DecimalOf(12345678, 9);
+    BaseQuantity := 1;
+    BaseQuantityUnitCode := iuc_kilogram;
+    LineAmount := Cents(3); { 2.123456987 * 0.012345678 = 0.026215... }
+  end;
+
+  AddTaxSubtotal(AInvoice, 19, idtfcc_S_StandardRate, Cents(2163), Cents(411));
+  SetTotals(AInvoice, Cents(411), Cents(2163), Cents(2163), Cents(2574), Cents(2574));
+end;
+
+{ A payee other than the seller (BG-10, factoring): name, GLN as BT-60 and
+  the commercial register number as BT-61; the credit transfer goes to the
+  payee's account. }
+procedure ScenarioPayee(AInvoice: TLandrixInvoice);
+begin
+  FillHeader(AInvoice, LandrixEInvoiceLeitwegIDNonExistent);
+  AddManagerNote(AInvoice);
+  AddNote(AInvoice, 'Die Forderung aus dieser Rechnung wurde an die Factoring GmbH abgetreten. ' +
+    'Zahlungen mit befreiender Wirkung nur an die Factoring GmbH.', insc_None);
+  FillSeller(AInvoice);
+  FillBuyer(AInvoice, False);
+
+  AInvoice.PayeeParty.Name := 'Factoring GmbH';
+  AInvoice.PayeeParty.Identifier := '4000001000005';
+  AInvoice.PayeeParty.IdentifierSchemeID := '0088';
+  AInvoice.PayeeParty.CompanyID := 'HRB 12345';
+
+  AInvoice.DeliveryInformation.ActualDeliveryDate := PeriodEndDate;
+  AInvoice.PaymentID := 'Verwendungszweck ...R2020-0815';
+  with AInvoice.PaymentTypes.AddPaymentType do
+  begin
+    PaymentMeansCode := ipmc_SEPACreditTransfer;
+    FinancialAccount := DefaultIBAN;
+    FinancialAccountName := 'Factoring GmbH';
+  end;
+  AInvoice.PaymentTermsType := iptt_None;
+
+  with AInvoice.InvoiceLines.AddInvoiceLine do
+  begin
+    ID := '01';
+    Name := 'Kurzinfo Artikel 1';
+    Description := 'Langtext Artikel';
+    Quantity := 1;
+    UnitCode := UnitOf('Stk');
+    TaxPercent := 19;
+    TaxCategory := idtfcc_S_StandardRate;
+    GrossPriceAmount := 360;
+    NetPriceAmount := 360;
+    LineAmount := 360;
+  end;
+
+  AddTaxSubtotal(AInvoice, 19, idtfcc_S_StandardRate, 360, Cents(6840));
+  SetTotals(AInvoice, Cents(6840), 360, 360, Cents(42840), Cents(42840));
+end;
+
 { Net price with four decimal places. }
 procedure ScenarioFourDecimalPlaces(AInvoice: TLandrixInvoice);
 begin
@@ -1857,6 +1969,10 @@ begin
     SaveAllFive('Basismenge-Nachkommastellen');
 
     Renew;
+    ScenarioQuantityPriceDecimals(Inv);
+    SaveAllFive('Menge-Einzelpreis-Nachkommastellen');
+
+    Renew;
     ScenarioCollectiveInvoiceDeliveryNotes(Inv);
     Save(ZUGFeRDExtended, 'SammelrechnungLieferscheine-ciiextended-25.xml');
     Save(ZUGFeRDEN16931, 'SammelrechnungLieferscheine-ciiEN16931-25.xml');
@@ -1875,6 +1991,10 @@ begin
     Renew;
     ScenarioMetalSurcharge(Inv);
     SaveAllFive('Metallzuschlag');
+
+    Renew;
+    ScenarioPayee(Inv);
+    SaveAllFive('Zahlungsempfaenger');
   finally
     Inv.Free;
   end;

@@ -180,7 +180,7 @@ begin
     RunAllScenarios(ScenarioSink, @State, Dir);
     for I := 0 to State.Failures.Count - 1 do
       WriteLn('  ', State.Failures[I]);
-    CheckEquals(119, State.Files, 'scenario files');
+    CheckEquals(129, State.Files, 'scenario files');
     CheckEquals(0, State.Failures.Count, 'scenarios through the facade');
   finally
     State.Failures.Free;

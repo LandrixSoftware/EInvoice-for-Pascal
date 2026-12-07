@@ -29,7 +29,7 @@ the compatibility layer at work.
    Delphi 2009 and later, `WideString` on Delphi 6 to 2007, `UnicodeString` on Free Pascal. On
    Free Pascal declare `_Error` and file names as `TXRechnungString`.
 5. **Replace the Java helper** with the native functions ([table](#validation-and-visualization)).
-6. **Compare the output.** The tests compare the output with the 119 example files of
+6. **Compare the output.** The tests compare the output with the 129 example files of
    XRechnung-for-Delphi; it differs deliberately in two points: Factur-X EXTENDED writes every
    invoiced object identifier (BT-18), and line groups are written flat where the target has
    none (Peppol BIS, XRechnung CII, Factur-X below EXTENDED, UBL credit notes; see
@@ -114,7 +114,11 @@ The model:
 
 - The prices `GrossPriceAmount`, `DiscountOnTheGrossPrice` and `NetPriceAmount` (BT-148, BT-147,
   BT-146) are `Double` instead of `Currency`: code that passes them as `var` parameters or to
-  `Currency` routines needs a change.
+  `Currency` routines needs a change. Quantities and prices are written with up to 10 decimals
+  (XRechnung-for-Delphi since #102: up to 15 significant digits).
+- `PayeeParty` (`TInvoicePayeeParty`, BG-10) is the library's party class: `IsEmpty` is True only
+  when no field at all is set, so a scheme, an address or a contact alone makes it False
+  (XRechnung-for-Delphi looks at the name, the identifier and the register number only).
 - `EmbedDataFromText` writes UTF-8 without BOM (was UTF-16LE with BOM on Delphi 2009 and later,
   ANSI on Delphi 6); `EmbedDataFromFile` no longer retries on locked files; invalid Base64 raises
   `ELandrixXmlError`; `TryAddAttachmentByExtension` sets the attachment to nil on failure.

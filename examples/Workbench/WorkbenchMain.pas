@@ -199,7 +199,7 @@ const
     'Keine', 'Netto', '1 Skonto', '2 Skonti', '3 Skonti');
 
   { the cases of btCreateCaseClick, in this order }
-  CasesEN: array[0..26] of string = (
+  CasesEN: array[0..28] of string = (
     'Small business regulation',
     'Reverse charge (13b UStG)',
     'Exchange part tax',
@@ -226,8 +226,10 @@ const
     'Collective invoice (EXTENDED only)',
     'Title line groups (EXTENDED only)',
     'Sub lines over three levels',
-    'Metal surcharge (raw materials)');
-  CasesDE: array[0..26] of string = (
+    'Metal surcharge (raw materials)',
+    'Quantity and unit price with many decimals',
+    'Payee other than the seller (factoring)');
+  CasesDE: array[0..28] of string = (
     'Kleinunternehmerregelung',
     '#p13b UStG',
     'Austauschteilesteuer',
@@ -254,7 +256,9 @@ const
     'Sammelrechnung (nur EXTENDED)',
     'Titel/Positionsgruppen (nur EXTENDED)',
     'Unterpositionen mehrstufig',
-    'Metallzuschlag (Rohstoffe)');
+    'Metallzuschlag (Rohstoffe)',
+    'Menge/Einzelpreis mit vielen Nachkommastellen',
+    'Abweichender Zahlungsempf#anger (Factoring)');
 
   SeverityEN: array[TLandrixEInvoiceDiagnosticSeverity] of string = ('info', 'warning', 'error');
   SeverityDE: array[TLandrixEInvoiceDiagnosticSeverity] of string = ('Hinweis', 'Warnung', 'Fehler');
@@ -793,8 +797,10 @@ begin
       23: ScenarioCollectiveInvoiceDeliveryNotes(Inv);
       24: ScenarioTitleLineGroupsExtended(Inv);
       25: ScenarioSubLinesThreeLevels(Inv);
+      26: ScenarioMetalSurcharge(Inv);
+      27: ScenarioQuantityPriceDecimals(Inv);
     else
-      ScenarioMetalSurcharge(Inv);
+      ScenarioPayee(Inv);
     end;
   except
     Inv.Free;

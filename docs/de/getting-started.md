@@ -106,7 +106,7 @@ Ausgabe.
 | [CheckInvoice](../../examples/CheckInvoice/CheckInvoice.dpr) | Geschäftsregeln prüfen, strenger Modus, verweigertes Schreiben |
 | [ConvertCIIToUBL](../../examples/ConvertCIIToUBL/ConvertCIIToUBL.dpr) | Zwischen den Syntaxen umwandeln |
 | [CompatXRechnung](../../examples/CompatXRechnung/CompatXRechnung.dpr) | Code, der für XRechnung-for-Delphi geschrieben wurde |
-| [BusinessCases](../../examples/BusinessCases/BusinessCases.dpr) | 26 Geschäftsfälle für jedes passende Ziel (119 Dateien) |
+| [BusinessCases](../../examples/BusinessCases/BusinessCases.dpr) | 28 Geschäftsfälle für jedes passende Ziel (129 Dateien) |
 | [Workbench](../../examples/Workbench/Workbench.dpr) | Ein Fenster: Geschäftsfall erzeugen oder XML bzw. PDF öffnen, nativ prüfen (eigene Regeln, KoSIT), zurücklesen, als Text und HTML zeigen |
 
 Workbench: in Delphi `examples/Workbench/Workbench.dproj` öffnen (mit Delphi 13 angelegt; die

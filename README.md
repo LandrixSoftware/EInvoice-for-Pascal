@@ -81,7 +81,7 @@ schema validation; see [Checking](docs/checking.md) for the details and the know
 - [Moving from XRechnung-for-Delphi](docs/compat-xrechnung.md),
   [moving from ZUGFeRD-for-Delphi](docs/compat-zugferd.md)
 - [Examples](examples/): console programs for Delphi (`.dpr`) and Lazarus (`.lpi`), including
-  the 26 business cases of XRechnung-for-Delphi, and Workbench, a window (VCL and LCL) to create,
+  the 28 business cases of XRechnung-for-Delphi, and Workbench, a window (VCL and LCL) to create,
   open, check and show invoices
 
 ## Public API

@@ -10,6 +10,10 @@ Supported invoice standards are documented per release.
 ## [Unreleased]
 
 ### Added
+- Example scenarios `Menge-Einzelpreis-Nachkommastellen` (`ScenarioQuantityPriceDecimals`: quantity and unit prices
+  with up to nine decimals, written as given) and `Zahlungsempfaenger` (`ScenarioPayee`: a payee other than the seller,
+  BG-10 with GLN and register number), as in XRechnung-for-Delphi; the business case examples write 129 files,
+  Workbench offers both cases. `LandrixEInvoiceCompatXRechnung` gains `TInvoicePayeeParty` (`TLandrixInvoiceParty`).
 - Example scenario `Metallzuschlag` (`ScenarioMetalSurcharge`), as in XRechnung-for-Delphi: raw material surcharges of
   electrical and plumbing trades (copper cable and pipe, brass valves, silver brazing alloy): the base price holds the
   raw material at the base quotation, the difference to the daily quotation is a line charge (BG-28) with the reason

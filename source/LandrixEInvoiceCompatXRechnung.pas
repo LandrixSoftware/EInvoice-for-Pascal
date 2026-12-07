@@ -85,6 +85,7 @@ type
   TInvoiceTaxAmounts = TLandrixInvoiceTaxAmounts;
   TInvoiceAddress = TLandrixInvoiceAddress;
   TInvoiceAccountingParty = TLandrixInvoiceAccountingParty;
+  TInvoicePayeeParty = TLandrixInvoiceParty;
   TInvoiceDeliveryInformation = TLandrixInvoiceDeliveryInformation;
   TInvoicePrecedingInvoiceReference = TLandrixInvoicePrecedingInvoiceReference;
   TInvoicePrecedingInvoiceReferences = TLandrixInvoicePrecedingInvoiceReferences;

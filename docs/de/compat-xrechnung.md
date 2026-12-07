@@ -29,7 +29,7 @@ zeigt die Kompatibilitätsschicht in Aktion.
    Delphi 2009, `WideString` unter Delphi 6 bis 2007, `UnicodeString` unter Free Pascal. Unter
    Free Pascal `_Error` und Dateinamen als `TXRechnungString` deklarieren.
 5. **Den Java-Helper ersetzen** durch die nativen Funktionen ([Tabelle](#prüfen-und-anzeigen)).
-6. **Die Ausgabe vergleichen.** Die Tests vergleichen die Ausgabe mit den 119 Beispieldateien von
+6. **Die Ausgabe vergleichen.** Die Tests vergleichen die Ausgabe mit den 129 Beispieldateien von
    XRechnung-for-Delphi; sie weicht gewollt in zwei Punkten ab: Factur-X EXTENDED schreibt jede
    Objektkennung (BT-18), und Positionsgruppen werden flach geschrieben, wo das Ziel keine hat
    (Peppol BIS, XRechnung CII, Factur-X unter EXTENDED, UBL-Gutschriften; siehe
@@ -116,7 +116,11 @@ Das Modell:
 
 - Die Preise `GrossPriceAmount`, `DiscountOnTheGrossPrice` und `NetPriceAmount` (BT-148, BT-147,
   BT-146) sind `Double` statt `Currency`: Code, der sie als `var`-Parameter oder an
-  `Currency`-Routinen übergibt, muss angepasst werden.
+  `Currency`-Routinen übergibt, muss angepasst werden. Mengen und Preise werden mit bis zu 10
+  Nachkommastellen geschrieben (XRechnung-for-Delphi seit #102: bis zu 15 signifikante Stellen).
+- `PayeeParty` (`TInvoicePayeeParty`, BG-10) ist die Parteienklasse der Bibliothek: `IsEmpty` ist nur
+  True, wenn gar kein Feld gesetzt ist; ein Schema, eine Anschrift oder ein Kontakt allein ergeben
+  False (XRechnung-for-Delphi prüft nur Name, Kennung und Registernummer).
 - `EmbedDataFromText` schreibt UTF-8 ohne BOM (bisher UTF-16LE mit BOM ab Delphi 2009, ANSI unter
   Delphi 6); `EmbedDataFromFile` versucht es bei gesperrten Dateien nicht mehr erneut; ungültiges
   Base64 löst `ELandrixXmlError` aus; `TryAddAttachmentByExtension` setzt den Anhang bei einem
