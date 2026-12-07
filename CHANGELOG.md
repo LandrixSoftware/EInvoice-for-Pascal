@@ -10,6 +10,9 @@ Supported invoice standards are documented per release.
 ## [Unreleased]
 
 ### Added
+- Example scenario `LieferortOhneSchema` (`ScenarioDeliveryLocationWithoutScheme`), as in XRechnung-for-Delphi: a
+  delivery location identifier (BT-71) without scheme, written in UBL without `schemeID` and in CII as `ram:ID`;
+  the business case examples write 134 files, Workbench offers the case.
 - Example scenarios `Menge-Einzelpreis-Nachkommastellen` (`ScenarioQuantityPriceDecimals`: quantity and unit prices
   with up to nine decimals, written as given) and `Zahlungsempfaenger` (`ScenarioPayee`: a payee other than the seller,
   BG-10 with GLN and register number), as in XRechnung-for-Delphi; the business case examples write 129 files,

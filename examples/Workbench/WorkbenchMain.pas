@@ -199,7 +199,7 @@ const
     'Keine', 'Netto', '1 Skonto', '2 Skonti', '3 Skonti');
 
   { the cases of btCreateCaseClick, in this order }
-  CasesEN: array[0..28] of string = (
+  CasesEN: array[0..29] of string = (
     'Small business regulation',
     'Reverse charge (13b UStG)',
     'Exchange part tax',
@@ -228,8 +228,9 @@ const
     'Sub lines over three levels',
     'Metal surcharge (raw materials)',
     'Quantity and unit price with many decimals',
-    'Payee other than the seller (factoring)');
-  CasesDE: array[0..28] of string = (
+    'Payee other than the seller (factoring)',
+    'Delivery location identifier without scheme');
+  CasesDE: array[0..29] of string = (
     'Kleinunternehmerregelung',
     '#p13b UStG',
     'Austauschteilesteuer',
@@ -258,7 +259,8 @@ const
     'Unterpositionen mehrstufig',
     'Metallzuschlag (Rohstoffe)',
     'Menge/Einzelpreis mit vielen Nachkommastellen',
-    'Abweichender Zahlungsempf#anger (Factoring)');
+    'Abweichender Zahlungsempf#anger (Factoring)',
+    'Lieferort-Kennung ohne Schema');
 
   SeverityEN: array[TLandrixEInvoiceDiagnosticSeverity] of string = ('info', 'warning', 'error');
   SeverityDE: array[TLandrixEInvoiceDiagnosticSeverity] of string = ('Hinweis', 'Warnung', 'Fehler');
@@ -799,8 +801,9 @@ begin
       25: ScenarioSubLinesThreeLevels(Inv);
       26: ScenarioMetalSurcharge(Inv);
       27: ScenarioQuantityPriceDecimals(Inv);
+      28: ScenarioPayee(Inv);
     else
-      ScenarioPayee(Inv);
+      ScenarioDeliveryLocationWithoutScheme(Inv);
     end;
   except
     Inv.Free;

@@ -16,7 +16,7 @@
   business cases (overall example, credit note, reverse charge, small
   business regulation, direct debit, payment card, corrected invoice, title
   line groups and more), and RunAllScenarios, which writes every case for
-  the targets it fits (129 output files). BusinessCases.dpr writes them
+  the targets it fits (134 output files). BusinessCases.dpr writes them
   through the facade; the test runner compares them with the golden files
   of XRechnung-for-Delphi (one call of ASave per output file, same order,
   same file names, same per-target changes).
@@ -45,7 +45,7 @@ type
     const AFileName: string; AData: Pointer);
 
 { Replays the golden file sequence and calls ASave once per output file
-  (129 calls). AAttachmentDir is the folder with attachment.pdf/.png/.jpg/.csv
+  (134 calls). AAttachmentDir is the folder with attachment.pdf/.png/.jpg/.csv
   and ends with a path delimiter. }
 procedure RunAllScenarios(ASave: TScenarioSave; AData: Pointer; const AAttachmentDir: string);
 
@@ -75,6 +75,7 @@ procedure ScenarioSubLinesThreeLevels(AInvoice: TLandrixInvoice);
 procedure ScenarioMetalSurcharge(AInvoice: TLandrixInvoice);
 procedure ScenarioQuantityPriceDecimals(AInvoice: TLandrixInvoice);
 procedure ScenarioPayee(AInvoice: TLandrixInvoice);
+procedure ScenarioDeliveryLocationWithoutScheme(AInvoice: TLandrixInvoice);
 procedure ScenarioFourDecimalPlaces(AInvoice: TLandrixInvoice);
 procedure ScenarioBaseQuantityDecimals(AInvoice: TLandrixInvoice);
 procedure ScenarioPeppolEndpointSchemeID(AInvoice: TLandrixInvoice;
@@ -1707,6 +1708,52 @@ begin
   SetTotals(AInvoice, Cents(6840), 360, 360, Cents(42840), Cents(42840));
 end;
 
+{ A delivery location (BG-13/BG-15) with an identifier (BT-71) of no
+  scheme, e.g. an internal delivery point number: UBL writes it without
+  schemeID, CII as ram:ID instead of ram:GlobalID. }
+procedure ScenarioDeliveryLocationWithoutScheme(AInvoice: TLandrixInvoice);
+begin
+  FillHeader(AInvoice, LandrixEInvoiceLeitwegIDNonExistent);
+  AddManagerNote(AInvoice);
+  FillSeller(AInvoice);
+  FillBuyer(AInvoice, False);
+
+  AInvoice.DeliveryInformation.Name := 'Baustelle Nord';
+  AInvoice.DeliveryInformation.LocationIdentifier := 'LS-4711';
+  AInvoice.DeliveryInformation.LocationIdentifierSchemeID := '';
+  AInvoice.DeliveryInformation.Address.StreetName := 'Lieferstrasse 1';
+  AInvoice.DeliveryInformation.Address.City := 'Lieferstadt';
+  AInvoice.DeliveryInformation.Address.PostalZone := '05678';
+  AInvoice.DeliveryInformation.Address.CountryCode := 'DE';
+  AInvoice.DeliveryInformation.ActualDeliveryDate := PeriodEndDate;
+
+  AInvoice.PaymentID := 'Verwendungszweck ...R2020-0815';
+  with AInvoice.PaymentTypes.AddPaymentType do
+  begin
+    PaymentMeansCode := ipmc_SEPACreditTransfer;
+    FinancialAccount := DefaultIBAN;
+    FinancialAccountName := 'Verkaeufername';
+  end;
+  AInvoice.PaymentTermsType := iptt_None;
+
+  with AInvoice.InvoiceLines.AddInvoiceLine do
+  begin
+    ID := '01';
+    Name := 'Kurzinfo Artikel 1';
+    Description := 'Langtext Artikel';
+    Quantity := 1;
+    UnitCode := UnitOf('Stk');
+    TaxPercent := 19;
+    TaxCategory := idtfcc_S_StandardRate;
+    GrossPriceAmount := 360;
+    NetPriceAmount := 360;
+    LineAmount := 360;
+  end;
+
+  AddTaxSubtotal(AInvoice, 19, idtfcc_S_StandardRate, 360, Cents(6840));
+  SetTotals(AInvoice, Cents(6840), 360, 360, Cents(42840), Cents(42840));
+end;
+
 { Net price with four decimal places. }
 procedure ScenarioFourDecimalPlaces(AInvoice: TLandrixInvoice);
 begin
@@ -1995,6 +2042,10 @@ begin
     Renew;
     ScenarioPayee(Inv);
     SaveAllFive('Zahlungsempfaenger');
+
+    Renew;
+    ScenarioDeliveryLocationWithoutScheme(Inv);
+    SaveAllFive('LieferortOhneSchema');
   finally
     Inv.Free;
   end;
