@@ -14,7 +14,7 @@
 
 { The object layer of the PDF reader: lexer, stream filters (own inflate,
   LZW, ASCII85, ASCIIHex, RunLength, predictors), the standard security
-  handler with RC4, the objects and the document with its xref chain. Used
+  handler with RC4 and AES-128, the objects and the document with its xref chain. Used
   by LandrixEInvoicePdf (extraction) and, later, the PDF checks; no rendering, no
   writing, no general PDF API. The limits below protect against hostile
   input (decompression bombs, cycles); they equal the public limits of
@@ -22,7 +22,7 @@
 
   DE: Die Objektschicht des PDF-Lesers: Lexer, Stromfilter (eigener
   Inflate, LZW, ASCII85, ASCIIHex, RunLength, Praediktoren), der
-  Standard-Security-Handler mit RC4, die Objekte und das Dokument mit seiner
+  Standard-Security-Handler mit RC4 und AES-128, die Objekte und das Dokument mit seiner
   xref-Kette. Genutzt von LandrixEInvoicePdf (Extraktion) und spaeter den
   PDF-Pruefungen; kein Rendering, kein Schreiben, keine allgemeine PDF-API.
   Die Grenzen unten schuetzen vor feindlichen Eingaben
@@ -415,6 +415,7 @@ type
     FCryptKey: TLandrixEInvoicePdfBytes;
     FCryptStreams: Boolean;
     FCryptStrings: Boolean;
+    FCryptAes: Boolean;
     FEncryptNum: Integer;
     FStreamError: string;
     FSyntax: TLandrixEInvoicePdfSyntaxSink;
@@ -625,6 +626,22 @@ function LandrixEInvoicePdfInflateContent(const ASrc: TLandrixEInvoicePdfBytes; 
   erste Byte dekodiert ist. Sonst False (auch bei anderen Fehlern in den
   Daten). }
 function LandrixEInvoicePdfInflateNothing(const ASrc: TLandrixEInvoicePdfBytes): Boolean;
+
+{ Decrypts data of the AESV2 crypt filter (ISO 32000-1, 7.6.2) with the
+  16-byte key AKey: the first 16 bytes are the initialization vector, the
+  rest AES-128 in CBC mode with PKCS#5 padding. False for a key of another
+  length, data without a block after the vector, a length that is no
+  multiple of 16 or a padding that is not valid; ADst then holds what the
+  whole blocks give (the padding kept), nil without a block.
+  DE: Entschluesselt Daten des Crypt-Filters AESV2 (ISO 32000-1, 7.6.2)
+  mit dem 16-Byte-Schluessel AKey: die ersten 16 Bytes sind der
+  Initialisierungsvektor, der Rest AES-128 im CBC-Modus mit PKCS#5-
+  Auffuellung. False bei einem Schluessel anderer Laenge, Daten ohne Block
+  nach dem Vektor, einer Laenge, die kein Vielfaches von 16 ist, oder einer
+  ungueltigen Auffuellung; ADst haelt dann, was die ganzen Bloecke geben
+  (mit Auffuellung), nil ohne Block. }
+function LandrixEInvoicePdfAes128Decrypt(const AKey, ASrc: TLandrixEInvoicePdfBytes;
+  out ADst: TLandrixEInvoicePdfBytes): Boolean;
 
 { The length veraPDF gives a string with these bytes (ISO 19005-2, 6.1.13,
   as veraPDF measures it): veraPDF decodes the bytes as UTF-8 and counts
@@ -2529,6 +2546,172 @@ begin
   end;
 end;
 
+// AES-128 decryption for the AESV2 crypt filter (FIPS-197)
+
+const
+  PdfAesSBox: array[0..255] of Byte = (
+    $63, $7C, $77, $7B, $F2, $6B, $6F, $C5, $30, $01, $67, $2B, $FE, $D7, $AB, $76,
+    $CA, $82, $C9, $7D, $FA, $59, $47, $F0, $AD, $D4, $A2, $AF, $9C, $A4, $72, $C0,
+    $B7, $FD, $93, $26, $36, $3F, $F7, $CC, $34, $A5, $E5, $F1, $71, $D8, $31, $15,
+    $04, $C7, $23, $C3, $18, $96, $05, $9A, $07, $12, $80, $E2, $EB, $27, $B2, $75,
+    $09, $83, $2C, $1A, $1B, $6E, $5A, $A0, $52, $3B, $D6, $B3, $29, $E3, $2F, $84,
+    $53, $D1, $00, $ED, $20, $FC, $B1, $5B, $6A, $CB, $BE, $39, $4A, $4C, $58, $CF,
+    $D0, $EF, $AA, $FB, $43, $4D, $33, $85, $45, $F9, $02, $7F, $50, $3C, $9F, $A8,
+    $51, $A3, $40, $8F, $92, $9D, $38, $F5, $BC, $B6, $DA, $21, $10, $FF, $F3, $D2,
+    $CD, $0C, $13, $EC, $5F, $97, $44, $17, $C4, $A7, $7E, $3D, $64, $5D, $19, $73,
+    $60, $81, $4F, $DC, $22, $2A, $90, $88, $46, $EE, $B8, $14, $DE, $5E, $0B, $DB,
+    $E0, $32, $3A, $0A, $49, $06, $24, $5C, $C2, $D3, $AC, $62, $91, $95, $E4, $79,
+    $E7, $C8, $37, $6D, $8D, $D5, $4E, $A9, $6C, $56, $F4, $EA, $65, $7A, $AE, $08,
+    $BA, $78, $25, $2E, $1C, $A6, $B4, $C6, $E8, $DD, $74, $1F, $4B, $BD, $8B, $8A,
+    $70, $3E, $B5, $66, $48, $03, $F6, $0E, $61, $35, $57, $B9, $86, $C1, $1D, $9E,
+    $E1, $F8, $98, $11, $69, $D9, $8E, $94, $9B, $1E, $87, $E9, $CE, $55, $28, $DF,
+    $8C, $A1, $89, $0D, $BF, $E6, $42, $68, $41, $99, $2D, $0F, $B0, $54, $BB, $16);
+  PdfAesInvSBox: array[0..255] of Byte = (
+    $52, $09, $6A, $D5, $30, $36, $A5, $38, $BF, $40, $A3, $9E, $81, $F3, $D7, $FB,
+    $7C, $E3, $39, $82, $9B, $2F, $FF, $87, $34, $8E, $43, $44, $C4, $DE, $E9, $CB,
+    $54, $7B, $94, $32, $A6, $C2, $23, $3D, $EE, $4C, $95, $0B, $42, $FA, $C3, $4E,
+    $08, $2E, $A1, $66, $28, $D9, $24, $B2, $76, $5B, $A2, $49, $6D, $8B, $D1, $25,
+    $72, $F8, $F6, $64, $86, $68, $98, $16, $D4, $A4, $5C, $CC, $5D, $65, $B6, $92,
+    $6C, $70, $48, $50, $FD, $ED, $B9, $DA, $5E, $15, $46, $57, $A7, $8D, $9D, $84,
+    $90, $D8, $AB, $00, $8C, $BC, $D3, $0A, $F7, $E4, $58, $05, $B8, $B3, $45, $06,
+    $D0, $2C, $1E, $8F, $CA, $3F, $0F, $02, $C1, $AF, $BD, $03, $01, $13, $8A, $6B,
+    $3A, $91, $11, $41, $4F, $67, $DC, $EA, $97, $F2, $CF, $CE, $F0, $B4, $E6, $73,
+    $96, $AC, $74, $22, $E7, $AD, $35, $85, $E2, $F9, $37, $E8, $1C, $75, $DF, $6E,
+    $47, $F1, $1A, $71, $1D, $29, $C5, $89, $6F, $B7, $62, $0E, $AA, $18, $BE, $1B,
+    $FC, $56, $3E, $4B, $C6, $D2, $79, $20, $9A, $DB, $C0, $FE, $78, $CD, $5A, $F4,
+    $1F, $DD, $A8, $33, $88, $07, $C7, $31, $B1, $12, $10, $59, $27, $80, $EC, $5F,
+    $60, $51, $7F, $A9, $19, $B5, $4A, $0D, $2D, $E5, $7A, $9F, $93, $C9, $9C, $EF,
+    $A0, $E0, $3B, $4D, $AE, $2A, $F5, $B0, $C8, $EB, $BB, $3C, $83, $53, $99, $61,
+    $17, $2B, $04, $7E, $BA, $77, $D6, $26, $E1, $69, $14, $63, $55, $21, $0C, $7D);
+type
+  TPdfAesBlock = array[0..15] of Byte;
+  TPdfAesRoundKeys = array[0..175] of Byte;
+
+function PdfAesXTime(B: Byte): Byte;
+begin
+  if (B and $80) <> 0 then
+    Result := Byte(((B shl 1) xor $1B) and $FF)
+  else
+    Result := Byte((B shl 1) and $FF);
+end;
+
+{ The eleven round keys of a 16-byte key. }
+procedure PdfAesExpandKey(const AKey: TLandrixEInvoicePdfBytes; out ARk: TPdfAesRoundKeys);
+var
+  I, J: Integer;
+  T: array[0..3] of Byte;
+  X, Rcon: Byte;
+begin
+  for I := 0 to 15 do
+    ARk[I] := AKey[I];
+  Rcon := 1;
+  I := 16;
+  while I < 176 do
+  begin
+    for J := 0 to 3 do
+      T[J] := ARk[I - 4 + J];
+    if (I mod 16) = 0 then
+    begin
+      X := T[0];
+      T[0] := Byte(PdfAesSBox[T[1]] xor Rcon);
+      T[1] := PdfAesSBox[T[2]];
+      T[2] := PdfAesSBox[T[3]];
+      T[3] := PdfAesSBox[X];
+      Rcon := PdfAesXTime(Rcon);
+    end;
+    for J := 0 to 3 do
+      ARk[I + J] := Byte(ARk[I - 16 + J] xor T[J]);
+    Inc(I, 4);
+  end;
+end;
+
+{ The inverse cipher on one block; the state holds the bytes column by
+  column, as they stand in the data. }
+procedure PdfAesDecryptBlock(const ARk: TPdfAesRoundKeys; var S: TPdfAesBlock);
+var
+  Round, R, C, I: Integer;
+  T: TPdfAesBlock;
+  A: array[0..3] of Byte;
+  A2, A4, A8: array[0..3] of Byte;
+begin
+  for I := 0 to 15 do
+    S[I] := Byte(S[I] xor ARk[160 + I]);
+  for Round := 9 downto 0 do
+  begin
+    { inverse ShiftRows and SubBytes, then the round key }
+    for C := 0 to 3 do
+      for R := 0 to 3 do
+        T[R + 4 * ((C + R) mod 4)] := PdfAesInvSBox[S[R + 4 * C]];
+    for I := 0 to 15 do
+      S[I] := Byte(T[I] xor ARk[16 * Round + I]);
+    if Round > 0 then
+      { inverse MixColumns: the factors 14, 11, 13 and 9 from 2, 4 and 8 }
+      for C := 0 to 3 do
+      begin
+        for R := 0 to 3 do
+        begin
+          A[R] := S[4 * C + R];
+          A2[R] := PdfAesXTime(A[R]);
+          A4[R] := PdfAesXTime(A2[R]);
+          A8[R] := PdfAesXTime(A4[R]);
+        end;
+        for R := 0 to 3 do
+          S[4 * C + R] := Byte(
+            (A8[R] xor A4[R] xor A2[R]) xor
+            (A8[(R + 1) mod 4] xor A2[(R + 1) mod 4] xor A[(R + 1) mod 4]) xor
+            (A8[(R + 2) mod 4] xor A4[(R + 2) mod 4] xor A[(R + 2) mod 4]) xor
+            (A8[(R + 3) mod 4] xor A[(R + 3) mod 4]));
+      end;
+  end;
+end;
+
+function LandrixEInvoicePdfAes128Decrypt(const AKey, ASrc: TLandrixEInvoicePdfBytes;
+  out ADst: TLandrixEInvoicePdfBytes): Boolean;
+var
+  Rk: TPdfAesRoundKeys;
+  Prev, B, C: TPdfAesBlock;
+  N, K, I, Pad: Integer;
+begin
+  ADst := nil;
+  Result := False;
+  if Length(AKey) <> 16 then
+    Exit;
+  N := Integer(Length(ASrc) div 16) - 1;
+  if N < 1 then
+    Exit;
+  PdfAesExpandKey(AKey, Rk);
+  SetLength(ADst, N * 16);
+  for I := 0 to 15 do
+    Prev[I] := ASrc[I];
+  for K := 0 to N - 1 do
+  begin
+    for I := 0 to 15 do
+    begin
+      C[I] := ASrc[16 + 16 * K + I];
+      B[I] := C[I];
+    end;
+    PdfAesDecryptBlock(Rk, B);
+    for I := 0 to 15 do
+      ADst[16 * K + I] := Byte(B[I] xor Prev[I]);
+    Prev := C;
+  end;
+  Result := (Length(ASrc) mod 16) = 0;
+  { the padding: 1 to 16 bytes, each the count }
+  Pad := ADst[N * 16 - 1];
+  if (Pad < 1) or (Pad > 16) then
+  begin
+    Result := False;
+    Exit;
+  end;
+  for I := N * 16 - Pad to N * 16 - 1 do
+    if ADst[I] <> Pad then
+    begin
+      Result := False;
+      Exit;
+    end;
+  SetLength(ADst, N * 16 - Pad);
+end;
+
 {$IFDEF LANDRIXEINVOICE_PDF_RESTORE_Q}{$Q+}{$UNDEF LANDRIXEINVOICE_PDF_RESTORE_Q}{$ENDIF}
 {$IFDEF LANDRIXEINVOICE_PDF_RESTORE_R}{$R+}{$UNDEF LANDRIXEINVOICE_PDF_RESTORE_R}{$ENDIF}
 
@@ -4108,14 +4291,15 @@ begin
 end;
 
 { Standard security handler (ISO 32000-1, 7.6.3): RC4 (/V 1, 2, and 4 with
-  /CFM /V2; /R 2 to 4) with an empty user password, the usual case of a file
-  that carries only a permissions password. A real user password and AES
-  (/CFM /AESV2, /AESV3) are reported, not guessed.
+  /CFM /V2; /R 2 to 4) and AES-128 (/V 4 with /CFM /AESV2, /R 4) with an
+  empty user password, the usual case of a file that carries only a
+  permissions password. A real user password and AES-256 (/CFM /AESV3) are
+  reported, not guessed.
   DE: Standard-Security-Handler (ISO 32000-1, 7.6.3): RC4 (/V 1, 2 und 4
-  mit /CFM /V2; /R 2 bis 4) mit leerem Benutzerpasswort, der uebliche Fall
-  einer Datei, die nur ein Berechtigungspasswort traegt. Ein echtes
-  Benutzerpasswort und AES (/CFM /AESV2, /AESV3) werden gemeldet, nicht
-  geraten. }
+  mit /CFM /V2; /R 2 bis 4) und AES-128 (/V 4 mit /CFM /AESV2, /R 4) mit
+  leerem Benutzerpasswort, der uebliche Fall einer Datei, die nur ein
+  Berechtigungspasswort traegt. Ein echtes Benutzerpasswort und AES-256
+  (/CFM /AESV3) werden gemeldet, nicht geraten. }
 { /V, /R and /Length of the security handler; a value beyond any version or
   key length becomes -1 (unsupported) instead of being cut to 32 bits, where
   2^32 + 128 would read as 128. }
@@ -4250,16 +4434,20 @@ begin
     FCryptStreams := False;
     FCryptStrings := False;
   end
-  else if CfmName <> 'V2' then
+  else if (CfmName <> 'V2') and (CfmName <> 'AESV2') then
   begin
-    if (CfmName = 'AESV2') or (CfmName = 'AESV3') then
-      FCryptError := 'PDF is AES encrypted (' + AsciiToNative(CfmName) + '); only RC4 is supported'
+    if CfmName = 'AESV3' then
+      FCryptError := 'PDF is AES-256 encrypted (AESV3); only RC4 and AES-128 are supported'
     else if CfmName = '' then
       FCryptError := 'PDF is encrypted with an unknown method'
     else
-      FCryptError := 'PDF is encrypted (method ' + AsciiToNative(CfmName) + '); only RC4 is supported';
+      FCryptError := 'PDF is encrypted (method ' + AsciiToNative(CfmName) + '); only RC4 and AES-128 are supported';
     Exit;
   end;
+  FCryptAes := CfmName = 'AESV2';
+  { AES-128 always has a 16-byte key }
+  if FCryptAes then
+    LenBits := 128;
 
   if (R < 2) or (R > 4) then
   begin
@@ -4378,7 +4566,7 @@ begin
 end;
 
 { Object key (ISO 32000-1, 7.6.2, algorithm 1): file key, object and
-  generation number, through MD5. }
+  generation number (for AES-128 followed by "sAlT"), through MD5. }
 function TLandrixEInvoicePdfDocument.ObjectKey(ANum, AGen: Integer): TLandrixEInvoicePdfBytes;
 var
   Buf, Digest: TLandrixEInvoicePdfBytes;
@@ -4390,13 +4578,23 @@ begin
   KeyLen := Integer(Length(FCryptKey));
   if KeyLen = 0 then
     Exit;
-  SetLength(Buf, KeyLen + 5);
+  if FCryptAes then
+    SetLength(Buf, KeyLen + 9)
+  else
+    SetLength(Buf, KeyLen + 5);
   Move(FCryptKey[0], Buf[0], KeyLen);
   Buf[KeyLen] := Byte(ANum and $FF);
   Buf[KeyLen + 1] := Byte((ANum shr 8) and $FF);
   Buf[KeyLen + 2] := Byte((ANum shr 16) and $FF);
   Buf[KeyLen + 3] := Byte(AGen and $FF);
   Buf[KeyLen + 4] := Byte((AGen shr 8) and $FF);
+  if FCryptAes then
+  begin
+    Buf[KeyLen + 5] := $73;
+    Buf[KeyLen + 6] := $41;
+    Buf[KeyLen + 7] := $6C;
+    Buf[KeyLen + 8] := $54;
+  end;
   Digest := PdfMd5(Buf, Integer(Length(Buf)));
   N := KeyLen + 5;
   if N > 16 then
@@ -4419,7 +4617,11 @@ begin
   Key := ObjectKey(ANum, AGen);
   if Length(Key) = 0 then
     Exit;
-  PdfRc4(Key, AData, Dst);
+  { damaged AES data keep what their whole blocks give }
+  if FCryptAes then
+    LandrixEInvoicePdfAes128Decrypt(Key, AData, Dst)
+  else
+    PdfRc4(Key, AData, Dst);
   AData := Dst;
 end;
 
@@ -4957,9 +5159,9 @@ begin
       { /Name of the parameters, Identity by default, passes the data
         through; another name is a crypt filter of /CF in /Encrypt: its
         /CFM /None (the default, ISO 32000-1, Table 25) passes the data
-        through too, /V2 decrypts with the document key when the handler is
-        ready (RC4 only, see SetupEncryption), anything else is not
-        supported }
+        through too, /V2 (RC4) or /AESV2 decrypts with the document key when
+        the handler is ready with the same method (see SetupEncryption),
+        anything else is not supported }
       Decoded := Raw;
       Ok := True;
       O := nil;
@@ -4981,8 +5183,8 @@ begin
         end;
         if CfmName = 'None' then
           // plain data
-        else if (CfmName = 'V2') and FCryptReady and not AObj.NoDecrypt and (AObj.OwnerNum >= 0) and
-          (AObj.OwnerNum <> FEncryptNum) then
+        else if (((CfmName = 'V2') and not FCryptAes) or ((CfmName = 'AESV2') and FCryptAes)) and FCryptReady and
+          not AObj.NoDecrypt and (AObj.OwnerNum >= 0) and (AObj.OwnerNum <> FEncryptNum) then
         begin
           Decoded := Copy(Raw, 0, Length(Raw));
           DecryptBytes(Decoded, AObj.OwnerNum, AObj.OwnerGen);

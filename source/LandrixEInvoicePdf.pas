@@ -31,10 +31,10 @@
   ASCIIHexDecode, ASCII85Decode, RunLengthDecode, each with /Predictor.
   Encrypted files (forbidden by PDF/A-3, common anyway) are read through the
   standard security handler with RC4 (/V 1, 2, and 4 with /CFM /V2; /R 2 to
-  4) when the user password is empty. AES and a real user password are
-  reported, not guessed. Attachments on page level are not searched. The
-  object layer, the filters and the decryption are in the internal unit
-  LandrixEInvoicePdfObjects.
+  4) and AES-128 (/V 4 with /CFM /AESV2) when the user password is empty.
+  AES-256 and a real user password are reported, not guessed. Attachments
+  on page level are not searched. The object layer, the filters and the
+  decryption are in the internal unit LandrixEInvoicePdfObjects.
 
   DE: Extraktion der eingebetteten Rechnungs-XML aus einem ZUGFeRD-,
   Factur-X- oder XRechnung-PDF (PDF/A-3) in reinem Pascal, ohne externe
@@ -56,11 +56,12 @@
   Stromfilter: FlateDecode (eigener Inflate, RFC 1950/1951), LZWDecode,
   ASCIIHexDecode, ASCII85Decode, RunLengthDecode, jeweils mit /Predictor.
   Verschluesselte Dateien (von PDF/A-3 verboten, trotzdem verbreitet) werden
-  ueber den Standard-Security-Handler mit RC4 gelesen (/V 1, 2 und 4 mit
-  /CFM /V2; /R 2 bis 4), wenn das Benutzerpasswort leer ist. AES und ein
-  echtes Benutzerpasswort werden gemeldet, nicht geraten. Anhaenge auf
-  Seitenebene werden nicht gesucht. Objektschicht, Filter und
-  Entschluesselung stehen in der internen Unit LandrixEInvoicePdfObjects. }
+  ueber den Standard-Security-Handler mit RC4 (/V 1, 2 und 4 mit /CFM /V2;
+  /R 2 bis 4) und AES-128 (/V 4 mit /CFM /AESV2) gelesen, wenn das
+  Benutzerpasswort leer ist. AES-256 und ein echtes Benutzerpasswort werden
+  gemeldet, nicht geraten. Anhaenge auf Seitenebene werden nicht gesucht.
+  Objektschicht, Filter und Entschluesselung stehen in der internen Unit
+  LandrixEInvoicePdfObjects. }
 
 { API: stable. Covered by semantic versioning from release 1.0 on.
   DE: API: stabil. Ab Version 1.0 durch die semantische Versionierung

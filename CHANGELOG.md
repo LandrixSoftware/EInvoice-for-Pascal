@@ -10,6 +10,12 @@ Supported invoice standards are documented per release.
 ## [Unreleased]
 
 ### Added
+- The PDF reader decrypts AES-128 (`/V 4`, `/CFM /AESV2`, `/R 4`) with an empty user password, as it already did
+  RC4: attachments, strings and streams, also through a `/Crypt` filter. AES-256 (`/AESV3`) and a real user password
+  are still reported. `LandrixEInvoicePdfAes128Decrypt` (internal unit `LandrixEInvoicePdfObjects`) decrypts one
+  string or stream; tested against FIPS-197, NIST SP 800-38A and two files qpdf encrypted. Corpus:
+  `6-1-3-t02-fail-a` of the veraPDF test suite (AES-128) now gives veraPDF's failures exactly (6.1.3-2 and, from the
+  decrypted XMP, 6.6.4-2); the content rules stay open for encrypted documents.
 - Example scenario `LieferortOhneSchema` (`ScenarioDeliveryLocationWithoutScheme`), as in XRechnung-for-Delphi: a
   delivery location identifier (BT-71) without scheme, written in UBL without `schemeID` and in CII as `ram:ID`;
   the business case examples write 134 files, Workbench offers the case.
