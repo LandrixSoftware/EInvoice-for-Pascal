@@ -15,7 +15,7 @@
 { Console test runner. Exit code 0 = all tests passed.
 
   Usage: LandrixEInvoiceTests [repository-root] [-filter=Prefix] [-counts]
-  (-counts: the checks of every test, to compare two runs) }
+  (-counts: checks and milliseconds of every test, to compare two runs) }
 
 program LandrixEInvoiceTests;
 

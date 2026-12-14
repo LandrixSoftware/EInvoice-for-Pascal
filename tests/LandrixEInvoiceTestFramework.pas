@@ -54,8 +54,9 @@ procedure RegisterTest(const Name: string; Proc: TTestProc);
 
 { Runs all registered tests (optionally only those whose name starts with
   Filter) and returns the process exit code: 0 = all passed. With the
-  command line option -counts, prints the checks of every test
-  ("COUNT <test> <checks>"), so that two runs can be compared. }
+  command line option -counts, prints the checks and the milliseconds of
+  every test ("COUNT <test> <checks> <ms>"), so that two runs can be
+  compared. }
 function RunAllTests(const Filter: string): Integer;
 
 procedure Fail(const Msg: string);
@@ -351,6 +352,7 @@ function RunAllTests(const Filter: string): Integer;
 var
   I, Passed, Failed, Before: Integer;
   Counts: Boolean;
+  Started: TDateTime;
 begin
   Passed := 0;
   Failed := 0;
@@ -364,6 +366,7 @@ begin
       Continue;
     CurrentTest := Tests[I].Name;
     Before := CheckCount;
+    Started := Now;
     try
       Tests[I].Proc;
       Inc(Passed);
@@ -380,7 +383,8 @@ begin
       end;
     end;
     if Counts then
-      WriteLn('COUNT ', Tests[I].Name, ' ', CheckCount - Before);
+      WriteLn('COUNT ', Tests[I].Name, ' ', CheckCount - Before, ' ',
+        Round((Now - Started) * 86400000.0));
   end;
   WriteLn(Passed + Failed, ' test(s), ', CheckCount, ' check(s), ',
     Failed, ' failure(s), ', SkipCount, ' skip(s)');

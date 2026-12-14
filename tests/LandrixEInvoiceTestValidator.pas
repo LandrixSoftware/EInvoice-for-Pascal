@@ -66,6 +66,7 @@ uses
   LandrixEInvoiceValidationReport,
   LandrixEInvoiceValidationHtml,
   LandrixEInvoiceReportHtml,
+  LandrixEInvoicePdfObjects,
   LandrixEInvoicePdfCheck,
   LandrixEInvoiceAdvisory,
   LandrixEInvoiceTestFramework,
@@ -1516,16 +1517,49 @@ begin
   end;
 end;
 
+{ The page count of a PDF (/Count of the page tree), -1 if it cannot be
+  read. }
+function PdfPageCount(const AFileName: string): Integer;
+var
+  M: TMemoryStream;
+  Doc: TLandrixEInvoicePdfDocument;
+  Pages, Count: TLandrixEInvoicePdfObject;
+  Err: string;
+begin
+  Result := -1;
+  M := TMemoryStream.Create;
+  Doc := TLandrixEInvoicePdfDocument.Create;
+  try
+    M.LoadFromFile(AFileName);
+    if not Doc.Load(M, Err) or (Doc.Catalog = nil) then
+      Exit;
+    Pages := Doc.DGet(Doc.Catalog, 'Pages');
+    if Pages = nil then
+      Exit;
+    Count := Doc.DGet(Pages, 'Count');
+    if (Count <> nil) and (Count.Kind = pok_Num) then
+      Result := Integer(Count.AsInt);
+  finally
+    Doc.Free;
+    M.Free;
+  end;
+end;
+
 { Over the local PDF corpus without KoSIT: the PDF findings are those of
   the PDF checker, each in a part that ran; rejected exactly when level 2
-  or 3 failed (PDF/A, level 1, does not count), never accepted. }
+  or 3 failed (PDF/A, level 1, does not count), never accepted. PDFs with
+  more than MaxCorpusPages pages (the specifications in the sample
+  packages, no invoices) are left out: their PDF/A check took most of this
+  test's time, and PdfA.VeraPdf runs it on them. }
 procedure TestDocumentPdfCorpus;
+const
+  MaxCorpusPages = 50;
 var
   Dir: string;
   SR: TSearchRec;
   DV: TLandrixEInvoiceDocumentValidator;
   R: TLandrixEInvoiceDocumentValidation;
-  I, PdfFindings, Files, Rejected, Incomplete: Integer;
+  I, PdfFindings, Files, Rejected, Incomplete, Large: Integer;
   Failed: Boolean;
 begin
   Dir := RepositoryRoot + 'tests' + PathDelim + 'data' + PathDelim + 'local' + PathDelim + 'pdf' + PathDelim;
@@ -1539,11 +1573,17 @@ begin
   Files := 0;
   Rejected := 0;
   Incomplete := 0;
+  Large := 0;
   try
     if FindFirst(Dir + '*.pdf', faAnyFile, SR) = 0 then
       try
         repeat
           Inc(Files);
+          if PdfPageCount(Dir + SR.Name) > MaxCorpusPages then
+          begin
+            Inc(Large);
+            Continue;
+          end;
           DV.ValidateFile(Dir + SR.Name, R);
           Check(R.Pdf <> nil, SR.Name + ': PDF result');
           if R.Pdf = nil then
@@ -1572,8 +1612,10 @@ begin
     R.Free;
     DV.Free;
   end;
-  CheckEquals(528, Files, 'PDFs of the corpus validated');
-  WriteLn('  PDF corpus: ', Files, ' files, ', Rejected, ' rejected, ', Incomplete, ' incomplete');
+  CheckEquals(528, Files, 'PDFs of the corpus');
+  CheckEquals(41, Large, 'PDFs of the corpus with more than ' + IntToStr(MaxCorpusPages) + ' pages');
+  WriteLn('  PDF corpus: ', Files, ' files, ', Large, ' left out (more than ', MaxCorpusPages, ' pages), ',
+    Rejected, ' rejected, ', Incomplete, ' incomplete');
 end;
 
 { Over the KoSIT test suite: the verdict and the KoSIT findings are those of
