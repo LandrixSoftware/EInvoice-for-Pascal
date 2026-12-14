@@ -245,9 +245,11 @@ begin
           WriteLn('  ', SR.Name, ': ', string(Error));
           Continue;
         end;
-        { an output of an earlier run must not stand in for this one }
-        if FileExists(OutDir + SR.Name) then
-          Check(DeleteTestFile(OutDir + SR.Name), SR.Name + ': old output deleted');
+        { an output of an earlier run must not stand in for this one; one
+          check either way, so that the count does not depend on what an
+          earlier run left in the folder }
+        Check(not FileExists(OutDir + SR.Name) or DeleteTestFile(OutDir + SR.Name),
+          SR.Name + ': old output deleted');
         TXRechnungInvoiceAdapter.SaveToFile(Invoice, Version, TXRechnungString(OutDir + SR.Name));
         if not FileExists(OutDir + SR.Name) then
         begin
