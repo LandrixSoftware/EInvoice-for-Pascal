@@ -599,6 +599,10 @@ Supported invoice standards are documented per release.
   the first has none and reported when it differs. Before, the whole term was reported as further payment term and
   BT-9 stayed empty. A later term with more (a partial payment amount, a mandate reference) or with `#SKONTO#` text is
   still reported as a whole.
+- Compiler warnings and hints on Free Pascal 3.3.1 and Delphi 13 macOS ARM64: `LandrixEInvoice.inc` switches off FPC
+  warning 6060 (case statement without all values; FPC 3.3.1 also reports it for RTL code inlined at `SetLength`), one
+  unreachable `else` is gone, and a stream read count is converted explicitly (W1072, `LongInt` is 64 bits there); no
+  change in behaviour.
 - Compiler hints and warnings on FPC 3.2.2 i386 (Int64 subtraction, signed with unsigned) and Delphi 13 Win32/Win64
   (W1072 for NativeInt lengths and counts, W1057 to W1060 for string casts, now byte-wise ASCII conversions); no
   change in behaviour.

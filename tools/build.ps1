@@ -209,8 +209,13 @@ function Count-OwnDiagnostics([string[]]$Lines) {
   # Language-independent (the local Delphi 13 prints "Warnung"/"Hinweis"):
   # every compiler line pointing into a source file is a diagnostic. Errors
   # already fail through the exit code.
+  # Except FPC note 6058 (an RTL routine marked inline is not inlined), which
+  # LandrixEInvoice.inc and LandrixXml.inc switch off: FPC 3.2.4 on the Mac
+  # still prints it in units compiled after another unit was compiled in
+  # between (the switch is lost); it is about the RTL, not our code.
   $own = $Lines | Where-Object {
-    $_ -match '\.(pas|inc|dpr|lpr)\(\d+(,\d+)?\)'
+    $_ -match '\.(pas|inc|dpr|lpr)\(\d+(,\d+)?\)' -and
+    $_ -notmatch 'Note: .*marked as inline is not inlined'
   }
   return @($own)
 }

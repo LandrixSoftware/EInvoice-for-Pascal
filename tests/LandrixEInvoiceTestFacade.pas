@@ -80,7 +80,9 @@ end;
 
 function TForwardStream.Write(const Buffer; Count: Longint): Longint;
 begin
-  Result := FSource.Write(Buffer, Count);
+  { through the address: FPC 3.3.1 does not count an untyped const source
+    as a read }
+  Result := FSource.Write(Pointer(@Buffer)^, Count);
 end;
 
 function TForwardStream.Seek(const Offset: Int64; Origin: TSeekOrigin): Int64;

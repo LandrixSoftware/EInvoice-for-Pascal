@@ -184,7 +184,7 @@ begin
       CheckEqualsStr('old', Trim(L.Text), 'existing file kept');
     finally
       L.Free;
-      DeleteFile(FileName);
+      DeleteTestFile(FileName);
     end;
   finally
     S.Free;

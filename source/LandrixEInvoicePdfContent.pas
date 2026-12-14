@@ -7871,6 +7871,8 @@ begin
     csk_Unknown:
       MaybeColour('colour space not decided');
     csk_Pattern:
+      { a bare /Pattern needs nothing here: the pattern scn selects is
+        linked there }
       if (C.V <> nil) and (PatternTypeOf(FWalk, C.V) = 2) and (FPatternNest > MaxCsDepth) then
         MaybeColour('shading patterns nested too deep')
       else if (C.V <> nil) and (PatternTypeOf(FWalk, C.V) = 2) then
@@ -7942,8 +7944,6 @@ begin
             Dec(FCsMaybe);
         end;
       end;
-  else
-    { bare /Pattern: the pattern scn selects is linked there }
   end;
 end;
 

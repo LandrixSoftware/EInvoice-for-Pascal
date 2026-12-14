@@ -96,6 +96,11 @@ function Wide(const Units: array of Word): TLandrixXmlWide;
   directory. }
 function RepositoryRoot: string;
 
+{ Deletes a file; True when it is gone. Through Erase, not DeleteFile:
+  Delphi on macOS inlines DeleteFile only with Posix.Unistd in the uses
+  clause (hint H2443), a unit the sources do not use. }
+function DeleteTestFile(const AFileName: string): Boolean;
+
 implementation
 
 type
@@ -379,6 +384,17 @@ begin
     Result := 0
   else
     Result := 1;
+end;
+
+function DeleteTestFile(const AFileName: string): Boolean;
+var
+  F: file;
+begin
+  AssignFile(F, AFileName);
+  {$I-}
+  Erase(F);
+  {$I+}
+  Result := IOResult = 0;
 end;
 
 end.

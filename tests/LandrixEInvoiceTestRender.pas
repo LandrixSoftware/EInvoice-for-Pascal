@@ -695,7 +695,7 @@ begin
     finally
       F.Free;
     end;
-    DeleteFile(FileName);
+    DeleteTestFile(FileName);
     CheckEqualsUtf8(PageOf(Inv, eln_English, False), FileHtml, 'file');
 
     { a string: the characters the stream gets as UTF-8 }

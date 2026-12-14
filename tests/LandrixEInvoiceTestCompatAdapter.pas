@@ -247,7 +247,7 @@ begin
         end;
         { an output of an earlier run must not stand in for this one }
         if FileExists(OutDir + SR.Name) then
-          Check(DeleteFile(OutDir + SR.Name), SR.Name + ': old output deleted');
+          Check(DeleteTestFile(OutDir + SR.Name), SR.Name + ': old output deleted');
         TXRechnungInvoiceAdapter.SaveToFile(Invoice, Version, TXRechnungString(OutDir + SR.Name));
         if not FileExists(OutDir + SR.Name) then
         begin

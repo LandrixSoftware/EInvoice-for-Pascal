@@ -415,6 +415,12 @@ end;
 
 {$IFDEF FPC}
   {$POP}
+  { FPC 3.3.1 loses this setting of LandrixEInvoice.inc at $POP }
+  {$IFNDEF VER3_2_2}
+    {$IFNDEF VER3_2_3}
+      {$WARN 6060 OFF}
+    {$ENDIF}
+  {$ENDIF}
 {$ENDIF}
 
 constructor TRecordWriter.Create(AEvents: TEventList);
@@ -793,7 +799,7 @@ begin
     finally
       F.Free;
     end;
-    DeleteFile(FileName);
+    DeleteTestFile(FileName);
     CheckEqualsUtf8(MarkdownOf(Inv, eln_German, False), FileMd, 'file');
     CheckEqualsUtf8(MarkdownOf(Inv, eln_German, False), LandrixEInvoiceStringToUtf8(W.WriteToString(Inv)), 'string');
     W.DocumentName := 'a*b.xml';

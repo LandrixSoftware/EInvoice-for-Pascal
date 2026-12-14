@@ -1768,7 +1768,7 @@ begin
       FileName := ExtractFilePath(ParamStr(0)) + 'validation-report-test.xml';
       W.SaveToFile(R, FileName);
       S.LoadFromFile(FileName);
-      DeleteFile(FileName);
+      DeleteTestFile(FileName);
       CheckEquals(Length(Xml), Integer(S.Size), 'report file size');
       Written := '';
       SetLength(Written, Integer(S.Size));
@@ -1858,7 +1858,7 @@ begin
       FileName := ExtractFilePath(ParamStr(0)) + 'validation-report-test.html';
       W.SaveToFile(R, FileName);
       S.LoadFromFile(FileName);
-      DeleteFile(FileName);
+      DeleteTestFile(FileName);
       CheckEquals(Length(Html), Integer(S.Size), 'page file size');
       Written := '';
       SetLength(Written, Integer(S.Size));
@@ -2083,6 +2083,12 @@ begin
 end;
 {$IFDEF FPC}
   {$POP}
+  { FPC 3.3.1 loses this setting of LandrixEInvoice.inc at $POP }
+  {$IFNDEF VER3_2_2}
+    {$IFNDEF VER3_2_3}
+      {$WARN 6060 OFF}
+    {$ENDIF}
+  {$ENDIF}
 {$ENDIF}
 
 { The advisory checks: a hint in the part evp_Advisory, counted apart; the
