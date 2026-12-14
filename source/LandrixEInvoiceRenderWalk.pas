@@ -64,7 +64,7 @@ type
   TLandrixEInvoiceRenderCaption = (erc_Invoice, erc_CreditNote, erc_Yes, erc_No, erc_Allowance, erc_Charge,
     erc_Bytes, erc_Document, erc_Source, erc_RootName, erc_Syntax, erc_CustomizationID, erc_Specification,
     erc_PdfAttachment, erc_NotTakenOver, erc_NothingLeftOut, erc_Kind, erc_Location, erc_Path, erc_Message,
-    erc_Line, erc_Column, erc_SanitizedNote, erc_GeneratedBy);
+    erc_Line, erc_Column, erc_SanitizedNote, erc_GeneratedBy, erc_Missing);
 
   { A group of the walk that waits for its first value: a section, a group
     of label/value pairs, the short row of a line (its head), the parties,
@@ -112,6 +112,8 @@ type
     procedure Close;
     procedure Pair(AField: TLandrixEInvoiceRenderField; const AValue, ABT: TLandrixEInvoiceString);
     procedure Value(AField: TLandrixEInvoiceRenderField; const AValue: TLandrixEInvoiceString);
+    procedure Missing(AField: TLandrixEInvoiceRenderField);
+    procedure Required(AField: TLandrixEInvoiceRenderField; const AValue: TLandrixEInvoiceString);
     procedure Money(AField: TLandrixEInvoiceRenderField; AValue: Currency; AAlways: Boolean;
       ACurrencyField: TLandrixEInvoiceRenderField; const ACurrency: TLandrixEInvoiceString);
     procedure ListHeading(AField: TLandrixEInvoiceRenderField);
@@ -202,6 +204,18 @@ type
     procedure DoOpenCell; virtual; abstract;
     procedure DoSpan(AField: TLandrixEInvoiceRenderField; const AValue, ABT: TLandrixEInvoiceString); virtual; abstract;
     procedure DoCloseCell; virtual; abstract;
+    { A value EN 16931 requires is not in the invoice: in place of the
+      DoPair, DoCell or DoSpan the walk would have called for it (the target
+      knows which from the calls before; text: CaptionText(erc_Missing)).
+      An empty list that must have an item comes as one DoMissing for the
+      list in a group of pairs.
+      DE: Ein Wert, den EN 16931 verlangt, fehlt in der Rechnung: anstelle
+      des DoPair, DoCell oder DoSpan, das der Gang dafuer gerufen haette (das
+      Ziel weiss aus den Aufrufen davor, welches; Text:
+      CaptionText(erc_Missing)). Eine leere Liste, die einen Eintrag haben
+      muss, kommt als ein DoMissing fuer die Liste in einer Gruppe von
+      Paaren. }
+    procedure DoMissing(AField: TLandrixEInvoiceRenderField; const ABT: TLandrixEInvoiceString); virtual; abstract;
     { The section of a read document: DoBeginDocument, its facts (DoFact,
       never ''), DoBeginDiagnostics (the facts end), what reading did not
       take over (DoDiagnostic, numbered from 0 in AIndex; no call when
@@ -326,12 +340,12 @@ const
      'Syntax', 'Specification identifier (BT-24)', 'Specification', 'Invoice file in the PDF',
      'Not taken over when reading', 'Reading took over everything.', 'Kind', 'Location', 'Path', 'Message', 'line',
      'column',
-     'Characters that XML does not allow were replaced by U+FFFD.', 'Written by'),
+     'Characters that XML does not allow were replaced by U+FFFD.', 'Written by', 'not given'),
     ('Rechnung', 'Gutschrift', 'ja', 'nein', 'Abschlag', 'Zuschlag', 'Bytes', 'Dokument', 'Herkunft', 'Wurzelelement',
      'Syntax', 'Spezifikationskennung (BT-24)', 'Spezifikation', 'Rechnungsdatei im PDF',
      'Beim Lesen nicht &#252;bernommen', 'Das Lesen hat alles &#252;bernommen.', 'Art', 'Fundstelle', 'Pfad',
      'Meldung', 'Zeile', 'Spalte',
-     'Zeichen, die XML nicht erlaubt, wurden durch U+FFFD ersetzt.', 'Erstellt mit'));
+     'Zeichen, die XML nicht erlaubt, wurden durch U+FFFD ersetzt.', 'Erstellt mit', 'nicht angegeben'));
 
   { the diagnostics of reading that mean content did not reach the model;
     '' for the others (unknown codes stay in ...Other, an invalid value
@@ -498,6 +512,22 @@ begin
   Pair(AField, AValue, BTOf(AField));
 end;
 
+procedure TLandrixEInvoiceRenderTarget.Missing(AField: TLandrixEInvoiceRenderField);
+begin
+  Flush;
+  DoMissing(AField, BTOf(AField));
+end;
+
+{ AValue, or the mark that it is missing }
+procedure TLandrixEInvoiceRenderTarget.Required(AField: TLandrixEInvoiceRenderField;
+  const AValue: TLandrixEInvoiceString);
+begin
+  if AValue = '' then
+    Missing(AField)
+  else
+    Value(AField, AValue);
+end;
+
 { nothing for 0 unless AAlways }
 procedure TLandrixEInvoiceRenderTarget.Money(AField: TLandrixEInvoiceRenderField; AValue: Currency; AAlways: Boolean;
   ACurrencyField: TLandrixEInvoiceRenderField; const ACurrency: TLandrixEInvoiceString);
@@ -639,18 +669,69 @@ begin
     Result[I] := AFields[I];
 end;
 
+{ Missing values: a value EN 16931 requires (cardinality 1..1 in the
+  invoice or in a group that is shown) is marked as not given instead of
+  being left out, so that an incomplete invoice does not look complete:
+  BT-1, BT-2, BT-3, BT-5, BT-27, BT-40, BT-44, BT-55, at least one line
+  (BG-25) with BT-126, BT-130, BT-151 and BT-153, at least one VAT
+  breakdown (BG-23) with BT-118, BT-95/BT-102 of a document level
+  allowance or charge, BT-22 of a note, BT-25 of a preceding invoice,
+  BT-81 of a payment means, BT-122 of an attachment, BT-158, BT-160 and
+  BT-161 of a line (of a sub line only BT-126 and BT-153: a group carries
+  no quantity). Factur-X profiles without the field do not require it
+  (a read document with its profile; an invoice of its own follows
+  EN 16931): MINIMUM has no lines, no VAT breakdown and no buyer country,
+  BASIC WL no lines, EXTENDED does not require the unit and the VAT
+  category of a line. Amounts and quantities are not marked: the model
+  does not tell 0 from missing.
+  DE: Fehlende Werte: ein Wert, den EN 16931 verlangt (Kardinalitaet 1..1
+  in der Rechnung oder in einer Gruppe, die erscheint), wird als nicht
+  angegeben markiert statt weggelassen, damit eine unvollstaendige
+  Rechnung nicht vollstaendig aussieht: BT-1, BT-2, BT-3, BT-5, BT-27,
+  BT-40, BT-44, BT-55, mindestens eine Position (BG-25) mit BT-126,
+  BT-130, BT-151 und BT-153, mindestens eine Umsatzsteueraufschluesselung
+  (BG-23) mit BT-118, BT-95/BT-102 eines Ab- oder Zuschlags auf
+  Belegebene, BT-22 einer Bemerkung, BT-25 einer Vorgaengerrechnung, BT-81
+  eines Zahlungsmittels, BT-122 eines Anhangs, BT-158, BT-160 und BT-161
+  einer Position (einer Unterposition nur BT-126 und BT-153: eine Gruppe
+  traegt keine Menge). Factur-X-Profile ohne das Feld verlangen es nicht (ein
+  gelesenes Dokument mit seinem Profil; eine eigene Rechnung folgt
+  EN 16931): MINIMUM hat keine Positionen, keine
+  Umsatzsteueraufschluesselung und kein Land des Kaeufers, BASIC WL keine
+  Positionen, EXTENDED verlangt Einheit und Steuerkategorie einer
+  Position nicht. Betraege und Mengen werden nicht markiert: das Modell
+  unterscheidet 0 nicht von fehlend. }
+
+function LinesRequired(AProfile: TLandrixEInvoiceProfile): Boolean;
+begin
+  Result := (AProfile <> epr_Minimum) and (AProfile <> epr_BasicWL);
+end;
+
+function LineTaxRequired(AProfile: TLandrixEInvoiceProfile): Boolean;
+begin
+  Result := AProfile <> epr_Extended;
+end;
+
+{ ACategory and AOther both empty }
+function NoCategory(ACategory: TLandrixInvoiceDutyTaxFeeCategoryCode; const AOther: TLandrixEInvoiceString): Boolean;
+begin
+  Result := (ACategory = idtfcc_None) and (AOther = '');
+end;
+
 procedure WriteHeader(T: TLandrixEInvoiceRenderTarget; AInvoice: TLandrixInvoice);
 begin
   T.OpenSection(ers_Header);
   T.OpenGroup(erg_Pairs, erf_InvoiceNumber);
-  T.Value(erf_InvoiceNumber, AInvoice.InvoiceNumber);
-  T.Value(erf_InvoiceIssueDate, T.Date(AInvoice.InvoiceIssueDate));
+  T.Required(erf_InvoiceNumber, AInvoice.InvoiceNumber);
+  T.Required(erf_InvoiceIssueDate, T.Date(AInvoice.InvoiceIssueDate));
+  if (AInvoice.InvoiceTypeCode = itc_None) and (AInvoice.InvoiceTypeCodeOther = '') then
+    T.Missing(erf_InvoiceTypeCode);
   T.Value(erf_InvoiceTypeCode, T.Code(ecl_TypeCode, LandrixEInvoiceTypeCodeToStr(AInvoice.InvoiceTypeCode)));
   T.Value(erf_InvoiceTypeCodeOther, AInvoice.InvoiceTypeCodeOther);
   T.Value(erf_InvoiceDueDate, T.Date(AInvoice.InvoiceDueDate));
   T.Value(erf_InvoicePeriodStartDate, T.Date(AInvoice.InvoicePeriodStartDate));
   T.Value(erf_InvoicePeriodEndDate, T.Date(AInvoice.InvoicePeriodEndDate));
-  T.Value(erf_InvoiceCurrencyCode, T.Code(ecl_CurrencyCode, AInvoice.InvoiceCurrencyCode));
+  T.Required(erf_InvoiceCurrencyCode, T.Code(ecl_CurrencyCode, AInvoice.InvoiceCurrencyCode));
   T.Value(erf_TaxCurrencyCode, T.Code(ecl_CurrencyCode, AInvoice.TaxCurrencyCode));
   if AInvoice.TaxPointDate.HasValue then
     T.Value(erf_TaxPointDate, LandrixEInvoiceRenderDate(AInvoice.TaxPointDate.Value, T.Language));
@@ -664,8 +745,10 @@ begin
   T.Close;
 end;
 
+{ ACountryRequired: BT-40 or BT-55
+  DE: ACountryRequired: BT-40 oder BT-55 }
 procedure WriteAddress(T: TLandrixEInvoiceRenderTarget; AAddress: TLandrixInvoiceAddress;
-  ABase: TLandrixEInvoiceRenderField);
+  ABase: TLandrixEInvoiceRenderField; ACountryRequired: Boolean);
 const
   B = erf_AccountingSupplierParty_Address;
 begin
@@ -675,8 +758,12 @@ begin
   T.Value(Like(ABase, B, erf_AccountingSupplierParty_Address_PostalZone), AAddress.PostalZone);
   T.Value(Like(ABase, B, erf_AccountingSupplierParty_Address_City), AAddress.City);
   T.Value(Like(ABase, B, erf_AccountingSupplierParty_Address_CountrySubentity), AAddress.CountrySubentity);
-  T.Value(Like(ABase, B, erf_AccountingSupplierParty_Address_CountryCode),
-    T.Code(ecl_CountryCode, AAddress.CountryCode));
+  if ACountryRequired then
+    T.Required(Like(ABase, B, erf_AccountingSupplierParty_Address_CountryCode),
+      T.Code(ecl_CountryCode, AAddress.CountryCode))
+  else
+    T.Value(Like(ABase, B, erf_AccountingSupplierParty_Address_CountryCode),
+      T.Code(ecl_CountryCode, AAddress.CountryCode));
 end;
 
 { seller or buyer; the creditor identifier of the seller is shown with the
@@ -684,14 +771,14 @@ end;
   DE: Verkaeufer oder Kaeufer; die Glaeubiger-ID des Verkaeufers erscheint
   bei der Zahlung }
 procedure WriteAccountingParty(T: TLandrixEInvoiceRenderTarget; AParty: TLandrixInvoiceAccountingParty;
-  ABase: TLandrixEInvoiceRenderField);
+  ABase: TLandrixEInvoiceRenderField; ACountryRequired: Boolean);
 const
   B = erf_AccountingSupplierParty;
 begin
   T.OpenGroup(erg_Box, ABase);
-  T.Value(Like(ABase, B, erf_AccountingSupplierParty_RegistrationName), AParty.RegistrationName);
+  T.Required(Like(ABase, B, erf_AccountingSupplierParty_RegistrationName), AParty.RegistrationName);
   T.Value(Like(ABase, B, erf_AccountingSupplierParty_Name), AParty.Name);
-  WriteAddress(T, AParty.Address, Like(ABase, B, erf_AccountingSupplierParty_Address));
+  WriteAddress(T, AParty.Address, Like(ABase, B, erf_AccountingSupplierParty_Address), ACountryRequired);
   T.Value(Like(ABase, B, erf_AccountingSupplierParty_IdentifierSellerBuyer), AParty.IdentifierSellerBuyer);
   T.Value(Like(ABase, B, erf_AccountingSupplierParty_GlobalIdentifierSellerBuyer),
     AParty.GlobalIdentifierSellerBuyer);
@@ -729,7 +816,7 @@ const
 begin
   T.OpenGroup(erg_Box, ABase);
   T.Value(Like(ABase, B, erf_PayeeParty_Name), AParty.Name);
-  WriteAddress(T, AParty.Address, Like(ABase, B, erf_PayeeParty_Address));
+  WriteAddress(T, AParty.Address, Like(ABase, B, erf_PayeeParty_Address), False);
   T.Value(Like(ABase, B, erf_PayeeParty_Identifier), AParty.Identifier);
   if AParty.Identifier <> '' then
     T.Value(Like(ABase, B, erf_PayeeParty_IdentifierSchemeID), T.Code(ecl_IdentifierScheme,
@@ -746,21 +833,22 @@ begin
   T.Close;
 end;
 
-procedure WriteParties(T: TLandrixEInvoiceRenderTarget; AInvoice: TLandrixInvoice);
+procedure WriteParties(T: TLandrixEInvoiceRenderTarget; AInvoice: TLandrixInvoice;
+  AProfile: TLandrixEInvoiceProfile);
 var
   D: TLandrixInvoiceDeliveryInformation;
 begin
   T.OpenSection(ers_Parties);
   T.OpenGroup(erg_Parties, erf_AccountingSupplierParty);
-  WriteAccountingParty(T, AInvoice.AccountingSupplierParty, erf_AccountingSupplierParty);
-  WriteAccountingParty(T, AInvoice.AccountingCustomerParty, erf_AccountingCustomerParty);
+  WriteAccountingParty(T, AInvoice.AccountingSupplierParty, erf_AccountingSupplierParty, True);
+  WriteAccountingParty(T, AInvoice.AccountingCustomerParty, erf_AccountingCustomerParty, AProfile <> epr_Minimum);
   WriteParty(T, AInvoice.InvoiceeParty, erf_InvoiceeParty);
   WriteParty(T, AInvoice.PayeeParty, erf_PayeeParty);
   WriteParty(T, AInvoice.TaxRepresentativeParty, erf_TaxRepresentativeParty);
   D := AInvoice.DeliveryInformation;
   T.OpenGroup(erg_Box, erf_DeliveryInformation);
   T.Value(erf_DeliveryInformation_Name, D.Name);
-  WriteAddress(T, D.Address, erf_DeliveryInformation_Address);
+  WriteAddress(T, D.Address, erf_DeliveryInformation_Address, False);
   T.Value(erf_DeliveryInformation_LocationIdentifier, D.LocationIdentifier);
   if D.LocationIdentifier <> '' then
     T.Value(erf_DeliveryInformation_LocationIdentifierSchemeID, T.Code(ecl_IdentifierScheme,
@@ -806,7 +894,7 @@ begin
       R := AInvoice.PrecedingInvoiceReferences[I];
       T.OpenItem(erf_PrecedingInvoiceReferences);
       T.OpenGroup(erg_Pairs, erf_PrecedingInvoiceReferences);
-      T.Value(erf_PrecedingInvoiceReferences_ID, R.ID);
+      T.Required(erf_PrecedingInvoiceReferences_ID, R.ID);
       T.Value(erf_PrecedingInvoiceReferences_IssueDate, T.Date(R.IssueDate));
       T.Close;
       T.CloseItem;
@@ -843,24 +931,27 @@ var
 
 begin
   T.DoOpenCell;
+  { the category is required on document level (BT-95, BT-102)
+    DE: die Kategorie ist auf Belegebene Pflicht (BT-95, BT-102) }
+  if (ABase = erf_AllowanceCharges) and NoCategory(A.TaxCategory, A.TaxCategoryOther) then
+    T.DoMissing(F(erf_AllowanceCharges_TaxCategory), BT(erf_AllowanceCharges_TaxCategory));
   Span(erf_AllowanceCharges_TaxCategory, T.Code(ecl_DutyTaxFeeCategoryCode,
     LandrixEInvoiceDutyTaxFeeCategoryCodeToStr(A.TaxCategory)));
   Span(erf_AllowanceCharges_TaxCategoryOther, A.TaxCategoryOther);
   T.DoCloseCell;
-  { the rate as the writers write it: on document level for every
-    category but O (also an unknown one), on line level (no business
-    term) when a category is set; always when it is not 0
-    DE: der Satz, wie die Writer ihn schreiben: auf Belegebene fuer jede
-    Kategorie ausser O (auch eine unbekannte), auf Positionsebene (ohne
-    Geschaeftsbegriff), wenn eine Kategorie gesetzt ist; immer, wenn er
-    nicht 0 ist }
+  { the rate for every category but O (also an unknown one; on line level
+    without business term), always when it is not 0. Unlike the writers,
+    which write 0 also without category, a rate of 0 without category is
+    not shown: it would read as a zero rate next to the missing category
+    DE: der Satz fuer jede Kategorie ausser O (auch eine unbekannte; auf
+    Positionsebene ohne Geschaeftsbegriff), immer, wenn er nicht 0 ist.
+    Anders als die Writer, die 0 auch ohne Kategorie schreiben, erscheint
+    ein Satz 0 ohne Kategorie nicht: er saehe neben der fehlenden Kategorie
+    wie ein Nullsatz aus }
   Category := LandrixEInvoiceDutyTaxFeeCategoryCodeToStr(A.TaxCategory);
   if Category = '' then
     Category := A.TaxCategoryOther;
-  if ABase = erf_AllowanceCharges then
-    ShowRate := Category <> 'O'
-  else
-    ShowRate := Category <> '';
+  ShowRate := (Category <> '') and (Category <> 'O');
   if ShowRate or (A.TaxPercent <> 0) then
     T.DoCell(F(erf_AllowanceCharges_TaxPercent), T.Percent(A.TaxPercent), BT(erf_AllowanceCharges_TaxPercent))
   else
@@ -1007,7 +1098,10 @@ begin
 end;
 
 
-procedure WriteLine(T: TLandrixEInvoiceRenderTarget; ALine: TLandrixInvoiceLine; AContainer: TLandrixEInvoiceRenderField);
+{ ATaxRequired: BT-130 and BT-151 are required
+  DE: ATaxRequired: BT-130 und BT-151 sind Pflicht }
+procedure WriteLine(T: TLandrixEInvoiceRenderTarget; ALine: TLandrixInvoiceLine; AContainer: TLandrixEInvoiceRenderField;
+  ATaxRequired: Boolean);
 var
   I: Integer;
   C: TLandrixInvoiceLineItemClassification;
@@ -1018,24 +1112,39 @@ var
     T.DoCell(AField, AValue, BTOf(AField));
   end;
 
+  procedure RequiredCell(AField: TLandrixEInvoiceRenderField; const AValue: TLandrixEInvoiceString);
+  begin
+    if AValue = '' then
+      T.DoMissing(AField, BTOf(AField))
+    else
+      Cell(AField, AValue);
+  end;
+
 begin
   T.OpenItem(AContainer);
   { the short row: what, how many, at which price, which VAT, how much
     DE: die Kurzzeile: was, wie viel, zu welchem Preis, welche Steuer,
     welcher Betrag }
   T.OpenGroup(erg_LineHead, AContainer);
-  T.Value(erf_InvoiceLines_ID, ALine.ID);
-  T.Value(erf_InvoiceLines_Name, ALine.Name);
+  T.Required(erf_InvoiceLines_ID, ALine.ID);
+  T.Required(erf_InvoiceLines_Name, ALine.Name);
   T.Value(erf_InvoiceLines_Quantity, T.Decimal(ALine.Quantity, 0));
+  if ATaxRequired and (ALine.UnitCode = iuc_None) and (ALine.UnitCodeOther = '') then
+    T.Missing(erf_InvoiceLines_UnitCode);
   T.Value(erf_InvoiceLines_UnitCode, T.Code(ecl_UnitCode, LandrixEInvoiceUnitCodeToStr(ALine.UnitCode)));
   T.Value(erf_InvoiceLines_UnitCodeOther, ALine.UnitCodeOther);
   T.Value(erf_InvoiceLines_NetPriceAmount, T.Decimal(ALine.NetPriceAmount, 2));
+  if ATaxRequired and NoCategory(ALine.TaxCategory, ALine.TaxCategoryOther) then
+    T.Missing(erf_InvoiceLines_TaxCategory);
   T.Value(erf_InvoiceLines_TaxCategory, T.Code(ecl_DutyTaxFeeCategoryCode,
     LandrixEInvoiceDutyTaxFeeCategoryCodeToStr(ALine.TaxCategory)));
   T.Value(erf_InvoiceLines_TaxCategoryOther, ALine.TaxCategoryOther);
-  { no rate for category O (BR-O-05) unless one is set
-    DE: kein Satz bei Kategorie O (BR-O-05), ausser einer ist gesetzt }
-  if not IsOutsideScope(ALine.TaxCategory, ALine.TaxCategoryOther) or (ALine.TaxPercent <> 0) then
+  { no rate for category O (BR-O-05) and none without category, unless one
+    is set
+    DE: kein Satz bei Kategorie O (BR-O-05) und keiner ohne Kategorie,
+    ausser einer ist gesetzt }
+  if not (IsOutsideScope(ALine.TaxCategory, ALine.TaxCategoryOther) or
+    NoCategory(ALine.TaxCategory, ALine.TaxCategoryOther)) or (ALine.TaxPercent <> 0) then
     T.Value(erf_InvoiceLines_TaxPercent, T.Percent(ALine.TaxPercent));
   T.Value(erf_InvoiceLines_LineAmount, T.Amount(ALine.LineAmount));
   T.Close;
@@ -1092,8 +1201,8 @@ begin
     begin
       A := ALine.ItemAttributes[I];
       T.DoOpenRow(erf_InvoiceLines_ItemAttributes, BTOf(erf_InvoiceLines_ItemAttributes));
-      Cell(erf_InvoiceLines_ItemAttributes_Name, A.Name);
-      Cell(erf_InvoiceLines_ItemAttributes_Value, A.Value);
+      RequiredCell(erf_InvoiceLines_ItemAttributes_Name, A.Name);
+      RequiredCell(erf_InvoiceLines_ItemAttributes_Value, A.Value);
       T.DoCloseRow;
     end;
     T.DoCloseTable;
@@ -1108,7 +1217,7 @@ begin
     begin
       C := ALine.ItemClassifications[I];
       T.DoOpenRow(erf_InvoiceLines_ItemClassifications, BTOf(erf_InvoiceLines_ItemClassifications));
-      Cell(erf_InvoiceLines_ItemClassifications_ClassCode, C.ClassCode);
+      RequiredCell(erf_InvoiceLines_ItemClassifications_ClassCode, C.ClassCode);
       Cell(erf_InvoiceLines_ItemClassifications_ListID, T.Code(ecl_ItemClassificationScheme, C.ListID));
       Cell(erf_InvoiceLines_ItemClassifications_ListVersionID, C.ListVersionID);
       Cell(erf_InvoiceLines_ItemClassifications_ClassificationName, C.ClassificationName);
@@ -1120,19 +1229,25 @@ begin
   begin
     T.OpenGroup(erg_SubLines, erf_InvoiceLines_SubInvoiceLines);
     for I := 0 to Integer(ALine.SubInvoiceLines.Count) - 1 do
-      WriteLine(T, ALine.SubInvoiceLines[I], erf_InvoiceLines_SubInvoiceLines);
+      WriteLine(T, ALine.SubInvoiceLines[I], erf_InvoiceLines_SubInvoiceLines, False);
     T.Close;
   end;
   T.CloseItem;
 end;
 
-procedure WriteLines(T: TLandrixEInvoiceRenderTarget; AInvoice: TLandrixInvoice);
+procedure WriteLines(T: TLandrixEInvoiceRenderTarget; AInvoice: TLandrixInvoice; AProfile: TLandrixEInvoiceProfile);
 var
   I: Integer;
 begin
   T.OpenSection(ers_Lines);
+  if (AInvoice.InvoiceLines.Count = 0) and LinesRequired(AProfile) then
+  begin
+    T.OpenGroup(erg_Pairs, erf_InvoiceLines);
+    T.Missing(erf_InvoiceLines);
+    T.Close;
+  end;
   for I := 0 to Integer(AInvoice.InvoiceLines.Count) - 1 do
-    WriteLine(T, AInvoice.InvoiceLines[I], erf_InvoiceLines);
+    WriteLine(T, AInvoice.InvoiceLines[I], erf_InvoiceLines, LineTaxRequired(AProfile));
   T.Close;
 end;
 
@@ -1143,7 +1258,7 @@ begin
   T.Close;
 end;
 
-procedure WriteVat(T: TLandrixEInvoiceRenderTarget; AInvoice: TLandrixInvoice);
+procedure WriteVat(T: TLandrixEInvoiceRenderTarget; AInvoice: TLandrixInvoice; AProfile: TLandrixEInvoiceProfile);
 var
   I: Integer;
   V: TLandrixInvoiceTaxAmount;
@@ -1161,7 +1276,17 @@ var
 
 begin
   if AInvoice.TaxAmountSubtotals.Count = 0 then
+  begin
+    if AProfile <> epr_Minimum then
+    begin
+      T.OpenSection(ers_Vat);
+      T.OpenGroup(erg_Pairs, erf_TaxAmountSubtotals);
+      T.Missing(erf_TaxAmountSubtotals);
+      T.Close;
+      T.Close;
+    end;
     Exit;
+  end;
   T.OpenSection(ers_Vat);
   T.OpenTable([erf_TaxAmountSubtotals_TaxCategory, erf_TaxAmountSubtotals_TaxPercent,
     erf_TaxAmountSubtotals_TaxableAmount, erf_TaxAmountSubtotals_TaxAmount,
@@ -1171,11 +1296,14 @@ begin
     V := AInvoice.TaxAmountSubtotals[I];
     T.DoOpenRow(erf_TaxAmountSubtotals, BTOf(erf_TaxAmountSubtotals));
     T.DoOpenCell;
+    if NoCategory(V.TaxCategory, V.TaxCategoryOther) then
+      T.DoMissing(erf_TaxAmountSubtotals_TaxCategory, BTOf(erf_TaxAmountSubtotals_TaxCategory));
     Span(erf_TaxAmountSubtotals_TaxCategory, T.Code(ecl_DutyTaxFeeCategoryCode,
       LandrixEInvoiceDutyTaxFeeCategoryCodeToStr(V.TaxCategory)));
     Span(erf_TaxAmountSubtotals_TaxCategoryOther, V.TaxCategoryOther);
     T.DoCloseCell;
-    if not IsOutsideScope(V.TaxCategory, V.TaxCategoryOther) or (V.TaxPercent <> 0) then
+    if not (IsOutsideScope(V.TaxCategory, V.TaxCategoryOther) or NoCategory(V.TaxCategory, V.TaxCategoryOther)) or
+      (V.TaxPercent <> 0) then
       Cell(erf_TaxAmountSubtotals_TaxPercent, T.Percent(V.TaxPercent))
     else
       Cell(erf_TaxAmountSubtotals_TaxPercent, '');
@@ -1275,6 +1403,8 @@ begin
       P := AInvoice.PaymentTypes[I];
       T.OpenItem(erf_PaymentTypes);
       T.OpenGroup(erg_Pairs, erf_PaymentTypes);
+      if (LandrixEInvoicePaymentMeansCodeToStr(P.PaymentMeansCode) = '') and (P.PaymentMeansCodeOther = '') then
+        T.Missing(erf_PaymentTypes_PaymentMeansCode);
       T.Value(erf_PaymentTypes_PaymentMeansCode, T.Code(ecl_PaymentMeansCode,
         LandrixEInvoicePaymentMeansCodeToStr(P.PaymentMeansCode)));
       T.Value(erf_PaymentTypes_PaymentMeansCodeOther, P.PaymentMeansCodeOther);
@@ -1323,7 +1453,7 @@ begin
     T.OpenGroup(erg_Pairs, erf_Notes);
     T.Value(erf_Notes_SubjectCode, T.Code(ecl_NoteSubjectCode, LandrixEInvoiceNoteSubjectCodeToStr(N.SubjectCode)));
     T.Value(erf_Notes_SubjectCodeOther, N.SubjectCodeOther);
-    T.Value(erf_Notes_Content, N.Content);
+    T.Required(erf_Notes_Content, N.Content);
     T.Close;
     T.CloseItem;
   end;
@@ -1348,7 +1478,7 @@ begin
     A := AInvoice.Attachments[I];
     T.OpenItem(erf_Attachments);
     T.OpenGroup(erg_Pairs, erf_Attachments);
-    T.Value(erf_Attachments_ID, A.ID);
+    T.Required(erf_Attachments_ID, A.ID);
     if A.ID <> '' then
       T.Value(erf_Attachments_SchemeID, T.Code(ecl_ReferenceCodeQualifier, A.SchemeID));
     T.Value(erf_Attachments_TypeCode, T.Code(ecl_TypeCode, LandrixEInvoiceAttachmentTypeCodeToStr(A.TypeCode)));
@@ -1443,7 +1573,12 @@ end;
 
 procedure WalkInvoice(T: TLandrixEInvoiceRenderTarget; AInvoice: TLandrixInvoice;
   ADocument: TLandrixEInvoiceDocument; const ADocumentName: TLandrixEInvoiceString);
+var
+  Profile: TLandrixEInvoiceProfile;
 begin
+  Profile := epr_None;
+  if (ADocument <> nil) and ADocument.Info.SpecFound then
+    Profile := ADocument.Info.Spec.Target.Profile;
   { a credit note type (the codes of the Peppol credit note list, e.g. 381
     and 396) is titled so; every other type is an invoice
     DE: eine Gutschriftart (die Codes der Peppol-Gutschriftliste, z. B. 381
@@ -1453,13 +1588,12 @@ begin
   else
     T.DoBeginPage(erc_Invoice, ADocumentName);
   WriteHeader(T, AInvoice);
-  WriteParties(T, AInvoice);
+  WriteParties(T, AInvoice, Profile);
   WriteReferences(T, AInvoice);
-  WriteLines(T, AInvoice);
+  WriteLines(T, AInvoice, Profile);
   WriteDocumentAllowanceCharges(T, AInvoice);
-  WriteVat(T, AInvoice);
-  WriteTotals(T, AInvoice, (ADocument <> nil) and ADocument.Info.SpecFound and
-    (ADocument.Info.Spec.Target.Profile = epr_Minimum));
+  WriteVat(T, AInvoice, Profile);
+  WriteTotals(T, AInvoice, Profile = epr_Minimum);
   WritePayment(T, AInvoice);
   WriteNotes(T, AInvoice);
   WriteAttachments(T, AInvoice);

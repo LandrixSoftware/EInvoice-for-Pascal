@@ -640,14 +640,16 @@ begin
     CheckEquals(0, Integer(S.Size), 'nothing written on error');
 
     { a new invoice: its preset business process, the totals EN 16931
-      requires; the preset scheme of the delivery location stays hidden
-      without a location }
+      requires, the values it requires marked as missing; the preset scheme
+      of the delivery location stays hidden without a location }
     Html := PageOf(Inv, eln_English, False);
     CheckPage(Html, 'empty');
     Check(Pos(TLandrixXmlUtf8('data-section="totals"'), Html) > 0, 'empty: totals');
     Check(Pos(TLandrixXmlUtf8('data-field="ProfileID"'), Html) > 0, 'empty: preset business process');
-    Check(Pos(TLandrixXmlUtf8('data-section="parties"'), Html) = 0, 'empty: no parties');
-    Check(Pos(TLandrixXmlUtf8('data-section="lines"'), Html) = 0, 'empty: no lines');
+    Check(Pos(TLandrixXmlUtf8('<dd class="missing" data-field="AccountingSupplierParty.RegistrationName"'), Html) > 0,
+      'empty: seller name missing');
+    Check(Pos(TLandrixXmlUtf8('<dd class="missing" data-field="InvoiceLines[]"'), Html) > 0, 'empty: lines missing');
+    Check(Pos(TLandrixXmlUtf8('data-field="DeliveryInformation"'), Html) = 0, 'empty: no delivery');
 
     { escaping and sanitizing }
     Inv.InvoiceNumber := WithChar('<a&b>"', 1, #13'x');
@@ -1256,13 +1258,148 @@ begin
   end;
 end;
 
+{ the fields marked missing on APage, separated by spaces }
+function MissingFields(const APage: TLandrixXmlUtf8): string;
+const
+  Mark = 'class="missing" data-field="';
+var
+  Rest: TLandrixXmlUtf8;
+  P, Q: Integer;
+begin
+  Result := '';
+  Rest := APage;
+  P := Pos(TLandrixXmlUtf8(Mark), Rest);
+  while P > 0 do
+  begin
+    Rest := Copy(Rest, P + Length(Mark), Length(Rest));
+    Q := Pos(TLandrixXmlUtf8('"'), Rest);
+    Result := Result + ' ' + string(LandrixEInvoiceUtf8ToString(Copy(Rest, 1, Q - 1)));
+    P := Pos(TLandrixXmlUtf8(Mark), Rest);
+  end;
+end;
+
+{ --- Render.Missing ----------------------------------------------------------- }
+
+{ the fields marked missing on the English page of AInvoice; the German
+  page marks the same }
+function MissingOf(AInvoice: TLandrixInvoice): string;
+begin
+  Result := MissingFields(PageOf(AInvoice, eln_English, True));
+  CheckEqualsStr(Result, MissingFields(PageOf(AInvoice, eln_German, False)), 'the same in German');
+end;
+
+{ a value EN 16931 requires is marked as not given instead of being left
+  out; nothing on a complete invoice }
+procedure TestMissing;
+var
+  Inv: TLandrixInvoice;
+  A: TLandrixInvoiceAllowanceCharge;
+  L: TLandrixInvoiceLine;
+  Html: TLandrixXmlUtf8;
+begin
+  Inv := TLandrixInvoice.Create;
+  try
+    BuildFullInvoice(Inv);
+    CheckEqualsStr('', MissingOf(Inv), 'full: nothing missing');
+    Inv.AccountingSupplierParty.RegistrationName := '';
+    Inv.AccountingCustomerParty.Address.CountryCode := '';
+    CheckEqualsStr(' AccountingSupplierParty.RegistrationName AccountingCustomerParty.Address.CountryCode',
+      MissingOf(Inv), 'seller name, buyer country');
+    Html := PageOf(Inv, eln_English, False);
+    CheckPage(Html, 'missing');
+    Check(Pos(TLandrixXmlUtf8('<dt>Name</dt><dd class="missing" data-field="AccountingSupplierParty.RegistrationName"' +
+      ' data-bt="BT-27">not given</dd>'), Html) > 0, 'a pair marked missing');
+  finally
+    Inv.Free;
+  end;
+  Inv := TLandrixInvoice.Create;
+  try
+    BuildCreditNote(Inv);
+    CheckEqualsStr('', MissingOf(Inv), 'credit note: nothing missing');
+  finally
+    Inv.Free;
+  end;
+
+  { a charge without VAT category: the category marked, no rate of 0 (it
+    would read as a zero rate) }
+  Inv := TLandrixInvoice.Create;
+  try
+    BuildFullInvoice(Inv);
+    A := Inv.AllowanceCharges[0];
+    A.TaxCategory := idtfcc_None;
+    A.TaxPercent := 0;
+    CheckEqualsStr(' AllowanceCharges[].TaxCategory', MissingOf(Inv), 'charge without category');
+    Html := PageOf(Inv, eln_English, False);
+    CheckPage(Html, 'charge without category');
+    Check(Pos(TLandrixXmlUtf8('<td><span class="missing" data-field="AllowanceCharges[].TaxCategory" data-bt="BT-102">' +
+      'not given</span></td><td data-field="AllowanceCharges[].TaxPercent" data-bt="BT-103"></td>'), Html) > 0,
+      'charge without category: no rate');
+    A.TaxPercent := 19;
+    Html := PageOf(Inv, eln_English, False);
+    Check(Pos(TLandrixXmlUtf8('data-bt="BT-103">19'), Html) > 0, 'charge without category: a set rate shows');
+  finally
+    Inv.Free;
+  end;
+
+  { a line without unit and category: both marked, no rate; a sub line
+    needs neither (a group carries no quantity) }
+  Inv := TLandrixInvoice.Create;
+  try
+    BuildFullInvoice(Inv);
+    L := Inv.InvoiceLines[0];
+    L.UnitCode := iuc_None;
+    L.TaxCategory := idtfcc_None;
+    L.TaxPercent := 0;
+    L := Inv.InvoiceLines[1].SubInvoiceLines[0];
+    L.UnitCode := iuc_None;
+    L.TaxCategory := idtfcc_None;
+    L.TaxPercent := 0;
+    CheckEqualsStr(' InvoiceLines[].UnitCode InvoiceLines[].TaxCategory', MissingOf(Inv), 'line without unit, category');
+    Inv.InvoiceLines[1].SubInvoiceLines[0].Name := '';
+    CheckEqualsStr(' InvoiceLines[].UnitCode InvoiceLines[].TaxCategory InvoiceLines[].Name', MissingOf(Inv),
+      'sub line without name');
+  finally
+    Inv.Free;
+  end;
+
+  { empty lists that must have an item; required values of list items }
+  Inv := TLandrixInvoice.Create;
+  try
+    BuildFullInvoice(Inv);
+    Inv.InvoiceLines.Clear;
+    Inv.TaxAmountSubtotals.Clear;
+    Inv.Notes[0].Content := '';
+    Inv.Attachments[0].ID := '';
+    Inv.PaymentTypes[0].PaymentMeansCode := ipmc_NotImplemented;
+    CheckEqualsStr(' InvoiceLines[] TaxAmountSubtotals[] PaymentTypes[].PaymentMeansCode Notes[].Content' +
+      ' Attachments[].ID', MissingOf(Inv), 'lists');
+    CheckPage(PageOf(Inv, eln_English, False), 'lists');
+  finally
+    Inv.Free;
+  end;
+  Inv := TLandrixInvoice.Create;
+  try
+    BuildFullInvoice(Inv);
+    Inv.InvoiceLines[0].ItemAttributes[0].Value := '';
+    CheckEqualsStr(' InvoiceLines[].ItemAttributes[].Value', MissingOf(Inv), 'attribute without value');
+    Html := PageOf(Inv, eln_English, False);
+    CheckPage(Html, 'attribute without value');
+    Check(Pos(TLandrixXmlUtf8('<td class="missing" data-field="InvoiceLines[].ItemAttributes[].Value"'), Html) > 0,
+      'a cell marked missing');
+  finally
+    Inv.Free;
+  end;
+end;
+
 { --- Render.Corpus ------------------------------------------------------------ }
 
-procedure RenderFolder(const ADir: string; var AFiles, AFailed: Integer);
+{ ANoMissing: the files are valid examples, nothing may be marked missing }
+procedure RenderFolder(const ADir: string; ANoMissing: Boolean; var AFiles, AFailed: Integer);
 var
   SR: TSearchRec;
   Document: TLandrixEInvoiceDocument;
-  Name: string;
+  Name, Missing: string;
+  Html: TLandrixXmlUtf8;
 begin
   if FindFirst(ADir + '*', faAnyFile, SR) = 0 then
     try
@@ -1271,7 +1408,7 @@ begin
           Continue;
         Name := ADir + SR.Name;
         if (SR.Attr and faDirectory) <> 0 then
-          RenderFolder(Name + PathDelim, AFiles, AFailed)
+          RenderFolder(Name + PathDelim, ANoMissing, AFiles, AFailed)
         else if LowerCase(ExtractFileExt(SR.Name)) = '.xml' then
         begin
           try
@@ -1286,8 +1423,15 @@ begin
           Inc(AFiles);
           try
             try
-              CheckPage(DocumentPageOf(Document, eln_English), Name + ' en');
+              Html := DocumentPageOf(Document, eln_English);
+              CheckPage(Html, Name + ' en');
               CheckPage(DocumentPageOf(Document, eln_German), Name + ' de');
+              Missing := MissingFields(Html);
+              if ANoMissing and (Missing <> '') then
+              begin
+                Inc(AFailed);
+                WriteLn('  ', Name, ': marked missing:', Missing);
+              end;
             except
               on E: Exception do
               begin
@@ -1308,6 +1452,8 @@ end;
 procedure TestCorpus;
 const
   Folders: array[0..3] of string = ('golden', 'cii', 'ubl', 'sweep');
+  { the official examples; cii and ubl hold negative test cases too }
+  Valid: array[0..3] of Boolean = (True, False, False, True);
 var
   Local: string;
   I, Files, Failed: Integer;
@@ -1322,7 +1468,7 @@ begin
   Failed := 0;
   for I := Low(Folders) to High(Folders) do
     if DirectoryExists(Local + Folders[I]) then
-      RenderFolder(Local + Folders[I] + PathDelim, Files, Failed);
+      RenderFolder(Local + Folders[I] + PathDelim, Valid[I], Files, Failed);
   WriteLn('  rendered: ', Files, ' files in two languages');
   Check(Files > 0, 'local files');
   CheckEquals(0, Failed, 'files that could not be rendered');
@@ -1336,6 +1482,7 @@ begin
   RegisterTest('Render.Golden', TestGolden);
   RegisterTest('Render.Corpus', TestCorpus);
   RegisterTest('Render.ReviewCases', TestReviewCases);
+  RegisterTest('Render.Missing', TestMissing);
 end;
 
 end.

@@ -298,6 +298,11 @@ end;
 as CommonMark text (for logs, tickets, mails). Both show every field of the model, empty groups
 left out, in English or German, optionally with the business terms (BT-...). They take the
 `TLandrixInvoice` or the read `TLandrixEInvoiceDocument` (then with the reading messages).
+A value EN 16931 requires that the invoice lacks (invoice number, seller name, at least one line or
+VAT breakdown, the VAT category of a document level allowance or charge, ...) is shown as "not
+given" (HTML class `missing`), so an incomplete invoice does not look complete; a read Factur-X
+document is held to its profile (MINIMUM and BASIC WL need no lines). Amounts are not marked: the
+model does not tell 0 from missing. This is no check: the validation names the rules.
 
 ```pascal
 uses LandrixEInvoiceReportHtml, LandrixEInvoiceRenderHtml, LandrixEInvoiceRenderMarkdown;

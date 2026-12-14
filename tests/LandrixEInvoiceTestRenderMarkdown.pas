@@ -133,6 +133,7 @@ type
     procedure DoOpenCell; override;
     procedure DoSpan(AField: TLandrixEInvoiceRenderField; const AValue, ABT: TLandrixEInvoiceString); override;
     procedure DoCloseCell; override;
+    procedure DoMissing(AField: TLandrixEInvoiceRenderField; const ABT: TLandrixEInvoiceString); override;
     procedure DoBeginDocument; override;
     procedure DoFact(ACaption: TLandrixEInvoiceRenderCaption; const AValue: TLandrixEInvoiceString); override;
     procedure DoBeginDiagnostics; override;
@@ -314,6 +315,11 @@ end;
 procedure TRecorder.DoSpan(AField: TLandrixEInvoiceRenderField; const AValue, ABT: TLandrixEInvoiceString);
 begin
   Value(LabelOf(AField, ABT), AValue);
+end;
+
+procedure TRecorder.DoMissing(AField: TLandrixEInvoiceRenderField; const ABT: TLandrixEInvoiceString);
+begin
+  Value(LabelOf(AField, ABT), '(' + CaptionText(erc_Missing) + ')');
 end;
 
 procedure TRecorder.DoBeginDocument;
@@ -760,11 +766,11 @@ begin
     CheckEquals(0, Integer(S.Size), 'nothing written on error');
 
     { a new invoice: title (no BOM before it), the totals EN 16931
-      requires, the footer }
+      requires, the values it requires marked as missing, the footer }
     Md := MarkdownOf(Inv, eln_English, False);
     Check(Copy(Md, 1, 10) = TLandrixXmlUtf8('# Invoice' + #10), 'empty: title');
     Check(Contains(Md, '## Totals'), 'empty: totals');
-    Check(not Contains(Md, '## Parties'), 'empty: no parties');
+    Check(Contains(Md, '- **Invoice number:** (not given)'), 'empty: number missing');
     Check(Md[Length(Md)] = #10, 'ends with LF');
     Check(not HasCR(Md), 'no CR');
     CheckEvents(Inv, eln_English, False, 'empty');

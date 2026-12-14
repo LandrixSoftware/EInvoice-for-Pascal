@@ -143,6 +143,7 @@ type
     procedure DoOpenCell; override;
     procedure DoSpan(AField: TLandrixEInvoiceRenderField; const AValue, ABT: TLandrixEInvoiceString); override;
     procedure DoCloseCell; override;
+    procedure DoMissing(AField: TLandrixEInvoiceRenderField; const ABT: TLandrixEInvoiceString); override;
     procedure DoBeginDocument; override;
     procedure DoFact(ACaption: TLandrixEInvoiceRenderCaption; const AValue: TLandrixEInvoiceString); override;
     procedure DoBeginDiagnostics; override;
@@ -522,6 +523,12 @@ end;
 
 procedure TMarkdownTarget.DoCloseCell;
 begin
+end;
+
+{ in parentheses, so that it does not read as a value of the invoice }
+procedure TMarkdownTarget.DoMissing(AField: TLandrixEInvoiceRenderField; const ABT: TLandrixEInvoiceString);
+begin
+  Value(LabelOf(AField, ABT), '(' + CaptionText(erc_Missing) + ')');
 end;
 
 procedure TMarkdownTarget.DoBeginDocument;

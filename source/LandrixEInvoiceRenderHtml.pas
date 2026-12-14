@@ -101,7 +101,7 @@ const
     'table{border-collapse:collapse;width:100%;margin:0 0 .6em}' +
     'th,td{text-align:left;vertical-align:top;padding:.3em .6em;border-bottom:1px solid #e3e3e3}' +
     'td{white-space:pre-wrap;overflow-wrap:anywhere}td span+span{margin-left:.5em}' +
-    '.cur{color:#374151}' +
+    '.cur{color:#374151}.missing{color:#b91c1c;font-style:italic}' +
     'td.loc{font-family:ui-monospace,Consolas,monospace;font-size:.9em;word-break:break-all}' +
     '.note,footer{color:#6b7280;font-size:.9em}footer{margin-top:2em}' +
     '@media print{body{margin:0;max-width:none}.box,.item,.line{break-inside:avoid}}';
@@ -111,6 +111,8 @@ type
   THtmlTarget = class(TLandrixEInvoiceRenderTarget)
   private
     FB: TLandrixEInvoiceHtmlBuilder;
+    { inside a table, inside a cell with several values (for DoMissing) }
+    FInTable, FInCell: Boolean;
     procedure Raw(const S: AnsiString);
     procedure Text(const S: TLandrixEInvoiceString);
     procedure Lbl(ACaption: TLandrixEInvoiceRenderCaption);
@@ -139,6 +141,7 @@ type
     procedure DoOpenCell; override;
     procedure DoSpan(AField: TLandrixEInvoiceRenderField; const AValue, ABT: TLandrixEInvoiceString); override;
     procedure DoCloseCell; override;
+    procedure DoMissing(AField: TLandrixEInvoiceRenderField; const ABT: TLandrixEInvoiceString); override;
     procedure DoBeginDocument; override;
     procedure DoFact(ACaption: TLandrixEInvoiceRenderCaption; const AValue: TLandrixEInvoiceString); override;
     procedure DoBeginDiagnostics; override;
@@ -348,6 +351,7 @@ procedure THtmlTarget.DoOpenTable(const AColumns: array of TLandrixEInvoiceRende
 var
   I: Integer;
 begin
+  FInTable := True;
   Raw('<table><thead><tr>');
   for I := 0 to Integer(Length(AColumns)) - 1 do
   begin
@@ -361,6 +365,7 @@ end;
 
 procedure THtmlTarget.DoCloseTable;
 begin
+  FInTable := False;
   Raw('</tbody></table>'#10);
 end;
 
@@ -387,6 +392,7 @@ end;
 
 procedure THtmlTarget.DoOpenCell;
 begin
+  FInCell := True;
   Raw('<td>');
 end;
 
@@ -401,7 +407,33 @@ end;
 
 procedure THtmlTarget.DoCloseCell;
 begin
+  FInCell := False;
   Raw('</td>');
+end;
+
+{ a span in a cell, a cell in a table row, else a pair; class "missing" }
+procedure THtmlTarget.DoMissing(AField: TLandrixEInvoiceRenderField; const ABT: TLandrixEInvoiceString);
+begin
+  if FInCell then
+    Raw('<span class="missing"')
+  else if FInTable then
+    Raw('<td class="missing"')
+  else
+  begin
+    Raw('<dt>');
+    Text(LandrixEInvoiceRenderFieldLabel(AField, Language));
+    Term(ABT);
+    Raw('</dt><dd class="missing"');
+  end;
+  Marks(AField, ABT);
+  Raw('>');
+  Lbl(erc_Missing);
+  if FInCell then
+    Raw('</span>')
+  else if FInTable then
+    Raw('</td>')
+  else
+    Raw('</dd>'#10);
 end;
 
 procedure THtmlTarget.DoBeginDocument;

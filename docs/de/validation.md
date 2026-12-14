@@ -307,6 +307,13 @@ end;
 zeigen jedes Feld des Modells, leere Gruppen weggelassen, englisch oder deutsch, auf Wunsch mit
 den Business Terms (BT-...). Sie nehmen die `TLandrixInvoice` oder das gelesene
 `TLandrixEInvoiceDocument` (dann mit den Lesemeldungen).
+Fehlt der Rechnung ein Wert, den EN 16931 verlangt (Rechnungsnummer, Name des Verkäufers,
+mindestens eine Position oder Umsatzsteueraufschlüsselung, die Steuerkategorie eines Ab- oder
+Zuschlags auf Belegebene, ...), steht dort „nicht angegeben“ (HTML-Klasse `missing`), damit eine
+unvollständige Rechnung nicht vollständig aussieht; ein gelesenes Factur-X-Dokument wird an seinem
+Profil gemessen (MINIMUM und BASIC WL brauchen keine Positionen). Beträge werden nicht markiert:
+das Modell unterscheidet 0 nicht von fehlend. Das ist keine Prüfung: die Regeln nennt die
+Validierung.
 
 ```pascal
 uses LandrixEInvoiceReportHtml, LandrixEInvoiceRenderHtml, LandrixEInvoiceRenderMarkdown;

@@ -501,6 +501,16 @@ Supported invoice standards are documented per release.
   filter entries above). `tools/pdfcheck/glyph-oracle.py` shows these readings (6 cases).
 
 ### Changed
+- The invoice rendering (HTML and Markdown) shows a value EN 16931 requires that the invoice lacks as "not given"
+  ("nicht angegeben"; HTML class `missing`) instead of leaving it out, so an incomplete invoice no longer looks
+  complete: BT-1, BT-2, BT-3, BT-5, BT-27, BT-40, BT-44, BT-55, at least one line (with ID, item name and, on the top
+  level, unit and VAT category) and one VAT breakdown (with its category), the VAT category of a document level
+  allowance or charge, and the required value of a note, preceding invoice, payment means, attachment, item
+  attribute and classification. A read Factur-X document is held to its profile (MINIMUM: no lines, VAT breakdown or
+  buyer country; BASIC WL: no lines; EXTENDED: no unit or category of a line). A VAT rate of 0 without category is no
+  longer shown (it read as a zero rate), nor a rate of 0 for category O of a line level allowance or charge, as on
+  the line itself (BR-O-05). Test `Render.Missing`; the official examples of the local corpus show no
+  mark.
 - LandrixXML 0.5.1 (`a2305e0`, was 0.5.0): fixes of a complete review (many for very large or hostile input),
   XML Schema pattern character classes as in Xerces (the validator of the KoSIT tools), the XSLT prefixes `xs` and
   `fn` bound only where a stylesheet declares them, and a result limit for Schematron. The KoSIT, visualization,
