@@ -501,6 +501,9 @@ Supported invoice standards are documented per release.
   filter entries above). `tools/pdfcheck/glyph-oracle.py` shows these readings (6 cases).
 
 ### Changed
+- PDF/A check (level 1): the content streams are read faster (token objects reused, numbers and common operators
+  read without building strings); the PDF/A part takes about a quarter less time on long documents, with the same
+  results.
 - The invoice rendering (HTML and Markdown) shows a value EN 16931 requires that the invoice lacks as "not given"
   ("nicht angegeben"; HTML class `missing`) instead of leaving it out, so an incomplete invoice no longer looks
   complete: BT-1, BT-2, BT-3, BT-5, BT-27, BT-40, BT-44, BT-55, at least one line (with ID, item name and, on the top

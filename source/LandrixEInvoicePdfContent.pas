@@ -618,20 +618,41 @@ begin
   Result := False;
 end;
 
+const
+  bcWhite = 1;
+  bcDelim = 2;
+
+var
+  { per byte: bcWhite (white space), bcDelim (delimiter); filled at
+    initialization (InitByteClass) }
+  ByteClass: array[Byte] of Byte;
+
+procedure InitByteClass;
+const
+  White: array[0..5] of Byte = (0, 9, 10, 12, 13, 32);
+  Delims: AnsiString = '()<>[]{}/%';
+var
+  I: Integer;
+begin
+  for I := 0 to High(White) do
+    ByteClass[White[I]] := bcWhite;
+  for I := 1 to Length(Delims) do
+    ByteClass[Ord(Delims[I])] := bcDelim;
+end;
+
 function IsWhite(B: Byte): Boolean;
 begin
-  Result := (B = 0) or (B = 9) or (B = 10) or (B = 12) or (B = 13) or (B = 32);
+  Result := ByteClass[B] = bcWhite;
 end;
 
 function IsDelim(B: Byte): Boolean;
 begin
-  Result := (B = Ord('(')) or (B = Ord(')')) or (B = Ord('<')) or (B = Ord('>')) or (B = Ord('[')) or
-    (B = Ord(']')) or (B = Ord('{')) or (B = Ord('}')) or (B = Ord('/')) or (B = Ord('%'));
+  Result := ByteClass[B] = bcDelim;
 end;
 
 function IsRegular(B: Byte): Boolean;
 begin
-  Result := not IsWhite(B) and not IsDelim(B);
+  Result := ByteClass[B] = 0;
 end;
 
 function IsNumberStart(B: Byte): Boolean;
@@ -740,6 +761,9 @@ type
     ImageDict: TCv;
     constructor Create(AKind: TCvKind);
     destructor Destroy; override;
+    { a token taken again from the lexer's free list: every field as after
+      Create(AKind) }
+    procedure Reset(AKind: TCvKind);
     function Get(const AKey: AnsiString): TCv;
     procedure Put(const AKey: AnsiString; AValue: TCv);
   end;
@@ -756,6 +780,38 @@ destructor TCv.Destroy;
 begin
   Items.Free;
   inherited Destroy;
+end;
+
+procedure TCv.Reset(AKind: TCvKind);
+begin
+  Kind := AKind;
+  IntVal := 0;
+  RealVal := 0;
+  RealNear := False;
+  Text := '';
+  LenLo := 0;
+  LenHi := 0;
+  Hex := False;
+  HexChars := 0;
+  HexInvalid := False;
+  ByteLen := 0;
+  Data := nil;
+  Codes := [];
+  CodesUnsure := False;
+  Keys := nil;
+  ImageDict := nil;
+  if (AKind = cvk_Arr) or (AKind = cvk_Dict) then
+  begin
+    if Items = nil then
+      Items := TObjectList.Create(False)
+    else
+      Items.Clear;
+  end
+  else
+  begin
+    Items.Free;
+    Items := nil;
+  end;
 end;
 
 function TCv.Get(const AKey: AnsiString): TCv;
@@ -819,6 +875,9 @@ type
     FLen: Integer;
     FPos: Integer;
     FPool: TObjectList;
+    { released tokens, taken again by NewCv (a new object per token is slow
+      on large streams) }
+    FFree: TObjectList;
     FStatus: TLexStatus;
     FWalk: TLandrixEInvoicePdfContentWalk;
     FPending: Integer;
@@ -856,6 +915,7 @@ begin
   FBuf := ABuf;
   FLen := Integer(Length(ABuf));
   FPool := TObjectList.Create(True);
+  FFree := TObjectList.Create(False);
   FStatus := lxs_Ok;
 end;
 
@@ -863,18 +923,33 @@ destructor TContentLexer.Destroy;
 begin
   Dec(FWalk.FLive, FPool.Count);
   FPool.Free;
+  FFree.OwnsObjects := True;
+  FFree.Free;
   inherited Destroy;
 end;
 
 procedure TContentLexer.Release;
+var
+  I: Integer;
 begin
   Dec(FWalk.FLive, FPool.Count);
+  FPool.OwnsObjects := False;
+  for I := 0 to Integer(FPool.Count) - 1 do
+    FFree.Add(FPool[I]);
   FPool.Clear;
+  FPool.OwnsObjects := True;
 end;
 
 function TContentLexer.NewCv(AKind: TCvKind): TCv;
 begin
-  Result := TCv.Create(AKind);
+  if FFree.Count > 0 then
+  begin
+    Result := TCv(FFree[Integer(FFree.Count) - 1]);
+    FFree.Delete(Integer(FFree.Count) - 1);
+    Result.Reset(AKind);
+  end
+  else
+    Result := TCv.Create(AKind);
   FPool.Add(Result);
   Inc(FCount);
   Inc(FWalk.FLive);
@@ -891,7 +966,7 @@ procedure TContentLexer.SkipWhite;
 begin
   while FPos < FLen do
   begin
-    if IsWhite(FBuf[FPos]) then
+    if ByteClass[FBuf[FPos]] = bcWhite then
       Inc(FPos)
     else if FBuf[FPos] = Ord('%') then
     begin
@@ -908,7 +983,7 @@ var
   Start: Integer;
 begin
   Start := FPos;
-  while (FPos < FLen) and IsRegular(FBuf[FPos]) do
+  while (FPos < FLen) and (ByteClass[FBuf[FPos]] = 0) do
     Inc(FPos);
   Result := LandrixEInvoicePdfBytesToAnsi(FBuf, Start, FPos - Start);
 end;
@@ -925,7 +1000,7 @@ begin
   while Result < ALen do
   begin
     B := ABuf[Result];
-    if IsWhite(B) or (B = Ord('[')) or (B = Ord(']')) or (B = Ord('<')) or (B = Ord('(')) or (B = Ord('/')) then
+    if (ByteClass[B] = bcWhite) or (B = Ord('[')) or (B = Ord(']')) or (B = Ord('<')) or (B = Ord('(')) or (B = Ord('/')) then
       Break;
     if (B >= Ord('0')) and (B <= Ord('9')) then
     begin
@@ -946,13 +1021,89 @@ end;
 function KeywordEnd(const ABuf: TLandrixEInvoicePdfBytes; ALen, APos: Integer): Integer;
 begin
   Result := APos + 1;
-  while (Result < ALen) and IsRegular(ABuf[Result]) do
+  while (Result < ALen) and (ByteClass[ABuf[Result]] = 0) do
     Inc(Result);
 end;
 
 function IsKeywordStart(B: Byte): Boolean;
 begin
   Result := (B = Ord('f')) or (B = Ord('t')) or (B = Ord('n')) or (B = Ord('B'));
+end;
+
+const
+  { the operators of ISO 32000-1 (Annex A) and the PDF/A checks: Text of an
+    operator token takes the constant (no string built per token) }
+  CommonOps: array[0..71] of AnsiString = (
+    'q', 'Q', 'cm', 're', 'W', 'W*', 'n', 'f', 'F', 'f*', 'S', 's', 'B', 'B*', 'b', 'b*', 'm', 'l', 'c', 'v',
+    'y', 'h', 'g', 'G', 'rg', 'RG', 'k', 'K', 'cs', 'CS', 'sc', 'scn', 'SC', 'SCN', 'gs', 'w', 'J', 'j', 'M',
+    'd', 'ri', 'i', 'BT', 'ET', 'Tf', 'Td', 'TD', 'Tm', 'T*', 'Tj', 'TJ', 'Tc', 'Tw', 'Tz', 'TL', 'Tr', 'Ts',
+    '''', '"', 'Do', 'BDC', 'BMC', 'EMC', 'MP', 'DP', 'sh', 'd0', 'd1', 'BX', 'EX', 'EI', 'ID');
+
+var
+  { slot -> index into CommonOps + 1 (0: free); filled at initialization }
+  CommonOpSlots: array[0..255] of Byte;
+
+function OpSlot(const ABuf: TLandrixEInvoicePdfBytes; APos, ALen: Integer): Integer;
+var
+  I: Integer;
+begin
+  Result := ALen * 31;
+  for I := 0 to ALen - 1 do
+    Result := Result * 7 + ABuf[APos + I];
+  Result := Result and 255;
+end;
+
+procedure InitCommonOps;
+var
+  I, Slot: Integer;
+  B: TLandrixEInvoicePdfBytes;
+  K: Integer;
+begin
+  B := nil;
+  for I := 0 to High(CommonOps) do
+  begin
+    SetLength(B, Length(CommonOps[I]));
+    for K := 1 to Length(CommonOps[I]) do
+      B[K - 1] := Byte(CommonOps[I][K]);
+    Slot := OpSlot(B, 0, Length(CommonOps[I]));
+    while CommonOpSlots[Slot] <> 0 do
+      Slot := (Slot + 1) and 255;
+    CommonOpSlots[Slot] := Byte(I + 1);
+  end;
+end;
+
+{ The bytes APos..APos+ALen-1 as a string: a common operator as its constant,
+  anything else built. }
+function OpText(const ABuf: TLandrixEInvoicePdfBytes; APos, ALen: Integer): AnsiString;
+var
+  Slot, K, I: Integer;
+  Same: Boolean;
+begin
+  if (ALen >= 1) and (ALen <= 3) then
+  begin
+    Slot := OpSlot(ABuf, APos, ALen);
+    while CommonOpSlots[Slot] <> 0 do
+    begin
+      K := CommonOpSlots[Slot] - 1;
+      if Length(CommonOps[K]) = ALen then
+      begin
+        Same := True;
+        for I := 0 to ALen - 1 do
+          if Ord(CommonOps[K][I + 1]) <> ABuf[APos + I] then
+          begin
+            Same := False;
+            Break;
+          end;
+        if Same then
+        begin
+          Result := CommonOps[K];
+          Exit;
+        end;
+      end;
+      Slot := (Slot + 1) and 255;
+    end;
+  end;
+  Result := LandrixEInvoicePdfBytesToAnsi(ABuf, APos, ALen);
 end;
 
 function TContentLexer.ReadOperator: AnsiString;
@@ -964,20 +1115,20 @@ begin
     FPos := KeywordEnd(FBuf, FLen, FPos)
   else
     FPos := OperatorEnd(FBuf, FLen, FPos);
-  Result := LandrixEInvoicePdfBytesToAnsi(FBuf, Start, FPos - Start);
+  Result := OpText(FBuf, Start, FPos - Start);
 end;
 
 function TContentLexer.ParseNumber: TCv;
 var
   Neg, Valid: Boolean;
-  Start, Dots, I, Dot, IntDigits, LeadZeros, Digit: Integer;
-  Digits, IntPart, FracPart: AnsiString;
+  Start, Stop, Dots, I, Dot, IntStart, IntDigits, LeadZeros, FracLen, Digit, Take: Integer;
   V: Int64;
   D: Double;
   S: string;
   W: TLandrixEInvoicePdfContentWalk;
 begin
   Neg := False;
+  S := '';
   if FBuf[FPos] = Ord('-') then
   begin
     Neg := True;
@@ -987,22 +1138,27 @@ begin
     Inc(FPos);
   Start := FPos;
   Dots := 0;
+  Dot := -1;
   while (FPos < FLen) and (((FBuf[FPos] >= Ord('0')) and (FBuf[FPos] <= Ord('9'))) or (FBuf[FPos] = Ord('.'))) do
   begin
     if FBuf[FPos] = Ord('.') then
+    begin
       Inc(Dots);
+      if Dot < 0 then
+        Dot := FPos;
+    end;
     Inc(FPos);
   end;
-  Digits := LandrixEInvoicePdfBytesToAnsi(FBuf, Start, FPos - Start);
+  Stop := FPos;
   if Dots = 0 then
   begin
     Result := NewCv(cvk_Int);
-    Valid := Digits <> '';
+    Valid := Stop > Start;
     V := 0;
-    I := 1;
-    while Valid and (I <= Length(Digits)) do
+    I := Start;
+    while Valid and (I < Stop) do
     begin
-      Digit := Ord(Digits[I]) - Ord('0');
+      Digit := FBuf[I] - Ord('0');
       if V > (High(Int64) - Digit) div 10 then
         Valid := False
       else
@@ -1019,7 +1175,7 @@ begin
   Result := NewCv(cvk_Real);
   W := FWalk;
   { one dot and at least one digit, else Double.MAX_VALUE }
-  if (Dots <> 1) or (Length(Digits) < 2) then
+  if (Dots <> 1) or (Stop - Start < 2) then
   begin
     D := W.FMaxDouble;
     if Neg then
@@ -1027,20 +1183,19 @@ begin
     Result.RealVal := D;
     Exit;
   end;
-  Dot := Pos('.', AsciiOf(Digits));
-  IntPart := Copy(Digits, 1, Dot - 1);
-  FracPart := Copy(Digits, Dot + 1, MaxInt);
-  I := 1;
-  while (I <= Length(IntPart)) and (IntPart[I] = '0') do
-    Inc(I);
-  IntPart := Copy(IntPart, I, MaxInt);
-  IntDigits := Length(IntPart);
+  { the integer part without its leading zeros: IntStart up to Dot; the
+    fraction: Dot + 1 up to Stop }
+  IntStart := Start;
+  while (IntStart < Dot) and (FBuf[IntStart] = Ord('0')) do
+    Inc(IntStart);
+  IntDigits := Dot - IntStart;
+  FracLen := Stop - Dot - 1;
   LeadZeros := 0;
-  while (LeadZeros < Length(FracPart)) and (FracPart[LeadZeros + 1] = '0') do
+  while (LeadZeros < FracLen) and (FBuf[Dot + 1 + LeadZeros] = Ord('0')) do
     Inc(LeadZeros);
   if IntDigits > 39 then
     D := W.FMaxDouble
-  else if (IntDigits = 0) and (LeadZeros = Length(FracPart)) then
+  else if (IntDigits = 0) and (LeadZeros = FracLen) then
     D := 0
   else if (IntDigits = 0) and (LeadZeros > 320) then
   begin
@@ -1054,11 +1209,36 @@ begin
   begin
     { the significant digits, enough of them for binary64 }
     if IntDigits = 0 then
-      S := '0.' + AsciiOf(Copy(FracPart, 1, LeadZeros + 60))
-    else if FracPart = '' then
-      S := AsciiOf(IntPart) + '.0'
+    begin
+      Take := LeadZeros + 60;
+      if Take > FracLen then
+        Take := FracLen;
+      SetLength(S, 2 + Take);
+      S[1] := '0';
+      S[2] := '.';
+      for I := 1 to Take do
+        S[2 + I] := Char(FBuf[Dot + I]);
+    end
+    else if FracLen = 0 then
+    begin
+      SetLength(S, IntDigits + 2);
+      for I := 1 to IntDigits do
+        S[I] := Char(FBuf[IntStart + I - 1]);
+      S[IntDigits + 1] := '.';
+      S[IntDigits + 2] := '0';
+    end
     else
-      S := AsciiOf(IntPart) + '.' + AsciiOf(Copy(FracPart, 1, 60));
+    begin
+      Take := FracLen;
+      if Take > 60 then
+        Take := 60;
+      SetLength(S, IntDigits + 1 + Take);
+      for I := 1 to IntDigits do
+        S[I] := Char(FBuf[IntStart + I - 1]);
+      S[IntDigits + 1] := '.';
+      for I := 1 to Take do
+        S[IntDigits + 1 + I] := Char(FBuf[Dot + I]);
+    end;
     D := FloatOf(S);
   end;
   if (Abs(D) >= W.FNearHigh) and (Abs(D) <= W.FNearHighTop) then
@@ -1230,7 +1410,7 @@ begin
   Result := NewCv(cvk_Name);
   Inc(FPos);
   Start := FPos;
-  while (FPos < FLen) and IsRegular(FBuf[FPos]) do
+  while (FPos < FLen) and (ByteClass[FBuf[FPos]] = 0) do
     Inc(FPos);
   Stop := FPos;
   { one buffer of the longest result: appending a character at a time
@@ -12278,4 +12458,7 @@ begin
     Result.Major := Data[8];
 end;
 
+initialization
+  InitByteClass;
+  InitCommonOps;
 end.
