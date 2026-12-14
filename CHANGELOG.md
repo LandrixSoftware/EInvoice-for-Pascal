@@ -16,6 +16,9 @@ Supported invoice standards are documented per release.
   string or stream; tested against FIPS-197, NIST SP 800-38A and two files qpdf encrypted. Corpus:
   `6-1-3-t02-fail-a` of the veraPDF test suite (AES-128) now gives veraPDF's failures exactly (6.1.3-2 and, from the
   decrypted XMP, 6.6.4-2); the content rules stay open for encrypted documents.
+- `tools/pdfcheck/crypt-oracle.py`: runs the native PDF/A check and veraPDF on encrypted twins of the PDF/A test
+  PDFs (RC4 128 bits and AES-128, empty user password; strings and streams encrypted, offsets moved) and reports
+  every rule the two decide differently; 3,301 twins, no difference.
 - Example scenario `LieferortOhneSchema` (`ScenarioDeliveryLocationWithoutScheme`), as in XRechnung-for-Delphi: a
   delivery location identifier (BT-71) without scheme, written in UBL without `schemeID` and in CII as `ram:ID`;
   the business case examples write 134 files, Workbench offers the case.
@@ -568,6 +571,14 @@ Supported invoice standards are documented per release.
   filters; before, such a stream failed as "unsupported crypt filter" and such a document was refused. Without a
   key length in the filter the key has 128 bits (before: `/Length` of `/Encrypt`, else 40). Tested with files whose
   values qpdf reads.
+- PDF/A level 1, encrypted documents: content streams, images and output profiles are read decrypted, so the
+  content rules (6.1.6, 6.1.10, 6.1.13 in content, 6.2.x) are decided as for an unencrypted document; before,
+  they all stayed open, and a stream veraPDF stops on went unnoticed, so the check decided rules where veraPDF
+  reports nothing. With AES-128 only unfiltered or FlateDecode content is read; a font program, `/CIDSet`,
+  `/CIDToGIDMap`, another filter, a `/Crypt` filter, damaged AES data and streams and strings encrypted
+  differently leave every rule open, as veraPDF may stop there. The reader tells the stored length
+  (`StreamStoredLength`), damaged AES data (`StreamDecryptFailed`) and the kind of encryption
+  (`EncryptedUniformly`, `EncryptedStreamsAes`).
 - PDF/A level 1, 6.1.7.1-1: an empty stream in an encrypted document is no longer decided (it passed before).
 - CII reading: of several net payment terms (Factur-X EXTENDED), a later one with nothing but a due date and a
   description no longer gets lost when the first has no due date; its date becomes BT-9, its description is taken when

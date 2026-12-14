@@ -340,6 +340,8 @@ type
       AProgram: Boolean = False; AMap: Boolean = False): Boolean;
     function ReadStream(AStream: TLandrixEInvoicePdfObject; out AData: TLandrixEInvoicePdfBytes;
       AProgram, AMap: Boolean; out ADecoded: Boolean): Boolean;
+    function HasCrypt(AStream: TLandrixEInvoicePdfObject): Boolean;
+    function OnlyFlate(AStream: TLandrixEInvoicePdfObject): Boolean;
     function FilterData(AStream, F: TLandrixEInvoicePdfObject; const ARaw: TLandrixEInvoicePdfBytes;
       AProgram, AMap: Boolean; out AData: TLandrixEInvoicePdfBytes; out ADecoded: Boolean): Boolean;
     function ParmInt(AParms: TLandrixEInvoicePdfObject; const AKey: AnsiString; ADefault, AOther: Int64;
@@ -7537,9 +7539,22 @@ begin
   Result := TJpxEntry.Create;
   AWalk.FJpxCache.AddObject(Key, Result);
   Data := nil;
+  { encrypted otherwise than with RC4 for streams and strings alike, or
+    through a /Crypt filter: the bytes veraPDF reads are not decided, it may
+    throw on them (tools/pdfcheck/crypt-oracle.py)
+    DE: anders verschluesselt als mit RC4 fuer Streams und Strings gleich
+    oder ueber einen /Crypt-Filter: die Bytes, die veraPDF liest, sind nicht
+    entschieden, es bricht womoeglich an ihnen ab }
+  if AWalk.FDoc.Encrypted and (not AWalk.FDoc.EncryptedUniformly or AWalk.FDoc.EncryptedStreamsAes or
+    AWalk.HasCrypt(V)) then
+  begin
+    Result.Sure := False;
+    Result.Throws := True;
+    Exit;
+  end;
   L := AWalk.DGetRef(V, 'Length');
-  Result.Sure := not AWalk.FDoc.Encrypted and AWalk.FDoc.GetStreamRaw(V, Data) and (L <> nil) and
-    (L.Kind = pok_Num) and L.NumExact and (L.NumInt = Length(Data));
+  Result.Sure := AWalk.FDoc.GetStreamRaw(V, Data) and (L <> nil) and
+    (L.Kind = pok_Num) and L.NumExact and (L.NumInt = AWalk.FDoc.StreamStoredLength);
   { whether veraPDF throws is decided on these bytes even where they may not
     be exactly its own }
   Result.Throws := not JpxFacts(Data, Result.Facts);
@@ -7547,12 +7562,15 @@ end;
 
 { 6.2.8.3-1 to -5: the JPEG 2000 data of an image as veraPDF reads it (the
   stored bytes, whatever other filters there are); certain only where they
-  are surely the bytes veraPDF reads (not encrypted, an exact /Length).
+  are surely the bytes veraPDF reads (an exact /Length; decrypted with RC4
+  where streams and strings are encrypted alike, otherwise veraPDF may
+  throw).
   -2 to -4 only without /ColorSpace.
   DE: 6.2.8.3-1 bis -5: die JPEG-2000-Daten eines Bilds, wie veraPDF sie
   liest (die gespeicherten Bytes, gleich welche anderen Filter es gibt);
-  sicher nur, wo es sicher die Bytes sind, die veraPDF liest (nicht
-  verschluesselt, eine genaue /Length). -2 bis -4 nur ohne /ColorSpace. }
+  sicher nur, wo es sicher die Bytes sind, die veraPDF liest (eine genaue
+  /Length; mit RC4 entschluesselt, wo Streams und Strings gleich
+  verschluesselt sind, sonst bricht veraPDF womoeglich ab). -2 bis -4 nur ohne /ColorSpace. }
 procedure TInterpreter.CheckJpx(V: TLandrixEInvoicePdfObject; const AWhat: string);
 var
   C: TLandrixEInvoicePdfObject;
@@ -10450,29 +10468,92 @@ begin
   Result := True;
 end;
 
+{ Whether /Filter names /Crypt; also True for a filter list it cannot read.
+  DE: Ob /Filter /Crypt nennt; auch True fuer eine Filterliste, die sich
+  nicht lesen laesst. }
+function TLandrixEInvoicePdfContentWalk.HasCrypt(AStream: TLandrixEInvoicePdfObject): Boolean;
+var
+  F, Item: TLandrixEInvoicePdfObject;
+  I: Integer;
+begin
+  Result := False;
+  F := DGetRef(AStream, 'Filter');
+  if F = nil then
+    Exit;
+  Result := True;
+  if F.Kind = pok_Name then
+    Result := F.NameVal = 'Crypt'
+  else if F.Kind = pok_Arr then
+  begin
+    for I := 0 to F.ArrCount - 1 do
+    begin
+      Item := ResolveRef(F.ArrItem(I));
+      if (Item = nil) or (Item.Kind <> pok_Name) or (Item.NameVal = 'Crypt') then
+        Exit;
+    end;
+    Result := False;
+  end;
+end;
+
+{ Whether /Filter is missing or names FlateDecode alone.
+  DE: Ob /Filter fehlt oder FlateDecode allein nennt. }
+function TLandrixEInvoicePdfContentWalk.OnlyFlate(AStream: TLandrixEInvoicePdfObject): Boolean;
+var
+  F: TLandrixEInvoicePdfObject;
+begin
+  F := DGetRef(AStream, 'Filter');
+  if (F <> nil) and (F.Kind = pok_Arr) and (F.ArrCount = 1) then
+    F := ResolveRef(F.ArrItem(0));
+  Result := (F = nil) or ((F.Kind = pok_Name) and ((F.NameVal = 'FlateDecode') or (F.NameVal = 'Fl')));
+end;
+
 { The data veraPDF reads from a stream (AProgram: a font program or
   /CIDSet; AMap: a /CIDToGIDMap; otherwise a content stream) as FilterData
-  says; False (not decided) for an encrypted document and a /Length that
-  does not hold.
+  says, decrypted in an encrypted document; False (not decided) for a
+  /Length that does not hold the stored bytes and, in an encrypted
+  document, for streams and strings not encrypted alike, a /Crypt filter
+  and damaged AES data, with AES also for a font program, /CIDSet,
+  /CIDToGIDMap and a filter other than FlateDecode alone
+  (tools/pdfcheck/crypt-oracle.py).
   DE: Die Daten, die veraPDF aus einem Stream liest (AProgram: ein
   Fontprogramm oder /CIDSet; AMap: eine /CIDToGIDMap; sonst ein
-  Content-Stream), wie FilterData sie bestimmt; False (nicht entschieden)
-  fuer ein verschluesseltes Dokument und eine /Length, die nicht stimmt. }
+  Content-Stream), wie FilterData sie bestimmt, in einem verschluesselten
+  Dokument entschluesselt; False (nicht entschieden) fuer eine /Length,
+  die nicht die gespeicherten Bytes umfasst, und in einem verschluesselten
+  Dokument fuer Streams und Strings, die nicht gleich verschluesselt sind,
+  einen /Crypt-Filter und beschaedigte AES-Daten, mit AES auch fuer ein
+  Fontprogramm, /CIDSet, /CIDToGIDMap und einen anderen Filter als
+  FlateDecode allein (tools/pdfcheck/crypt-oracle.py). }
 function TLandrixEInvoicePdfContentWalk.ReadStream(AStream: TLandrixEInvoicePdfObject;
   out AData: TLandrixEInvoicePdfBytes; AProgram, AMap: Boolean; out ADecoded: Boolean): Boolean;
 var
   Raw: TLandrixEInvoicePdfBytes;
   L: TLandrixEInvoicePdfObject;
+  Stored: Integer;
 begin
   Result := False;
   ADecoded := False;
   AData := nil;
-  if FDoc.Encrypted then
+  { data the encryption keeps from being read here may be what veraPDF
+    throws on
+    DE: Daten, die hier wegen der Verschluesselung nicht gelesen werden,
+    koennen veraPDF zum Abbruch bringen }
+  if FDoc.Encrypted and (not FDoc.EncryptedUniformly or HasCrypt(AStream) or
+    (FDoc.EncryptedStreamsAes and (AProgram or AMap or not OnlyFlate(AStream)))) then
+  begin
+    FMayThrow := True;
     Exit;
+  end;
   if not FDoc.GetStreamRaw(AStream, Raw) then
     Exit;
+  Stored := FDoc.StreamStoredLength;
+  if FDoc.StreamDecryptFailed then
+  begin
+    FMayThrow := True;
+    Exit;
+  end;
   L := DGetRef(AStream, 'Length');
-  if (L = nil) or (L.Kind <> pok_Num) or (L.AsInt <> Length(Raw)) then
+  if (L = nil) or (L.Kind <> pok_Num) or (L.AsInt <> Stored) then
     Exit;
   Result := FilterData(AStream, DGetRef(AStream, 'Filter'), Raw, AProgram, AMap, AData, ADecoded);
 end;
@@ -12131,8 +12212,12 @@ begin
   Result.Major := -1;
   if (AStream = nil) or (AStream.Kind <> pok_Stream) then
     Exit;
-  { an external file or an encrypted document: not read here }
-  if (ADoc.DGet(AStream, 'F') <> nil) or ADoc.Encrypted or (ADoc.CryptError <> '') then
+  { an external file, an encryption other than RC4 for streams and strings
+    alike: not read here (tools/pdfcheck/crypt-oracle.py)
+    DE: eine externe Datei, eine andere Verschluesselung als RC4 fuer
+    Streams und Strings gleich: hier nicht gelesen }
+  if (ADoc.DGet(AStream, 'F') <> nil) or
+    (ADoc.Encrypted and (not ADoc.EncryptedUniformly or ADoc.EncryptedStreamsAes)) then
     Exit;
   { decided only where veraPDF and the decoder of this library certainly read
     the same bytes: no /DP or /DecodeParms entry, no filter or FlateDecode

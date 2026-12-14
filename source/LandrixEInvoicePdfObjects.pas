@@ -440,6 +440,8 @@ type
     FEnds: TObject;
     FDecodedBytes: Int64;
     FStreamTooBig: Boolean;
+    FStreamStored: Integer;
+    FStreamDecryptFailed: Boolean;
     function NewFileLexer: TLandrixEInvoicePdfLexer;
     function NextEndstream(AFrom: Integer): Integer;
     function MaxPlausibleObjNum: Integer;
@@ -457,7 +459,7 @@ type
     procedure LoadObjStm(AStmNum: Integer);
     procedure SetupEncryption;
     function ObjectKey(ANum, AGen: Integer; AAes: Boolean): TLandrixEInvoicePdfBytes;
-    procedure DecryptBytes(var AData: TLandrixEInvoicePdfBytes; ANum, AGen: Integer; AAes: Boolean);
+    function DecryptBytes(var AData: TLandrixEInvoicePdfBytes; ANum, AGen: Integer; AAes: Boolean): Boolean;
     function ClearMetaNum: Integer;
     { Tags the subtree with object and generation number and decrypts its
       strings. }
@@ -503,6 +505,21 @@ type
       Daten LandrixEInvoicePdfObjectMaxStreamSize ueberschritten haetten
       (eine Grenze, keine beschaedigten Daten). }
     property StreamTooBig: Boolean read FStreamTooBig;
+    { The number of bytes the last successful GetStreamRaw took from the file
+      (before decryption).
+      DE: Die Zahl der Bytes, die der letzte erfolgreiche GetStreamRaw-Aufruf
+      aus der Datei nahm (vor dem Entschluesseln). }
+    property StreamStoredLength: Integer read FStreamStored;
+    { The last successful GetStreamRaw decrypted AES-128 data that were
+      damaged (no whole block after the initialization vector, a length that
+      is no multiple of 16 or a wrong padding); its data are what the whole
+      blocks give.
+      DE: Der letzte erfolgreiche GetStreamRaw-Aufruf entschluesselte
+      beschaedigte AES-128-Daten (kein ganzer Block nach dem
+      Initialisierungsvektor, eine Laenge, die kein Vielfaches von 16 ist,
+      oder ein falsches Padding); seine Daten sind, was die ganzen Bloecke
+      ergeben. }
+    property StreamDecryptFailed: Boolean read FStreamDecryptFailed;
     { The document catalog (/Root of the trailer); nil if it is missing.
       DE: Der Dokumentkatalog (/Root des Trailers); nil, wenn er fehlt. }
     function Catalog: TLandrixEInvoicePdfObject;
@@ -529,6 +546,17 @@ type
     property Reconstructed: Boolean read FReconstructed;
     property Encrypted: Boolean read FEncrypted;
     property CryptError: string read FCryptError;
+    { True when the document is decrypted and streams and strings are
+      encrypted alike: both with RC4 or both with AES-128, neither left to
+      /Identity.
+      DE: True, wenn das Dokument entschluesselt wird und Streams und Strings
+      gleich verschluesselt sind: beide mit RC4 oder beide mit AES-128,
+      keiner bei /Identity belassen. }
+    function EncryptedUniformly: Boolean;
+    { True when the document is decrypted and its streams with AES-128.
+      DE: True, wenn das Dokument entschluesselt wird und seine Streams mit
+      AES-128. }
+    function EncryptedStreamsAes: Boolean;
     { True when the document is decrypted and /EncryptMetadata false left
       the catalog's /Metadata stream unencrypted (ISO 32000-1, 7.6.3): its
       data are read as they stand.
@@ -4679,11 +4707,14 @@ begin
   Move(Digest[0], Result[0], N);
 end;
 
-procedure TLandrixEInvoicePdfDocument.DecryptBytes(var AData: TLandrixEInvoicePdfBytes; ANum, AGen: Integer;
-  AAes: Boolean);
+{ False only for damaged AES data, which keep what their whole blocks
+  give; empty data stay empty. }
+function TLandrixEInvoicePdfDocument.DecryptBytes(var AData: TLandrixEInvoicePdfBytes; ANum, AGen: Integer;
+  AAes: Boolean): Boolean;
 var
   Key, Dst: TLandrixEInvoicePdfBytes;
 begin
+  Result := True;
   Key := nil;
   if not FCryptReady then
     Exit;
@@ -4694,12 +4725,21 @@ begin
   Key := ObjectKey(ANum, AGen, AAes);
   if Length(Key) = 0 then
     Exit;
-  { damaged AES data keep what their whole blocks give }
   if AAes then
-    LandrixEInvoicePdfAes128Decrypt(Key, AData, Dst)
+    Result := LandrixEInvoicePdfAes128Decrypt(Key, AData, Dst)
   else
     PdfRc4(Key, AData, Dst);
   AData := Dst;
+end;
+
+function TLandrixEInvoicePdfDocument.EncryptedUniformly: Boolean;
+begin
+  Result := FCryptReady and FCryptStreams and FCryptStrings and (FCryptStmAes = FCryptStrAes);
+end;
+
+function TLandrixEInvoicePdfDocument.EncryptedStreamsAes: Boolean;
+begin
+  Result := FCryptReady and FCryptStreams and FCryptStmAes;
 end;
 
 procedure TLandrixEInvoicePdfDocument.TagAndDecrypt(AObj: TLandrixEInvoicePdfObject; ANum, AGen, ADepth: Integer);
@@ -5144,6 +5184,8 @@ begin
       Dec(RawLen);
   end;
   AData := Copy(FBuf, AObj.StreamPos, RawLen);
+  FStreamStored := RawLen;
+  FStreamDecryptFailed := False;
 
   { with the standard security handler the raw data is encrypted; not for
     xref streams, the /Encrypt dictionary, objects of an object stream and
@@ -5153,7 +5195,7 @@ begin
   if FCryptReady and FCryptStreams and not AObj.NoDecrypt and
     (AObj.OwnerNum >= 0) and (AObj.OwnerNum <> FEncryptNum) and not HasCryptFilter(AObj) and
     not (FCryptMetaClear and (AObj.OwnerNum = ClearMetaNum)) then
-    DecryptBytes(AData, AObj.OwnerNum, AObj.OwnerGen, FCryptStmAes);
+    FStreamDecryptFailed := not DecryptBytes(AData, AObj.OwnerNum, AObj.OwnerGen, FCryptStmAes);
   FStreamError := '';
   Result := True;
 end;
