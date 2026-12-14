@@ -40,6 +40,7 @@ implementation
 
 uses
   SysUtils,
+  LandrixXmlBase,
   LandrixEInvoiceTypes,
   LandrixEInvoiceDiagnostics,
   LandrixEInvoiceCodes,
@@ -50,6 +51,7 @@ uses
   LandrixEInvoiceUBL,
   LandrixEInvoiceMapUBL,
   LandrixEInvoiceCheck,
+  LandrixEInvoice,
   LandrixEInvoiceSubLines,
   LandrixEInvoiceTestFramework;
 
@@ -3001,6 +3003,112 @@ begin
   end;
 end;
 
+{ AXml with the first AOld replaced by ANew; the test fails when AOld is
+  not there }
+function ReplacedFirst(const AXml, AOld, ANew: TLandrixXmlUtf8): TLandrixXmlUtf8;
+var
+  P: Integer;
+begin
+  Result := AXml;
+  P := Pos(AOld, AXml);
+  Check(P > 0, 'text to replace: ' + string(LandrixEInvoiceUtf8ToString(AOld)));
+  if P > 0 then
+    Result := Copy(AXml, 1, P - 1) + ANew + Copy(AXml, P + Length(AOld), MaxInt);
+end;
+
+{ AXml without the first element from AStart to the following AEnd }
+function WithoutElement(const AXml, AStart, AEnd: TLandrixXmlUtf8): TLandrixXmlUtf8;
+var
+  P, Q: Integer;
+begin
+  Result := AXml;
+  P := Pos(AStart, AXml);
+  Q := 0;
+  if P > 0 then
+    Q := Pos(AEnd, Copy(AXml, P, MaxInt));
+  Check((P > 0) and (Q > 0), 'element to remove: ' + string(LandrixEInvoiceUtf8ToString(AStart)));
+  if (P > 0) and (Q > 0) then
+    Result := Copy(AXml, 1, P - 1) + Copy(AXml, P + Q - 1 + Length(AEnd), MaxInt);
+end;
+
+{ the rules the check reports for the invoice read from AXml }
+function RulesOfXml(const AXml: TLandrixXmlUtf8; AKind: TTargetKind): TLandrixEInvoiceDiagnostics;
+var
+  Doc: TLandrixEInvoiceDocument;
+begin
+  Result := TLandrixEInvoiceDiagnostics.Create;
+  Doc := TLandrixEInvoice.LoadFromUtf8(AXml);
+  try
+    LandrixEInvoiceCheckInvoice(Doc.Invoice, SpecOf(AKind), Result);
+  finally
+    Doc.Free;
+  end;
+end;
+
+{ Structures emptied in the XML do not pass unnoticed: a line without its
+  VAT block (BT-151) and an empty or blank seller VAT identifier (BT-31)
+  of a standard rated invoice, read from UBL and CII. The check reports
+  BR-CO-04 for the line and BR-S-02 for the identifier (blank text is
+  absent, as in the writers). }
+procedure TestEmptyStructures;
+const
+  Kinds: array[0..1] of TTargetKind = (tk_XRUBL, tk_XRCII);
+var
+  Invoice: TLandrixInvoice;
+  Xml, Mutant, Blank: TLandrixXmlUtf8;
+  D: TLandrixEInvoiceDiagnostics;
+  I, J: Integer;
+  What: string;
+begin
+  for I := Low(Kinds) to High(Kinds) do
+  begin
+    Invoice := TLandrixInvoice.Create;
+    try
+      FillComplete(Invoice);
+      Xml := TLandrixEInvoice.SaveToUtf8(Invoice, SpecOf(Kinds[I]).Target);
+    finally
+      Invoice.Free;
+    end;
+    What := 'target ' + IntToStr(Ord(Kinds[I])) + ': ';
+    D := RulesOfXml(Xml, Kinds[I]);
+    try
+      CheckEquals(0, D.CountOf(edk_RuleViolation), What + 'complete: ' + string(D.ToText));
+    finally
+      D.Free;
+    end;
+    { the first of these is the one of the first line }
+    if Kinds[I] = tk_XRUBL then
+      Mutant := WithoutElement(Xml, '<cac:ClassifiedTaxCategory>', '</cac:ClassifiedTaxCategory>')
+    else
+      Mutant := WithoutElement(Xml, '<ram:ApplicableTradeTax>', '</ram:ApplicableTradeTax>');
+    D := RulesOfXml(Mutant, Kinds[I]);
+    try
+      Check(HasRule(D, 'BR-CO-04'), What + 'line without VAT block: ' + string(D.ToText));
+    finally
+      D.Free;
+    end;
+    { empty, then two blanks }
+    for J := 0 to 1 do
+    begin
+      Blank := '';
+      if J = 1 then
+        Blank := '  ';
+      if Kinds[I] = tk_XRUBL then
+        Mutant := ReplacedFirst(Xml, '<cbc:CompanyID>DE123456789</cbc:CompanyID>',
+          TLandrixXmlUtf8('<cbc:CompanyID>') + Blank + TLandrixXmlUtf8('</cbc:CompanyID>'))
+      else
+        Mutant := ReplacedFirst(Xml, '<ram:ID schemeID="VA">DE123456789</ram:ID>',
+          TLandrixXmlUtf8('<ram:ID schemeID="VA">') + Blank + TLandrixXmlUtf8('</ram:ID>'));
+      D := RulesOfXml(Mutant, Kinds[I]);
+      try
+        Check(HasRule(D, 'BR-S-02'), What + 'seller VAT identifier ' + IntToStr(J) + ': ' + string(D.ToText));
+      finally
+        D.Free;
+      end;
+    end;
+  end;
+end;
+
 procedure Register;
 begin
   RegisterTest('Check.RuleDiagnostic', TestRuleDiagnostic);
@@ -3009,6 +3117,7 @@ begin
   RegisterTest('Check.UnknownRule', TestUnknownRule);
   RegisterTest('Check.CheckInvoiceSkipsLegacy', TestCheckInvoiceSkipsLegacy);
   RegisterTest('Check.BlankValues', TestBlankValues);
+  RegisterTest('Check.EmptyStructures', TestEmptyStructures);
   RegisterTest('Check.CompleteInvoice', TestCompleteInvoice);
   RegisterTest('Check.RuleCases', TestRuleCases);
   RegisterTest('Check.ReviewCases', TestReviewCases);
