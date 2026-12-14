@@ -415,7 +415,9 @@ type
     FCryptKey: TLandrixEInvoicePdfBytes;
     FCryptStreams: Boolean;
     FCryptStrings: Boolean;
-    FCryptAes: Boolean;
+    { the method of /StmF and /StrF: AES-128 or RC4 }
+    FCryptStmAes: Boolean;
+    FCryptStrAes: Boolean;
     { /EncryptMetadata false (from /V 4 and /R 4 on); FMetaClearNum is the
       object of the catalog's /Metadata stream (-1 without one), -2 until
       the catalog could be read, -3 while it is looked up }
@@ -454,8 +456,8 @@ type
     procedure Reconstruct;
     procedure LoadObjStm(AStmNum: Integer);
     procedure SetupEncryption;
-    function ObjectKey(ANum, AGen: Integer): TLandrixEInvoicePdfBytes;
-    procedure DecryptBytes(var AData: TLandrixEInvoicePdfBytes; ANum, AGen: Integer);
+    function ObjectKey(ANum, AGen: Integer; AAes: Boolean): TLandrixEInvoicePdfBytes;
+    procedure DecryptBytes(var AData: TLandrixEInvoicePdfBytes; ANum, AGen: Integer; AAes: Boolean);
     function ClearMetaNum: Integer;
     { Tags the subtree with object and generation number and decrypts its
       strings. }
@@ -4331,8 +4333,8 @@ procedure TLandrixEInvoicePdfDocument.SetupEncryption;
 var
   Enc, O, CfDict, CfEntry: TLandrixEInvoicePdfObject;
   V, R, LenBits, KeyLen, I, J, N: Integer;
-  EncryptMetadata, Ok: Boolean;
-  FilterName, CfmName, StmF, StrF, CfName: AnsiString;
+  EncryptMetadata, Ok, GotLen: Boolean;
+  FilterName, CfmName, StrCfm, Cfm, StmF, StrF, CfName: AnsiString;
   OVal, UVal, Digest, Tmp, Key2, X, Padded: TLandrixEInvoicePdfBytes;
   Ctx: TPdfMd5Context;
   P32: Cardinal;
@@ -4391,10 +4393,16 @@ begin
     LenBits := SmallCryptInt(O.AsInt);
 
   { from /V 4 on, named crypt filters say how streams and strings are
-    handled; /Identity leaves that part unencrypted }
+    handled, each on its own; /Identity leaves that part unencrypted. The
+    key length comes from the stream filter, else from the string filter,
+    128 bits without one (/Length of /Encrypt counts for /V 2 and 3 only;
+    a stream's own /Crypt filter needs the key too) }
   CfmName := 'V2';
+  StrCfm := 'V2';
   if V >= 4 then
   begin
+    LenBits := 128;
+    GotLen := False;
     StmF := 'Identity';
     StrF := 'Identity';
     O := DGet(Enc, 'StmF');
@@ -4403,66 +4411,71 @@ begin
     O := DGet(Enc, 'StrF');
     if (O <> nil) and (O.Kind = pok_Name) then
       StrF := O.NameVal;
-    FCryptStreams := StmF <> 'Identity';
-    FCryptStrings := StrF <> 'Identity';
-    if FCryptStreams and FCryptStrings and (StmF <> StrF) then
+    for I := 0 to 1 do
     begin
-      FCryptError := 'PDF is encrypted with different crypt filters for streams and strings (not supported)';
-      Exit;
-    end;
-    if FCryptStreams or FCryptStrings then
-    begin
-      if FCryptStreams then
+      if I = 0 then
         CfName := StmF
       else
         CfName := StrF;
-      CfEntry := nil;
-      CfDict := DGet(Enc, 'CF');
-      if (CfDict <> nil) and CfDict.IsDictLike then
-        CfEntry := DGet(CfDict, CfName);
-      if (CfEntry = nil) or not CfEntry.IsDictLike then
+      Cfm := 'None';
+      if CfName <> 'Identity' then
       begin
-        FCryptError := 'PDF is encrypted; crypt filter /' + AsciiToNative(CfName) + ' is not defined';
-        Exit;
+        CfEntry := nil;
+        CfDict := DGet(Enc, 'CF');
+        if (CfDict <> nil) and CfDict.IsDictLike then
+          CfEntry := DGet(CfDict, CfName);
+        if (CfEntry = nil) or not CfEntry.IsDictLike then
+        begin
+          FCryptError := 'PDF is encrypted; crypt filter /' + AsciiToNative(CfName) + ' is not defined';
+          Exit;
+        end;
+        Cfm := '';
+        O := DGet(CfEntry, 'CFM');
+        if (O <> nil) and (O.Kind = pok_Name) then
+          Cfm := O.NameVal;
+        { /Length of a crypt filter is mostly in bytes, in /Encrypt in bits;
+          practice varies, so decide by size }
+        O := DGet(CfEntry, 'Length');
+        if (O <> nil) and (O.Kind = pok_Num) and not GotLen then
+        begin
+          GotLen := True;
+          N := SmallCryptInt(O.AsInt);
+          if (N > 0) and (N <= 40) then
+            LenBits := N * 8
+          else
+            LenBits := N;
+        end;
       end;
-      CfmName := '';
-      O := DGet(CfEntry, 'CFM');
-      if (O <> nil) and (O.Kind = pok_Name) then
-        CfmName := O.NameVal;
-      { /Length of a crypt filter is mostly in bytes, in /Encrypt in bits;
-        practice varies, so decide by size }
-      O := DGet(CfEntry, 'Length');
-      if (O <> nil) and (O.Kind = pok_Num) then
-      begin
-        N := SmallCryptInt(O.AsInt);
-        if (N > 0) and (N <= 40) then
-          LenBits := N * 8
-        else
-          LenBits := N;
-      end;
-    end
-    else
-      CfmName := 'None';
+      if I = 0 then
+        CfmName := Cfm
+      else
+        StrCfm := Cfm;
+    end;
   end;
 
-  if CfmName = 'None' then
+  for I := 0 to 1 do
   begin
-    FCryptStreams := False;
-    FCryptStrings := False;
-  end
-  else if (CfmName <> 'V2') and (CfmName <> 'AESV2') then
-  begin
-    if CfmName = 'AESV3' then
-      FCryptError := 'PDF is AES-256 encrypted (AESV3); only RC4 and AES-128 are supported'
-    else if CfmName = '' then
-      FCryptError := 'PDF is encrypted with an unknown method'
+    if I = 0 then
+      Cfm := CfmName
     else
-      FCryptError := 'PDF is encrypted (method ' + AsciiToNative(CfmName) + '); only RC4 and AES-128 are supported';
-    Exit;
+      Cfm := StrCfm;
+    if (Cfm <> 'None') and (Cfm <> 'V2') and (Cfm <> 'AESV2') then
+    begin
+      if Cfm = 'AESV3' then
+        FCryptError := 'PDF is AES-256 encrypted (AESV3); only RC4 and AES-128 are supported'
+      else if Cfm = '' then
+        FCryptError := 'PDF is encrypted with an unknown method'
+      else
+        FCryptError := 'PDF is encrypted (method ' + AsciiToNative(Cfm) + '); only RC4 and AES-128 are supported';
+      Exit;
+    end;
   end;
-  FCryptAes := CfmName = 'AESV2';
+  FCryptStreams := CfmName <> 'None';
+  FCryptStrings := StrCfm <> 'None';
+  FCryptStmAes := CfmName = 'AESV2';
+  FCryptStrAes := StrCfm = 'AESV2';
   { AES-128 always has a 16-byte key }
-  if FCryptAes then
+  if FCryptStmAes or FCryptStrAes then
     LenBits := 128;
 
   if (R < 2) or (R > 4) then
@@ -4630,7 +4643,7 @@ end;
 
 { Object key (ISO 32000-1, 7.6.2, algorithm 1): file key, object and
   generation number (for AES-128 followed by "sAlT"), through MD5. }
-function TLandrixEInvoicePdfDocument.ObjectKey(ANum, AGen: Integer): TLandrixEInvoicePdfBytes;
+function TLandrixEInvoicePdfDocument.ObjectKey(ANum, AGen: Integer; AAes: Boolean): TLandrixEInvoicePdfBytes;
 var
   Buf, Digest: TLandrixEInvoicePdfBytes;
   N, KeyLen: Integer;
@@ -4641,7 +4654,7 @@ begin
   KeyLen := Integer(Length(FCryptKey));
   if KeyLen = 0 then
     Exit;
-  if FCryptAes then
+  if AAes then
     SetLength(Buf, KeyLen + 9)
   else
     SetLength(Buf, KeyLen + 5);
@@ -4651,7 +4664,7 @@ begin
   Buf[KeyLen + 2] := Byte((ANum shr 16) and $FF);
   Buf[KeyLen + 3] := Byte(AGen and $FF);
   Buf[KeyLen + 4] := Byte((AGen shr 8) and $FF);
-  if FCryptAes then
+  if AAes then
   begin
     Buf[KeyLen + 5] := $73;
     Buf[KeyLen + 6] := $41;
@@ -4666,7 +4679,8 @@ begin
   Move(Digest[0], Result[0], N);
 end;
 
-procedure TLandrixEInvoicePdfDocument.DecryptBytes(var AData: TLandrixEInvoicePdfBytes; ANum, AGen: Integer);
+procedure TLandrixEInvoicePdfDocument.DecryptBytes(var AData: TLandrixEInvoicePdfBytes; ANum, AGen: Integer;
+  AAes: Boolean);
 var
   Key, Dst: TLandrixEInvoicePdfBytes;
 begin
@@ -4677,11 +4691,11 @@ begin
     Exit;
   if Length(AData) = 0 then
     Exit;
-  Key := ObjectKey(ANum, AGen);
+  Key := ObjectKey(ANum, AGen, AAes);
   if Length(Key) = 0 then
     Exit;
   { damaged AES data keep what their whole blocks give }
-  if FCryptAes then
+  if AAes then
     LandrixEInvoicePdfAes128Decrypt(Key, AData, Dst)
   else
     PdfRc4(Key, AData, Dst);
@@ -4705,7 +4719,7 @@ begin
   case AObj.Kind of
     pok_Str:
       if FCryptReady and FCryptStrings and (ANum >= 0) and (ANum <> FEncryptNum) then
-        DecryptBytes(AObj.StrVal, ANum, AGen);
+        DecryptBytes(AObj.StrVal, ANum, AGen, FCryptStrAes);
     pok_Arr:
       for I := 0 to AObj.ArrCount - 1 do
         TagAndDecrypt(AObj.ArrItem(I), ANum, AGen, ADepth + 1);
@@ -5139,7 +5153,7 @@ begin
   if FCryptReady and FCryptStreams and not AObj.NoDecrypt and
     (AObj.OwnerNum >= 0) and (AObj.OwnerNum <> FEncryptNum) and not HasCryptFilter(AObj) and
     not (FCryptMetaClear and (AObj.OwnerNum = ClearMetaNum)) then
-    DecryptBytes(AData, AObj.OwnerNum, AObj.OwnerGen);
+    DecryptBytes(AData, AObj.OwnerNum, AObj.OwnerGen, FCryptStmAes);
   FStreamError := '';
   Result := True;
 end;
@@ -5224,9 +5238,9 @@ begin
       { /Name of the parameters, Identity by default, passes the data
         through; another name is a crypt filter of /CF in /Encrypt: its
         /CFM /None (the default, ISO 32000-1, Table 25) passes the data
-        through too, /V2 (RC4) or /AESV2 decrypts with the document key when
-        the handler is ready with the same method (see SetupEncryption),
-        anything else is not supported }
+        through too, /V2 (RC4) or /AESV2 (with a 16-byte key) decrypts with
+        the document key when the handler is ready, whatever method /StmF
+        names (see SetupEncryption); anything else is not supported }
       Decoded := Raw;
       Ok := True;
       O := nil;
@@ -5248,11 +5262,11 @@ begin
         end;
         if CfmName = 'None' then
           // plain data
-        else if (((CfmName = 'V2') and not FCryptAes) or ((CfmName = 'AESV2') and FCryptAes)) and FCryptReady and
+        else if ((CfmName = 'V2') or ((CfmName = 'AESV2') and (Length(FCryptKey) = 16))) and FCryptReady and
           not AObj.NoDecrypt and (AObj.OwnerNum >= 0) and (AObj.OwnerNum <> FEncryptNum) then
         begin
           Decoded := Copy(Raw, 0, Length(Raw));
-          DecryptBytes(Decoded, AObj.OwnerNum, AObj.OwnerGen);
+          DecryptBytes(Decoded, AObj.OwnerNum, AObj.OwnerGen, CfmName = 'AESV2');
         end
         else
         begin

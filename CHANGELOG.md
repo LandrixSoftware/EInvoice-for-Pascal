@@ -563,6 +563,11 @@ Supported invoice standards are documented per release.
   says; before, it was decrypted like every other stream, so its XMP became unreadable (RC4 and AES-128). Other
   streams, also a page's metadata, are still decrypted. `MetadataInClear` of the document tells when this happens;
   PDF/A level 1 then leaves the rules of 6.6 open. Tested with files qpdf wrote with `--cleartext-metadata`.
+- PDF reader, crypt filters (`/V 4`): each filter decrypts with its own method. A stream's `/Crypt` filter may now
+  name RC4 or AES-128 whatever `/StmF` says, also under `/Identity`, and `/StmF` and `/StrF` may name different
+  filters; before, such a stream failed as "unsupported crypt filter" and such a document was refused. Without a
+  key length in the filter the key has 128 bits (before: `/Length` of `/Encrypt`, else 40). Tested with files whose
+  values qpdf reads.
 - PDF/A level 1, 6.1.7.1-1: an empty stream in an encrypted document is no longer decided (it passed before).
 - CII reading: of several net payment terms (Factur-X EXTENDED), a later one with nothing but a due date and a
   description no longer gets lost when the first has no due date; its date becomes BT-9, its description is taken when
