@@ -1511,7 +1511,12 @@ begin
           IntToStr(RealLength) + ' bytes')
       else
         Fail(par_6_1_7_1_1, St.ObjNum, St.ObjGen, St.Source, St.KeywordPos, Where + ': no /Length');
-    end;
+    end
+    { an empty stream in an encrypted document: not decided
+      DE: ein leerer Stream in einem verschluesselten Dokument: nicht
+      entschieden }
+    else if (RealLength = 0) and FDoc.Encrypted then
+      FIncomplete[par_6_1_7_1_1] := True;
     if not (St.KeywordEol in [peo_LF, peo_CRLF]) then
       Fail(par_6_1_7_1_2, St.ObjNum, St.ObjGen, St.Source, St.KeywordPos, Where + ': stream not followed by CR LF or LF')
     else if (St.EndstreamPos < 0) or (St.EndstreamEol = peo_None) then
@@ -4368,6 +4373,16 @@ var
 begin
   Cat := FDoc.Catalog;
   if Cat = nil then
+  begin
+    MarkMetadata;
+    Exit;
+  end;
+  { a metadata stream left unencrypted by /EncryptMetadata false: which
+    bytes veraPDF reads there is not decided, so 6.6 stays open
+    DE: ein Metadaten-Stream, den /EncryptMetadata false unverschluesselt
+    liess: welche Bytes veraPDF dort liest, ist nicht entschieden, 6.6
+    bleibt offen }
+  if FDoc.MetadataInClear then
   begin
     MarkMetadata;
     Exit;

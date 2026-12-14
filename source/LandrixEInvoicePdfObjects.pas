@@ -416,6 +416,11 @@ type
     FCryptStreams: Boolean;
     FCryptStrings: Boolean;
     FCryptAes: Boolean;
+    { /EncryptMetadata false (from /V 4 and /R 4 on); FMetaClearNum is the
+      object of the catalog's /Metadata stream (-1 without one), -2 until
+      the catalog could be read, -3 while it is looked up }
+    FCryptMetaClear: Boolean;
+    FMetaClearNum: Integer;
     FEncryptNum: Integer;
     FStreamError: string;
     FSyntax: TLandrixEInvoicePdfSyntaxSink;
@@ -451,6 +456,7 @@ type
     procedure SetupEncryption;
     function ObjectKey(ANum, AGen: Integer): TLandrixEInvoicePdfBytes;
     procedure DecryptBytes(var AData: TLandrixEInvoicePdfBytes; ANum, AGen: Integer);
+    function ClearMetaNum: Integer;
     { Tags the subtree with object and generation number and decrypts its
       strings. }
     procedure TagAndDecrypt(AObj: TLandrixEInvoicePdfObject; ANum, AGen, ADepth: Integer);
@@ -521,6 +527,13 @@ type
     property Reconstructed: Boolean read FReconstructed;
     property Encrypted: Boolean read FEncrypted;
     property CryptError: string read FCryptError;
+    { True when the document is decrypted and /EncryptMetadata false left
+      the catalog's /Metadata stream unencrypted (ISO 32000-1, 7.6.3): its
+      data are read as they stand.
+      DE: True, wenn das Dokument entschluesselt wird und /EncryptMetadata
+      false den /Metadata-Stream des Katalogs unverschluesselt liess
+      (ISO 32000-1, 7.6.3): seine Daten werden gelesen, wie sie stehen. }
+    function MetadataInClear: Boolean;
     property StreamError: string read FStreamError;
     { Position of %PDF- and the whole file.
       DE: Position von %PDF- und die ganze Datei. }
@@ -3545,6 +3558,7 @@ begin
   FCryptStreams := True;
   FCryptStrings := True;
   FEncryptNum := -1;
+  FMetaClearNum := -2;
   FHeaderPos := -1;
 end;
 
@@ -4073,6 +4087,8 @@ var
   HitNum, HitGen, HitOfs: array of Integer;
 begin
   FReconstructed := True;
+  { object numbers may change: look the metadata stream up again }
+  FMetaClearNum := -2;
   { first collect, then size the table by the number of hits: one text
     '8388608 0 obj' must not force a table of millions of entries }
   Hits := 0;
@@ -4562,7 +4578,54 @@ begin
     FCryptError := 'PDF is protected by a user password; attachments cannot be read';
     Exit;
   end;
+  { the document-level metadata stream stays in clear (ISO 32000-1, 7.6.3,
+    /EncryptMetadata, which counts from /V 4 on) }
+  FCryptMetaClear := (V >= 4) and (R >= 4) and not EncryptMetadata;
+  FMetaClearNum := -2;
   FCryptReady := True;
+end;
+
+{ The object number of the catalog's /Metadata stream, -1 without one or
+  while the catalog cannot be read yet (it may be loading: a stream read
+  for an object stream on the way to the catalog asks too). Kept once the
+  catalog was read. }
+function TLandrixEInvoicePdfDocument.ClearMetaNum: Integer;
+var
+  Cat, Raw: TLandrixEInvoicePdfObject;
+  Num: Integer;
+begin
+  if FMetaClearNum = -2 then
+  begin
+    FMetaClearNum := -3;
+    Num := -2;
+    try
+      Cat := Catalog;
+      if Cat <> nil then
+      begin
+        Num := -1;
+        Raw := Cat.RawGet('Metadata');
+        if (Raw <> nil) and (Raw.Kind = pok_Ref) then
+          Num := Raw.RefNum;
+      end;
+    finally
+      FMetaClearNum := Num;
+    end;
+  end;
+  if FMetaClearNum < 0 then
+    Result := -1
+  else
+    Result := FMetaClearNum;
+end;
+
+function TLandrixEInvoicePdfDocument.MetadataInClear: Boolean;
+var
+  M: TLandrixEInvoicePdfObject;
+begin
+  Result := False;
+  if not (FCryptReady and FCryptStreams and FCryptMetaClear) or (ClearMetaNum < 0) then
+    Exit;
+  M := Metadata;
+  Result := (M <> nil) and (M.Kind = pok_Stream);
 end;
 
 { Object key (ISO 32000-1, 7.6.2, algorithm 1): file key, object and
@@ -5069,11 +5132,13 @@ begin
   AData := Copy(FBuf, AObj.StreamPos, RawLen);
 
   { with the standard security handler the raw data is encrypted; not for
-    xref streams, the /Encrypt dictionary and objects of an object stream;
+    xref streams, the /Encrypt dictionary, objects of an object stream and
+    the catalog's metadata stream under /EncryptMetadata false;
     a stream with its own /Crypt filter is handled there (ISO 32000-1,
     7.6.5), see GetStreamData }
   if FCryptReady and FCryptStreams and not AObj.NoDecrypt and
-    (AObj.OwnerNum >= 0) and (AObj.OwnerNum <> FEncryptNum) and not HasCryptFilter(AObj) then
+    (AObj.OwnerNum >= 0) and (AObj.OwnerNum <> FEncryptNum) and not HasCryptFilter(AObj) and
+    not (FCryptMetaClear and (AObj.OwnerNum = ClearMetaNum)) then
     DecryptBytes(AData, AObj.OwnerNum, AObj.OwnerGen);
   FStreamError := '';
   Result := True;

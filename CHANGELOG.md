@@ -559,6 +559,11 @@ Supported invoice standards are documented per release.
   remaining 32-bit x86 effect on the FPU control word is described there.
 
 ### Fixed
+- PDF reader, `/EncryptMetadata false` (`/V 4`): the catalog's metadata stream is read as it stands, as ISO 32000-1
+  says; before, it was decrypted like every other stream, so its XMP became unreadable (RC4 and AES-128). Other
+  streams, also a page's metadata, are still decrypted. `MetadataInClear` of the document tells when this happens;
+  PDF/A level 1 then leaves the rules of 6.6 open. Tested with files qpdf wrote with `--cleartext-metadata`.
+- PDF/A level 1, 6.1.7.1-1: an empty stream in an encrypted document is no longer decided (it passed before).
 - CII reading: of several net payment terms (Factur-X EXTENDED), a later one with nothing but a due date and a
   description no longer gets lost when the first has no due date; its date becomes BT-9, its description is taken when
   the first has none and reported when it differs. Before, the whole term was reported as further payment term and
