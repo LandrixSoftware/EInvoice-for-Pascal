@@ -511,10 +511,14 @@ Supported invoice standards are documented per release.
   longer shown (it read as a zero rate), nor a rate of 0 for category O of a line level allowance or charge, as on
   the line itself (BR-O-05). Test `Render.Missing`; the official examples of the local corpus show no
   mark.
-- LandrixXML 0.5.1 (`a2305e0`, was 0.5.0): fixes of a complete review (many for very large or hostile input),
-  XML Schema pattern character classes as in Xerces (the validator of the KoSIT tools), the XSLT prefixes `xs` and
-  `fn` bound only where a stylesheet declares them, and a result limit for Schematron. The KoSIT, visualization,
-  rule and Peppol oracles show no difference. Reading numbers on 32-bit x86 no longer changes the process-wide
+- LandrixXML 0.6.1 (`f3b8437`, was 0.5.0). 0.5.1: fixes of a complete review (many for very large or hostile
+  input), XML Schema pattern character classes as in Xerces (the validator of the KoSIT tools), the XSLT prefixes
+  `xs` and `fn` bound only where a stylesheet declares them, and a result limit for Schematron. 0.6.0 and 0.6.1: more
+  of XPath 3.0/3.1 in the profile `xppSaxon` (EQNames, math functions, `analyze-string`, `parse-xml`, function items
+  and higher-order functions), faster positional filters; the library uses none of the renamed or
+  extended units, so nothing changes here. `addons/kosit/install-kosit.ps1` fetches the rule files from tag `v0.6.1`
+  (unchanged files, same SHA-256). The KoSIT (all corpora, report input and report), visualization, rule, Peppol,
+  Factur-X code, PDF and PDF/A oracles show no difference. Reading numbers on 32-bit x86 no longer changes the process-wide
   FPU control word, so the note on threads in `docs/validation.md` drops it.
 - Validator: a Schematron step keeps at most `MaxSchematronResults` results (new property of
   `TLandrixEInvoiceValidator`, default 10,000, 0 = no limit, as `MaxErrors` of the XML Schema step); beyond it
