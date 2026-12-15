@@ -66,7 +66,9 @@
   (-filter=Cross.Read -cross=<folder>, the last reads the first), so Delphi
   reads what FPC wrote and the other way round. Before that, the outputs of
   all these toolchains must be byte-identical (rows "same output"). Needs at
-  least two local toolchains; mac and d13-osxarm64 take no part.
+  least two local toolchains; mac and d13-osxarm64 take no part. With x86 in
+  the call (and its step done), the Windows readers read on the x86 machine
+  (rows "(x86)"): the emulator here may compute x87 results wrongly.
 
   WSL mirror: for the test runner, the Linux toolchains do not work on
   /mnt/d (9P, very slow with the thousands of corpus files) but in a copy
@@ -624,6 +626,51 @@ function Invoke-X86([string[]]$Names, [hashtable]$Codes) {
   }
 }
 
+# The cross test of the Windows readers on the x86 machine (the emulator here
+# may compute x87 results wrongly): every reader of Pairs with the cross
+# output of its writer, one after the other, in the work tree there (brought
+# up to date by the x86 step of this call). Fills $Codes["reader<-writer"].
+function Invoke-X86Cross([array]$Pairs, [hashtable]$Codes) {
+  $store = "$X86Base\$X86Store"
+  $id = "$(Get-Date -Format 'yyyyMMdd-HHmmss')-$([guid]::NewGuid().ToString('N').Substring(0, 8))"
+  $tmp = Join-Path $Root "build/x86/$id"
+  New-Item -ItemType Directory -Force $tmp | Out-Null
+  $locked = $false
+  try {
+    if ((Invoke-X86Ssh "mkdir $store\x86.lock") -ne 0) {
+      throw "x86: $store\x86.lock exists: another x86 run is active, or remove the folder after a crash"
+    }
+    $locked = $true
+    $files = @()
+    foreach ($p in $Pairs) {
+      $files += "build/$($p.Reader)/$ProgramName.exe"
+      $files += @(Get-ChildItem "build/$($p.Writer)/cross" -Filter *.xml | ForEach-Object { "build/$($p.Writer)/cross/$($_.Name)" })
+    }
+    [IO.File]::WriteAllLines("$tmp/cross.txt", [string[]]@($files | Select-Object -Unique))
+    & tar.exe --no-recursion -cf "$tmp/cross.tar" -T "$tmp/cross.txt" | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw 'tar of the cross test failed' }
+    Send-X86File @("$tmp/cross.tar") $store
+    if ((Invoke-X86Ssh "cd /d $store && (if exist build rmdir /s /q build) && tar -xf cross.tar && del cross.tar") -ne 0) {
+      throw 'unpacking the cross test failed'
+    }
+    foreach ($p in $Pairs) {
+      $key = "$($p.Reader)<-$($p.Writer)"
+      Write-Host "=== cross: $($p.Reader) reads $($p.Writer) (x86) ===" -ForegroundColor Cyan
+      $Codes[$key] = Invoke-X86Ssh "cd /d $store && build\$($p.Reader)\$ProgramName.exe . -filter=Cross.Read -cross=build\$($p.Writer)\cross"
+    }
+  } finally {
+    try {
+      if ($locked) {
+        if ((Invoke-X86Ssh "cd /d $store && ((if exist cross.tar del cross.tar) & (if exist build rmdir /s /q $store\build) & (if not exist $store\build rmdir $store\x86.lock))") -ne 0) {
+          Write-Host "  could not clean up $store on $X86Host (remove x86.lock by hand)" -ForegroundColor Red
+        }
+      }
+    } finally {
+      Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $tmp
+    }
+  }
+}
+
 # Runs one toolchain in this process; never throws.
 function Invoke-ToolchainSafe([string]$Name) {
   try {
@@ -835,9 +882,32 @@ if (-not $NoRun -and $ring.Count -ge 2) {
     }
     $results += @{ Name = "same output $($member.Name)"; Build = 0; Diag = 0; Run = $(if ($same) { 0 } else { 1 }) }
   }
+  # with the x86 machine in this call, the Windows readers read there too
+  $x86Cross = $X86Present -and $null -ne $x86Result -and -not $x86Result.Failed
+  $remote = @()
+  for ($i = 0; $i -lt $ring.Count; $i++) {
+    $reader = $ring[$i].Name
+    if ($x86Cross -and (Test-X86Toolchain $reader)) {
+      $remote += @{ Reader = $reader; Writer = $ring[($i + 1) % $ring.Count].Name }
+    }
+  }
+  $remoteCodes = @{}
+  if ($remote.Count -gt 0) {
+    try {
+      Invoke-X86Cross $remote $remoteCodes
+    } catch {
+      Write-Host "  $_" -ForegroundColor Red
+    }
+  }
   for ($i = 0; $i -lt $ring.Count; $i++) {
     $reader = $ring[$i].Name
     $writer = $ring[($i + 1) % $ring.Count].Name
+    if ($x86Cross -and (Test-X86Toolchain $reader)) {
+      $code = $remoteCodes["$reader<-$writer"]
+      if ($null -eq $code) { $code = 1 }
+      $results += @{ Name = "cross $reader<-$writer (x86)"; Build = 0; Diag = 0; Run = $code }
+      continue
+    }
     Write-Host "=== cross: $reader reads $writer ===" -ForegroundColor Cyan
     if ($reader -match '-linux') {
       & wsl.exe -e bash -lc "cd $WslWork && './build/$reader/$ProgramName' `"`$PWD`" -filter=Cross.Read '-cross=$WslRoot/build/$writer/cross'" | Out-Host
