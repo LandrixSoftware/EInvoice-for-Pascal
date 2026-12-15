@@ -33,9 +33,9 @@
     },
     {
       "name": "validator-configuration-zugferd",
-      "url": "https://github.com/LandrixSoftware/validator-configuration-zugferd/releases/download/validation-configuration-zugferd-2.5.2/validation-configuration-zugferd-2.5.2-2026-10-15.zip",
-      "file": "validation-configuration-zugferd-2.5.2-2026-10-15.zip",
-      "sha256": "43487e76edad8b7276da8266f0b1473b597be23554d1ab7fb1c828a03036eafa",
+      "url": "https://github.com/LandrixSoftware/validator-configuration-zugferd/releases/download/validation-configuration-zugferd-2.6/validation-configuration-zugferd-2.6-2027-01-04.zip",
+      "file": "validation-configuration-zugferd-2.6-2027-01-04.zip",
+      "sha256": "6bfc1cf378930b9a03d4592c5140fe35a878a96fc92704c5f62cb230f0178e44",
       "dir": "validator-configuration-zugferd",
       "unpack": true
     },

@@ -24,6 +24,8 @@ kosit-xr302/technical-cases_cius_01.03_comprehensive_test_ubl.xml	read NotMapped
 # (BT-11 is the identifier); it stays in the CII model.
 zugferd252/E08_01_Elektron_Anlage_XML.xml	read NotMapped /rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:SpecifiedProcuringProject/ram:Name
 zugferd252/XRECHNUNG_Elektron.xml	read NotMapped /rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:SpecifiedProcuringProject/ram:Name
+zugferd26/E08_01_Elektron_Anlage_XML.xml	read NotMapped /rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:SpecifiedProcuringProject/ram:Name
+zugferd26/XR03_01_Elektron.xml	read NotMapped /rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:SpecifiedProcuringProject/ram:Name
 # XRechnung CVD (vehicle data CIUS 0.9) and XRechnung 2.1 are no specification of the library.
 kosit-xr302/technical-cases_cvd_02.01a-cvd_INVOICE_ubl.xml	detect urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0#compliant#urn:xeinkauf.de:kosit:xrechnung:cvd_0.9
 kosit-xr302/technical-cases_cvd_02.01a-cvd_INVOICE_uncefact.xml	detect urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0#compliant#urn:xeinkauf.de:kosit:xrechnung:cvd_0.9

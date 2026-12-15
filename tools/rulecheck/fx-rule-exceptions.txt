@@ -1,0 +1,82 @@
+# Known differences of tools/rulecheck/fx-rule-oracle.py: file<TAB>missed RULE or file<TAB>extra RULE;
+# '*' stands for any text. Every line needs a reason in the comment above it; an unused line fails.
+
+# These EXTENDED examples carry logistics service charges (ram:SpecifiedLogisticsServiceCharge). The
+# reader takes them over as document level charges (BG-21), EXTENDED writes them back as such, and the
+# rule check judges the invoice as written; the schematron rules BR-xx-04 look at
+# ram:SpecifiedTradeAllowanceCharge only, so they do not see the charge of the source document.
+cii_zfd-0e7ba1ba-e_Beispiele_4._EXTENDED_EXTENDED_Kostenrechnung_factur-x-m-*	extra BR-IG-04
+cii_zfd-0e7ba1ba-e_Beispiele_4._EXTENDED_EXTENDED_Kostenrechnung_factur-x-m-*	extra BR-IP-04
+cii_zfd-0e7ba1ba-e_Beispiele_4._EXTENDED_EXTENDED_Kostenrechnung_factur-x-m-*	extra BR-S-04
+cii_zfd-139131b1-piele_4._EXTENDED_X19_Warenrechnung_X19_01_Warenrechnung-m-*	extra BR-IG-04
+cii_zfd-139131b1-piele_4._EXTENDED_X19_Warenrechnung_X19_01_Warenrechnung-m-*	extra BR-IP-04
+cii_zfd-139131b1-piele_4._EXTENDED_X19_Warenrechnung_X19_01_Warenrechnung-m-*	extra BR-S-04
+cii_zfd-1d3f070d-ele_4._EXTENDED_X11_Kostenrechnung_X11_01_Kostenrechnung-m-*	extra BR-IG-04
+cii_zfd-1d3f070d-ele_4._EXTENDED_X11_Kostenrechnung_X11_01_Kostenrechnung-m-*	extra BR-IP-04
+cii_zfd-1d3f070d-ele_4._EXTENDED_X11_Kostenrechnung_X11_01_Kostenrechnung-m-*	extra BR-S-04
+cii_zfd-43e1a5df-en_Examples_4._EXTENDED_EXTENDED_Kostenrechnung_factur-x-m-*	extra BR-IG-04
+cii_zfd-43e1a5df-en_Examples_4._EXTENDED_EXTENDED_Kostenrechnung_factur-x-m-*	extra BR-IP-04
+cii_zfd-43e1a5df-en_Examples_4._EXTENDED_EXTENDED_Kostenrechnung_factur-x-m-*	extra BR-S-04
+cii_zfd-5e78113b-de_Beispiele_4._EXTENDED_EXTENDED_Warenrechnung_factur-x-m-*	extra BR-IG-04
+cii_zfd-5e78113b-de_Beispiele_4._EXTENDED_EXTENDED_Warenrechnung_factur-x-m-*	extra BR-IP-04
+cii_zfd-5e78113b-de_Beispiele_4._EXTENDED_EXTENDED_Warenrechnung_factur-x-m-*	extra BR-S-04
+cii_zfd-78d4aeef-._EXTENDED_EXTENDED_Warenrechnung_EXTENDED_Warenrechnung-m-*	extra BR-IG-04
+cii_zfd-78d4aeef-._EXTENDED_EXTENDED_Warenrechnung_EXTENDED_Warenrechnung-m-*	extra BR-IP-04
+cii_zfd-78d4aeef-._EXTENDED_EXTENDED_Warenrechnung_EXTENDED_Warenrechnung-m-*	extra BR-S-04
+cii_zfd-7c8a12b8-3en_Examples_4._EXTENDED_EXTENDED_Warenrechnung_factur-x-m-*	extra BR-IG-04
+cii_zfd-7c8a12b8-3en_Examples_4._EXTENDED_EXTENDED_Warenrechnung_factur-x-m-*	extra BR-IP-04
+cii_zfd-7c8a12b8-3en_Examples_4._EXTENDED_EXTENDED_Warenrechnung_factur-x-m-*	extra BR-S-04
+cii_zfd-demodata_zugferd20_zugferd_2p0_EXTENDED_Warenrechnung-m-*	extra BR-IG-04
+cii_zfd-demodata_zugferd20_zugferd_2p0_EXTENDED_Warenrechnung-m-*	extra BR-IP-04
+cii_zfd-demodata_zugferd20_zugferd_2p0_EXTENDED_Warenrechnung-m-*	extra BR-S-04
+cii_zfd-demodata_zugferd21_zugferd_2p1_EXTENDED_Warenrechnung-factur-x-m-*	extra BR-IG-04
+cii_zfd-demodata_zugferd21_zugferd_2p1_EXTENDED_Warenrechnung-factur-x-m-*	extra BR-IP-04
+cii_zfd-demodata_zugferd21_zugferd_2p1_EXTENDED_Warenrechnung-factur-x-m-*	extra BR-S-04
+cii_zfd-documentation_zuferd211_Beispiele_EXTENDED_zugferd_2p1_EXTENDED_Warenrechnung-m-*	extra BR-IG-04
+cii_zfd-documentation_zuferd211_Beispiele_EXTENDED_zugferd_2p1_EXTENDED_Warenrechnung-m-*	extra BR-IP-04
+cii_zfd-documentation_zuferd211_Beispiele_EXTENDED_zugferd_2p1_EXTENDED_Warenrechnung-m-*	extra BR-S-04
+cii_zfd-documentation_zugferd20_Beispiele_EXTENDED_zugferd_2p0_EXTENDED_Warenrechnung-m-*	extra BR-IG-04
+cii_zfd-documentation_zugferd20_Beispiele_EXTENDED_zugferd_2p0_EXTENDED_Warenrechnung-m-*	extra BR-IP-04
+cii_zfd-documentation_zugferd20_Beispiele_EXTENDED_zugferd_2p0_EXTENDED_Warenrechnung-m-*	extra BR-S-04
+cii_zfd-documentation_zugferd21de_Beispiele_EXTENDED_factur-x-m-*	extra BR-IG-04
+cii_zfd-documentation_zugferd21de_Beispiele_EXTENDED_factur-x-m-*	extra BR-IP-04
+cii_zfd-documentation_zugferd21de_Beispiele_EXTENDED_factur-x-m-*	extra BR-S-04
+cii_zfd-ff44b6f3-EXTENDED_EXTENDED_Kostenrechnung_EXTENDED_Kostenrechnung-m-*	extra BR-IG-04
+cii_zfd-ff44b6f3-EXTENDED_EXTENDED_Kostenrechnung_EXTENDED_Kostenrechnung-m-*	extra BR-IP-04
+cii_zfd-ff44b6f3-EXTENDED_EXTENDED_Kostenrechnung_EXTENDED_Kostenrechnung-m-*	extra BR-S-04
+z26_X11_01_Kostenrechnung-m-*	extra BR-IG-04
+z26_X11_01_Kostenrechnung-m-*	extra BR-IP-04
+z26_X11_01_Kostenrechnung-m-*	extra BR-S-04
+z26_X19_01_Warenrechnung-m-*	extra BR-IG-04
+z26_X19_01_Warenrechnung-m-*	extra BR-IP-04
+z26_X19_01_Warenrechnung-m-*	extra BR-S-04
+
+# The line-2c and line-3c mutants move one line net amount by exactly the tolerance of BR-FXEXT-CO-10 and -CO-13
+# (0.01 per line). In these documents KoSIT reports the difference as a violation, in others of the same kind it
+# does not; the native check compares exact cents and accepts a difference equal to the tolerance, as the
+# schematron's 'le' reads. Not decided yet whether to follow KoSIT there.
+cii_Gesamtbeispiel-Alles-Skonto2-ciiextended-25-m-line-2c.xml	missed BR-FXEXT-CO-10
+cii_Gesamtbeispiel-Alles-ciiextended-25-m-line-2c.xml	missed BR-FXEXT-CO-10
+cii_Gesamtbeispiel-Nettoziel-ciiextended-25-m-line-2c.xml	missed BR-FXEXT-CO-10
+cii_Gesamtbeispiel-Nettoziel-ciiextended-25-m-line-2c.xml	missed BR-FXEXT-CO-13
+cii_Gesamtbeispiel-Skonto1-ciiextended-25-m-line-2c.xml	missed BR-FXEXT-CO-10
+cii_Gesamtbeispiel-Skonto1-ciiextended-25-m-line-2c.xml	missed BR-FXEXT-CO-13
+cii_Gesamtbeispiel-Skonto2-ciiextended-25-m-line-2c.xml	missed BR-FXEXT-CO-10
+cii_Gesamtbeispiel-Skonto2-ciiextended-25-m-line-2c.xml	missed BR-FXEXT-CO-13
+cii_Gesamtbeispiel-ciiextended-25-m-line-2c.xml	missed BR-FXEXT-CO-10
+cii_Gesamtbeispiel-ciiextended-25-m-line-2c.xml	missed BR-FXEXT-CO-13
+cii_SammelrechnungLieferscheine-ciiextended-25-m-line-3c.xml	missed BR-FXEXT-CO-10
+cii_SammelrechnungLieferscheine-ciiextended-25-m-line-3c.xml	missed BR-FXEXT-CO-13
+cii_zfd-06c97a21-rnogutschrift_zur_Rechnung_X16_01_Stornogutschrift_zu_RE-m-line-2c.xml	missed BR-FXEXT-CO-10
+cii_zfd-06c97a21-rnogutschrift_zur_Rechnung_X16_01_Stornogutschrift_zu_RE-m-line-2c.xml	missed BR-FXEXT-CO-13
+cii_zfd-1cd51a81-EXTENDED_Rechnungskorrektur_EXTENDED_Rechnungskorrektur-m-line-2c.xml	missed BR-FXEXT-CO-10
+cii_zfd-2378f6d7-XTENDED_X14_Rechnungskorrektur_X14_01_Rechnungskorrektur-m-line-2c.xml	missed BR-FXEXT-CO-10
+cii_zfd-7fd2bb1c-xamples_4._EXTENDED_EXTENDED_Rechnungskorrektur_factur-x-m-line-2c.xml	missed BR-FXEXT-CO-10
+cii_zfd-99408da9-ispiele_4._EXTENDED_EXTENDED_Rechnungskorrektur_factur-x-m-line-2c.xml	missed BR-FXEXT-CO-10
+cii_zfd-ff745dc9-rift_zur_Rechnung_X16_02_Rechnung_f_r_Storno_Gutschrift_-m-line-2c.xml	missed BR-FXEXT-CO-10
+cii_zfd-ff745dc9-rift_zur_Rechnung_X16_02_Rechnung_f_r_Storno_Gutschrift_-m-line-2c.xml	missed BR-FXEXT-CO-13
+z26_X14_01_Rechnungskorrektur-m-line-2c.xml	missed BR-FXEXT-CO-10
+z26_X16_01_Stornogutschrift_zu_RE-m-line-2c.xml	missed BR-FXEXT-CO-10
+z26_X16_01_Stornogutschrift_zu_RE-m-line-2c.xml	missed BR-FXEXT-CO-13
+z26_X16_02_Rechnung_fuer_Storno_Gutschrift_-m-line-2c.xml	missed BR-FXEXT-CO-10
+z26_X16_02_Rechnung_fuer_Storno_Gutschrift_-m-line-2c.xml	missed BR-FXEXT-CO-13

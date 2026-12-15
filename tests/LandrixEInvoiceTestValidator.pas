@@ -30,9 +30,9 @@
   the Peppol BIS files (*-peppol.xml) with the Peppol BIS configuration of
   addons/java-tools and the Peppol schematron of tests/data/local/kosit/peppol.
   Validator.ZugferdOutputs, registered last as well, checks the ZUGFeRD
-  files (*-cii*-25.xml) with the ZUGFeRD 2.5.2 configuration of
+  files (*-cii*-25.xml) with the ZUGFeRD 2.6 configuration of
   addons/java-tools, whose Schematron sources are compiled (ZugferdRuleMap,
-  paths below its Schema/factur-x-1.09.2 folder); skipped without that configuration.
+  paths below its Schema/factur-x-1.10 folder); skipped without that configuration.
   Validation.Xml checks LandrixEInvoiceValidation with the small configuration
   (verdict from KoSIT, reading, the predicted findings of the own rule check
   on a generated XRechnung; without a configuration no verdict);
@@ -611,11 +611,11 @@ const
   { the Schematron step of each profile (a wrapper XSLT of the configuration
     importing the profile's XSLT) and the source of that XSLT }
   ZugferdRuleMap: array[0..4, 0..1] of string = (
-    ('Factur-X-1.09.2_MINIMUM.xslt', '0_Factur-X_1.09.2_MINIMUM/FACTUR-X_MINIMUM.sch'),
-    ('Factur-X-1.09.2_BASICWL.xslt', '1_Factur-X_1.09.2_BASICWL/FACTUR-X_BASIC-WL.sch'),
-    ('Factur-X-1.09.2_BASIC.xslt', '2_Factur-X_1.09.2_BASIC/FACTUR-X_BASIC.sch'),
-    ('Factur-X-1.09.2_EN16931.xslt', '3_Factur-X_1.09.2_EN16931/FACTUR-X_EN16931.sch'),
-    ('Factur-X-1.09.2_EXTENDED.xslt', '4_Factur-X_1.09.2_EXTENDED/FACTUR-X_EXTENDED.sch'));
+    ('Factur-X-1.10_MINIMUM.xslt', '0_Factur-X_1.10.0_MINIMUM/FACTUR-X_MINIMUM.sch'),
+    ('Factur-X-1.10_BASICWL.xslt', '1_Factur-X_1.10.0_BASICWL/FACTUR-X_BASIC-WL.sch'),
+    ('Factur-X-1.10_BASIC.xslt', '2_Factur-X_1.10.0_BASIC/FACTUR-X_BASIC.sch'),
+    ('Factur-X-1.10_EN16931.xslt', '3_Factur-X_1.10.0_EN16931/FACTUR-X_EN16931.sch'),
+    ('Factur-X-1.10_EXTENDED.xslt', '4_Factur-X_1.10.0_EXTENDED/FACTUR-X_EXTENDED.sch'));
 
 { the ZUGFeRD configuration with its own Schematron sources; nil if the
   configuration or a source is missing (e.g. another version installed) }
@@ -627,7 +627,7 @@ begin
   Result := nil;
   Dir := RepositoryRoot + 'addons' + PathDelim + 'java-tools' + PathDelim + 'validator-configuration-zugferd' +
     PathDelim;
-  Schema := Dir + 'Schema' + PathDelim + 'factur-x-1.09.2' + PathDelim;
+  Schema := Dir + 'Schema' + PathDelim + 'factur-x-1.10' + PathDelim;
   if not FileExists(Dir + 'scenarios.xml') then
     Exit;
   for I := Low(ZugferdRuleMap) to High(ZugferdRuleMap) do
@@ -651,7 +651,7 @@ var
 begin
   V := NewZugferdValidator;
   if V = nil then
-    Skip('no ZUGFeRD 2.5.2 configuration (addons/java-tools)')
+    Skip('no ZUGFeRD 2.6 configuration (addons/java-tools)')
   else
     { no known rejection ('' names no file) }
     CheckOutputs(V, ['*-cii*-25.xml'], [''], 'ZUGFeRD');
@@ -1157,7 +1157,7 @@ begin
       S.Free;
     end;
     CheckEquals(Ord(ev_Incomplete), Ord(ValidateBytes(DV, BuildHybridPdf('factur-x.xml', Doc,
-      TLandrixEInvoiceTargets.FacturX('1.09', epr_EN16931), True), R)), 'no invoice verdict');
+      TLandrixEInvoiceTargets.FacturX('1.10', epr_EN16931), True), R)), 'no invoice verdict');
     CheckPdfStatus(R, evr_Incomplete, evr_Passed, evr_Incomplete, 'no invoice');
     CheckStatus(R, evr_Failed, evr_NotRun, evr_NotRun, 'no invoice');
     CheckEqualsStr('read::error', Findings(R), 'no invoice findings');
@@ -2166,10 +2166,10 @@ begin
     { German tax law on request: BASIC WL between German parties as XML gets
       LX-DE-01, as hybrid PDF BR-HYBRID-DE-02 says it and LX-DE-01 stays out }
     Off.Options.Advisory := [eaf_German];
-    ValidateBytes(Off, InvoiceBytes(TLandrixEInvoiceTargets.FacturX('1.09', epr_BasicWL), True), R);
+    ValidateBytes(Off, InvoiceBytes(TLandrixEInvoiceTargets.FacturX('1.10', epr_BasicWL), True), R);
     CheckEqualsStr('hint:LX-DE-01:warning', Findings(R), 'LX-DE-01 for XML: ' + Findings(R));
-    ValidateBytes(Off, BuildHybridPdf('factur-x.xml', InvoiceBytes(TLandrixEInvoiceTargets.FacturX('1.09',
-      epr_BasicWL), True), TLandrixEInvoiceTargets.FacturX('1.09', epr_BasicWL), True), R);
+    ValidateBytes(Off, BuildHybridPdf('factur-x.xml', InvoiceBytes(TLandrixEInvoiceTargets.FacturX('1.10',
+      epr_BasicWL), True), TLandrixEInvoiceTargets.FacturX('1.10', epr_BasicWL), True), R);
     Check(Pos('BR-HYBRID-DE-02', Findings(R)) > 0, 'BR-HYBRID-DE-02 for the PDF: ' + Findings(R));
     Check(Pos('LX-DE-01', Findings(R)) = 0, 'no LX-DE-01 for the PDF: ' + Findings(R));
     Off.Options.Advisory := [];

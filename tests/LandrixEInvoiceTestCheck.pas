@@ -80,15 +80,15 @@ begin
     tk_Peppol:
       Result := SpecFor(TLandrixEInvoiceTargets.PeppolBIS('3.0'));
     tk_FXMinimum:
-      Result := SpecFor(TLandrixEInvoiceTargets.FacturX('1.09', epr_Minimum));
+      Result := SpecFor(TLandrixEInvoiceTargets.FacturX('1.10', epr_Minimum));
     tk_FXBasicWL:
-      Result := SpecFor(TLandrixEInvoiceTargets.FacturX('1.09', epr_BasicWL));
+      Result := SpecFor(TLandrixEInvoiceTargets.FacturX('1.10', epr_BasicWL));
     tk_FXBasic:
-      Result := SpecFor(TLandrixEInvoiceTargets.FacturX('1.09', epr_Basic));
+      Result := SpecFor(TLandrixEInvoiceTargets.FacturX('1.10', epr_Basic));
     tk_FXEN16931:
-      Result := SpecFor(TLandrixEInvoiceTargets.FacturX('1.09', epr_EN16931));
+      Result := SpecFor(TLandrixEInvoiceTargets.FacturX('1.10', epr_EN16931));
   else
-    Result := SpecFor(TLandrixEInvoiceTargets.FacturX('1.09', epr_Extended));
+    Result := SpecFor(TLandrixEInvoiceTargets.FacturX('1.10', epr_Extended));
   end;
 end;
 
@@ -339,7 +339,7 @@ begin
     Invoice.PrecedingInvoiceReferences.AddPrecedingInvoiceReference.ID := ' '
   else if AID = 'BR-57' then
     Invoice.DeliveryInformation.Address.City := 'Bonn'
-  else if (AID = 'BR-61') or (AID = 'BR-DE-23-a') then
+  else if (AID = 'BR-61') or (AID = 'BR-50') or (AID = 'BR-DE-23-a') then
     Payment.FinancialAccount := ' '
   else if AID = 'BR-62' then
     Seller.ElectronicAddressSellerBuyerSchemeID := ' '
@@ -530,7 +530,7 @@ begin
     Invoice.InvoicePeriodEndDate := EncodeDate(2026, 10, 10);
     Line.InvoiceLinePeriodEndDate := EncodeDate(2026, 10, 11);
   end
-  else if AID = 'PEPPOL-EN16931-R120' then
+  else if (AID = 'PEPPOL-EN16931-R120') or (AID = 'BR-FXEXT-CO-32') then
     Line.LineAmount := 99
   else if AID = 'PEPPOL-EN16931-R121' then
     Line.BaseQuantity := -1
@@ -672,7 +672,7 @@ type
   end;
 
 const
-  RuleCases: array[0..158] of TRuleCase = (
+  RuleCases: array[0..161] of TRuleCase = (
     (ID: 'BR-02'; Target: tk_FXMinimum; NotApplicable: tk_None),
     (ID: 'BR-03'; Target: tk_XRUBL; NotApplicable: tk_None),
     (ID: 'BR-04'; Target: tk_XRCII; NotApplicable: tk_None),
@@ -709,6 +709,8 @@ const
     (ID: 'BR-56'; Target: tk_XRUBL; NotApplicable: tk_FXMinimum),
     (ID: 'BR-57'; Target: tk_FXExtended; NotApplicable: tk_FXMinimum),
     (ID: 'BR-61'; Target: tk_XRUBL; NotApplicable: tk_XRCII),
+    (ID: 'BR-61'; Target: tk_FXEN16931; NotApplicable: tk_FXMinimum),
+    (ID: 'BR-50'; Target: tk_FXBasicWL; NotApplicable: tk_XRCII),
     (ID: 'BR-62'; Target: tk_Peppol; NotApplicable: tk_XRUBL),
     (ID: 'BR-63'; Target: tk_Peppol; NotApplicable: tk_FXEN16931),
     (ID: 'BR-64'; Target: tk_XRUBL; NotApplicable: tk_FXBasicWL),
@@ -766,7 +768,7 @@ const
     (ID: 'BR-CO-22'; Target: tk_XRUBL; NotApplicable: tk_FXExtended),
     (ID: 'BR-CO-23'; Target: tk_FXExtended; NotApplicable: tk_FXBasicWL),
     (ID: 'BR-CO-24'; Target: tk_Peppol; NotApplicable: tk_FXExtended),
-    (ID: 'BR-CO-25'; Target: tk_FXExtended; NotApplicable: tk_FXEN16931),
+    (ID: 'BR-CO-25'; Target: tk_FXExtended; NotApplicable: tk_FXMinimum),
     (ID: 'BR-CO-26'; Target: tk_FXMinimum; NotApplicable: tk_None),
     (ID: 'BR-FXEXT-CO-04'; Target: tk_FXExtended; NotApplicable: tk_FXEN16931),
     (ID: 'BR-DE-17'; Target: tk_XRUBL; NotApplicable: tk_Peppol),
@@ -826,6 +828,7 @@ const
     (ID: 'PEPPOL-EN16931-R130'; Target: tk_XRCII; NotApplicable: tk_FXExtended),
     (ID: 'BR-DEC-15'; Target: tk_XRCII; NotApplicable: tk_XRUBL),
     (ID: 'BR-FXEXT-08'; Target: tk_FXExtended; NotApplicable: tk_FXEN16931),
+    (ID: 'BR-FXEXT-CO-32'; Target: tk_FXExtended; NotApplicable: tk_FXEN16931),
     (ID: 'CII-SR-467'; Target: tk_XRCII; NotApplicable: tk_XRUBL),
     (ID: 'CII-SR-468'; Target: tk_FXEN16931; NotApplicable: tk_FXMinimum),
     (ID: 'UBL-SR-47'; Target: tk_Peppol; NotApplicable: tk_FXEN16931),
@@ -884,7 +887,7 @@ var
 begin
   Invoice := TLandrixInvoice.Create;
   try
-    Check(LandrixEInvoiceCheckRule(Invoice, SpecFor(TLandrixEInvoiceTargets.FacturX('1.09', epr_EN16931)),
+    Check(LandrixEInvoiceCheckRule(Invoice, SpecFor(TLandrixEInvoiceTargets.FacturX('1.10', epr_EN16931)),
       'LX-CC-01', nil), 'EN 16931 needs no payment means');
     Invoice.InvoiceTypeCode := itc_DebitNote;
     Check(not LandrixEInvoiceCheckRule(Invoice, SpecFor(TLandrixEInvoiceTargets.XRechnung('3.0', esy_CII)),
@@ -1028,9 +1031,9 @@ end;
 procedure TestRuleCases;
 const
   { BR-51 is a warning in UBL (Peppol: 3), PEPPOL-EN16931-R120, BR-CL-21 and
-    BR-CL-23 in XRechnung (1 UBL, 2 CII) }
+    BR-CL-23 in XRechnung (1 UBL, 2 CII), BR-CO-25 in Factur-X 1.10 }
   WarningRules = ' BR-DE-17 BR-DE-19 BR-DE-20 BR-DE-26 BR-DE-27 BR-DE-28 BR-51@3 PEPPOL-EN16931-R120@2 ' +
-    'BR-CL-21@1 BR-CL-23@2 ';
+    'BR-CL-21@1 BR-CL-23@2 BR-CO-25 BR-FXEXT-CO-32 ';
 var
   Invoice: TLandrixInvoice;
   D: TLandrixEInvoiceDiagnostics;
@@ -1241,6 +1244,43 @@ begin
     Sub.ItemAttributes.AddItemAttribute.Name := 'Colour';
     Check(not LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_XRUBL), 'BR-54', nil), 'UBL sub line attribute without value');
     Check(not LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_XRCII), 'BR-54', nil), 'CII sub line attribute without value');
+  finally
+    Invoice.Free;
+  end;
+end;
+
+{ BR-FXEXT-xx-01 (Factur-X 1.10) counts the lines without status or with
+  status DETAIL: a GROUP line (derived from its sub lines) and an INFORMATION
+  line of a category without breakdown pass, a DETAIL line does not. }
+procedure TestVatGroupLines;
+var
+  Invoice: TLandrixInvoice;
+  Sub: TLandrixInvoiceLine;
+begin
+  Invoice := TLandrixInvoice.Create;
+  try
+    FillComplete(Invoice);
+    Invoice.InvoiceLines[0].TaxCategory := idtfcc_Z_ZeroRatedGoods;
+    Invoice.InvoiceLines[0].TaxPercent := 0;
+    Check(not LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_FXExtended), 'BR-FXEXT-Z-01', nil),
+      'a line without status counts');
+    Sub := Invoice.InvoiceLines[0].SubInvoiceLines.AddInvoiceLine;
+    Sub.ID := '1.1';
+    Sub.TaxCategory := idtfcc_S_StandardRate;
+    Sub.TaxPercent := Invoice.TaxAmountSubtotals[0].TaxPercent;
+    Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_FXExtended), 'BR-FXEXT-Z-01', nil),
+      'a GROUP line does not count');
+    Sub.TaxCategory := idtfcc_Z_ZeroRatedGoods;
+    Sub.TaxPercent := 0;
+    Check(not LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_FXExtended), 'BR-FXEXT-Z-01', nil),
+      'a DETAIL sub line counts');
+    Invoice.InvoiceLines[0].SubInvoiceLines.Clear;
+    Invoice.InvoiceLines[0].LineStatusReasonCode := ilsrc_Information;
+    Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_FXExtended), 'BR-FXEXT-Z-01', nil),
+      'an INFORMATION line does not count');
+    Invoice.InvoiceLines[0].LineStatusReasonCode := ilsrc_Detail;
+    Check(not LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_FXExtended), 'BR-FXEXT-Z-01', nil),
+      'a DETAIL line counts');
   finally
     Invoice.Free;
   end;
@@ -1879,6 +1919,18 @@ begin
   end;
 end;
 
+{ The group as the rule identifiers of target AKind name it: Factur-X 1.10
+  names AF and AG IG and IP. }
+function GroupOf(AKind: TTargetKind; const AGroup: string): string;
+begin
+  Result := AGroup;
+  if AKind >= tk_FXMinimum then
+    if AGroup = 'AF' then
+      Result := 'IG'
+    else if AGroup = 'AG' then
+      Result := 'IP';
+end;
+
 function HasVatGroupRule(D: TLandrixEInvoiceDiagnostics; const AGroup: string): Boolean;
 var
   I: TLandrixEInvoiceListIndex;
@@ -1914,17 +1966,29 @@ begin
         begin
           D.Clear;
           LandrixEInvoiceCheckInvoice(Invoice, SpecOf(K), D);
-          Check(not HasVatGroupRule(D, VatGroupCases[G].Group) and
-            not HasRule(D, 'BR-FXEXT-' + VatGroupCases[G].Group + '-01'), VatGroupCases[G].Group +
+          Check(not HasVatGroupRule(D, GroupOf(K, VatGroupCases[G].Group)) and
+            not HasRule(D, 'BR-FXEXT-' + GroupOf(K, VatGroupCases[G].Group) + '-01'), VatGroupCases[G].Group +
             ' passes target ' + IntToStr(Ord(K)) + ': ' + string(D.ToText));
         end;
         { BR-FXEXT-xx-01: EXTENDED only, a use without breakdown }
-        ID := 'BR-FXEXT-' + VatGroupCases[G].Group + '-01';
+        ID := 'BR-FXEXT-' + GroupOf(tk_FXExtended, VatGroupCases[G].Group) + '-01';
         Invoice.TaxAmountSubtotals.Clear;
-        Check(not LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_FXExtended), TLandrixEInvoiceString(ID), nil),
+        D.Clear;
+        Check(not LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_FXExtended), TLandrixEInvoiceString(ID), D),
           ID + ' violated');
+        if D.Count = 1 then
+          CheckEqualsInvoiceStr(TLandrixEInvoiceString(ID), D[0].RuleID, ID + ' rule of the diagnostic');
         Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_FXEN16931), TLandrixEInvoiceString(ID), nil),
           ID + ' only in EXTENDED');
+        { the name of another rule set does not apply }
+        if GroupOf(tk_FXExtended, VatGroupCases[G].Group) <> VatGroupCases[G].Group then
+        begin
+          Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_FXExtended),
+            TLandrixEInvoiceString('BR-FXEXT-' + VatGroupCases[G].Group + '-01'), nil),
+            VatGroupCases[G].Group + ': the CEN 1.3.16 name does not apply to Factur-X 1.10');
+          Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_XRUBL), TLandrixEInvoiceString(ID), nil),
+            ID + ': the Factur-X 1.10 name does not apply to XRechnung');
+        end;
       finally
         Invoice.Free;
       end;
@@ -1995,11 +2059,13 @@ begin
     Invoice.TaxAmountSubtotals[0].TaxableAmount := CentsValue(10099);
     Check(not LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_XRUBL), 'BR-Z-08', nil), 'UBL Z: exact');
     Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_XRCII), 'BR-Z-08', nil), 'CII Z: 0.99 tolerated');
-    { 1.00 above the lines: the CEN schematron is strict, Factur-X inclusive
-      below the taxable amount }
+    { 1.00 above the lines: strict in the CEN schematron and in Factur-X 1.10
+      (until 1.09 Factur-X tolerated it) }
     Invoice.TaxAmountSubtotals[0].TaxableAmount := 101;
     Check(not LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_XRCII), 'BR-Z-08', nil), 'CEN CII Z: 1.00 above');
-    Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_FXEN16931), 'BR-Z-08', nil), 'Factur-X Z: 1.00 above');
+    Check(not LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_FXEN16931), 'BR-Z-08', nil), 'Factur-X Z: 1.00 above');
+    Invoice.TaxAmountSubtotals[0].TaxableAmount := CentsValue(10099);
+    Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_FXEN16931), 'BR-Z-08', nil), 'Factur-X Z: 0.99 above');
     Invoice.TaxAmountSubtotals[0].TaxableAmount := 99;
     Check(not LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_FXEN16931), 'BR-Z-08', nil), 'Factur-X Z: 1.00 below');
     { UBL needs an invoice line for the breakdown }
@@ -2016,6 +2082,9 @@ begin
     Invoice.InvoiceLines[0].TaxPercent := 0;
     Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_XRUBL), 'BR-AF-05', nil), 'UBL AF: rate 0');
     Check(not LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_XRCII), 'BR-AF-05', nil), 'CII AF: rate 0');
+    Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_FXEN16931), 'BR-IG-05', nil), 'Factur-X 1.10 IG: rate 0');
+    Invoice.InvoiceLines[0].TaxPercent := -1;
+    Check(not LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_FXEN16931), 'BR-IG-05', nil), 'Factur-X 1.10 IG: rate -1');
   finally
     Invoice.Free;
   end;
@@ -2042,7 +2111,8 @@ begin
   end;
 end;
 
-{ BR-CO-09 per syntax: UBL knows SS, CII AN; EL (Greece) is valid in both.
+{ BR-CO-09 per syntax: UBL knows SS, CII AN, Factur-X 1.10 SS (not AN);
+  EL (Greece) is valid in all.
   BR-CO-18 in CII: the CEN schematron needs lines, Factur-X does not. }
 procedure TestVatIdentifiers;
 var
@@ -2054,9 +2124,11 @@ begin
     Invoice.AccountingSupplierParty.VATCompanyID := 'SS123';
     Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_XRUBL), 'BR-CO-09', nil), 'UBL SS');
     Check(not LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_XRCII), 'BR-CO-09', nil), 'CII SS');
+    Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_FXEN16931), 'BR-CO-09', nil), 'Factur-X 1.10 SS');
     Invoice.AccountingSupplierParty.VATCompanyID := 'AN123';
     Check(not LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_XRUBL), 'BR-CO-09', nil), 'UBL AN');
     Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_XRCII), 'BR-CO-09', nil), 'CII AN');
+    Check(not LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_FXEN16931), 'BR-CO-09', nil), 'Factur-X 1.10 AN');
     { a fullwidth DE is no country code, on every compiler }
     Invoice.AccountingSupplierParty.VATCompanyID := TLandrixEInvoiceString(WideChar($FF24)) +
       TLandrixEInvoiceString(WideChar($FF25)) + TLandrixEInvoiceString('123');
@@ -2065,6 +2137,7 @@ begin
     Invoice.AccountingSupplierParty.VATCompanyID := 'EL123';
     Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_XRCII), 'BR-CO-09', nil), 'CII EL');
     Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_XRUBL), 'BR-CO-09', nil), 'UBL EL');
+    Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_FXEN16931), 'BR-CO-09', nil), 'Factur-X 1.10 EL');
     { CII also writes the invoicee and, in EXTENDED, the payee VAT identifier }
     Invoice.InvoiceeParty.Name := 'Invoicee';
     Invoice.InvoiceeParty.VATCompanyID := 'XX1';
@@ -2098,6 +2171,7 @@ end;
 procedure TestTermsAndSeller;
 var
   Invoice: TLandrixInvoice;
+  D: TLandrixEInvoiceDiagnostics;
 begin
   Invoice := TLandrixInvoice.Create;
   try
@@ -2111,7 +2185,32 @@ begin
     Invoice.PaymentTermCashDiscount1Days := 10;
     Invoice.PaymentTermCashDiscount1Percent := 2;
     Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_FXExtended), 'BR-CO-25', nil), 'cash discount');
+    { Factur-X 1.10: a warning from BASIC WL on; below EXTENDED a cash
+      discount is the #SKONTO# text, in EXTENDED it needs the issue date
+      (its due date) or its text }
+    Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_FXBasicWL), 'BR-CO-25', nil), 'BASIC WL: #SKONTO# text');
+    Invoice.InvoiceIssueDate := 0;
+    Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_FXEN16931), 'BR-CO-25', nil), 'EN 16931: #SKONTO# text');
+    Check(not LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_FXExtended), 'BR-CO-25', nil),
+      'EXTENDED: cash discount without due date and text');
+    Invoice.PaymentTermCashDiscount1Note := '2 % within 10 days';
+    Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_FXExtended), 'BR-CO-25', nil), 'EXTENDED: cash discount text');
+    Invoice.PaymentTermCashDiscount1Note := '';
     Invoice.PaymentTermsType := iptt_None;
+    D := TLandrixEInvoiceDiagnostics.Create;
+    try
+      Check(not LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_FXBasicWL), 'BR-CO-25', D), 'BASIC WL: no terms');
+      Check((D.Count = 1) and (D[0].Severity = eds_Warning), 'BR-CO-25 is a warning: ' + string(D.ToText));
+      Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_FXMinimum), 'BR-CO-25', nil), 'not in MINIMUM');
+      { below EXTENDED the note is part of the terms text, which needs a terms type }
+      Invoice.PaymentTermNetNote := 'Net 30 days';
+      Check(not LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_FXBasicWL), 'BR-CO-25', nil),
+        'BASIC WL: a note without terms type is not written');
+      Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_FXExtended), 'BR-CO-25', nil), 'EXTENDED: the note is written');
+      Invoice.PaymentTermNetNote := '';
+    finally
+      D.Free;
+    end;
     Invoice.PayableAmount := 0;
     Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_FXExtended), 'BR-CO-25', nil), 'nothing due');
     Invoice.AccountingSupplierParty.VATCompanyID := '';
@@ -2599,6 +2698,80 @@ begin
     Invoice.PayableAmount := 100;
     Check(not RuleHolds(Invoice, tk_XRUBL, 'BR-DEX-09'), 'BR-DEX-09 without third-party payments');
     Check(RuleHolds(Invoice, tk_XRUBL, 'BR-CO-16'), 'BR-CO-16 gives way');
+  finally
+    Invoice.Free;
+  end;
+end;
+
+{ BR-FXEXT-CO-32 (Factur-X 1.10 EXTENDED): the net amount of a DETAIL line
+  is quantity x (net price / base quantity) + charges - allowances; the
+  difference rounded to the smallest currency unit may be 2 of them (below
+  2.5); GROUP and INFORMATION lines are not checked. }
+procedure TestLineAmountCO32;
+var
+  Invoice: TLandrixInvoice;
+  Line, Sub: TLandrixInvoiceLine;
+begin
+  Invoice := TLandrixInvoice.Create;
+  try
+    FillComplete(Invoice);
+    Line := Invoice.InvoiceLines[0];
+    Line.Quantity := 3;
+    Line.NetPriceAmount := 10;
+    Line.BaseQuantity := 3;
+    Line.BaseQuantityUnitCode := Line.UnitCode;
+    Line.LineAmount := 10;
+    Check(RuleHolds(Invoice, tk_FXExtended, 'BR-FXEXT-CO-32'), 'CO-32: 10.00');
+    Line.LineAmount := CentsValue(1002);
+    Check(RuleHolds(Invoice, tk_FXExtended, 'BR-FXEXT-CO-32'), 'CO-32: 10.02');
+    Line.LineAmount := CentsValue(998);
+    Check(RuleHolds(Invoice, tk_FXExtended, 'BR-FXEXT-CO-32'), 'CO-32: 9.98');
+    Line.LineAmount := CentsValue(1003);
+    Check(not RuleHolds(Invoice, tk_FXExtended, 'BR-FXEXT-CO-32'), 'CO-32: 10.03');
+    Line.LineAmount := CentsValue(997);
+    Check(not RuleHolds(Invoice, tk_FXExtended, 'BR-FXEXT-CO-32'), 'CO-32: 9.97');
+    Check(RuleHolds(Invoice, tk_FXEN16931, 'BR-FXEXT-CO-32'), 'CO-32: EXTENDED only');
+    { currencies without minor unit: 2 whole units }
+    Invoice.InvoiceCurrencyCode := 'JPY';
+    Line.LineAmount := 12;
+    Check(RuleHolds(Invoice, tk_FXExtended, 'BR-FXEXT-CO-32'), 'CO-32: JPY 12');
+    Line.LineAmount := 13;
+    Check(not RuleHolds(Invoice, tk_FXExtended, 'BR-FXEXT-CO-32'), 'CO-32: JPY 13');
+    Invoice.InvoiceCurrencyCode := 'EUR';
+    { line allowances and charges }
+    Line.LineAmount := 10;
+    with Line.AllowanceCharges.AddAllowanceCharge do
+    begin
+      ChargeIndicator := False;
+      Amount := 1;
+    end;
+    Check(not RuleHolds(Invoice, tk_FXExtended, 'BR-FXEXT-CO-32'), 'CO-32: allowance ignored');
+    Line.LineAmount := 9;
+    Check(RuleHolds(Invoice, tk_FXExtended, 'BR-FXEXT-CO-32'), 'CO-32: with allowance');
+    Line.AllowanceCharges.Clear;
+    { a GROUP line is not checked, its DETAIL sub line is }
+    Line.LineAmount := 50;
+    Sub := Line.SubInvoiceLines.AddInvoiceLine;
+    Sub.ID := '1.1';
+    Sub.Name := 'Sub item';
+    Sub.Quantity := 2;
+    Sub.UnitCode := Line.UnitCode;
+    Sub.NetPriceAmount := 25;
+    Sub.LineAmount := 50;
+    Check(RuleHolds(Invoice, tk_FXExtended, 'BR-FXEXT-CO-32'), 'CO-32: GROUP line not checked');
+    Sub.LineAmount := 49;
+    Check(not RuleHolds(Invoice, tk_FXExtended, 'BR-FXEXT-CO-32'), 'CO-32: DETAIL sub line checked');
+    Line.SubInvoiceLines.Clear;
+    Line.LineStatusReasonCode := ilsrc_Information;
+    Check(RuleHolds(Invoice, tk_FXExtended, 'BR-FXEXT-CO-32'), 'CO-32: INFORMATION line not checked');
+    Line.LineStatusReasonCode := ilsrc_Detail;
+    Check(not RuleHolds(Invoice, tk_FXExtended, 'BR-FXEXT-CO-32'), 'CO-32: DETAIL line checked');
+    Line.LineAmount := 10;
+    Check(RuleHolds(Invoice, tk_FXExtended, 'BR-FXEXT-CO-32'), 'CO-32: DETAIL line 10.00');
+    { 30.00 would hold with the base quantity counted as 1 }
+    Line.LineAmount := 30;
+    Line.BaseQuantity := Thousandths(1) / 100000000;
+    Check(not RuleHolds(Invoice, tk_FXExtended, 'BR-FXEXT-CO-32'), 'CO-32: base quantity written as 0');
   finally
     Invoice.Free;
   end;
@@ -3126,6 +3299,8 @@ begin
   RegisterTest('Check.PayeeLikeSeller', TestPayeeLikeSeller);
   RegisterTest('Check.DirectDebitGroups', TestDirectDebitGroups);
   RegisterTest('Check.SubLines', TestSubLines);
+  RegisterTest('Check.VatGroupLines', TestVatGroupLines);
+  RegisterTest('Check.LineAmountCO32', TestLineAmountCO32);
   RegisterTest('Check.CheckCII', TestCheckCII);
   RegisterTest('Check.CheckUBL', TestCheckUBL);
   RegisterTest('Check.SEPAIdentifiers', TestSEPAIdentifiers);

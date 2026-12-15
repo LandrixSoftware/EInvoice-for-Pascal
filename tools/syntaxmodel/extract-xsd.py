@@ -149,7 +149,11 @@ class Schema(object):
                     child, nsmap, prefix, prefix + ":" + child.get("name"))
             elif tag == XS + "simpleType":
                 restriction = child.find(XS + "restriction")
-                if restriction is None or len(list(restriction)) != 0:
+                # Length facets (Factur-X 1.10: unitCode 1..3) are accepted and
+                # dropped: the model does not check facets, schema validation does.
+                if restriction is None or any(
+                        f.tag not in (XS + "length", XS + "minLength", XS + "maxLength")
+                        for f in restriction):
                     fail("unsupported simpleType %s" % child.get("name"))
                 self.types[prefix + ":" + child.get("name")] = {
                     "kind": "restriction", "base": self.qname(restriction.get("base"), nsmap)}

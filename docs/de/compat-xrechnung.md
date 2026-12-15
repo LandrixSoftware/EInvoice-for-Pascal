@@ -108,7 +108,7 @@ Lesen und Schreiben:
   Ebene und für DETAIL-Positionen mit Unterpositionen außerhalb von Factur-X EXTENDED.
 - `ConsistencyCheck` folgt für zwei weitere Codes der Regeltabelle des Ziels:
   `ccTooManyPrecedingInvoices` (3) gilt jetzt auch für Factur-X-Ziele, die nur eine vorausgegangene
-  Rechnung erlauben (z. B. `ZUGFeRDEN16931Version_250`), nicht nur für XRechnung CII;
+  Rechnung erlauben (z. B. `ZUGFeRDEN16931Version_260`), nicht nur für XRechnung CII;
   `ccPrepaidPaymentNotSupported` (8) ist für Factur-X EXTENDED `ccOK`, das Zahlungen Dritter
   (BG-DEX-09) erlaubt.
 
@@ -142,8 +142,9 @@ Das Modell:
 |---|---|
 | `TXRechnungInvoiceAdapter.SaveToFile(Inv, XRechnungVersion_30x_UBL, Name)` | `TLandrixEInvoice.SaveToFile(Inv, Name, TLandrixEInvoiceTargets.XRechnung('3.0', esy_UBL))` |
 | `XRechnungVersion_30x_UNCEFACT` | `TLandrixEInvoiceTargets.XRechnung('3.0', esy_CII)` |
-| `ZUGFeRDEN16931Version_250` | `TLandrixEInvoiceTargets.ZUGFeRD('2.5', epr_EN16931)` |
-| `ZUGFeRDExtendedVersion_250` | `TLandrixEInvoiceTargets.ZUGFeRD('2.5', epr_Extended)` |
+| `ZUGFeRDEN16931Version_260` | `TLandrixEInvoiceTargets.ZUGFeRD('2.6', epr_EN16931)` |
+| `ZUGFeRDExtendedVersion_260` | `TLandrixEInvoiceTargets.ZUGFeRD('2.6', epr_Extended)` |
+| `ZUGFeRDEN16931Version_250`, `ZUGFeRDExtendedVersion_250` | veraltet (deprecated): schreiben ZUGFeRD 2.6 wie die `_260`-Werte; beim Lesen wird `_260` gemeldet |
 | `PeppolBillingVersion_30` | `TLandrixEInvoiceTargets.PeppolBIS('3.0')` |
 | `LoadFromFile(Inv, Name, Error)` | `Doc := TLandrixEInvoice.LoadFromFile(Name)` (Ausnahmen statt `Error`); die Rechnung ist `Doc.Invoice`, `Doc.DetachInvoice` übergibt sie; `Doc` freigeben (`try ... finally Doc.Free; end`) |
 | `GetXRechnungVersion(Name)` | nach dem Lesen: `if Doc.Info.SpecFound then Target := Doc.Info.Spec.Target` |

@@ -51,7 +51,7 @@ const
 
 function FacturX(AProfile: TLandrixEInvoiceProfile): TLandrixEInvoiceSpec;
 begin
-  Check(LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.FacturX('1.09', AProfile), Result), 'Factur-X spec');
+  Check(LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.FacturX('1.10', AProfile), Result), 'Factur-X spec');
 end;
 
 { the complete invoice of the check tests, mapped to the profile }
@@ -282,7 +282,7 @@ var
   D: TLandrixEInvoiceDiagnostics;
   Target: TLandrixEInvoiceTarget;
 begin
-  Target := TLandrixEInvoiceTargets.FacturX('1.09', epr_EN16931);
+  Target := TLandrixEInvoiceTargets.FacturX('1.10', epr_EN16931);
   D := TLandrixEInvoiceDiagnostics.Create;
   Invoice := TLandrixInvoice.Create;
   CII := MappedCII(epr_EN16931);

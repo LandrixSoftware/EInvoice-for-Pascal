@@ -1,5 +1,5 @@
 {
- "source": "Factur-X 1.09.2 schematron code checks (FX-SCH-A-... against the codedb) of the five profiles, from validator-configuration-zugferd 2.5.2 (Apache-2.0)",
+ "source": "Factur-X 1.10.0 schematron code checks (FX-SCH-A-... against the codedb) of the five profiles, from validator-configuration-zugferd 2.6 (Apache-2.0)",
  "profiles": [
   "MINIMUM",
   "BASIC WL",
@@ -322,7 +322,10 @@
    "0245",
    "0246",
    "0247",
-   "0248"
+   "0248",
+   "0249",
+   "0250",
+   "0251"
   ],
   [
    "1A",
@@ -1165,243 +1168,6 @@
    "urn:zugferd.de:2p0:basicwl"
   ],
   [
-   "0002",
-   "0003",
-   "0004",
-   "0005",
-   "0006",
-   "0007",
-   "0008",
-   "0009",
-   "0010",
-   "0011",
-   "0012",
-   "0013",
-   "0014",
-   "0015",
-   "0016",
-   "0017",
-   "0018",
-   "0019",
-   "0020",
-   "0021",
-   "0022",
-   "0023",
-   "0024",
-   "0025",
-   "0026",
-   "0027",
-   "0028",
-   "0029",
-   "0030",
-   "0031",
-   "0032",
-   "0033",
-   "0034",
-   "0035",
-   "0036",
-   "0037",
-   "0038",
-   "0039",
-   "0040",
-   "0041",
-   "0042",
-   "0043",
-   "0044",
-   "0045",
-   "0046",
-   "0047",
-   "0048",
-   "0049",
-   "0050",
-   "0051",
-   "0052",
-   "0053",
-   "0054",
-   "0055",
-   "0056",
-   "0057",
-   "0058",
-   "0059",
-   "0060",
-   "0061",
-   "0062",
-   "0063",
-   "0064",
-   "0065",
-   "0066",
-   "0067",
-   "0068",
-   "0069",
-   "0070",
-   "0071",
-   "0072",
-   "0073",
-   "0074",
-   "0075",
-   "0076",
-   "0077",
-   "0078",
-   "0079",
-   "0080",
-   "0081",
-   "0082",
-   "0083",
-   "0084",
-   "0085",
-   "0086",
-   "0087",
-   "0088",
-   "0089",
-   "0090",
-   "0091",
-   "0093",
-   "0094",
-   "0095",
-   "0096",
-   "0097",
-   "0098",
-   "0099",
-   "0100",
-   "0101",
-   "0102",
-   "0104",
-   "0105",
-   "0106",
-   "0107",
-   "0108",
-   "0109",
-   "0110",
-   "0111",
-   "0112",
-   "0113",
-   "0114",
-   "0115",
-   "0116",
-   "0117",
-   "0118",
-   "0119",
-   "0120",
-   "0121",
-   "0122",
-   "0123",
-   "0124",
-   "0125",
-   "0126",
-   "0127",
-   "0128",
-   "0129",
-   "0130",
-   "0131",
-   "0132",
-   "0133",
-   "0134",
-   "0135",
-   "0136",
-   "0137",
-   "0138",
-   "0139",
-   "0140",
-   "0141",
-   "0142",
-   "0143",
-   "0144",
-   "0145",
-   "0146",
-   "0147",
-   "0148",
-   "0149",
-   "0150",
-   "0151",
-   "0152",
-   "0153",
-   "0154",
-   "0155",
-   "0156",
-   "0157",
-   "0158",
-   "0159",
-   "0160",
-   "0161",
-   "0162",
-   "0163",
-   "0164",
-   "0165",
-   "0166",
-   "0167",
-   "0168",
-   "0169",
-   "0170",
-   "0171",
-   "0172",
-   "0173",
-   "0174",
-   "0175",
-   "0176",
-   "0177",
-   "0178",
-   "0179",
-   "0180",
-   "0183",
-   "0184",
-   "0185",
-   "0186",
-   "0187",
-   "0188",
-   "0189",
-   "0190",
-   "0191",
-   "0192",
-   "0193",
-   "0194",
-   "0195",
-   "0196",
-   "0197",
-   "0198",
-   "0199",
-   "0200",
-   "0201",
-   "0202",
-   "0203",
-   "0204",
-   "0205",
-   "0206",
-   "0207",
-   "0208",
-   "0209",
-   "0210",
-   "0211",
-   "0212",
-   "0213",
-   "0214",
-   "0215",
-   "0216",
-   "0217",
-   "0218",
-   "0219",
-   "0220",
-   "0221",
-   "0222",
-   "0223",
-   "0224",
-   "0225",
-   "0226",
-   "0227",
-   "0228",
-   "0229",
-   "0230",
-   "0231",
-   "0232",
-   "0233",
-   "0234",
-   "0235",
-   "0236",
-   "0237",
-   "0238",
-   "0239",
-   "0240"
-  ],
-  [
    "VA"
   ],
   [
@@ -1502,6 +1268,7 @@
    "9953",
    "9957",
    "9959",
+   "9960",
    "AN",
    "AQ",
    "AS",
@@ -1525,6 +1292,24 @@
    "72"
   ],
   [
+   "VATEX-ES-IGIC11",
+   "VATEX-ES-IGIC12",
+   "VATEX-ES-IGIC13",
+   "VATEX-ES-IGIC1TR",
+   "VATEX-ES-IGIC25",
+   "VATEX-ES-IGIC47",
+   "VATEX-ES-IGIC90",
+   "VATEX-ES-IPSI7",
+   "VATEX-ES-IPSI8",
+   "VATEX-ES-IVA140BIS",
+   "VATEX-ES-IVA20",
+   "VATEX-ES-IVA21",
+   "VATEX-ES-IVA22",
+   "VATEX-ES-IVA23/24",
+   "VATEX-ES-IVA25",
+   "VATEX-ES-N1",
+   "VATEX-ES-N2",
+   "VATEX-ES-OTROS",
    "VATEX-EU-132",
    "VATEX-EU-132-1A",
    "VATEX-EU-132-1B",
@@ -4913,9 +4698,70 @@
    "916"
   ],
   [
+   "102",
    "130",
+   "202",
+   "203",
+   "204",
+   "211",
+   "218",
+   "219",
+   "261",
+   "262",
+   "295",
+   "296",
+   "308",
+   "325",
+   "326",
+   "331",
+   "380",
+   "381",
+   "382",
+   "383",
+   "384",
+   "385",
+   "386",
+   "387",
+   "388",
+   "389",
+   "390",
+   "393",
+   "394",
+   "395",
+   "396",
+   "420",
+   "456",
+   "457",
+   "458",
+   "471",
+   "472",
+   "473",
    "50",
-   "916"
+   "500",
+   "501",
+   "502",
+   "503",
+   "527",
+   "532",
+   "553",
+   "575",
+   "623",
+   "633",
+   "71",
+   "751",
+   "780",
+   "80",
+   "81",
+   "817",
+   "82",
+   "83",
+   "84",
+   "870",
+   "875",
+   "876",
+   "877",
+   "916",
+   "935"
   ],
   [
    "AA",
@@ -5890,6 +5736,9 @@
    "0246",
    "0247",
    "0248",
+   "0249",
+   "0250",
+   "0251",
    "BY",
    "SE"
   ],
@@ -6798,63 +6647,6 @@
    "VAT"
   ],
   [
-   "102",
-   "130",
-   "202",
-   "203",
-   "204",
-   "211",
-   "218",
-   "219",
-   "261",
-   "262",
-   "295",
-   "296",
-   "308",
-   "325",
-   "326",
-   "331",
-   "380",
-   "381",
-   "382",
-   "383",
-   "384",
-   "385",
-   "386",
-   "387",
-   "388",
-   "389",
-   "390",
-   "393",
-   "394",
-   "395",
-   "396",
-   "420",
-   "456",
-   "457",
-   "458",
-   "527",
-   "532",
-   "553",
-   "575",
-   "623",
-   "633",
-   "71",
-   "751",
-   "780",
-   "80",
-   "81",
-   "817",
-   "82",
-   "83",
-   "84",
-   "870",
-   "875",
-   "876",
-   "877",
-   "935"
-  ],
-  [
    "1",
    "2",
    "3",
@@ -7045,6 +6837,17 @@
    "DETAIL",
    "GROUP",
    "INFORMATION"
+  ],
+  [
+   "AAK",
+   "AAL"
+  ],
+  [
+   "6063",
+   "6313",
+   "7143",
+   "7405",
+   "FACTUR-X"
   ]
  ],
  "rules": [
@@ -7123,7 +6926,7 @@
    "FX-SCH-A-000389",
    "/rsm:CrossIndustryInvoice/rsm:ExchangedDocument/ram:LanguageID",
    [],
-   28
+   27
   ],
   [
    "MINIMUM",
@@ -7179,21 +6982,21 @@
    "FX-SCH-A-000493",
    "/rsm:CrossIndustryInvoice/rsm:ExchangedDocumentContext/ram:GuidelineSpecifiedDocumentContextParameter/ram:ID",
    [],
-   18
+   17
   ],
   [
    "EN16931",
    "FX-SCH-A-000556",
    "/rsm:CrossIndustryInvoice/rsm:ExchangedDocumentContext/ram:GuidelineSpecifiedDocumentContextParameter/ram:ID",
    [],
-   20
+   19
   ],
   [
    "EXTENDED",
    "FX-SCH-A-000636",
    "/rsm:CrossIndustryInvoice/rsm:ExchangedDocumentContext/ram:GuidelineSpecifiedDocumentContextParameter/ram:ID",
    [],
-   29
+   28
   ],
   [
    "EN16931",
@@ -7205,7 +7008,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:AdditionalReferencedDocument"
     ]
    ],
-   24
+   23
   ],
   [
    "EXTENDED",
@@ -7217,7 +7020,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:AdditionalReferencedDocument"
     ]
    ],
-   31
+   30
   ],
   [
    "EXTENDED",
@@ -7229,7 +7032,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:AdditionalReferencedDocument"
     ]
    ],
-   30
+   29
   ],
   [
    "EXTENDED",
@@ -7241,7 +7044,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:AdditionalReferencedDocument"
     ]
    ],
-   30
+   29
   ],
   [
    "EXTENDED",
@@ -7253,7 +7056,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:AdditionalReferencedDocument"
     ]
    ],
-   30
+   29
   ],
   [
    "EN16931",
@@ -7265,7 +7068,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:AdditionalReferencedDocument"
     ]
    ],
-   21
+   20
   ],
   [
    "EXTENDED",
@@ -7277,7 +7080,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:AdditionalReferencedDocument"
     ]
    ],
-   21
+   20
   ],
   [
    "EN16931",
@@ -7289,7 +7092,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:AdditionalReferencedDocument"
     ]
    ],
-   22
+   21
   ],
   [
    "EN16931",
@@ -7301,7 +7104,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:AdditionalReferencedDocument"
     ]
    ],
-   23
+   22
   ],
   [
    "EN16931",
@@ -7313,7 +7116,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:AdditionalReferencedDocument"
     ]
    ],
-   25
+   24
   ],
   [
    "EXTENDED",
@@ -7325,7 +7128,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:AdditionalReferencedDocument"
     ]
    ],
-   22
+   21
   ],
   [
    "EXTENDED",
@@ -7337,7 +7140,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:AdditionalReferencedDocument"
     ]
    ],
-   23
+   22
   ],
   [
    "EXTENDED",
@@ -7349,14 +7152,14 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:AdditionalReferencedDocument"
     ]
    ],
-   25
+   24
   ],
   [
    "EXTENDED",
    "FX-SCH-A-000320",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:ApplicableTradeDeliveryTerms/ram:DeliveryTypeCode",
    [],
-   32
+   31
   ],
   [
    "EXTENDED",
@@ -7370,7 +7173,7 @@
    "FX-SCH-A-000657",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:BuyerAgentTradeParty/ram:GlobalID/@schemeID",
    [],
-   33
+   32
   ],
   [
    "EXTENDED",
@@ -7398,21 +7201,21 @@
    "FX-SCH-A-000669",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:BuyerAgentTradeParty/ram:URIUniversalCommunication/ram:URIID/@schemeID",
    [],
-   10
+   9
   ],
   [
    "EXTENDED",
    "FX-SCH-A-000671",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:BuyerOrderReferencedDocument/ram:FormattedIssueDateTime/qdt:DateTimeString/@format",
    [],
-   30
+   29
   ],
   [
    "EXTENDED",
    "FX-SCH-A-000681",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:BuyerTaxRepresentativeTradeParty/ram:GlobalID/@schemeID",
    [],
-   33
+   32
   ],
   [
    "EXTENDED",
@@ -7440,35 +7243,35 @@
    "FX-SCH-A-000693",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:BuyerTaxRepresentativeTradeParty/ram:URIUniversalCommunication/ram:URIID/@schemeID",
    [],
-   10
+   9
   ],
   [
    "BASIC WL",
    "FX-SCH-A-000421",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:BuyerTradeParty/ram:GlobalID/@schemeID",
    [],
-   8
+   3
   ],
   [
    "BASIC",
    "FX-SCH-A-000494",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:BuyerTradeParty/ram:GlobalID/@schemeID",
    [],
-   8
+   3
   ],
   [
    "EN16931",
    "FX-SCH-A-000567",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:BuyerTradeParty/ram:GlobalID/@schemeID",
    [],
-   8
+   3
   ],
   [
    "EXTENDED",
    "FX-SCH-A-000697",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:BuyerTradeParty/ram:GlobalID/@schemeID",
    [],
-   33
+   32
   ],
   [
    "BASIC WL",
@@ -7545,77 +7348,77 @@
    "FX-SCH-A-000427",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:BuyerTradeParty/ram:SpecifiedTaxRegistration/ram:ID/@schemeID",
    [],
-   9
+   8
   ],
   [
    "BASIC",
    "FX-SCH-A-000497",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:BuyerTradeParty/ram:SpecifiedTaxRegistration/ram:ID/@schemeID",
    [],
-   9
+   8
   ],
   [
    "EN16931",
    "FX-SCH-A-000570",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:BuyerTradeParty/ram:SpecifiedTaxRegistration/ram:ID/@schemeID",
    [],
-   9
+   8
   ],
   [
    "EXTENDED",
    "FX-SCH-A-000703",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:BuyerTradeParty/ram:SpecifiedTaxRegistration/ram:ID/@schemeID",
    [],
-   9
+   8
   ],
   [
    "BASIC WL",
    "FX-SCH-A-000429",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:BuyerTradeParty/ram:URIUniversalCommunication/ram:URIID/@schemeID",
    [],
-   10
+   9
   ],
   [
    "BASIC",
    "FX-SCH-A-000498",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:BuyerTradeParty/ram:URIUniversalCommunication/ram:URIID/@schemeID",
    [],
-   10
+   9
   ],
   [
    "EN16931",
    "FX-SCH-A-000571",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:BuyerTradeParty/ram:URIUniversalCommunication/ram:URIID/@schemeID",
    [],
-   10
+   9
   ],
   [
    "EXTENDED",
    "FX-SCH-A-000704",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:BuyerTradeParty/ram:URIUniversalCommunication/ram:URIID/@schemeID",
    [],
-   10
+   9
   ],
   [
    "EXTENDED",
    "FX-SCH-A-000706",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:ContractReferencedDocument/ram:FormattedIssueDateTime/qdt:DateTimeString/@format",
    [],
-   30
+   29
   ],
   [
    "EXTENDED",
    "FX-SCH-A-000707",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:ContractReferencedDocument/ram:ReferenceTypeCode",
    [],
-   34
+   33
   ],
   [
    "EXTENDED",
    "FX-SCH-A-000717",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:ProductEndUserTradeParty/ram:GlobalID/@schemeID",
    [],
-   33
+   32
   ],
   [
    "EXTENDED",
@@ -7643,21 +7446,21 @@
    "FX-SCH-A-000729",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:ProductEndUserTradeParty/ram:URIUniversalCommunication/ram:URIID/@schemeID",
    [],
-   10
+   9
   ],
   [
    "EXTENDED",
    "FX-SCH-A-000732",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:QuotationReferencedDocument/ram:FormattedIssueDateTime/qdt:DateTimeString/@format",
    [],
-   30
+   29
   ],
   [
    "EXTENDED",
    "FX-SCH-A-000742",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:SalesAgentTradeParty/ram:GlobalID/@schemeID",
    [],
-   33
+   32
   ],
   [
    "EXTENDED",
@@ -7685,21 +7488,21 @@
    "FX-SCH-A-000754",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:SalesAgentTradeParty/ram:URIUniversalCommunication/ram:URIID/@schemeID",
    [],
-   10
+   9
   ],
   [
    "EXTENDED",
    "FX-SCH-A-000756",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:SellerOrderReferencedDocument/ram:FormattedIssueDateTime/qdt:DateTimeString/@format",
    [],
-   30
+   29
   ],
   [
    "EXTENDED",
    "FX-SCH-A-000764",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:SellerTaxRepresentativeTradeParty/ram:GlobalID/@schemeID",
    [],
-   33
+   32
   ],
   [
    "BASIC WL",
@@ -7748,63 +7551,63 @@
    "FX-SCH-A-000438",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:SellerTaxRepresentativeTradeParty/ram:SpecifiedTaxRegistration/ram:ID/@schemeID",
    [],
-   9
+   8
   ],
   [
    "BASIC",
    "FX-SCH-A-000500",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:SellerTaxRepresentativeTradeParty/ram:SpecifiedTaxRegistration/ram:ID/@schemeID",
    [],
-   9
+   8
   ],
   [
    "EN16931",
    "FX-SCH-A-000574",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:SellerTaxRepresentativeTradeParty/ram:SpecifiedTaxRegistration/ram:ID/@schemeID",
    [],
-   9
+   8
   ],
   [
    "EXTENDED",
    "FX-SCH-A-000770",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:SellerTaxRepresentativeTradeParty/ram:SpecifiedTaxRegistration/ram:ID/@schemeID",
    [],
-   9
+   8
   ],
   [
    "EXTENDED",
    "FX-SCH-A-000773",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:SellerTaxRepresentativeTradeParty/ram:URIUniversalCommunication/ram:URIID/@schemeID",
    [],
-   10
+   9
   ],
   [
    "BASIC WL",
    "FX-SCH-A-000441",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:SellerTradeParty/ram:GlobalID/@schemeID",
    [],
-   8
+   3
   ],
   [
    "BASIC",
    "FX-SCH-A-000501",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:SellerTradeParty/ram:GlobalID/@schemeID",
    [],
-   8
+   3
   ],
   [
    "EN16931",
    "FX-SCH-A-000579",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:SellerTradeParty/ram:GlobalID/@schemeID",
    [],
-   8
+   3
   ],
   [
    "EXTENDED",
    "FX-SCH-A-000776",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:SellerTradeParty/ram:GlobalID/@schemeID",
    [],
-   33
+   32
   ],
   [
    "MINIMUM",
@@ -7888,35 +7691,35 @@
    "FX-SCH-A-000447",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:SellerTradeParty/ram:URIUniversalCommunication/ram:URIID/@schemeID",
    [],
-   10
+   9
   ],
   [
    "BASIC",
    "FX-SCH-A-000504",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:SellerTradeParty/ram:URIUniversalCommunication/ram:URIID/@schemeID",
    [],
-   10
+   9
   ],
   [
    "EN16931",
    "FX-SCH-A-000582",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:SellerTradeParty/ram:URIUniversalCommunication/ram:URIID/@schemeID",
    [],
-   10
+   9
   ],
   [
    "EXTENDED",
    "FX-SCH-A-000782",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:SellerTradeParty/ram:URIUniversalCommunication/ram:URIID/@schemeID",
    [],
-   10
+   9
   ],
   [
    "EXTENDED",
    "FX-SCH-A-000785",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:UltimateCustomerOrderReferencedDocument/ram:FormattedIssueDateTime/qdt:DateTimeString/@format",
    [],
-   30
+   29
   ],
   [
    "BASIC WL",
@@ -7951,35 +7754,35 @@
    "FX-SCH-A-000789",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeDelivery/ram:DeliveryNoteReferencedDocument/ram:FormattedIssueDateTime/qdt:DateTimeString/@format",
    [],
-   30
+   29
   ],
   [
    "EXTENDED",
    "FX-SCH-A-000791",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeDelivery/ram:DespatchAdviceReferencedDocument/ram:FormattedIssueDateTime/qdt:DateTimeString/@format",
    [],
-   30
+   29
   ],
   [
    "EXTENDED",
    "FX-SCH-A-000793",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeDelivery/ram:ReceivingAdviceReferencedDocument/ram:FormattedIssueDateTime/qdt:DateTimeString/@format",
    [],
-   30
+   29
   ],
   [
    "EXTENDED",
    "FX-SCH-A-000346",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeDelivery/ram:RelatedSupplyChainConsignment/ram:SpecifiedLogisticsTransportMovement/ram:ModeCode",
    [],
-   35
+   34
   ],
   [
    "EXTENDED",
    "FX-SCH-A-000802",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeDelivery/ram:ShipFromTradeParty/ram:GlobalID/@schemeID",
    [],
-   33
+   32
   ],
   [
    "EXTENDED",
@@ -8007,35 +7810,35 @@
    "FX-SCH-A-000814",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeDelivery/ram:ShipFromTradeParty/ram:URIUniversalCommunication/ram:URIID/@schemeID",
    [],
-   10
+   9
   ],
   [
    "BASIC WL",
    "FX-SCH-A-000454",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeDelivery/ram:ShipToTradeParty/ram:GlobalID/@schemeID",
    [],
-   8
+   3
   ],
   [
    "BASIC",
    "FX-SCH-A-000506",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeDelivery/ram:ShipToTradeParty/ram:GlobalID/@schemeID",
    [],
-   8
+   3
   ],
   [
    "EN16931",
    "FX-SCH-A-000585",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeDelivery/ram:ShipToTradeParty/ram:GlobalID/@schemeID",
    [],
-   8
+   3
   ],
   [
    "EXTENDED",
    "FX-SCH-A-000821",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeDelivery/ram:ShipToTradeParty/ram:GlobalID/@schemeID",
    [],
-   33
+   32
   ],
   [
    "BASIC WL",
@@ -8084,14 +7887,14 @@
    "FX-SCH-A-000831",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeDelivery/ram:ShipToTradeParty/ram:URIUniversalCommunication/ram:URIID/@schemeID",
    [],
-   10
+   9
   ],
   [
    "EXTENDED",
    "FX-SCH-A-000840",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeDelivery/ram:UltimateShipToTradeParty/ram:GlobalID/@schemeID",
    [],
-   33
+   32
   ],
   [
    "EXTENDED",
@@ -8119,91 +7922,91 @@
    "FX-SCH-A-000852",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeDelivery/ram:UltimateShipToTradeParty/ram:URIUniversalCommunication/ram:URIID/@schemeID",
    [],
-   10
+   9
   ],
   [
    "BASIC WL",
    "FX-SCH-A-000179",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:ApplicableTradeTax/ram:CategoryCode",
    [],
-   11
+   10
   ],
   [
    "BASIC",
    "FX-SCH-A-000508",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:ApplicableTradeTax/ram:CategoryCode",
    [],
-   11
+   10
   ],
   [
    "EN16931",
    "FX-SCH-A-000587",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:ApplicableTradeTax/ram:CategoryCode",
    [],
-   11
+   10
   ],
   [
    "EXTENDED",
    "FX-SCH-A-000853",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:ApplicableTradeTax/ram:CategoryCode",
    [],
-   36
+   35
   ],
   [
    "BASIC WL",
    "FX-SCH-A-000180",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:ApplicableTradeTax/ram:DueDateTypeCode",
    [],
-   12
+   11
   ],
   [
    "BASIC",
    "FX-SCH-A-000509",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:ApplicableTradeTax/ram:DueDateTypeCode",
    [],
-   12
+   11
   ],
   [
    "EN16931",
    "FX-SCH-A-000588",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:ApplicableTradeTax/ram:DueDateTypeCode",
    [],
-   12
+   11
   ],
   [
    "EXTENDED",
    "FX-SCH-A-000854",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:ApplicableTradeTax/ram:DueDateTypeCode",
    [],
-   12
+   11
   ],
   [
    "BASIC WL",
    "FX-SCH-A-000181",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:ApplicableTradeTax/ram:ExemptionReasonCode",
    [],
-   13
+   12
   ],
   [
    "BASIC",
    "FX-SCH-A-000510",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:ApplicableTradeTax/ram:ExemptionReasonCode",
    [],
-   13
+   12
   ],
   [
    "EN16931",
    "FX-SCH-A-000589",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:ApplicableTradeTax/ram:ExemptionReasonCode",
    [],
-   13
+   12
   ],
   [
    "EXTENDED",
    "FX-SCH-A-000855",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:ApplicableTradeTax/ram:ExemptionReasonCode",
    [],
-   13
+   12
   ],
   [
    "EN16931",
@@ -8224,28 +8027,28 @@
    "FX-SCH-A-000459",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:ApplicableTradeTax/ram:TypeCode",
    [],
-   14
+   13
   ],
   [
    "BASIC",
    "FX-SCH-A-000511",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:ApplicableTradeTax/ram:TypeCode",
    [],
-   14
+   13
   ],
   [
    "EN16931",
    "FX-SCH-A-000592",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:ApplicableTradeTax/ram:TypeCode",
    [],
-   14
+   13
   ],
   [
    "EXTENDED",
    "FX-SCH-A-000857",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:ApplicableTradeTax/ram:TypeCode",
    [],
-   37
+   36
   ],
   [
    "BASIC WL",
@@ -8364,21 +8167,21 @@
    "FX-SCH-A-000862",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:InvoiceReferencedDocument/ram:FormattedIssueDateTime/qdt:DateTimeString/@format",
    [],
-   30
+   29
   ],
   [
    "EXTENDED",
    "FX-SCH-A-000863",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:InvoiceReferencedDocument/ram:TypeCode",
    [],
-   38
+   1
   ],
   [
    "EXTENDED",
    "FX-SCH-A-000873",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:InvoiceeTradeParty/ram:GlobalID/@schemeID",
    [],
-   33
+   32
   ],
   [
    "EXTENDED",
@@ -8406,14 +8209,14 @@
    "FX-SCH-A-000885",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:InvoiceeTradeParty/ram:URIUniversalCommunication/ram:URIID/@schemeID",
    [],
-   10
+   9
   ],
   [
    "EXTENDED",
    "FX-SCH-A-000895",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:InvoicerTradeParty/ram:GlobalID/@schemeID",
    [],
-   33
+   32
   ],
   [
    "EXTENDED",
@@ -8441,35 +8244,35 @@
    "FX-SCH-A-000907",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:InvoicerTradeParty/ram:URIUniversalCommunication/ram:URIID/@schemeID",
    [],
-   10
+   9
   ],
   [
    "BASIC WL",
    "FX-SCH-A-000471",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:PayeeTradeParty/ram:GlobalID/@schemeID",
    [],
-   8
+   3
   ],
   [
    "BASIC",
    "FX-SCH-A-000516",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:PayeeTradeParty/ram:GlobalID/@schemeID",
    [],
-   8
+   3
   ],
   [
    "EN16931",
    "FX-SCH-A-000597",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:PayeeTradeParty/ram:GlobalID/@schemeID",
    [],
-   8
+   3
   ],
   [
    "EXTENDED",
    "FX-SCH-A-000914",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:PayeeTradeParty/ram:GlobalID/@schemeID",
    [],
-   33
+   32
   ],
   [
    "EXTENDED",
@@ -8518,14 +8321,14 @@
    "FX-SCH-A-000926",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:PayeeTradeParty/ram:URIUniversalCommunication/ram:URIID/@schemeID",
    [],
-   10
+   9
   ],
   [
    "EXTENDED",
    "FX-SCH-A-000936",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:PayerTradeParty/ram:GlobalID/@schemeID",
    [],
-   33
+   32
   ],
   [
    "EXTENDED",
@@ -8553,77 +8356,77 @@
    "FX-SCH-A-000948",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:PayerTradeParty/ram:URIUniversalCommunication/ram:URIID/@schemeID",
    [],
-   10
+   9
   ],
   [
    "EXTENDED",
    "FX-SCH-A-000949",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:ReceivableSpecifiedTradeAccountingAccount/ram:TypeCode",
    [],
-   39
+   37
   ],
   [
    "EXTENDED",
    "FX-SCH-A-000951",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedAdvancePayment/ram:FormattedReceivedDateTime/qdt:DateTimeString/@format",
    [],
-   30
+   29
   ],
   [
    "EXTENDED",
    "FX-SCH-A-000955",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedAdvancePayment/ram:IncludedTradeTax/ram:CategoryCode",
    [],
-   36
+   35
   ],
   [
    "EXTENDED",
    "FX-SCH-A-000956",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedAdvancePayment/ram:IncludedTradeTax/ram:ExemptionReasonCode",
    [],
-   13
+   12
   ],
   [
    "EXTENDED",
    "FX-SCH-A-000957",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedAdvancePayment/ram:IncludedTradeTax/ram:TypeCode",
    [],
-   37
+   36
   ],
   [
    "EXTENDED",
    "FX-SCH-A-000960",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedAdvancePayment/ram:InvoiceSpecifiedReferencedDocument/ram:FormattedIssueDateTime/qdt:DateTimeString/@format",
    [],
-   30
+   29
   ],
   [
    "EXTENDED",
    "FX-SCH-A-000961",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedAdvancePayment/ram:InvoiceSpecifiedReferencedDocument/ram:TypeCode",
    [],
-   38
+   1
   ],
   [
    "EXTENDED",
    "FX-SCH-A-000966",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedLogisticsServiceCharge/ram:AppliedTradeTax/ram:CategoryCode",
    [],
-   36
+   35
   ],
   [
    "EXTENDED",
    "FX-SCH-A-000967",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedLogisticsServiceCharge/ram:AppliedTradeTax/ram:ExemptionReasonCode",
    [],
-   13
+   12
   ],
   [
    "EXTENDED",
    "FX-SCH-A-000968",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedLogisticsServiceCharge/ram:AppliedTradeTax/ram:TypeCode",
    [],
-   37
+   36
   ],
   [
    "EXTENDED",
@@ -8635,7 +8438,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeAllowanceCharge"
     ]
    ],
-   19
+   18
   ],
   [
    "EXTENDED",
@@ -8647,7 +8450,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeAllowanceCharge"
     ]
    ],
-   19
+   18
   ],
   [
    "BASIC WL",
@@ -8659,7 +8462,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeAllowanceCharge"
     ]
    ],
-   11
+   10
   ],
   [
    "BASIC WL",
@@ -8671,7 +8474,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeAllowanceCharge"
     ]
    ],
-   11
+   10
   ],
   [
    "BASIC",
@@ -8683,7 +8486,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeAllowanceCharge"
     ]
    ],
-   11
+   10
   ],
   [
    "BASIC",
@@ -8695,7 +8498,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeAllowanceCharge"
     ]
    ],
-   11
+   10
   ],
   [
    "EN16931",
@@ -8707,7 +8510,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeAllowanceCharge"
     ]
    ],
-   11
+   10
   ],
   [
    "EN16931",
@@ -8719,7 +8522,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeAllowanceCharge"
     ]
    ],
-   11
+   10
   ],
   [
    "EXTENDED",
@@ -8731,7 +8534,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeAllowanceCharge"
     ]
    ],
-   36
+   35
   ],
   [
    "EXTENDED",
@@ -8743,7 +8546,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeAllowanceCharge"
     ]
    ],
-   36
+   35
   ],
   [
    "EXTENDED",
@@ -8755,7 +8558,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeAllowanceCharge"
     ]
    ],
-   13
+   12
   ],
   [
    "EXTENDED",
@@ -8767,7 +8570,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeAllowanceCharge"
     ]
    ],
-   13
+   12
   ],
   [
    "BASIC WL",
@@ -8779,7 +8582,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeAllowanceCharge"
     ]
    ],
-   14
+   13
   ],
   [
    "BASIC WL",
@@ -8791,7 +8594,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeAllowanceCharge"
     ]
    ],
-   14
+   13
   ],
   [
    "BASIC",
@@ -8803,7 +8606,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeAllowanceCharge"
     ]
    ],
-   14
+   13
   ],
   [
    "BASIC",
@@ -8815,7 +8618,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeAllowanceCharge"
     ]
    ],
-   14
+   13
   ],
   [
    "EN16931",
@@ -8827,7 +8630,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeAllowanceCharge"
     ]
    ],
-   14
+   13
   ],
   [
    "EN16931",
@@ -8839,7 +8642,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeAllowanceCharge"
     ]
    ],
-   14
+   13
   ],
   [
    "EXTENDED",
@@ -8851,7 +8654,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeAllowanceCharge"
     ]
    ],
-   37
+   13
   ],
   [
    "EXTENDED",
@@ -8863,7 +8666,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeAllowanceCharge"
     ]
    ],
-   37
+   13
   ],
   [
    "BASIC WL",
@@ -8875,7 +8678,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeAllowanceCharge"
     ]
    ],
-   15
+   14
   ],
   [
    "BASIC WL",
@@ -8891,7 +8694,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeAllowanceCharge/ram:ReasonCode"
     ]
    ],
-   16
+   15
   ],
   [
    "BASIC",
@@ -8903,7 +8706,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeAllowanceCharge"
     ]
    ],
-   15
+   14
   ],
   [
    "BASIC",
@@ -8919,7 +8722,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeAllowanceCharge/ram:ReasonCode"
     ]
    ],
-   16
+   15
   ],
   [
    "EN16931",
@@ -8931,7 +8734,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeAllowanceCharge"
     ]
    ],
-   15
+   14
   ],
   [
    "EN16931",
@@ -8947,7 +8750,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeAllowanceCharge/ram:ReasonCode"
     ]
    ],
-   16
+   15
   ],
   [
    "EXTENDED",
@@ -8963,7 +8766,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeAllowanceCharge/ram:ReasonCode"
     ]
    ],
-   40
+   38
   ],
   [
    "EXTENDED",
@@ -8975,7 +8778,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeAllowanceCharge"
     ]
    ],
-   15
+   14
   ],
   [
    "EXTENDED",
@@ -8991,7 +8794,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeAllowanceCharge/ram:ReasonCode"
     ]
    ],
-   16
+   15
   ],
   [
    "EXTENDED",
@@ -9040,7 +8843,7 @@
    "FX-SCH-A-000993",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradePaymentTerms/ram:PayeeTradeParty/ram:GlobalID/@schemeID",
    [],
-   33
+   32
   ],
   [
    "EXTENDED",
@@ -9068,7 +8871,7 @@
    "FX-SCH-A-001005",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradePaymentTerms/ram:PayeeTradeParty/ram:URIUniversalCommunication/ram:URIID/@schemeID",
    [],
-   10
+   9
   ],
   [
    "MINIMUM",
@@ -9215,28 +9018,28 @@
    "FX-SCH-A-000489",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeSettlementPaymentMeans/ram:TypeCode",
    [],
-   17
+   16
   ],
   [
    "BASIC",
    "FX-SCH-A-000527",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeSettlementPaymentMeans/ram:TypeCode",
    [],
-   17
+   16
   ],
   [
    "EN16931",
    "FX-SCH-A-000609",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeSettlementPaymentMeans/ram:TypeCode",
    [],
-   17
+   16
   ],
   [
    "EXTENDED",
    "FX-SCH-A-001008",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeSettlementPaymentMeans/ram:TypeCode",
    [],
-   17
+   16
   ],
   [
    "EXTENDED",
@@ -9299,49 +9102,49 @@
    "FX-SCH-A-000334",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:AssociatedDocumentLineDocument/ram:LineStatusCode",
    [],
-   41
+   39
   ],
   [
    "EXTENDED",
    "FX-SCH-A-000335",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:AssociatedDocumentLineDocument/ram:LineStatusReasonCode",
    [],
-   42
+   40
   ],
   [
    "EXTENDED",
    "FX-SCH-A-001020",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeAgreement/ram:AdditionalReferencedDocument/ram:AttachmentBinaryObject/@mimeCode",
    [],
-   31
+   30
   ],
   [
    "EXTENDED",
    "FX-SCH-A-001023",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeAgreement/ram:AdditionalReferencedDocument/ram:FormattedIssueDateTime/qdt:DateTimeString/@format",
    [],
-   30
+   29
   ],
   [
    "EXTENDED",
    "FX-SCH-A-001024",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeAgreement/ram:AdditionalReferencedDocument/ram:ReferenceTypeCode",
    [],
-   21
+   20
   ],
   [
    "EXTENDED",
    "FX-SCH-A-001025",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeAgreement/ram:AdditionalReferencedDocument/ram:TypeCode",
    [],
-   26
+   25
   ],
   [
    "EXTENDED",
    "FX-SCH-A-001027",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeAgreement/ram:ApplicableTradeDeliveryTerms/ram:DeliveryTypeCode",
    [],
-   32
+   31
   ],
   [
    "EXTENDED",
@@ -9355,14 +9158,45 @@
    "FX-SCH-A-001030",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeAgreement/ram:BuyerOrderReferencedDocument/ram:FormattedIssueDateTime/qdt:DateTimeString/@format",
    [],
-   30
+   29
   ],
   [
    "EXTENDED",
    "FX-SCH-A-001032",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeAgreement/ram:ContractReferencedDocument/ram:FormattedIssueDateTime/qdt:DateTimeString/@format",
    [],
-   30
+   29
+  ],
+  [
+   "EXTENDED",
+   "FX-SCH-A-001491",
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeAgreement/ram:EffectiveNetProductTradePrice/ram:BasisQuantity/@unitCode",
+   [],
+   18
+  ],
+  [
+   "EXTENDED",
+   "FX-SCH-A-002446",
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeAgreement/ram:GrossPriceProductTradePrice/ram:AppliedTradeAllowanceCharge/ram:CategoryTradeTax/ram:TypeCode",
+   [
+    [
+     "Allowance",
+     "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeAgreement/ram:GrossPriceProductTradePrice/ram:AppliedTradeAllowanceCharge"
+    ]
+   ],
+   13
+  ],
+  [
+   "EXTENDED",
+   "FX-SCH-A-002460",
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeAgreement/ram:GrossPriceProductTradePrice/ram:AppliedTradeAllowanceCharge/ram:CategoryTradeTax/ram:TypeCode",
+   [
+    [
+     "Charge",
+     "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeAgreement/ram:GrossPriceProductTradePrice/ram:AppliedTradeAllowanceCharge"
+    ]
+   ],
+   13
   ],
   [
    "EXTENDED",
@@ -9374,7 +9208,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeAgreement/ram:GrossPriceProductTradePrice/ram:AppliedTradeAllowanceCharge"
     ]
    ],
-   15
+   14
   ],
   [
    "EXTENDED",
@@ -9390,35 +9224,49 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeAgreement/ram:GrossPriceProductTradePrice/ram:AppliedTradeAllowanceCharge/ram:ReasonCode"
     ]
    ],
-   37
+   36
   ],
   [
    "BASIC",
    "FX-SCH-A-000275",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeAgreement/ram:GrossPriceProductTradePrice/ram:BasisQuantity/@unitCode",
    [],
-   19
+   18
   ],
   [
    "EN16931",
    "FX-SCH-A-000611",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeAgreement/ram:GrossPriceProductTradePrice/ram:BasisQuantity/@unitCode",
    [],
-   19
+   18
   ],
   [
    "EXTENDED",
    "FX-SCH-A-001037",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeAgreement/ram:GrossPriceProductTradePrice/ram:BasisQuantity/@unitCode",
    [],
-   19
+   18
+  ],
+  [
+   "EXTENDED",
+   "FX-SCH-A-002474",
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeAgreement/ram:GrossPriceProductTradePrice/ram:IncludedTradeTax/ram:TypeCode",
+   [],
+   13
+  ],
+  [
+   "EXTENDED",
+   "FX-SCH-A-002475",
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeAgreement/ram:GrossPriceProductTradePrice/ram:TypeCode",
+   [],
+   41
   ],
   [
    "EXTENDED",
    "FX-SCH-A-001047",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeAgreement/ram:ItemSellerTradeParty/ram:GlobalID/@schemeID",
    [],
-   33
+   32
   ],
   [
    "EXTENDED",
@@ -9439,70 +9287,77 @@
    "FX-SCH-A-001058",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeAgreement/ram:ItemSellerTradeParty/ram:URIUniversalCommunication/ram:URIID/@schemeID",
    [],
-   10
+   9
   ],
   [
    "BASIC",
    "FX-SCH-A-000533",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeAgreement/ram:NetPriceProductTradePrice/ram:BasisQuantity/@unitCode",
    [],
-   19
+   18
   ],
   [
    "EN16931",
    "FX-SCH-A-000612",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeAgreement/ram:NetPriceProductTradePrice/ram:BasisQuantity/@unitCode",
    [],
-   19
+   18
   ],
   [
    "EXTENDED",
    "FX-SCH-A-001059",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeAgreement/ram:NetPriceProductTradePrice/ram:BasisQuantity/@unitCode",
    [],
-   19
+   18
   ],
   [
    "EXTENDED",
    "FX-SCH-A-001064",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeAgreement/ram:NetPriceProductTradePrice/ram:IncludedTradeTax/ram:CategoryCode",
    [],
-   36
+   35
   ],
   [
    "EXTENDED",
    "FX-SCH-A-001065",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeAgreement/ram:NetPriceProductTradePrice/ram:IncludedTradeTax/ram:ExemptionReasonCode",
    [],
-   13
+   12
   ],
   [
    "EXTENDED",
    "FX-SCH-A-001066",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeAgreement/ram:NetPriceProductTradePrice/ram:IncludedTradeTax/ram:TypeCode",
    [],
-   14
+   13
+  ],
+  [
+   "EXTENDED",
+   "FX-SCH-A-002479",
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeAgreement/ram:NetPriceProductTradePrice/ram:TypeCode",
+   [],
+   41
   ],
   [
    "EXTENDED",
    "FX-SCH-A-001068",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeAgreement/ram:QuotationReferencedDocument/ram:FormattedIssueDateTime/qdt:DateTimeString/@format",
    [],
-   30
+   29
   ],
   [
    "EXTENDED",
    "FX-SCH-A-001070",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeAgreement/ram:SellerOrderReferencedDocument/ram:FormattedIssueDateTime/qdt:DateTimeString/@format",
    [],
-   30
+   29
   ],
   [
    "EXTENDED",
    "FX-SCH-A-001072",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeAgreement/ram:UltimateCustomerOrderReferencedDocument/ram:FormattedIssueDateTime/qdt:DateTimeString/@format",
    [],
-   30
+   29
   ],
   [
    "EXTENDED",
@@ -9516,70 +9371,70 @@
    "FX-SCH-A-000534",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeDelivery/ram:BilledQuantity/@unitCode",
    [],
-   19
+   18
   ],
   [
    "EN16931",
    "FX-SCH-A-000613",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeDelivery/ram:BilledQuantity/@unitCode",
    [],
-   19
+   18
   ],
   [
    "EXTENDED",
    "FX-SCH-A-001076",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeDelivery/ram:BilledQuantity/@unitCode",
    [],
-   19
+   18
   ],
   [
    "EXTENDED",
    "FX-SCH-A-001078",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeDelivery/ram:ChargeFreeQuantity/@unitCode",
    [],
-   19
+   18
   ],
   [
    "EXTENDED",
    "FX-SCH-A-001080",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeDelivery/ram:DeliveryNoteReferencedDocument/ram:FormattedIssueDateTime/qdt:DateTimeString/@format",
    [],
-   30
+   29
   ],
   [
    "EXTENDED",
    "FX-SCH-A-001082",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeDelivery/ram:DespatchAdviceReferencedDocument/ram:FormattedIssueDateTime/qdt:DateTimeString/@format",
    [],
-   30
+   29
   ],
   [
    "EXTENDED",
    "FX-SCH-A-001084",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeDelivery/ram:PackageQuantity/@unitCode",
    [],
-   19
+   18
   ],
   [
    "EXTENDED",
    "FX-SCH-A-001086",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeDelivery/ram:PerPackageUnitQuantity/@unitCode",
    [],
-   19
+   18
   ],
   [
    "EXTENDED",
    "FX-SCH-A-001088",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeDelivery/ram:ReceivingAdviceReferencedDocument/ram:FormattedIssueDateTime/qdt:DateTimeString/@format",
    [],
-   30
+   29
   ],
   [
    "EXTENDED",
    "FX-SCH-A-001097",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeDelivery/ram:ShipToTradeParty/ram:GlobalID/@schemeID",
    [],
-   33
+   32
   ],
   [
    "EXTENDED",
@@ -9600,14 +9455,14 @@
    "FX-SCH-A-001107",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeDelivery/ram:ShipToTradeParty/ram:URIUniversalCommunication/ram:URIID/@schemeID",
    [],
-   10
+   9
   ],
   [
    "EXTENDED",
    "FX-SCH-A-001116",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeDelivery/ram:UltimateShipToTradeParty/ram:GlobalID/@schemeID",
    [],
-   33
+   32
   ],
   [
    "EXTENDED",
@@ -9628,91 +9483,91 @@
    "FX-SCH-A-001125",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeDelivery/ram:UltimateShipToTradeParty/ram:URIUniversalCommunication/ram:URIID/@schemeID",
    [],
-   10
+   9
   ],
   [
    "EN16931",
    "FX-SCH-A-000617",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeSettlement/ram:AdditionalReferencedDocument/ram:ReferenceTypeCode",
    [],
-   21
+   20
   ],
   [
    "EXTENDED",
    "FX-SCH-A-001126",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeSettlement/ram:AdditionalReferencedDocument/ram:ReferenceTypeCode",
    [],
-   21
+   20
   ],
   [
    "EN16931",
    "FX-SCH-A-000618",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeSettlement/ram:AdditionalReferencedDocument/ram:TypeCode",
    [],
-   26
+   25
   ],
   [
    "EXTENDED",
    "FX-SCH-A-001127",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeSettlement/ram:AdditionalReferencedDocument/ram:TypeCode",
    [],
-   26
+   25
   ],
   [
    "BASIC",
    "FX-SCH-A-000537",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeSettlement/ram:ApplicableTradeTax/ram:CategoryCode",
    [],
-   11
+   10
   ],
   [
    "EN16931",
    "FX-SCH-A-000619",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeSettlement/ram:ApplicableTradeTax/ram:CategoryCode",
    [],
-   11
+   10
   ],
   [
    "EXTENDED",
    "FX-SCH-A-001128",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeSettlement/ram:ApplicableTradeTax/ram:CategoryCode",
    [],
-   36
+   35
   ],
   [
    "EXTENDED",
    "FX-SCH-A-001129",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeSettlement/ram:ApplicableTradeTax/ram:DueDateTypeCode",
    [],
-   12
+   11
   ],
   [
    "EXTENDED",
    "FX-SCH-A-001130",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeSettlement/ram:ApplicableTradeTax/ram:ExemptionReasonCode",
    [],
-   13
+   12
   ],
   [
    "BASIC",
    "FX-SCH-A-000538",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeSettlement/ram:ApplicableTradeTax/ram:TypeCode",
    [],
-   14
+   13
   ],
   [
    "EN16931",
    "FX-SCH-A-000620",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeSettlement/ram:ApplicableTradeTax/ram:TypeCode",
    [],
-   14
+   13
   ],
   [
    "EXTENDED",
    "FX-SCH-A-001131",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeSettlement/ram:ApplicableTradeTax/ram:TypeCode",
    [],
-   37
+   36
   ],
   [
    "BASIC",
@@ -9761,14 +9616,38 @@
    "FX-SCH-A-001135",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeSettlement/ram:InvoiceReferencedDocument/ram:FormattedIssueDateTime/qdt:DateTimeString/@format",
    [],
-   30
+   29
   ],
   [
    "EXTENDED",
    "FX-SCH-A-001136",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeSettlement/ram:InvoiceReferencedDocument/ram:TypeCode",
    [],
-   38
+   1
+  ],
+  [
+   "EXTENDED",
+   "FX-SCH-A-002494",
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeSettlement/ram:SpecifiedTradeAllowanceCharge/ram:CategoryTradeTax/ram:TypeCode",
+   [
+    [
+     "Allowance",
+     "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeSettlement/ram:SpecifiedTradeAllowanceCharge"
+    ]
+   ],
+   36
+  ],
+  [
+   "EXTENDED",
+   "FX-SCH-A-002508",
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeSettlement/ram:SpecifiedTradeAllowanceCharge/ram:CategoryTradeTax/ram:TypeCode",
+   [
+    [
+     "Charge",
+     "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeSettlement/ram:SpecifiedTradeAllowanceCharge"
+    ]
+   ],
+   36
   ],
   [
    "BASIC",
@@ -9780,7 +9659,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeSettlement/ram:SpecifiedTradeAllowanceCharge"
     ]
    ],
-   15
+   14
   ],
   [
    "BASIC",
@@ -9796,7 +9675,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeSettlement/ram:SpecifiedTradeAllowanceCharge/ram:ReasonCode"
     ]
    ],
-   16
+   15
   ],
   [
    "EN16931",
@@ -9808,7 +9687,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeSettlement/ram:SpecifiedTradeAllowanceCharge"
     ]
    ],
-   15
+   14
   ],
   [
    "EN16931",
@@ -9824,7 +9703,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeSettlement/ram:SpecifiedTradeAllowanceCharge/ram:ReasonCode"
     ]
    ],
-   16
+   15
   ],
   [
    "EXTENDED",
@@ -9836,7 +9715,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeSettlement/ram:SpecifiedTradeAllowanceCharge"
     ]
    ],
-   15
+   14
   ],
   [
    "EXTENDED",
@@ -9852,7 +9731,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeSettlement/ram:SpecifiedTradeAllowanceCharge/ram:ReasonCode"
     ]
    ],
-   37
+   36
   ],
   [
    "EXTENDED",
@@ -9868,7 +9747,7 @@
      "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeSettlement/ram:SpecifiedTradeAllowanceCharge/ram:ReasonCode"
     ]
    ],
-   16
+   15
   ],
   [
    "EXTENDED",
@@ -9899,18 +9778,25 @@
    5
   ],
   [
+   "EXTENDED",
+   "FX-SCH-A-002413",
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedTradeProduct/ram:ApplicableProductCharacteristic/ram:TypeCode/@listID",
+   [],
+   42
+  ],
+  [
    "EN16931",
    "FX-SCH-A-000297",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedTradeProduct/ram:DesignatedProductClassification/ram:ClassCode/@listID",
    [],
-   27
+   26
   ],
   [
    "EXTENDED",
    "FX-SCH-A-001145",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedTradeProduct/ram:DesignatedProductClassification/ram:ClassCode/@listID",
    [],
-   27
+   26
   ],
   [
    "BASIC",
@@ -9945,14 +9831,14 @@
    "FX-SCH-A-001153",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedTradeProduct/ram:IncludedReferencedProduct/ram:UnitQuantity/@unitCode",
    [],
-   19
+   18
   ],
   [
    "EXTENDED",
    "FX-SCH-A-001161",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedTradeProduct/ram:ManufacturerTradeParty/ram:GlobalID/@schemeID",
    [],
-   33
+   32
   ],
   [
    "EXTENDED",
@@ -9973,7 +9859,7 @@
    "FX-SCH-A-001172",
    "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedTradeProduct/ram:ManufacturerTradeParty/ram:URIUniversalCommunication/ram:URIID/@schemeID",
    [],
-   10
+   9
   ],
   [
    "EN16931",

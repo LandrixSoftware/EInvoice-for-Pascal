@@ -48,6 +48,23 @@ uses
   LandrixEInvoiceTypes;
 
 type
+  { The rule set the business rule check follows for a specification: the
+    release of the EN 16931 validation artefacts (CEN/TS 16931-3) the
+    target's official configuration ships, or the own rule set of a
+    standard that matches no CEN release (Factur-X 1.10 keeps EL in BR-CO-09,
+    allows the rate 0 for IGIC and names the IGIC and IPSI rules BR-IG and
+    BR-IP in CII as in UBL). Values are added and removed with upstream
+    releases; ers_None: no published rules.
+    DE: Der Regelstand, dem die Geschaeftsregelpruefung fuer eine
+    Spezifikation folgt: der Stand der EN-16931-Pruefartefakte
+    (CEN/TS 16931-3), den die offizielle Konfiguration des Ziels ausliefert,
+    oder der eigene Regelstand eines Standards, der zu keinem CEN-Stand
+    passt (Factur-X 1.10 behaelt EL in BR-CO-09, erlaubt den Satz 0 bei IGIC
+    und nennt die IGIC- und IPSI-Regeln in CII wie in UBL BR-IG und BR-IP).
+    Werte kommen mit Upstream-Releases hinzu und fallen weg; ers_None:
+    keine veroeffentlichten Regeln. }
+  TLandrixEInvoiceRuleSet = (ers_None, ers_CEN1316, ers_CEN1317, ers_FacturX110);
+
   { An entry of the specification directory.
     DE: Ein Eintrag des Spezifikationsverzeichnisses. }
   TLandrixEInvoiceSpec = record
@@ -79,11 +96,11 @@ type
     { File name of the XML in a PDF/A-3 ('' if not embedded).
       DE: Dateiname des XML in einem PDF/A-3 ('' wenn nicht eingebettet). }
     AttachmentFileName: TLandrixEInvoiceString;
-    { ZUGFeRD release that corresponds to the entry ('' if none), e.g. '2.5'
-      for Factur-X 1.09; on the XRechnung CII entry the ZUGFeRD release whose
+    { ZUGFeRD release that corresponds to the entry ('' if none), e.g. '2.6'
+      for Factur-X 1.10; on the XRechnung CII entry the ZUGFeRD release whose
       profile XRECHNUNG refers to it.
-      DE: Entsprechende ZUGFeRD-Version ('' wenn keine), z. B. '2.5' fuer
-      Factur-X 1.09; beim Eintrag XRechnung CII die ZUGFeRD-Version, deren
+      DE: Entsprechende ZUGFeRD-Version ('' wenn keine), z. B. '2.6' fuer
+      Factur-X 1.10; beim Eintrag XRechnung CII die ZUGFeRD-Version, deren
       Profil XRECHNUNG darauf verweist. }
     ZUGFeRDVersion: TLandrixEInvoiceString;
     { Code list versions the specification refers to, separated by spaces
@@ -92,6 +109,10 @@ type
       Leerzeichen getrennt (KoSIT-URNs fuer XRechnung; '' wenn nicht
       erfasst). }
     CodeLists: TLandrixEInvoiceString;
+    { The rule set of the business rule check (see TLandrixEInvoiceRuleSet).
+      DE: Der Regelstand der Geschaeftsregelpruefung (siehe
+      TLandrixEInvoiceRuleSet). }
+    RuleSet: TLandrixEInvoiceRuleSet;
     { The library reads / writes this specification. DE: Die Bibliothek
       liest / schreibt diese Spezifikation. }
     CanRead: Boolean;
@@ -105,18 +126,18 @@ type
       DE: XRechnung in UBL oder CII, z. B. XRechnung('3.0.2', esy_UBL). }
     class function XRechnung(const AVersion: TLandrixEInvoiceString;
       ASyntax: TLandrixEInvoiceSyntax): TLandrixEInvoiceTarget;
-    { Factur-X (always CII) with a profile, e.g. FacturX('1.09', epr_Extended).
-      DE: Factur-X (immer CII) mit Profil, z. B. FacturX('1.09',
+    { Factur-X (always CII) with a profile, e.g. FacturX('1.10', epr_Extended).
+      DE: Factur-X (immer CII) mit Profil, z. B. FacturX('1.10',
       epr_Extended). }
     class function FacturX(const AVersion: TLandrixEInvoiceString;
       AProfile: TLandrixEInvoiceProfile): TLandrixEInvoiceTarget;
     { ZUGFeRD release and profile, translated to the Factur-X target of the
-      same release (ZUGFeRD('2.5', epr_EN16931) = FacturX('1.09',
+      same release (ZUGFeRD('2.6', epr_EN16931) = FacturX('1.10',
       epr_EN16931)); the profile epr_XRechnung gives the XRechnung CII target
       the release refers to. An unknown release gives a target that matches
       no entry.
       DE: ZUGFeRD-Version und Profil, uebersetzt in das Factur-X-Ziel
-      desselben Stands (ZUGFeRD('2.5', epr_EN16931) = FacturX('1.09',
+      desselben Stands (ZUGFeRD('2.6', epr_EN16931) = FacturX('1.10',
       epr_EN16931)); das Profil epr_XRechnung ergibt das Ziel XRechnung in
       CII, auf das der Stand verweist. Ein unbekannter Stand ergibt eine
       Zielangabe ohne passenden Eintrag. }
@@ -137,9 +158,9 @@ type
 function LandrixEInvoiceSameTarget(const A, B: TLandrixEInvoiceTarget): Boolean;
 
 { Readable name of a target for messages, e.g. 'XRechnung 3.0.2 UBL' or
-  'Factur-X 1.09 EXTENDED'.
+  'Factur-X 1.10 EXTENDED'.
   DE: Lesbarer Name einer Zielangabe fuer Meldungen, z. B. 'XRechnung 3.0.2
-  UBL' oder 'Factur-X 1.09 EXTENDED'. }
+  UBL' oder 'Factur-X 1.10 EXTENDED'. }
 function LandrixEInvoiceTargetToStr(const ATarget: TLandrixEInvoiceTarget): TLandrixEInvoiceString;
 
 { Finds the entry for a target. Returns False if there is none (the target
@@ -284,6 +305,7 @@ const
      AttachmentFileName: '';
      ZUGFeRDVersion: '';
      CodeLists: CXRechnung302CodeLists;
+     RuleSet: ers_CEN1316;
      CanRead: True;
      CanWrite: True),
     (Target: (Standard: est_XRechnung; Syntax: esy_CII; Profile: epr_None; Version: '3.0');
@@ -294,68 +316,74 @@ const
      SyntaxVersion: 'CII D16B';
      NormVersion: CNorm2017;
      AttachmentFileName: 'xrechnung.xml';
-     ZUGFeRDVersion: '2.5';
+     ZUGFeRDVersion: '2.6';
      CodeLists: CXRechnung302CodeLists;
+     RuleSet: ers_CEN1316;
      CanRead: True;
      CanWrite: True),
-    (Target: (Standard: est_FacturX; Syntax: esy_CII; Profile: epr_Minimum; Version: '1.09');
-     ExactVersion: '1.09.2';
+    (Target: (Standard: est_FacturX; Syntax: esy_CII; Profile: epr_Minimum; Version: '1.10');
+     ExactVersion: '1.10.0';
      CustomizationID: 'urn:factur-x.eu:1p0:minimum';
      ExtensionCustomizationID: '';
      ProfileID: '';
-     SyntaxVersion: 'CII D22B';
+     SyntaxVersion: 'CII D25A-1';
      NormVersion: CNorm2017;
      AttachmentFileName: 'factur-x.xml';
-     ZUGFeRDVersion: '2.5';
+     ZUGFeRDVersion: '2.6';
      CodeLists: '';
+     RuleSet: ers_FacturX110;
      CanRead: True;
      CanWrite: True),
-    (Target: (Standard: est_FacturX; Syntax: esy_CII; Profile: epr_BasicWL; Version: '1.09');
-     ExactVersion: '1.09.2';
+    (Target: (Standard: est_FacturX; Syntax: esy_CII; Profile: epr_BasicWL; Version: '1.10');
+     ExactVersion: '1.10.0';
      CustomizationID: 'urn:factur-x.eu:1p0:basicwl';
      ExtensionCustomizationID: '';
      ProfileID: '';
-     SyntaxVersion: 'CII D22B';
+     SyntaxVersion: 'CII D25A-1';
      NormVersion: CNorm2017;
      AttachmentFileName: 'factur-x.xml';
-     ZUGFeRDVersion: '2.5';
+     ZUGFeRDVersion: '2.6';
      CodeLists: '';
+     RuleSet: ers_FacturX110;
      CanRead: True;
      CanWrite: True),
-    (Target: (Standard: est_FacturX; Syntax: esy_CII; Profile: epr_Basic; Version: '1.09');
-     ExactVersion: '1.09.2';
+    (Target: (Standard: est_FacturX; Syntax: esy_CII; Profile: epr_Basic; Version: '1.10');
+     ExactVersion: '1.10.0';
      CustomizationID: 'urn:cen.eu:en16931:2017#compliant#urn:factur-x.eu:1p0:basic';
      ExtensionCustomizationID: '';
      ProfileID: '';
-     SyntaxVersion: 'CII D22B';
+     SyntaxVersion: 'CII D25A-1';
      NormVersion: CNorm2017;
      AttachmentFileName: 'factur-x.xml';
-     ZUGFeRDVersion: '2.5';
+     ZUGFeRDVersion: '2.6';
      CodeLists: '';
+     RuleSet: ers_FacturX110;
      CanRead: True;
      CanWrite: True),
-    (Target: (Standard: est_FacturX; Syntax: esy_CII; Profile: epr_EN16931; Version: '1.09');
-     ExactVersion: '1.09.2';
+    (Target: (Standard: est_FacturX; Syntax: esy_CII; Profile: epr_EN16931; Version: '1.10');
+     ExactVersion: '1.10.0';
      CustomizationID: 'urn:cen.eu:en16931:2017';
      ExtensionCustomizationID: '';
      ProfileID: '';
-     SyntaxVersion: 'CII D22B';
+     SyntaxVersion: 'CII D25A-1';
      NormVersion: CNorm2017;
      AttachmentFileName: 'factur-x.xml';
-     ZUGFeRDVersion: '2.5';
+     ZUGFeRDVersion: '2.6';
      CodeLists: '';
+     RuleSet: ers_FacturX110;
      CanRead: True;
      CanWrite: True),
-    (Target: (Standard: est_FacturX; Syntax: esy_CII; Profile: epr_Extended; Version: '1.09');
-     ExactVersion: '1.09.2';
+    (Target: (Standard: est_FacturX; Syntax: esy_CII; Profile: epr_Extended; Version: '1.10');
+     ExactVersion: '1.10.0';
      CustomizationID: 'urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended';
      ExtensionCustomizationID: '';
      ProfileID: '';
-     SyntaxVersion: 'CII D22B';
+     SyntaxVersion: 'CII D25A-1';
      NormVersion: CNorm2017;
      AttachmentFileName: 'factur-x.xml';
-     ZUGFeRDVersion: '2.5';
+     ZUGFeRDVersion: '2.6';
      CodeLists: '';
+     RuleSet: ers_FacturX110;
      CanRead: True;
      CanWrite: True),
     (Target: (Standard: est_PeppolBIS; Syntax: esy_UBL; Profile: epr_None; Version: '3.0');
@@ -368,6 +396,7 @@ const
      AttachmentFileName: '';
      ZUGFeRDVersion: '';
      CodeLists: '';
+     RuleSet: ers_CEN1316;
      CanRead: True;
      CanWrite: True)
   );
@@ -470,6 +499,7 @@ begin
   Result.AttachmentFileName := '';
   Result.ZUGFeRDVersion := '';
   Result.CodeLists := '';
+  Result.RuleSet := ers_None;
   Result.CanRead := False;
   Result.CanWrite := False;
 end;
@@ -594,10 +624,10 @@ begin
   Result := False;
 end;
 
-{ BT-24: Factur-X 1.09 accepts the ZUGFeRD identifiers next to its own
+{ BT-24: Factur-X 1.10 accepts the ZUGFeRD identifiers next to its own
   (code list 1 of the Factur-X Schematron of each profile; EN16931 has only
   urn:cen.eu:en16931:2017).
-  DE: BT-24: Factur-X 1.09 nimmt neben den eigenen Kennungen die
+  DE: BT-24: Factur-X 1.10 nimmt neben den eigenen Kennungen die
   ZUGFeRD-Kennungen an (Codeliste 1 des Factur-X-Schematrons je Profil;
   EN16931 hat nur urn:cen.eu:en16931:2017). }
 function FacturXID(const AID: TLandrixEInvoiceString): TLandrixEInvoiceString;
@@ -675,13 +705,23 @@ const
     '', 'MINIMUM', 'BASIC WL', 'BASIC', 'EN 16931', 'EXTENDED', 'XRECHNUNG');
 var
   Spec: TLandrixEInvoiceSpec;
-  Level: TLandrixEInvoiceString;
+  Level, Version: TLandrixEInvoiceString;
 begin
   Result := '';
   if not LandrixEInvoiceFindSpec(ATarget, Spec) or (Spec.AttachmentFileName = '') then
     Exit;
+  { fx:Version: 1.0 for the Factur-X profiles; the reference profile
+    XRECHNUNG carries the major and minor XRechnung version, e.g. 3.0
+    (Factur-X 1.10, 6.6.1 and 7.7).
+    DE: fx:Version: 1.0 fuer die Factur-X-Profile; das Referenzprofil
+    XRECHNUNG traegt Haupt- und Nebenversion der XRechnung, z. B. 3.0
+    (Factur-X 1.10, 6.6.1 und 7.7). }
+  Version := '1.0';
   if Spec.Target.Standard = est_XRechnung then
-    Level := 'XRECHNUNG'
+  begin
+    Level := 'XRECHNUNG';
+    Version := Spec.Target.Version;
+  end
   else
     Level := TLandrixEInvoiceString(Levels[Spec.Target.Profile]);
   if Level = '' then
@@ -689,7 +729,7 @@ begin
   Result := '<rdf:Description xmlns:fx="urn:factur-x:pdfa:CrossIndustryDocument:invoice:1p0#" rdf:about="">' +
     #10 + '<fx:DocumentType>INVOICE</fx:DocumentType>' +
     #10 + '<fx:DocumentFileName>' + Spec.AttachmentFileName + '</fx:DocumentFileName>' +
-    #10 + '<fx:Version>1.0</fx:Version>' +
+    #10 + '<fx:Version>' + Version + '</fx:Version>' +
     #10 + '<fx:ConformanceLevel>' + Level + '</fx:ConformanceLevel></rdf:Description>';
 end;
 

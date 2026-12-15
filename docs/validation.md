@@ -43,7 +43,7 @@ from its publisher, verifies its SHA-256 (pinned in
 |---|---|---|
 | `validator-configuration-xrechnung/` | KoSIT configuration XRechnung 3.0.2, release 2026-08-31 | `xrechnung` |
 | `validator-configuration-bis/` | KoSIT configuration Peppol BIS Billing 3.0.21 | `bis` |
-| `validator-configuration-zugferd/` | ZUGFeRD 2.5.2 / Factur-X 1.09.2 configuration, 2026-10-15, with its Schematron sources | `zugferd` |
+| `validator-configuration-zugferd/` | ZUGFeRD 2.6 / Factur-X 1.10 configuration, 2027-01-04, with its Schematron sources | `zugferd` |
 | `rules/en16931-ubl.xml`, `en16931-cii.xml`, `xrechnung-ubl.xml`, `xrechnung-cii.xml` | the EN 16931 and XRechnung Schematron, compiled by LandrixXML (copied from the submodule or downloaded from the LandrixXML release) | `xrechnung`, `bis` (UBL only) |
 | `rules/PEPPOL-EN16931-UBL.sch` | the Peppol Schematron (OpenPEPPOL, October 2026 hotfix 3.0.22) | `bis` |
 | `rules/NOTICE.md` | sources and licences of the four rule files (the notice of the LandrixXML folder they come from; its other sections do not apply here) | `xrechnung`, `bis` |
@@ -75,21 +75,21 @@ begin
   V.RuleFiles.Values['PEPPOL-EN16931-UBL.xslt'] := ARules + 'PEPPOL-EN16931-UBL.sch';
 end;
 
-{ the ZUGFeRD configuration: Schema/Factur-X-1.09.2_<profile>.xslt -> the .sch of that profile }
+{ the ZUGFeRD configuration: Schema/Factur-X-1.10_<profile>.xslt -> the .sch of that profile }
 procedure MapZUGFeRD(V: TLandrixEInvoiceValidator; const AConfig: string);
 const
   Profiles: array[0..4, 0..1] of string = (
-    ('MINIMUM', '0_Factur-X_1.09.2_MINIMUM/FACTUR-X_MINIMUM.sch'),
-    ('BASICWL', '1_Factur-X_1.09.2_BASICWL/FACTUR-X_BASIC-WL.sch'),
-    ('BASIC', '2_Factur-X_1.09.2_BASIC/FACTUR-X_BASIC.sch'),
-    ('EN16931', '3_Factur-X_1.09.2_EN16931/FACTUR-X_EN16931.sch'),
-    ('EXTENDED', '4_Factur-X_1.09.2_EXTENDED/FACTUR-X_EXTENDED.sch'));
+    ('MINIMUM', '0_Factur-X_1.10.0_MINIMUM/FACTUR-X_MINIMUM.sch'),
+    ('BASICWL', '1_Factur-X_1.10.0_BASICWL/FACTUR-X_BASIC-WL.sch'),
+    ('BASIC', '2_Factur-X_1.10.0_BASIC/FACTUR-X_BASIC.sch'),
+    ('EN16931', '3_Factur-X_1.10.0_EN16931/FACTUR-X_EN16931.sch'),
+    ('EXTENDED', '4_Factur-X_1.10.0_EXTENDED/FACTUR-X_EXTENDED.sch'));
 var
   I: Integer;
 begin
   for I := 0 to 4 do
-    V.RuleFiles.Values['Factur-X-1.09.2_' + Profiles[I, 0] + '.xslt'] :=
-      AConfig + 'Schema/factur-x-1.09.2/' + Profiles[I, 1];
+    V.RuleFiles.Values['Factur-X-1.10_' + Profiles[I, 0] + '.xslt'] :=
+      AConfig + 'Schema/factur-x-1.10/' + Profiles[I, 1];
 end;
 
 var

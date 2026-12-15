@@ -162,6 +162,11 @@ const
   { Department of a seller or buyer contact (BT-41-0, BT-56-0).
     DE: Abteilung eines Verkaeufer- oder Kaeuferkontakts (BT-41-0, BT-56-0). }
   LandrixEInvoiceRuleContactDepartment = 'Party.ContactDepartment';
+  { Department of a seller or buyer contact next to a person name (BT-41-0
+    with BT-41, BT-56-0 with BT-56).
+    DE: Abteilung eines Verkaeufer- oder Kaeuferkontakts neben einem
+    Personennamen (BT-41-0 mit BT-41, BT-56-0 mit BT-56). }
+  LandrixEInvoiceRuleContactDepartmentWithName = 'Party.ContactDepartmentWithName';
   { Contact of the party delivered to (BG-X-26).
     DE: Kontakt des Warenempfaengers (BG-X-26). }
   LandrixEInvoiceRuleDeliveryContact = 'Delivery.Contact';
@@ -206,13 +211,13 @@ const
   AnySyntax = [esy_UBL, esy_CII];
   AnyProfile = [Low(TLandrixEInvoiceProfile)..High(TLandrixEInvoiceProfile)];
 
-  Rules: array[0..35] of TLandrixEInvoiceRule = (
+  Rules: array[0..37] of TLandrixEInvoiceRule = (
     { sub lines: CII only in Factur-X EXTENDED; UBL XRechnung extension;
       Peppol only a warning of the EN 16931 rules. Where the level is not
       erl_Allowed they are written flat (LandrixEInvoiceSubLines). }
     (Key: LandrixEInvoiceRuleLineSubLines; Standards: [est_FacturX]; Syntaxes: [esy_CII];
      Profiles: [epr_Extended]; Level: erl_Allowed; Terms: 'BT-X-304, BT-X-8';
-     Source: 'Factur-X 1.09 EXTENDED'),
+     Source: 'Factur-X 1.10 EXTENDED'),
     (Key: LandrixEInvoiceRuleLineSubLines; Standards: AnyStandard; Syntaxes: [esy_CII];
      Profiles: AnyProfile; Level: erl_Forbidden; Terms: 'BG-DEX-01';
      Source: 'not in the CII syntax of EN 16931 and XRechnung'),
@@ -302,7 +307,7 @@ const
     (Key: LandrixEInvoiceRuleThirdPartyPayments; Standards: AnyStandard; Syntaxes: AnySyntax;
      Profiles: AnyProfile; Level: erl_Forbidden; Terms: 'BG-DEX-09';
      Source: 'only in the XRechnung extension of UBL and in Factur-X EXTENDED'),
-    { further EXTENDED-only content (Factur-X 1.09.2 field table) }
+    { further EXTENDED-only content (Factur-X 1.10 field table) }
     (Key: LandrixEInvoiceRuleTestIndicator; Standards: AnyStandard; Syntaxes: AnySyntax;
      Profiles: AnyProfile - [epr_Extended]; Level: erl_Forbidden; Terms: 'BT-X-1';
      Source: 'test indicator only in Factur-X EXTENDED'),
@@ -342,7 +347,16 @@ const
      Source: 'not in the UBL syntax of EN 16931'),
     (Key: LandrixEInvoiceRuleContactDepartment; Standards: AnyStandard; Syntaxes: [esy_CII];
      Profiles: AnyProfile; Level: erl_Allowed; Terms: 'BT-41-0, BT-56-0';
-     Source: 'EN 16931 CII')
+     Source: 'EN 16931 CII'),
+    { the EXTENDED schematron of Factur-X 1.10 no longer has CII-SR-465/466
+      DE: das EXTENDED-Schematron von Factur-X 1.10 hat CII-SR-465/466 nicht
+      mehr }
+    (Key: LandrixEInvoiceRuleContactDepartmentWithName; Standards: [est_FacturX]; Syntaxes: [esy_CII];
+     Profiles: [epr_Extended]; Level: erl_Allowed; Terms: 'BT-41-0, BT-56-0';
+     Source: 'Factur-X 1.10 EXTENDED'),
+    (Key: LandrixEInvoiceRuleContactDepartmentWithName; Standards: AnyStandard; Syntaxes: AnySyntax;
+     Profiles: AnyProfile; Level: erl_Forbidden; Terms: 'BT-41-0, BT-56-0';
+     Source: 'CII-SR-465, CII-SR-466')
   );
 
 function Matches(const ARule: TLandrixEInvoiceRule; const ASpec: TLandrixEInvoiceSpec): Boolean;

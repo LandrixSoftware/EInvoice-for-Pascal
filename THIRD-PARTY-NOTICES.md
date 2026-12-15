@@ -58,30 +58,30 @@ The Compact Font Format Specification, Appendices A to C, in `tools/fonts/cff.js
 `tools/syntaxmodel/cii.json` and the units generated from it
 (`source/LandrixEInvoiceCII.pas`, `LandrixEInvoiceCIIReader.pas`, `LandrixEInvoiceCIIWriter.pas`)
 describe the structure (element names, namespaces, order, cardinality, attributes) of the
-Factur-X 1.09.2 / ZUGFeRD 2.5.2 EXTENDED XML schema, which is based on the UN/CEFACT Cross
+Factur-X 1.10.0 / ZUGFeRD 2.6 EXTENDED XML schema, which is based on the UN/CEFACT Cross
 Industry Invoice. Factur-X is published by FNFE-MPE (France) and ZUGFeRD by FeRD (Germany).
 The schema files themselves are not part of this repository: `tools/syntaxmodel/extract-xsd.py`
-downloads them from the release package validation-configuration-zugferd 2.5.2
+downloads them from the release package validation-configuration-zugferd 2.6
 (https://github.com/LandrixSoftware/validator-configuration-zugferd, Apache License 2.0 for the
 validator configuration) and verifies them against the SHA-256 checksums in
 `tools/syntaxmodel/manifest.json`. The schema files in that package are the ones published
-with the ZUGFeRD 2.5.2 / Factur-X 1.09.2 release (https://www.ferd-net.de/standards/zugferd,
+with the ZUGFeRD 2.6 / Factur-X 1.10.0 release (https://www.ferd-net.de/standards/zugferd,
 https://fnfe-mpe.org/factur-x/), under the terms of their publishers.
 
 `tools/syntaxmodel/cii-profiles.json` and the unit generated from it
 (`source/LandrixEInvoiceCIIProfiles.pas`) record for each CII path the lowest Factur-X profile
 that contains it and the profiles in which it is required. They are derived by
-`tools/fieldmap/fieldmap.py --export` from the Factur-X 1.09.2 field table published with the
-same release (file `1_FACTUR-X 1.09.2 - EN FR.xlsx`; SHA-256 in `tools/fieldmap/manifest.json`).
+`tools/fieldmap/fieldmap.py --export` from the Factur-X 1.10.0 field table published with the
+same release (file `1_FACTUR-X 1.10.0 - EN FR.xlsx`; SHA-256 in `tools/fieldmap/manifest.json`).
 The table itself is not part of this repository.
 
 `tools/syntaxmodel/cii-codes.json` and the unit generated from it
-(`source/LandrixEInvoiceCIICodeRules.pas`) contain the code checks of the Factur-X 1.09.2
+(`source/LandrixEInvoiceCIICodeRules.pas`) contain the code checks of the Factur-X 1.10.0
 schematron of the five profiles (assert identifiers FX-SCH-A-..., their context paths and the
 code lists of the code data bases `FACTUR-X_<profile>_codedb.xml`). They are extracted by
 `tools/syntaxmodel/extract-xsd.py` from the same release package validation-configuration-zugferd
-2.5.2, which is licensed under the Apache License 2.0; the Factur-X 1.09.2 specification
-(`0_FACTUR-X 1.09.2 DE.pdf`, disclaimer on page 13) places the document under the same licence.
+2.6, which is licensed under the Apache License 2.0; the Factur-X 1.10.0 specification
+(`0_FACTUR-X 1.10.0 DE.pdf`, disclaimer in the introduction) places the document under the same licence.
 See [LICENSES/Apache-2.0.txt](LICENSES/Apache-2.0.txt). The schematron and
 code data base files themselves are not part of this repository; their checksums are in
 `tools/syntaxmodel/manifest.json`.

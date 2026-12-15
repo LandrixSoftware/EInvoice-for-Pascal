@@ -264,7 +264,7 @@ begin
     for P := epr_Minimum to epr_EN16931 do
     begin
       D.Clear;
-      Check(LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.FacturX('1.09', P), Spec), 'spec');
+      Check(LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.FacturX('1.10', P), Spec), 'spec');
       CII := LandrixEInvoiceInvoiceToCII(Invoice, Spec, D);
       try
         Xml := WriteCII(CII, D, P);
@@ -426,7 +426,7 @@ begin
   Base := Copy(AFileName, 1, Pos(Marker, AFileName) - 1);
   for P := epr_Minimum to epr_Basic do
   begin
-    Check(LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.FacturX('1.09', P), Spec), 'spec');
+    Check(LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.FacturX('1.10', P), Spec), 'spec');
     D := TLandrixEInvoiceDiagnostics.Create;
     W := TLandrixXmlWriter.Create;
     try

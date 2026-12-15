@@ -15,7 +15,7 @@
     bis        KoSIT configuration Peppol BIS Billing 3.0.21, the rule file
                en16931-ubl.xml and PEPPOL-EN16931-UBL.sch (OpenPEPPOL,
                October 2026 hotfix 3.0.22)
-    zugferd    ZUGFeRD 2.5.2 / Factur-X 1.09.2 configuration (2026-10-15);
+    zugferd    ZUGFeRD 2.6 / Factur-X 1.10 configuration (2027-01-04);
                it ships its own Schematron sources
     visualization
                KoSIT XRechnung visualization (2026-01-31) for

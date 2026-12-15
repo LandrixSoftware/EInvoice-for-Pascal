@@ -514,7 +514,7 @@ var
   D: TLandrixEInvoiceDiagnostics;
   Basic: TLandrixEInvoiceTarget;
 begin
-  Basic := TLandrixEInvoiceTargets.FacturX('1.09', epr_Basic);
+  Basic := TLandrixEInvoiceTargets.FacturX('1.10', epr_Basic);
   D := TLandrixEInvoiceDiagnostics.Create;
   Invoice := TLandrixInvoice.Create;
   try
@@ -534,7 +534,7 @@ begin
       CII.ExchangedDocument.Name := '';
       Check(TLandrixEInvoice.SaveToUtf8(CII, Basic) <> '', 'written without the name');
       D.Clear;
-      CheckEquals(2, TLandrixEInvoice.Check(CII, TLandrixEInvoiceTargets.FacturX('1.09', epr_EN16931), [], D),
+      CheckEquals(2, TLandrixEInvoice.Check(CII, TLandrixEInvoiceTargets.FacturX('1.10', epr_EN16931), [], D),
         'BT-24 of BASIC for EN16931: ' + string(D.ToText));
       CheckEquals(1, D.CountOf(edk_InvalidValue), 'BT-24 reported');
       { the code list of EN16931 knows only its own BT-24 }
@@ -642,7 +642,7 @@ var
   F: TForwardStream;
   Basic: TLandrixEInvoiceTarget;
 begin
-  Basic := TLandrixEInvoiceTargets.FacturX('1.09', epr_Basic);
+  Basic := TLandrixEInvoiceTargets.FacturX('1.10', epr_Basic);
   Check(LandrixEInvoiceFindSpec(XRUBL, Spec), 'XRechnung UBL entry');
   D := TLandrixEInvoiceDiagnostics.Create;
   Invoice := TLandrixInvoice.Create;
@@ -701,15 +701,15 @@ begin
     end;
 
     { a ZUGFeRD alias in capitals is refused like the identifier itself }
-    CII := TLandrixEInvoice.ToCII(Invoice, TLandrixEInvoiceTargets.FacturX('1.09', epr_Minimum));
+    CII := TLandrixEInvoice.ToCII(Invoice, TLandrixEInvoiceTargets.FacturX('1.10', epr_Minimum));
     try
       CII.ExchangedDocumentContext.GuidelineSpecifiedDocumentContextParameter.ID.Value := 'urn:zugferd.de:2p0:minimum';
       D.Clear;
-      TLandrixEInvoice.Check(CII, TLandrixEInvoiceTargets.FacturX('1.09', epr_Minimum), [eio_NoRuleCheck], D);
+      TLandrixEInvoice.Check(CII, TLandrixEInvoiceTargets.FacturX('1.10', epr_Minimum), [eio_NoRuleCheck], D);
       CheckEquals(0, D.CountOf(edk_InvalidValue), 'ZUGFeRD alias: ' + string(D.ToText));
       CII.ExchangedDocumentContext.GuidelineSpecifiedDocumentContextParameter.ID.Value := 'URN:ZUGFERD.DE:2P0:MINIMUM';
       D.Clear;
-      TLandrixEInvoice.Check(CII, TLandrixEInvoiceTargets.FacturX('1.09', epr_Minimum), [eio_NoRuleCheck], D);
+      TLandrixEInvoice.Check(CII, TLandrixEInvoiceTargets.FacturX('1.10', epr_Minimum), [eio_NoRuleCheck], D);
       CheckEquals(1, D.CountOf(edk_InvalidValue), 'ZUGFeRD alias in capitals: ' + string(D.ToText));
     finally
       CII.Free;
@@ -778,7 +778,7 @@ var
   I: Integer;
   Target: TLandrixEInvoiceTarget;
 begin
-  Target := TLandrixEInvoiceTargets.FacturX('1.09', epr_EN16931);
+  Target := TLandrixEInvoiceTargets.FacturX('1.10', epr_EN16931);
   Invoice := TLandrixInvoice.Create;
   try
     FillComplete(Invoice);

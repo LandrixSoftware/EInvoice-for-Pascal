@@ -43,6 +43,9 @@ ubl-*-br-de-25-test-bg-19-with-bg-18-*-identity.xml	extra BR-DE-20
 cii-br-de-19-iban-tests-895-empty.xml	extra BR-DE-23-a
 cii-peppol-en16931-r008-1027-empty.xml	extra BR-CO-04
 cii-peppol-en16931-r008-1027-empty.xml	missed BR-CL-18
+# BR-50 is a row of the Factur-X targets only; for XRechnung the CEN schematron reports it for the
+# empty IBAN element, which the writer leaves out (BR-DE-23-a above takes its place).
+cii-br-de-19-iban-tests-895-empty.xml	missed BR-50
 
 # An empty electronic address container (ram:URIUniversalCommunication without ram:URIID) is
 # no address and is not written; KoSIT reports BR-62/BR-63 for the empty container, both sides

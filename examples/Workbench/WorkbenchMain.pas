@@ -189,8 +189,8 @@ const
   TargetNames: array[0..4] of string = (
     'XRechnung 3.0 UBL',
     'XRechnung 3.0 CII',
-    'ZUGFeRD 2.5 EN 16931',
-    'ZUGFeRD 2.5 EXTENDED',
+    'ZUGFeRD 2.6 EN 16931',
+    'ZUGFeRD 2.6 EXTENDED',
     'Peppol BIS Billing 3.0');
 
   PaymentTermsEN: array[0..4] of string = (
@@ -641,8 +641,8 @@ function TWorkbenchForm.SelectedTarget: TLandrixEInvoiceTarget;
 begin
   case rgTarget.ItemIndex of
     1: Result := TLandrixEInvoiceTargets.XRechnung('3.0', esy_CII);
-    2: Result := TLandrixEInvoiceTargets.ZUGFeRD('2.5', epr_EN16931);
-    3: Result := TLandrixEInvoiceTargets.ZUGFeRD('2.5', epr_Extended);
+    2: Result := TLandrixEInvoiceTargets.ZUGFeRD('2.6', epr_EN16931);
+    3: Result := TLandrixEInvoiceTargets.ZUGFeRD('2.6', epr_Extended);
     4: Result := TLandrixEInvoiceTargets.PeppolBIS('3.0');
   else
     Result := TLandrixEInvoiceTargets.XRechnung('3.0', esy_UBL);

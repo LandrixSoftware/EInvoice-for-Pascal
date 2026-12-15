@@ -802,10 +802,12 @@ type
     ContactName: TLandrixEInvoiceString;
     { BT-41-0/BT-56-0 department of the contact, an alternative to
       ContactName: CII writes it only when ContactName is empty
-      (CII-SR-465/466); UBL has no element for it.
+      (CII-SR-465/466), Factur-X EXTENDED also next to it; UBL has no
+      element for it.
       DE: BT-41-0/BT-56-0 Abteilung des Kontakts, eine Alternative zu
       ContactName: CII schreibt sie nur, wenn ContactName leer ist
-      (CII-SR-465/466); UBL hat dafuer kein Element. }
+      (CII-SR-465/466), Factur-X EXTENDED auch daneben; UBL hat dafuer kein
+      Element. }
     ContactDepartment: TLandrixEInvoiceString;
     { BT-42/BT-57 contact telephone number. DE: BT-42/BT-57 Telefonnummer
       des Kontakts. }

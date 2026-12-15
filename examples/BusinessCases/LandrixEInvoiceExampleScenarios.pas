@@ -1926,8 +1926,8 @@ var
 begin
   XRechnungUBL := TLandrixEInvoiceTargets.XRechnung('3.0', esy_UBL);
   XRechnungCII := TLandrixEInvoiceTargets.XRechnung('3.0', esy_CII);
-  ZUGFeRDEN16931 := TLandrixEInvoiceTargets.ZUGFeRD('2.5', epr_EN16931);
-  ZUGFeRDExtended := TLandrixEInvoiceTargets.ZUGFeRD('2.5', epr_Extended);
+  ZUGFeRDEN16931 := TLandrixEInvoiceTargets.ZUGFeRD('2.6', epr_EN16931);
+  ZUGFeRDExtended := TLandrixEInvoiceTargets.ZUGFeRD('2.6', epr_Extended);
   Peppol := TLandrixEInvoiceTargets.PeppolBIS('3.0');
 
   Inv := nil;

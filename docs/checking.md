@@ -13,7 +13,7 @@ Errors := TLandrixEInvoice.Check(Invoice, Target, [], Diagnostics);
 
 - The business rules of the target: EN 16931 (BR-...), the calculation rules (BR-CO-10 to
   BR-CO-17), the VAT category rules (BR-S-..., BR-Z-..., BR-E-..., BR-AE-..., BR-IC-...,
-  BR-G-..., BR-O-..., BR-AF-..., BR-AG-..., BR-B-01, BR-B-02, BR-CO-03, BR-CO-04, BR-CO-09,
+  BR-G-..., BR-O-..., BR-AF-... and BR-AG-... or BR-IG-... and BR-IP-..., BR-B-01, BR-B-02, BR-CO-03, BR-CO-04, BR-CO-09,
   BR-CO-18), the other BR-CO rules (reasons, seller identifier, payment terms), XRechnung
   (BR-DE-...), Peppol (PEPPOL-EN16931-...), the code list rules of XRechnung and Peppol (BR-CL-...)
   the rules of Factur-X EXTENDED (BR-FXEXT-...), the syntax rules on several payment instructions
@@ -22,6 +22,11 @@ Errors := TLandrixEInvoice.Check(Invoice, Target, [], Diagnostics);
   BR-TMP-2, BR-DEX-14 and the code lists of the extension (BR-DEX-01, BR-DEX-04 to BR-DEX-08)
   (XRechnung). Each violation is an entry of kind
   `edk_RuleViolation` with its rule identifier in `RuleID`.
+- The identifiers and tests follow the rule set of the target (`Spec.RuleSet`), as its official
+  configuration reports them: XRechnung and Peppol BIS use CEN 1.3.16 (IGIC and IPSI: BR-AF-...,
+  BR-AG-...), Factur-X 1.10 its own rule set (BR-IG-..., BR-IP-..., BR-FXEXT-IG-01,
+  BR-FXEXT-IP-01; BR-CO-25 a warning from BASIC WL on; BR-50 and BR-61 also without any account).
+  `CheckRule` with an identifier of another rule set returns True (does not apply).
 - For Factur-X, the code checks of the Factur-X Schematron (FX-SCH-A-...) on the CII syntax
   model as it is written, also for a CII model you pass to `Check` or `SaveTo*` directly.
 - Everything the mapping reports: content the target or its Factur-X profile cannot hold

@@ -42,9 +42,9 @@ well-formed, an XML schema error, a fatal and a warning-only Schematron
 message). Its scenarios have no acceptMatch; KoSIT then accepts a
 schema-valid document without any failed assert (the report's valid
 attribute), not by the report's assessment, so that is the verdict there.
---corpus zugferd runs the ZUGFeRD 2.5.2 / Factur-X 1.09.2 configuration of
+--corpus zugferd runs the ZUGFeRD 2.6 / Factur-X 1.10 configuration of
 addons/java-tools (validator-configuration-zugferd): the ZUGFeRD examples
-(corpus zugferd252 of sync-local.py), the CII examples in tests/data/local/cii
+(corpus zugferd26 of sync-local.py), the CII examples in tests/data/local/cii
 and cii-invalid, the ZUGFeRD files of a test run (*-cii*-25.xml of
 build/<toolchain>/cross, cases and sweep) and mutants of E05_01_Einfach.xml
 (build/kosit-oracle/zugferd-mutants/: no scenario, not well-formed, an XML
@@ -148,7 +148,7 @@ INSTANCES = os.path.join(LOCAL, "instances")
 RULES = os.path.join(LOCAL, "rules", "rules")
 PEPPOL_RULES = os.path.join(LOCAL, "peppol", "PEPPOL-EN16931-UBL.sch")
 PEPPOL_EXAMPLES = os.path.join(REPO, "tests", "data", "local", "sweep", "peppol")
-ZF_EXAMPLES = os.path.join(REPO, "tests", "data", "local", "sweep", "zugferd252")
+ZF_EXAMPLES = os.path.join(REPO, "tests", "data", "local", "sweep", "zugferd26")
 CII_EXAMPLES = [os.path.join(REPO, "tests", "data", "local", d) for d in ("cii", "cii-invalid")]
 EXCEPTIONS = os.path.join(HERE, "kosit-exceptions.txt")
 EXPECTED = os.path.join(REPO, "tests", "data", "kosit-expected.txt")
@@ -748,7 +748,14 @@ def main():
         mutants = os.path.join(OUT, "zugferd-mutants")
         make_mutants(mutants, ZF_MUTANTS, ZF_EXAMPLES)
         copy = copy_outputs("zugferd-out", "rep-zugferd", ("*-cii*-25.xml",))
-        runs.append(("rep-zugferd", CONFIG_ZF, [ZF_EXAMPLES, mutants, copy] +
+        # the reports are found by file name: white space runs become "_"
+        examples = os.path.join(OUT, "zugferd-examples")
+        if os.path.isdir(examples):
+            shutil.rmtree(examples)
+        os.makedirs(examples)
+        for f in sorted(glob.glob(os.path.join(ZF_EXAMPLES, "*.xml"))):
+            shutil.copyfile(f, os.path.join(examples, re.sub(r"\s+", "_", os.path.basename(f)[:-4].strip()) + ".xml"))
+        runs.append(("rep-zugferd", CONFIG_ZF, [examples, mutants, copy] +
                      [d for d in CII_EXAMPLES if os.path.isdir(d)]))
     pairs = []
     ours = {}

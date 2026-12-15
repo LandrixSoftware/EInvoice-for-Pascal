@@ -20,7 +20,7 @@ long `-Target` path (260 characters with its deepest file); PowerShell 7 can.
 |---|---|
 | `xrechnung` | `validator-configuration-xrechnung/` (KoSIT, XRechnung 3.0.2, 2026-08-31); `rules/en16931-ubl.xml`, `en16931-cii.xml`, `xrechnung-ubl.xml`, `xrechnung-cii.xml`, `NOTICE.md` |
 | `bis` | `validator-configuration-bis/` (KoSIT, Peppol BIS Billing 3.0.21); `rules/en16931-ubl.xml`, `PEPPOL-EN16931-UBL.sch` (OpenPEPPOL, October 2026 hotfix 3.0.22), `NOTICE.md` |
-| `zugferd` | `validator-configuration-zugferd/` (ZUGFeRD 2.5.2 / Factur-X 1.09.2, 2026-10-15, with its Schematron sources) |
+| `zugferd` | `validator-configuration-zugferd/` (ZUGFeRD 2.6 / Factur-X 1.10, 2027-01-04, with its Schematron sources) |
 | `visualization` | `xrechnung-visualization/` (KoSIT XRechnung visualization 2026-01-31); its `xsl/` folder is what `LandrixEInvoiceKositVisualization` reads (the PDF stylesheets for Apache FOP are not used) |
 
 The rule files `*.xml` are the EN 16931 and XRechnung Schematron compiled by LandrixXML (the configurations

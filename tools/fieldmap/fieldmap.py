@@ -20,13 +20,13 @@ GlobalID, BT-60 likewise, card and account in one payment means). OVERRIDES
 gives placeholders that would cause other false gaps a fitting value.
 
 The field table is not in the repository. It ships in the documentation folder
-of the ZUGFeRD 2.5.2 / Factur-X 1.09.2 package (see manifest.json).
+of the ZUGFeRD 2.6 / Factur-X 1.10.0 package (see manifest.json).
 
 Build the probe first (any local toolchain), e.g.:
   ./tools/build.ps1 fpc322-win64 -Program tools/fieldmap/FieldMapProbe.dpr -NoRun
 
 Usage:
-  python tools/fieldmap/fieldmap.py --table "<path>/1_FACTUR-X 1.09.2 - EN FR.xlsx"
+  python tools/fieldmap/fieldmap.py --table "<path>/1_FACTUR-X 1.10.0 - EN FR.xlsx"
       [--probe build/fpc322-win64/FieldMapProbe.exe] [--corpus tests/data/local/cii]
       [--out build/fieldmap] [--any-table]
 Output goes to build/fieldmap/ (git-ignored).
@@ -372,7 +372,7 @@ def export_profiles(fields, digest, path):
     if missing:
         print("warning: %d ancestor paths without a table row, treated as optional, e.g. %s" % (
             len(missing), sorted(missing)[0]))
-    head = {"comment": "Derived from the Factur-X 1.09.2 field table by tools/fieldmap/fieldmap.py "
+    head = {"comment": "Derived from the Factur-X 1.10.0 field table by tools/fieldmap/fieldmap.py "
                        "--export; input of gen-syntaxmodel.py (LandrixEInvoiceCIIProfiles.pas). Per path: "
                        "lowest profile that contains it, profiles in which it is required over the whole "
                        "ancestor chain, profiles in which it is required below its parent.",

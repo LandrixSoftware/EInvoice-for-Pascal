@@ -55,8 +55,8 @@ A target names what to write: standard, syntax, profile and version.
 ```pascal
 TLandrixEInvoiceTargets.XRechnung('3.0', esy_UBL)
 TLandrixEInvoiceTargets.XRechnung('3.0', esy_CII)
-TLandrixEInvoiceTargets.FacturX('1.09', epr_EN16931)    // also epr_Minimum ... epr_Extended
-TLandrixEInvoiceTargets.ZUGFeRD('2.5', epr_Extended)
+TLandrixEInvoiceTargets.FacturX('1.10', epr_EN16931)    // also epr_Minimum ... epr_Extended
+TLandrixEInvoiceTargets.ZUGFeRD('2.6', epr_Extended)
 TLandrixEInvoiceTargets.PeppolBIS('3.0')
 ```
 

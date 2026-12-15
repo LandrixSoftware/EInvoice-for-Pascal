@@ -163,8 +163,10 @@ function LandrixEInvoiceCheckInvoice(AInvoice: TLandrixInvoice; const ASpec: TLa
 
 { Checks the one rule ARuleID (case-sensitive, e.g. 'LX-CC-04'). True if it
   holds or does not apply to ASpec; otherwise False and one
-  edk_RuleViolation in ADiagnostics (nil: discarded). An unknown identifier
-  raises ELandrixEInvoiceError. ASpec may be the empty entry of
+  edk_RuleViolation in ADiagnostics (nil: discarded). An identifier of
+  another rule set (BR-AF-05 for a Factur-X 1.10 target, which names it
+  BR-IG-05) does not apply. An unknown identifier raises
+  ELandrixEInvoiceError. ASpec may be the empty entry of
   LandrixEInvoiceFindSpec (a target without entry); the LX-CC rules apply
   to it as they did to the versions XRechnung-for-Delphi could not write,
   the official rules do not. A rule that cannot judge a number or date the
@@ -173,7 +175,9 @@ function LandrixEInvoiceCheckInvoice(AInvoice: TLandrixInvoice; const ASpec: TLa
   DE: Prueft die eine Regel ARuleID (Gross- und Kleinschreibung zaehlt,
   z. B. 'LX-CC-04'). True, wenn sie erfuellt ist oder fuer ASpec nicht
   gilt; sonst False und ein edk_RuleViolation in ADiagnostics (nil:
-  verworfen). Eine unbekannte Kennung loest ELandrixEInvoiceError aus.
+  verworfen). Eine Kennung eines anderen Regelstands (BR-AF-05 fuer ein
+  Ziel Factur-X 1.10, das sie BR-IG-05 nennt) gilt nicht. Eine unbekannte
+  Kennung loest ELandrixEInvoiceError aus.
   ASpec darf der leere Eintrag von LandrixEInvoiceFindSpec sein (Ziel ohne
   Eintrag); die LX-CC-Regeln gelten dafuer, wie sie fuer die Versionen
   galten, die XRechnung-for-Delphi nicht schreiben konnte, die offiziellen
@@ -261,7 +265,7 @@ type
     cr_BR10, cr_BR11, cr_BR16, cr_BR17, cr_BR18, cr_BR19, cr_BR20, cr_BR21,
     cr_BR23, cr_BR25, cr_BR27, cr_BR28, cr_BR29, cr_BR30, cr_BR32, cr_BR33,
     cr_BR37, cr_BR38, cr_BR42, cr_BR44, cr_BR47, cr_BR51UBL, cr_BR51CII, cr_BR52, cr_BR53, cr_BRDEC15, cr_BR54,
-    cr_BR55, cr_BR56, cr_BR57, cr_BR61, cr_BR62, cr_BR63, cr_BR64, cr_BR65, cr_BRB01, cr_BRB02, cr_UBLSR29,
+    cr_BR55, cr_BR56, cr_BR57, cr_BR61, cr_BR50FX, cr_BR61FX, cr_BR62, cr_BR63, cr_BR64, cr_BR65, cr_BRB01, cr_BRB02, cr_UBLSR29,
     cr_CIISR467, cr_CIISR468, cr_UBLSR47, cr_UBLSR54, cr_UBLSR55,
     cr_BRDE01, cr_BRDE02, cr_BRDE03, cr_BRDE04, cr_BRDE05, cr_BRDE06,
     cr_BRDE07, cr_BRDE08, cr_BRDE09, cr_BRDE10, cr_BRDE11, cr_BRDE15,
@@ -274,7 +278,7 @@ type
     cr_BRCO10, cr_BRCO11, cr_BRCO12, cr_BRCO13, cr_BRCO14, cr_BRCO15, cr_BRCO16, cr_BRCO17, cr_BRCO18,
     cr_BRCO21, cr_BRCO22, cr_BRCO23, cr_BRCO24, cr_BRCO25, cr_BRCO26, cr_BRFXEXTCO04,
     cr_BRFXEXTCO10, cr_BRFXEXTCO11, cr_BRFXEXTCO12, cr_BRFXEXTCO13, cr_BRFXEXTCO15, cr_BRFXEXTCO16,
-    cr_BRFXEXT08, cr_BRDEX09, cr_BRDEX14,
+    cr_BRFXEXTCO32, cr_BRFXEXT08, cr_BRDEX09, cr_BRDEX14,
     cr_BRCL01, cr_BRCL03, cr_BRCL04, cr_BRCL05, cr_BRCL06, cr_BRCL07, cr_BRCL08, cr_BRCL10, cr_BRCL11,
     cr_BRCL13, cr_BRCL14, cr_BRCL15, cr_BRCL16, cr_BRCL17, cr_BRCL18, cr_BRCL19, cr_BRCL20,
     cr_BRCL21XR, cr_BRCL21BIS, cr_BRCL22, cr_BRCL23XR, cr_BRCL23BIS, cr_BRCL24, cr_BRCL25, cr_BRCL26,
@@ -316,15 +320,16 @@ const
     DE: Die PEPPOL-EN16931-Regeln mit dieser Herkunft gehoeren auch zum
     XRechnung-Schematron; R120 ist dort eine Warnung. }
   PeppolXRechnungSource = 'Peppol BIS Billing 3.0, XRechnung 3.0';
-  FacturXExtendedSource = 'Factur-X 1.09 EXTENDED schematron';
+  FacturXSource = 'Factur-X 1.10 schematron';
+  FacturXExtendedSource = 'Factur-X 1.10 EXTENDED schematron';
 
-  { Factur-X 1.09 profiles by the EN 16931 rules their schematron contains
+  { Factur-X 1.10 profiles by the EN 16931 rules their schematron contains
     (XRechnung and Peppol have epr_None and get every rule): MINIMUM has
     BR-01 to BR-09 and BR-13 to BR-15, BASIC WL adds the document level
     rules, BASIC the line rules; BR-51 and BR-52 start with EN 16931, and
     EXTENDED leaves out BR-22 to BR-24, BR-26 to BR-28, BR-38, BR-44 and
     BR-54.
-    DE: Factur-X-1.09-Profile nach den EN-16931-Regeln, die ihr Schematron
+    DE: Factur-X-1.10-Profile nach den EN-16931-Regeln, die ihr Schematron
     enthaelt (XRechnung und Peppol haben epr_None und bekommen jede Regel):
     MINIMUM hat BR-01 bis BR-09 und BR-13 bis BR-15, BASIC WL kommt mit den
     Regeln der Dokumentebene hinzu, BASIC mit den Positionsregeln; BR-51 und
@@ -582,6 +587,18 @@ const
      Profiles: FromBasicWL; Severity: eds_Error; Legacy: False; Terms: 'BT-81, BT-84';
      Message: 'a credit transfer (payment means 30 or 58) shall have a payment account identifier (BT-84)';
      Source: EN16931Source),
+    { BR-50 and BR-61 in Factur-X 1.10: the context is the payment means 30
+      or 58, so a missing account counts too. DE: BR-50 und BR-61 in
+      Factur-X 1.10: der Kontext ist das Zahlungsmittel 30 oder 58, also
+      zaehlt auch ein fehlendes Konto. }
+    (ID: 'BR-50'; Standards: [est_FacturX]; Syntaxes: [esy_CII];
+     Profiles: FromBasicWL; Severity: eds_Error; Legacy: False; Terms: 'BG-17, BT-84';
+     Message: 'a credit transfer (BG-17) shall have a payment account identifier (BT-84)';
+     Source: FacturXSource),
+    (ID: 'BR-61'; Standards: [est_FacturX]; Syntaxes: [esy_CII];
+     Profiles: FromBasicWL; Severity: eds_Error; Legacy: False; Terms: 'BT-81, BT-84';
+     Message: 'a credit transfer (payment means 30 or 58) shall have a payment account identifier (BT-84)';
+     Source: FacturXSource),
     (ID: 'BR-62'; Standards: EN16931Standards; Syntaxes: AllSyntaxes;
      Profiles: FromBasicWL; Severity: eds_Error; Legacy: False; Terms: 'BT-34';
      Message: 'the seller electronic address (BT-34) shall have a scheme identifier';
@@ -908,10 +925,10 @@ const
      Message: 'each invoice line charge (BG-28) shall have a reason (BT-144) or a reason code (BT-145)';
      Source: EN16931Source),
     (ID: 'BR-CO-25'; Standards: [est_FacturX]; Syntaxes: AllSyntaxes;
-     Profiles: [epr_Extended]; Severity: eds_Error; Legacy: False; Terms: 'BT-9, BT-20';
+     Profiles: FromBasicWL; Severity: eds_Warning; Legacy: False; Terms: 'BT-9, BT-20';
      Message: 'with a positive amount due for payment (BT-115) the payment due date (BT-9) or the payment ' +
        'terms (BT-20) shall be provided';
-     Source: FacturXExtendedSource),
+     Source: FacturXSource),
     (ID: 'BR-CO-26'; Standards: EN16931Standards; Syntaxes: AllSyntaxes;
      Profiles: AllProfiles; Severity: eds_Error; Legacy: False; Terms: 'BT-29, BT-30, BT-31';
      Message: 'the seller identifier (BT-29), legal registration identifier (BT-30) or VAT identifier (BT-31) ' +
@@ -951,6 +968,11 @@ const
      Profiles: [epr_Extended]; Severity: eds_Error; Legacy: False; Terms: 'BT-115';
      Message: 'amount due for payment (BT-115) = BT-112 - BT-113 + BT-114 + third-party ' +
        'charges (ram:SpecifiedFinancialAdjustment)';
+     Source: FacturXExtendedSource),
+    (ID: 'BR-FXEXT-CO-32'; Standards: [est_FacturX]; Syntaxes: AllSyntaxes;
+     Profiles: [epr_Extended]; Severity: eds_Warning; Legacy: False; Terms: 'BT-131';
+     Message: 'the net amount (BT-131) of a DETAIL line should equal quantity x (net price / base quantity) + ' +
+       'charges - allowances within 2 units of the smallest currency unit';
      Source: FacturXExtendedSource),
     (ID: 'BR-FXEXT-08'; Standards: [est_FacturX]; Syntaxes: AllSyntaxes;
      Profiles: [epr_Extended]; Severity: eds_Error; Legacy: False; Terms: 'BG-DEX-01, BT-131';
@@ -1287,6 +1309,31 @@ var
 begin
   Code := PaymentCodeOf(APayment);
   Result := (Code = '30') or (Code = '58');
+end;
+
+{ BR-50, BR-61 of Factur-X: a payment means written with the code 30 or 58
+  exactly (the context compares ram:TypeCode as written) without account.
+  DE: BR-50, BR-61 von Factur-X: eine Zahlungsart, die genau mit dem Code 30
+  oder 58 geschrieben wird (der Kontext vergleicht ram:TypeCode wie
+  geschrieben), ohne Konto. }
+function FacturXCreditTransferWithoutAccount(AInvoice: TLandrixInvoice): Boolean;
+var
+  I: TLandrixEInvoiceListIndex;
+  P: TLandrixInvoicePaymentType;
+  Code: TLandrixEInvoiceString;
+begin
+  Result := True;
+  for I := 0 to AInvoice.PaymentTypes.Count - 1 do
+  begin
+    P := AInvoice.PaymentTypes[I];
+    if P.PaymentMeansCode <> ipmc_NotImplemented then
+      Code := LandrixEInvoicePaymentMeansCodeToStr(P.PaymentMeansCode)
+    else
+      Code := P.PaymentMeansCodeOther;
+    if ((Code = '30') or (Code = '58')) and not Present(P.FinancialAccount) then
+      Exit;
+  end;
+  Result := False;
 end;
 
 function IsCard(APayment: TLandrixInvoicePaymentType): Boolean;
@@ -2539,6 +2586,11 @@ type
     Amount: Int64;
     TaxAmount: Int64;
     Exemption: Boolean;
+    { False for a line written with a status other than DETAIL (GROUP,
+      INFORMATION or another code)
+      DE: False fuer eine Position, die mit einem anderen Status als DETAIL
+      geschrieben wird (GROUP, INFORMATION oder ein anderer Code) }
+    Detail: Boolean;
   end;
 
   TTaxUses = record
@@ -2573,6 +2625,7 @@ begin
   AUses.Items[AUses.Count].Amount := AAmount;
   AUses.Items[AUses.Count].TaxAmount := 0;
   AUses.Items[AUses.Count].Exemption := False;
+  AUses.Items[AUses.Count].Detail := True;
   Inc(AUses.Count);
 end;
 
@@ -2605,6 +2658,17 @@ begin
     Line := ALines[I];
     AddTaxUse(AUses, AKind, UseCode(Line.TaxCategory, Line.TaxCategoryOther, ANormalize),
       Line.TaxCategory <> idtfcc_O_ServicesOutsideScopeOfTax, Line.TaxPercent, Cents(Line.LineAmount));
+    { the status is written only where sub lines are (ASubLines)
+      DE: der Status wird nur geschrieben, wo es Unterpositionen gibt }
+    if ASubLines then
+      case LandrixEInvoiceLineStatusOf(Line, AKind = tuk_SubLine) of
+        ilsrc_None:
+          AUses.Items[AUses.Count - 1].Detail := not Present(Line.LineStatusReasonCodeOther) or
+            (Line.LineStatusReasonCodeOther = 'DETAIL');
+        ilsrc_Detail: ;
+      else
+        AUses.Items[AUses.Count - 1].Detail := False;
+      end;
     if ASubLines then
       AddLineTaxUses(AUses, Line.SubInvoiceLines, tuk_SubLine, True, ANormalize);
   end;
@@ -2661,6 +2725,19 @@ begin
   Result := 0;
   for I := 0 to AUses.Count - 1 do
     if (AUses.Items[I].Kind in AKinds) and (AUses.Items[I].Code = ACode) then
+      Inc(Result);
+end;
+
+{ As CountTaxUses, lines with a status other than DETAIL left out.
+  DE: Wie CountTaxUses, ohne Positionen mit anderem Status als DETAIL. }
+function CountDetailTaxUses(const AUses: TTaxUses; const ACode: TLandrixEInvoiceString;
+  AKinds: TTaxUseKinds): Integer;
+var
+  I: Integer;
+begin
+  Result := 0;
+  for I := 0 to AUses.Count - 1 do
+    if (AUses.Items[I].Kind in AKinds) and (AUses.Items[I].Code = ACode) and AUses.Items[I].Detail then
       Inc(Result);
 end;
 
@@ -2748,10 +2825,11 @@ begin
 end;
 
 { BR-xx-05 to 07: the rate of a line, allowance or charge (S: above 0, O:
-  none, AF: at least 0 in UBL and above 0 in CII, AG: at least 0, the
-  others: 0). DE: BR-xx-05 bis 07: der Satz einer Position, eines
-  Nachlasses oder Zuschlags (S: ueber 0, O: keiner, AF: mindestens 0 in
-  UBL und ueber 0 in CII, AG: mindestens 0, die uebrigen: 0). }
+  none, AF: at least 0 in UBL and above 0 in CII, IG of Factur-X 1.10: at
+  least 0, AG and IP: at least 0, the others: 0). DE: BR-xx-05 bis 07: der
+  Satz einer Position, eines Nachlasses oder Zuschlags (S: ueber 0, O:
+  keiner, AF: mindestens 0 in UBL und ueber 0 in CII, IG von Factur-X 1.10:
+  mindestens 0, AG und IP: mindestens 0, die uebrigen: 0). }
 function RateWrong(AGroup: TVatGroup; const AUse: TTaxUse; const ASpec: TLandrixEInvoiceSpec): Boolean;
 begin
   if AGroup = vg_O then
@@ -2763,7 +2841,8 @@ begin
       vg_S:
         Result := ExactSign(AUse.Rate) <= 0;
       vg_AF:
-        Result := (ExactSign(AUse.Rate) < 0) or ((ExactSign(AUse.Rate) = 0) and (ASpec.Target.Syntax = esy_CII));
+        Result := (ExactSign(AUse.Rate) < 0) or ((ExactSign(AUse.Rate) = 0) and (ASpec.Target.Syntax = esy_CII) and
+          (ASpec.RuleSet <> ers_FacturX110));
       vg_AG:
         Result := ExactSign(AUse.Rate) < 0;
     else
@@ -2825,8 +2904,8 @@ end;
 { BR-xx-08 to 10 on each VAT breakdown of the category. BR-xx-08 compares
   the taxable amount with the lines, allowances and charges: by rate for S,
   AF and AG (UBL: within 1 and, for S, with one of that rate; CII:
-  exactly), for the others over the category (UBL: exactly; CII: strictly
-  within 1, Factur-X up to 1 below inclusively, O exactly); UBL needs an
+  exactly), for the others over the category (UBL: exactly; CII and
+  Factur-X 1.10: strictly within 1, O exactly); UBL needs an
   invoice line except for S. BR-xx-09: S, AF, AG (CII: S only) strictly
   within 1 of the rounded amount, the others 0. BR-xx-10: S, Z, AF, AG without, the others with exemption
   reason.
@@ -2834,8 +2913,8 @@ end;
   BR-xx-08 vergleicht die Bemessungsgrundlage mit Positionen, Nachlaessen
   und Zuschlaegen: je Satz fuer S, AF und AG (UBL: innerhalb von 1 und, fuer
   S, mit einer Verwendung dieses Satzes; CII: genau), fuer die uebrigen
-  ueber die Kategorie (UBL: genau; CII: echt innerhalb von 1, Factur-X bis
-  1 nach unten einschliesslich, O genau); UBL verlangt ausser fuer S eine
+  ueber die Kategorie (UBL: genau; CII und Factur-X 1.10: echt innerhalb
+  von 1, O genau); UBL verlangt ausser fuer S eine
   Rechnungsposition. BR-xx-09: S, AF, AG (CII: nur S) echt innerhalb von 1
   um den gerundeten Betrag, die uebrigen 0. BR-xx-10: S, Z, AF, AG ohne, die uebrigen mit
   Befreiungsgrund. }
@@ -2863,8 +2942,10 @@ begin
           Result := False
         else if not IsUBL and (AGroup = vg_O) then
           Result := AUse.Amount <> Net
-        else if not IsUBL and not ByRate and (ASpec.Target.Standard = est_FacturX) then
-          Result := (AUse.Amount - Net > 100) or (Net - AUse.Amount >= 100)
+        { Factur-X 1.10 compares within 1 on both sides, as CEN does
+          (until 1.09 a difference of exactly 1 above held)
+          DE: Factur-X 1.10 vergleicht wie CEN auf beiden Seiten innerhalb
+          von 1 (bis 1.09 galt eine Differenz von genau 1 nach oben) }
         else if ByRate = IsUBL then
           Result := Abs(AUse.Amount - Net) >= 100
         else
@@ -2922,11 +3003,11 @@ begin
   HasBreakdown := CountTaxUses(ATaxUses, Code, [tuk_Breakdown]) > 0;
   case ANumber of
     0:
-      { BR-FXEXT-xx-01: its line context does not see the status (a sibling),
-        so every written line counts. DE: BR-FXEXT-xx-01: sein
-        Positionskontext sieht den Status nicht (ein Geschwister), also zaehlt
-        jede geschriebene Position. }
-      Result := (CountTaxUses(ATaxUses, Code, [tuk_Line, tuk_SubLine, tuk_Allowance, tuk_Charge]) > 0) <>
+      { BR-FXEXT-xx-01 (Factur-X 1.10): lines without status or with status
+        DETAIL count, GROUP and INFORMATION lines do not.
+        DE: BR-FXEXT-xx-01 (Factur-X 1.10): Positionen ohne Status oder mit
+        Status DETAIL zaehlen, GROUP- und INFORMATION-Positionen nicht. }
+      Result := (CountDetailTaxUses(ATaxUses, Code, [tuk_Line, tuk_SubLine, tuk_Allowance, tuk_Charge]) > 0) <>
         HasBreakdown;
     1:
       Result := BreakdownCountWrong(AGroup, ATaxUses, ASpec);
@@ -2989,12 +3070,12 @@ begin
   end;
 end;
 
-{ The Factur-X 1.09 profiles of each VAT rule: BASIC WL has the document
+{ The Factur-X 1.10 profiles of each VAT rule: BASIC WL has the document
   level rules 03, 04, 06, 07, 09 and 10 and BR-IC-11, BR-IC-12, BR-O-11,
   BR-O-13 and BR-O-14, BASIC and EN 16931 have all, EXTENDED has 02 to 07
   (O: 05 to 07), 09 (not S), 10 (not S, Z, AF, AG), BR-IC-11 and BR-IC-12
   and its own BR-FXEXT-xx-01 (number 0).
-  DE: Die Factur-X-1.09-Profile jeder Steuerregel: BASIC WL hat die Regeln
+  DE: Die Factur-X-1.10-Profile jeder Steuerregel: BASIC WL hat die Regeln
   der Dokumentebene 03, 04, 06, 07, 09 und 10 sowie BR-IC-11, BR-IC-12,
   BR-O-11, BR-O-13 und BR-O-14, BASIC und EN 16931 haben alle, EXTENDED hat
   02 bis 07 (O: 05 bis 07), 09 (nicht S), 10 (nicht S, Z, AF, AG), BR-IC-11
@@ -3025,12 +3106,31 @@ begin
     Result := Result - [epr_Extended];
 end;
 
-function VatRuleID(AGroup: TVatGroup; ANumber: Integer): string;
+{ The group in the rule identifiers of rule set ARuleSet: CEN 1.3.16 names
+  the IGIC and IPSI groups AF and AG, Factur-X 1.10 and CEN 1.3.17 (UBL)
+  name them IG and IP. CEN 1.3.17 in CII is not decided yet (no target uses
+  it); it gets the names of UBL.
+  DE: Die Gruppe in den Regelkennungen des Regelstands ARuleSet:
+  CEN 1.3.16 nennt die IGIC- und IPSI-Gruppe AF und AG, Factur-X 1.10 und
+  CEN 1.3.17 (UBL) nennen sie IG und IP. CEN 1.3.17 in CII ist noch nicht
+  entschieden (kein Ziel verwendet es); es bekommt die Namen von UBL. }
+function VatGroupID(AGroup: TVatGroup; ARuleSet: TLandrixEInvoiceRuleSet): string;
+begin
+  Result := VatGroupIDs[AGroup];
+  if ARuleSet in [ers_CEN1317, ers_FacturX110] then
+    if AGroup = vg_AF then
+      Result := 'IG'
+    else if AGroup = vg_AG then
+      Result := 'IP';
+end;
+
+function VatRuleID(AGroup: TVatGroup; ANumber: Integer; ARuleSet: TLandrixEInvoiceRuleSet): string;
 begin
   if ANumber = 0 then
-    Result := 'BR-FXEXT-' + VatGroupIDs[AGroup] + '-01'
+    Result := 'BR-FXEXT-' + VatGroupID(AGroup, ARuleSet) + '-01'
   else
-    Result := 'BR-' + VatGroupIDs[AGroup] + '-' + Chr(Ord('0') + ANumber div 10) + Chr(Ord('0') + ANumber mod 10);
+    Result := 'BR-' + VatGroupID(AGroup, ARuleSet) + '-' + Chr(Ord('0') + ANumber div 10) +
+      Chr(Ord('0') + ANumber mod 10);
 end;
 
 { Business terms and message of VAT rule AGroup/ANumber, the rule texts in
@@ -3060,7 +3160,8 @@ begin
     0:
       begin
         ATerms := 'BT-118';
-        AMessage := 'lines (all levels), allowances or charges with ' + Name + ' need at least one VAT ' +
+        AMessage := 'lines without status or with status DETAIL (all levels), allowances or charges with ' +
+          Name + ' need at least one VAT ' +
           'breakdown (BG-23) of that category, and such a breakdown needs one of them';
       end;
     1:
@@ -3114,7 +3215,7 @@ begin
           vg_O:
             AMessage := 'no VAT rate (' + Rate + ')';
           vg_AF:
-            AMessage := 'a VAT rate (' + Rate + ') of 0 or more (CII: above 0)';
+            AMessage := 'a VAT rate (' + Rate + ') of 0 or more (XRechnung CII: above 0)';
           vg_AG:
             AMessage := 'a VAT rate (' + Rate + ') of 0 or more';
         else
@@ -3282,21 +3383,36 @@ begin
   Result := False;
 end;
 
-{ BR-CO-25 (Factur-X EXTENDED, the only target with the rule, where the
-  mapper writes structured payment terms): a due date, the net note or a
-  cash discount (which has a due date when the issue date is set).
-  DE: BR-CO-25 (Factur-X EXTENDED, das einzige Ziel mit der Regel, wo der
-  Mapper strukturierte Zahlungsbedingungen schreibt): ein
-  Faelligkeitsdatum, der Nettohinweis oder ein Skonto (das eine
-  Faelligkeit hat, wenn das Rechnungsdatum gesetzt ist). }
-function PaymentTermsMissing(AInvoice: TLandrixInvoice): Boolean;
+{ BR-CO-25 (Factur-X 1.10 BASIC WL to EXTENDED, a warning): with an amount
+  due a payment term with a due date or a description, as the mapper
+  writes them: a due date, the net note or a cash discount; below EXTENDED
+  a cash discount is the #SKONTO# text, in EXTENDED a term of its own with
+  its text and, when the issue date is set, its due date.
+  DE: BR-CO-25 (Factur-X 1.10 BASIC WL bis EXTENDED, eine Warnung): bei
+  einem faelligen Betrag eine Zahlungsbedingung mit Faelligkeitsdatum oder
+  Beschreibung, wie der Mapper sie schreibt: ein Faelligkeitsdatum, der
+  Nettohinweis oder ein Skonto; unterhalb von EXTENDED ist ein Skonto der
+  #SKONTO#-Text, in EXTENDED eine eigene Bedingung mit ihrem Text und,
+  wenn das Rechnungsdatum gesetzt ist, ihrer Faelligkeit. }
+function PaymentTermsMissing(AInvoice: TLandrixInvoice; const ASpec: TLandrixEInvoiceSpec): Boolean;
 begin
-  if Cents(AInvoice.PayableAmount) <= 0 then
-    Result := False
-  else
-    Result := not (AInvoice.InvoiceDueDate > 0) and not Present(AInvoice.PaymentTermNetNote) and
-      not ((AInvoice.PaymentTermsType in [iptt_CashDiscount1, iptt_CashDiscount2, iptt_CashDiscount3]) and
-        (AInvoice.InvoiceIssueDate > 0));
+  Result := False;
+  if (Cents(AInvoice.PayableAmount) <= 0) or (AInvoice.InvoiceDueDate > 0) then
+    Exit;
+  { below EXTENDED BT-20 is the one terms text (empty without a terms type)
+    DE: unterhalb von EXTENDED ist BT-20 der eine Bedingungstext (leer ohne
+    Art der Zahlungsbedingung) }
+  if ASpec.Target.Profile <> epr_Extended then
+  begin
+    Result := not Present(TermsText(AInvoice));
+    Exit;
+  end;
+  if Present(AInvoice.PaymentTermNetNote) then
+    Exit;
+  if (AInvoice.PaymentTermsType in [iptt_CashDiscount1, iptt_CashDiscount2, iptt_CashDiscount3]) and
+     ((AInvoice.InvoiceIssueDate > 0) or LandrixEInvoiceCashDiscountNotesSet(AInvoice)) then
+    Exit;
+  Result := True;
 end;
 
 { BR-CO-26: a seller identifier as written (not in Factur-X MINIMUM, which
@@ -3356,10 +3472,12 @@ const
 
 { BR-CO-09 as each schematron tests it: UBL looks for the first two
   characters anywhere in the list (with SS), CII for the code between
-  blanks (with AN).
+  blanks (with AN); Factur-X 1.10 for the code between blanks, with SS and
+  without AN.
   DE: BR-CO-09, wie jedes Schematron es prueft: UBL sucht die ersten zwei
   Zeichen irgendwo in der Liste (mit SS), CII den Code zwischen
-  Leerzeichen (mit AN). }
+  Leerzeichen (mit AN); Factur-X 1.10 den Code zwischen Leerzeichen, mit SS
+  und ohne AN. }
 function VATPrefixWrong(const AID: TLandrixEInvoiceString; const ASpec: TLandrixEInvoiceSpec): Boolean;
 var
   Prefix: string;
@@ -3368,7 +3486,9 @@ begin
   if not Present(AID) then
     Exit;
   Prefix := LandrixEInvoiceAsciiText(Copy(AID, 1, 2));
-  if ASpec.Target.Syntax = esy_UBL then
+  if ASpec.RuleSet = ers_FacturX110 then
+    Result := (Prefix <> 'SS') and (Pos(' ' + Prefix + ' ', VATCountryPrefixes) = 0)
+  else if ASpec.Target.Syntax = esy_UBL then
     Result := (Prefix <> 'SS') and (Pos(Prefix, VATCountryPrefixes) = 0)
   else
     Result := (Prefix <> 'AN') and (Pos(' ' + Prefix + ' ', VATCountryPrefixes) = 0);
@@ -4033,6 +4153,22 @@ begin
     Result := ExactOf('0.02');
 end;
 
+{ BR-FXEXT-CO-32: 2.5 times the smallest currency unit, which is 1 for
+  the currencies without minor unit that the rule lists and 0.01 for the
+  others, so 2.5 or 0.025.
+  DE: BR-FXEXT-CO-32: das 2,5-fache der kleinsten Waehrungseinheit, die fuer
+  die Waehrungen ohne Untereinheit, die die Regel aufzaehlt, 1 ist und sonst
+  0,01, also 2,5 oder 0,025. }
+function CO32Slack(AInvoice: TLandrixInvoice): TExact;
+const
+  WholeCurrencies = ' BIF CLP DJF GNF ISK JPY KMF KRW PYG RWF UGX UYI VND VUV XAF XOF XPF ';
+begin
+  if Pos(' ' + string(NormalizedSpace(AInvoice.InvoiceCurrencyCode)) + ' ', WholeCurrencies) > 0 then
+    Result := ExactOf('2.5')
+  else
+    Result := ExactOf('0.025');
+end;
+
 { PEPPOL-EN16931-R040 to R042 for one allowance or charge, as written: the
   percentage with 4 decimals; the base amount on
   document level when it is not 0, on line level also as 0 next to a
@@ -4222,6 +4358,10 @@ end;
   price div base quantity) + charges - allowances within the slack (a
   missing or zero base quantity counts as 1); R121 base quantity above 0;
   R130 the unit of the base quantity is that of the invoiced quantity.
+  BR-FXEXT-CO-32 (Factur-X 1.10 EXTENDED) is R120 for the lines without
+  status or with status DETAIL; the difference, rounded to the smallest
+  currency unit (half up), may be 2 of them, so ASlack is 2.5 units and
+  excluded.
   DE: Die Peppol-Positionsregeln fuer eine Position, auf den geschriebenen
   Werten: R046 Nettopreis = Bruttopreis - Rabatt (exakt, wenn der
   Bruttopreis geschrieben wird); R110, R111 der Positionszeitraum innerhalb
@@ -4229,13 +4369,17 @@ end;
   entfaellt); R120 Positionsnettobetrag = Menge x (Nettopreis div
   Basismenge) + Zuschlaege - Nachlaesse innerhalb der Toleranz (eine
   fehlende oder 0-Basismenge zaehlt als 1); R121 Basismenge ueber 0; R130
-  die Einheit der Basismenge ist die der Menge. }
+  die Einheit der Basismenge ist die der Menge. BR-FXEXT-CO-32 (Factur-X
+  1.10 EXTENDED) ist R120 fuer die Positionen ohne Status oder mit Status
+  DETAIL; die Differenz, auf die kleinste Waehrungseinheit gerundet (halb
+  aufwaerts), darf 2 davon betragen, ASlack ist also 2,5 Einheiten und
+  ausgeschlossen. }
 function PeppolLineViolated(AIndex: TCheckRuleIndex; AInvoice: TLandrixInvoice; ALine: TLandrixInvoiceLine;
-  const ASlack: TExact; const APath: TLandrixEInvoiceString; var ADetail: TRuleDetail): Boolean;
+  AIsSubLine: Boolean; const ASlack: TExact; const APath: TLandrixEInvoiceString; var ADetail: TRuleDetail): Boolean;
 var
   I: TLandrixEInvoiceListIndex;
-  Base, Allowances, Charges, Value, Quantity: TExact;
-  BaseUnit: TLandrixEInvoiceString;
+  Base, Allowances, Charges, Value, Quantity, Diff: TExact;
+  BaseUnit, SlackText: TLandrixEInvoiceString;
 begin
   Result := False;
   case AIndex of
@@ -4262,14 +4406,32 @@ begin
         PeriodWritten(ALine.InvoiceLinePeriodStartDate, ALine.InvoiceLinePeriodEndDate) and
         PeriodDateSet(ALine.InvoiceLinePeriodEndDate) and
         (WrittenDay(ALine.InvoiceLinePeriodEndDate) > WrittenDay(AInvoice.InvoicePeriodEndDate));
-    cr_PeppolR120XR, cr_PeppolR120BIS:
+    cr_PeppolR120XR, cr_PeppolR120BIS, cr_BRFXEXTCO32:
       begin
+        { CO-32: the lines without status or with status DETAIL, as
+          written (a sub line without status is written as DETAIL)
+          DE: CO-32: die Positionen ohne Status oder mit Status DETAIL, wie
+          geschrieben (eine Unterposition ohne Status wird als DETAIL
+          geschrieben) }
+        if (AIndex = cr_BRFXEXTCO32) and
+           (not (LandrixEInvoiceLineStatusOf(ALine, AIsSubLine) in [ilsrc_None, ilsrc_Detail]) or
+            OtherLineStatus(ALine, AIsSubLine)) then
+          Exit;
         Base := ExactOf('1');
         if ALine.BaseQuantity <> 0 then
         begin
           Value := ExactOf(LandrixEInvoiceBaseQuantityToLexical(Writable(ALine.BaseQuantity)));
           if Length(Value.Digits) > 0 then
-            Base := Value;
+            Base := Value
+          else if AIndex = cr_BRFXEXTCO32 then
+          begin
+            { written, but as 0: CO-32 fails, R120 counts it as 1
+              DE: geschrieben, aber als 0: CO-32 schlaegt fehl, R120 zaehlt
+              sie als 1 }
+            Result := True;
+            ADetail.Path := APath + '.BaseQuantity';
+            Exit;
+          end;
         end;
         Allowances := ExactOf('0');
         Charges := Allowances;
@@ -4281,13 +4443,25 @@ begin
         Quantity := ExactOf(LandrixEInvoiceQuantityToLexical(Writable(ALine.Quantity)));
         Value := ExactSub(ExactAdd(ExactMul(Quantity, ExactDiv(PriceExact(ALine.NetPriceAmount), Base)), Charges),
           Allowances);
-        Result := not WithinSlack(AmountExact(ALine.LineAmount), Value, ASlack);
+        if AIndex = cr_BRFXEXTCO32 then
+        begin
+          SlackText := '; the difference shall be below ' + ExactText(ASlack, 2);
+          Diff := ExactSub(AmountExact(ALine.LineAmount), Value);
+          if ExactSign(Diff) < 0 then
+            Diff := ExactNegated(Diff);
+          Result := ExactCompare(Diff, ASlack) >= 0;
+        end
+        else
+        begin
+          SlackText := '; the difference may be up to ' + ExactText(ASlack, 2);
+          Result := not WithinSlack(AmountExact(ALine.LineAmount), Value, ASlack);
+        end;
         if Result then
           SetDetail(ADetail, APath + '.LineAmount', ExactText(Value, 2), LandrixEInvoiceAmountToLexical(ALine.LineAmount),
             'invoiced quantity (BT-129) ' + ExactText(Quantity, 0) + ' x (item net price (BT-146) ' +
             ExactText(PriceExact(ALine.NetPriceAmount), 2) + ' / item price base quantity (BT-149) ' +
             ExactText(Base, 0) + ') + line charges (BT-141) ' + ExactText(Charges, 2) + ' - line allowances (BT-136) ' +
-            ExactText(Allowances, 2) + '; the difference may be up to ' + ExactText(ASlack, 2));
+            ExactText(Allowances, 2) + SlackText);
       end;
     cr_PeppolR121:
       Result := (ALine.BaseQuantity <> 0) and
@@ -4324,7 +4498,8 @@ begin
 end;
 
 function AnyPeppolLineViolated(AIndex: TCheckRuleIndex; AInvoice: TLandrixInvoice; ALines: TLandrixInvoiceLines;
-  ASubLines: Boolean; const ASlack: TExact; const APath: TLandrixEInvoiceString; var ADetail: TRuleDetail): Boolean;
+  ASubLines, AAreSubLines: Boolean; const ASlack: TExact; const APath: TLandrixEInvoiceString;
+  var ADetail: TRuleDetail): Boolean;
 var
   I: TLandrixEInvoiceListIndex;
   Line: TLandrixEInvoiceString;
@@ -4333,9 +4508,9 @@ begin
   for I := 0 to ALines.Count - 1 do
   begin
     Line := APath + '[' + TLandrixEInvoiceString(IntToStr(I)) + ']';
-    if PeppolLineViolated(AIndex, AInvoice, ALines[I], ASlack, Line, ADetail) or
-       (ASubLines and AnyPeppolLineViolated(AIndex, AInvoice, ALines[I].SubInvoiceLines, True, ASlack,
-       Line + '.SubInvoiceLines', ADetail)) then
+    if PeppolLineViolated(AIndex, AInvoice, ALines[I], AAreSubLines, ASlack, Line, ADetail) or
+       (ASubLines and AnyPeppolLineViolated(AIndex, AInvoice, ALines[I].SubInvoiceLines, True,
+       ALines[I].ID <> '', ASlack, Line + '.SubInvoiceLines', ADetail)) then
       Exit;
   end;
   Result := False;
@@ -4349,9 +4524,15 @@ end;
   Position. Unterpositionen zaehlen nur, wo sie geschrieben werden. }
 function PeppolLinesViolated(AIndex: TCheckRuleIndex; AInvoice: TLandrixInvoice;
   const ASpec: TLandrixEInvoiceSpec; var ADetail: TRuleDetail): Boolean;
+var
+  Slack: TExact;
 begin
+  if AIndex = cr_BRFXEXTCO32 then
+    Slack := CO32Slack(AInvoice)
+  else
+    Slack := PeppolSlack(AInvoice, ASpec);
   Result := AnyPeppolLineViolated(AIndex, AInvoice, AInvoice.InvoiceLines, SubLinesWritten(AInvoice, ASpec) and
-    ((ASpec.Target.Syntax = esy_CII) or (AIndex in [cr_PeppolR046, cr_PeppolR130])), PeppolSlack(AInvoice, ASpec),
+    ((ASpec.Target.Syntax = esy_CII) or (AIndex in [cr_PeppolR046, cr_PeppolR130])), False, Slack,
     'InvoiceLines', ADetail);
 end;
 
@@ -4473,6 +4654,8 @@ begin
       Result := AddressSet(Delivery) and not Present(Delivery.CountryCode);
     cr_BR61, cr_BRDE23a:
       Result := HasPayment(AInvoice, pk_CreditTransferWithoutAccount);
+    cr_BR50FX, cr_BR61FX:
+      Result := FacturXCreditTransferWithoutAccount(AInvoice);
     cr_BR62:
       Result := Present(Seller.ElectronicAddressSellerBuyer) and
         not Present(Seller.ElectronicAddressSellerBuyerSchemeID) and
@@ -4506,7 +4689,7 @@ begin
     cr_BRCO24:
       Result := AnyLineViolated(cr_BR44, AInvoice.InvoiceLines, ASpec.Target.Syntax = esy_CII);
     cr_BRCO25:
-      Result := PaymentTermsMissing(AInvoice);
+      Result := PaymentTermsMissing(AInvoice, ASpec);
     cr_BRCO26:
       Result := SellerIdentifierMissing(Seller, ASpec);
     cr_BRFXEXTCO04:
@@ -4598,7 +4781,8 @@ begin
       Result := PeppolAllowancesViolated(AIndex, AInvoice, ASpec, ADetail);
     cr_PeppolR053, cr_PeppolR054, cr_PeppolR055:
       Result := PeppolTaxTotalViolated(AIndex, AInvoice, ASpec);
-    cr_PeppolR046, cr_PeppolR110, cr_PeppolR111, cr_PeppolR120XR, cr_PeppolR120BIS, cr_PeppolR121, cr_PeppolR130:
+    cr_PeppolR046, cr_PeppolR110, cr_PeppolR111, cr_PeppolR120XR, cr_PeppolR120BIS, cr_PeppolR121, cr_PeppolR130,
+    cr_BRFXEXTCO32:
       Result := PeppolLinesViolated(AIndex, AInvoice, ASpec, ADetail);
     cr_BRCO10, cr_BRCO11, cr_BRCO12, cr_BRCO13, cr_BRCO14, cr_BRCO15, cr_BRCO16, cr_BRCO17,
     cr_BRFXEXTCO10, cr_BRFXEXTCO11, cr_BRFXEXTCO12, cr_BRFXEXTCO13, cr_BRFXEXTCO15, cr_BRFXEXTCO16,
@@ -4902,7 +5086,7 @@ begin
     Exit;
   Result := False;
   VatRuleText(AGroup, ANumber, Terms, Message);
-  AddViolation(ADiagnostics, VatRuleID(AGroup, ANumber), Terms, Message, eds_Error);
+  AddViolation(ADiagnostics, VatRuleID(AGroup, ANumber, ASpec.RuleSet), Terms, Message, eds_Error);
 end;
 
 { Collects the VAT uses; False if a rate the writers cannot format stops
@@ -4980,6 +5164,7 @@ var
   Flat, Written: TLandrixInvoice;
   Rows, LegacyRows: Integer;
   Unwritable: TUnwritable;
+  RuleSet: TLandrixEInvoiceRuleSet;
 begin
   Result := True;
   Found := False;
@@ -5023,12 +5208,21 @@ begin
       Exit;
     for G := Low(TVatGroup) to High(TVatGroup) do
       for N := 0 to VatGroupLast[G] do
-        if TLandrixEInvoiceString(VatRuleID(G, N)) = ARuleID then
+        if TLandrixEInvoiceString(VatRuleID(G, N, ASpec.RuleSet)) = ARuleID then
         begin
           if not Unwritable.NaN and TryCollectTaxUses(Written, ASpec, TaxUses) then
             Result := RunVat(G, N, Written, ASpec, TaxUses, ADiagnostics);
           Exit;
         end;
+    { the name of another rule set (BR-AF-05 for a Factur-X 1.10 target):
+      known, does not apply
+      DE: der Name eines anderen Regelstands (BR-AF-05 fuer ein Ziel
+      Factur-X 1.10): bekannt, gilt nicht }
+    for RuleSet := Low(TLandrixEInvoiceRuleSet) to High(TLandrixEInvoiceRuleSet) do
+      for G := Low(TVatGroup) to High(TVatGroup) do
+        for N := 0 to VatGroupLast[G] do
+          if TLandrixEInvoiceString(VatRuleID(G, N, RuleSet)) = ARuleID then
+            Exit;
     Result := LandrixEInvoiceCheckPeppolRule(Written, ASpec, ARuleID, ADiagnostics, Unwritable.NaN,
       Found);
     if Found then

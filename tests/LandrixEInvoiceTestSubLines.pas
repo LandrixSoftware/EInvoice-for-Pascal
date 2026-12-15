@@ -86,18 +86,18 @@ begin
   try
     Check(LandrixEInvoiceSubLinesNested(Invoice, SpecOf(TLandrixEInvoiceTargets.XRechnung('3.0', esy_UBL))),
       'XRechnung UBL');
-    Check(LandrixEInvoiceSubLinesNested(Invoice, SpecOf(TLandrixEInvoiceTargets.ZUGFeRD('2.5', epr_Extended))),
+    Check(LandrixEInvoiceSubLinesNested(Invoice, SpecOf(TLandrixEInvoiceTargets.ZUGFeRD('2.6', epr_Extended))),
       'ZUGFeRD EXTENDED');
     Check(not LandrixEInvoiceSubLinesNested(Invoice, SpecOf(TLandrixEInvoiceTargets.XRechnung('3.0', esy_CII))),
       'XRechnung CII');
-    Check(not LandrixEInvoiceSubLinesNested(Invoice, SpecOf(TLandrixEInvoiceTargets.ZUGFeRD('2.5', epr_EN16931))),
+    Check(not LandrixEInvoiceSubLinesNested(Invoice, SpecOf(TLandrixEInvoiceTargets.ZUGFeRD('2.6', epr_EN16931))),
       'ZUGFeRD EN16931');
     Check(not LandrixEInvoiceSubLinesNested(Invoice, SpecOf(TLandrixEInvoiceTargets.PeppolBIS('3.0'))),
       'Peppol (discouraged)');
     Invoice.InvoiceTypeCode := itc_CreditNote;
     Check(not LandrixEInvoiceSubLinesNested(Invoice, SpecOf(TLandrixEInvoiceTargets.XRechnung('3.0', esy_UBL))),
       'XRechnung UBL credit note');
-    Check(LandrixEInvoiceSubLinesNested(Invoice, SpecOf(TLandrixEInvoiceTargets.ZUGFeRD('2.5', epr_Extended))),
+    Check(LandrixEInvoiceSubLinesNested(Invoice, SpecOf(TLandrixEInvoiceTargets.ZUGFeRD('2.6', epr_Extended))),
       'ZUGFeRD EXTENDED credit note');
   finally
     Invoice.Free;
