@@ -74,8 +74,8 @@ error rejects the PDF anyway.
 | LX-PDF-09 | warning | the MIME type of the invoice is `application/xml`, not `text/xml` | 0.9.0-beta.1 |
 | LX-PDF-10 | error | the embedded invoice is UBL, not a CII invoice of a ZUGFeRD profile | 0.9.0-beta.1 |
 | LX-PDF-11 | error | the XMP metadata is missing, cannot be decoded, is not well-formed or has no `rdf:RDF` with `rdf:Description` | 0.9.0-beta.1 |
-| LX-PDF-12 | warning | the PDF/A check stopped before it was complete | unreleased |
-| LX-PDF-13 | warning | the file has bytes before `%PDF-` (at most 1024, which PDF readers accept; ISO 32000-2, 7.5.2 wants the header first); also for a PDF/A-4 claim, which the PDF/A check does not cover, and when the PDF cannot be read | unreleased |
+| LX-PDF-12 | warning | the PDF/A check stopped before it was complete | 0.9.0-beta.3 |
+| LX-PDF-13 | warning | the file has bytes before `%PDF-` (at most 1024, which PDF readers accept; ISO 32000-2, 7.5.2 wants the header first); also for a PDF/A-4 claim, which the PDF/A check does not cover, and when the PDF cannot be read | 0.9.0-beta.3 |
 
 ## LX-ID: identifiers and characters (advisory)
 
@@ -94,16 +94,16 @@ a SEPA payment (58, 59) or one that starts like an IBAN.
 
 | Identifier | Severity | Finding | Since |
 |---|---|---|---|
-| LX-ID-01 | warning | a bidirectional control character (U+061C, U+200E, U+200F, U+202A to U+202E, U+2066 to U+2069) in an identifier field | unreleased |
-| LX-ID-02 | warning | an invisible character (e.g. U+200B to U+200D, U+2060, U+FEFF, U+00AD, variation selectors, tag characters) or a space other than U+0020 (e.g. U+00A0, U+2000 to U+200A, U+3000) in an identifier field | unreleased |
-| LX-ID-03 | warning | a C1 control character (U+0080 to U+009F) in any text field, usually a wrong character encoding | unreleased |
-| LX-ID-04 | info | a bidirectional control or invisible character in a name or free text, where it can be legitimate | unreleased |
-| LX-ID-05 | warning | another character outside ASCII in an ASCII identifier, e.g. a Cyrillic letter that looks like a Latin one | unreleased |
-| LX-ID-06 | warning | a GLN (scheme 0088; a global identifier without scheme counts as one) of a party, location or electronic address that is not 13 digits or has a wrong GS1 check digit (for Peppol BIS, where the rule check of the same run reported PEPPOL-COMMON-R040, only the length) | unreleased |
-| LX-ID-07 | warning | a GTIN (BT-157 with scheme 0160, or the GTIN field of a line without BT-157) that is not 8, 12, 13 or 14 digits or has a wrong GS1 check digit | unreleased |
-| LX-ID-08 | warning | a GTIN (scheme 0160) for a party, location or address, or a GLN (scheme 0088) for a trade item | unreleased |
-| LX-ID-09 | warning (BT-10 outside XRechnung: info) | a Leitweg-ID (scheme 0204) that does not follow the format specification 2.0.2 (form, coarse address of 2, 3, 5, 8, 9 or 12 digits starting with 01 to 16 or 99, check digits MOD 97-10), also as item identifier, or a buyer reference (BT-10) that looks like a Leitweg-ID (a coarse address of 8 or more digits, or 99... with a fine address) but has wrong check digits | unreleased |
-| LX-ID-10 | info | the buyer reference (BT-10) and the electronic address of the buyer (BT-49, scheme 0204) are different valid Leitweg-IDs; the Peppol ID need not be the Leitweg-ID (`expected`: BT-49, `found`: BT-10) | unreleased |
+| LX-ID-01 | warning | a bidirectional control character (U+061C, U+200E, U+200F, U+202A to U+202E, U+2066 to U+2069) in an identifier field | 0.9.0-beta.3 |
+| LX-ID-02 | warning | an invisible character (e.g. U+200B to U+200D, U+2060, U+FEFF, U+00AD, variation selectors, tag characters) or a space other than U+0020 (e.g. U+00A0, U+2000 to U+200A, U+3000) in an identifier field | 0.9.0-beta.3 |
+| LX-ID-03 | warning | a C1 control character (U+0080 to U+009F) in any text field, usually a wrong character encoding | 0.9.0-beta.3 |
+| LX-ID-04 | info | a bidirectional control or invisible character in a name or free text, where it can be legitimate | 0.9.0-beta.3 |
+| LX-ID-05 | warning | another character outside ASCII in an ASCII identifier, e.g. a Cyrillic letter that looks like a Latin one | 0.9.0-beta.3 |
+| LX-ID-06 | warning | a GLN (scheme 0088; a global identifier without scheme counts as one) of a party, location or electronic address that is not 13 digits or has a wrong GS1 check digit (for Peppol BIS, where the rule check of the same run reported PEPPOL-COMMON-R040, only the length) | 0.9.0-beta.3 |
+| LX-ID-07 | warning | a GTIN (BT-157 with scheme 0160, or the GTIN field of a line without BT-157) that is not 8, 12, 13 or 14 digits or has a wrong GS1 check digit | 0.9.0-beta.3 |
+| LX-ID-08 | warning | a GTIN (scheme 0160) for a party, location or address, or a GLN (scheme 0088) for a trade item | 0.9.0-beta.3 |
+| LX-ID-09 | warning (BT-10 outside XRechnung: info) | a Leitweg-ID (scheme 0204) that does not follow the format specification 2.0.2 (form, coarse address of 2, 3, 5, 8, 9 or 12 digits starting with 01 to 16 or 99, check digits MOD 97-10), also as item identifier, or a buyer reference (BT-10) that looks like a Leitweg-ID (a coarse address of 8 or more digits, or 99... with a fine address) but has wrong check digits | 0.9.0-beta.3 |
+| LX-ID-10 | info | the buyer reference (BT-10) and the electronic address of the buyer (BT-49, scheme 0204) are different valid Leitweg-IDs; the Peppol ID need not be the Leitweg-ID (`expected`: BT-49, `found`: BT-10) | 0.9.0-beta.3 |
 
 ## LX-PL: plausibility of dates and payment (advisory)
 
@@ -113,11 +113,11 @@ brackets).
 
 | Identifier | Severity | Finding | Since |
 |---|---|---|---|
-| LX-PL-01 | warning | the due date (BT-9) is before the invoice date (BT-2); not for a credit note (type code 81, 83, 261, 262, 296, 308, 381, 396, 420, 458, 502, 503, 532, also as other code), a negative total or an invoice paid in advance (BT-113 above 0 and BT-115 at most 0); `expected` the invoice date, `found` the due date | unreleased |
-| LX-PL-02 | warning | the account (BT-84, BT-91) of a SEPA payment (58, 59), or one that starts like an IBAN, is no IBAN: not two capital letters, two check digits and 1 to 30 letters or digits, small letters, a country code that is no ISO 3166 country (XK allowed), or check digits other than MOD 97-10 gives (`expected` the right ones; the length per country is not checked, the complete table is the IBAN registry of SWIFT, which may not be copied for profit); not for an account BR-DE-19, BR-DE-20, DE-R-019 or DE-R-020 reported | unreleased |
-| LX-PL-03 | warning | the payment service provider (BT-86) consists of letters and digits with at least one letter but is no BIC: not eight or eleven characters of the form of ISO 9362 (prefix of four letters or digits, country code, location, optional branch) in capital letters, or a country code that is no ISO 3166 country (XK allowed, XI not); national bank codes, clearing identifiers such as SE:BANKGIRO and Indian IFSC are left alone | unreleased |
-| LX-PL-04 | info | the account holder (BT-85) of a credit transfer (30, 58) is not the seller (BT-27, BT-28; neither name contains the other, compared in capital letters with umlauts as AE, OE, UE and sharp s as SS; no hint when a name has characters outside Latin-1) and no payee (BG-10: name, identifier or legal registration) is named | unreleased |
-| LX-PL-05 | warning | a SEPA direct debit (59) without mandate reference (BT-89), creditor identifier (BT-90; in UBL also as payee identifier or seller global identifier with scheme SEPA) or debited account (BT-91); also with the payment means code as other text; not after BR-DE-25-a or DE-R-025-1 (mandate, account; for CII also the creditor), BR-DE-30, BR-DE-31, DE-R-030, DE-R-031, PEPPOL-EN16931-R061 | unreleased |
+| LX-PL-01 | warning | the due date (BT-9) is before the invoice date (BT-2); not for a credit note (type code 81, 83, 261, 262, 296, 308, 381, 396, 420, 458, 502, 503, 532, also as other code), a negative total or an invoice paid in advance (BT-113 above 0 and BT-115 at most 0); `expected` the invoice date, `found` the due date | 0.9.0-beta.3 |
+| LX-PL-02 | warning | the account (BT-84, BT-91) of a SEPA payment (58, 59), or one that starts like an IBAN, is no IBAN: not two capital letters, two check digits and 1 to 30 letters or digits, small letters, a country code that is no ISO 3166 country (XK allowed), or check digits other than MOD 97-10 gives (`expected` the right ones; the length per country is not checked, the complete table is the IBAN registry of SWIFT, which may not be copied for profit); not for an account BR-DE-19, BR-DE-20, DE-R-019 or DE-R-020 reported | 0.9.0-beta.3 |
+| LX-PL-03 | warning | the payment service provider (BT-86) consists of letters and digits with at least one letter but is no BIC: not eight or eleven characters of the form of ISO 9362 (prefix of four letters or digits, country code, location, optional branch) in capital letters, or a country code that is no ISO 3166 country (XK allowed, XI not); national bank codes, clearing identifiers such as SE:BANKGIRO and Indian IFSC are left alone | 0.9.0-beta.3 |
+| LX-PL-04 | info | the account holder (BT-85) of a credit transfer (30, 58) is not the seller (BT-27, BT-28; neither name contains the other, compared in capital letters with umlauts as AE, OE, UE and sharp s as SS; no hint when a name has characters outside Latin-1) and no payee (BG-10: name, identifier or legal registration) is named | 0.9.0-beta.3 |
+| LX-PL-05 | warning | a SEPA direct debit (59) without mandate reference (BT-89), creditor identifier (BT-90; in UBL also as payee identifier or seller global identifier with scheme SEPA) or debited account (BT-91); also with the payment means code as other text; not after BR-DE-25-a or DE-R-025-1 (mandate, account; for CII also the creditor), BR-DE-30, BR-DE-31, DE-R-030, DE-R-031, PEPPOL-EN16931-R061 | 0.9.0-beta.3 |
 
 ## LX-DE: German tax law (advisory)
 
@@ -127,4 +127,4 @@ invoice in the sense of the VAT act is not said.
 
 | Identifier | Severity | Finding | Since |
 |---|---|---|---|
-| LX-DE-01 | warning | seller and buyer are in Germany (BT-40, BT-55) and the profile (BT-24) is MINIMUM or BASIC WL, which is no permitted e-invoice format according to the BMF (letter of 15 October 2025); also for plain XML; not for a hybrid PDF where BR-HYBRID-DE-01 or BR-HYBRID-DE-02 reported it | unreleased |
+| LX-DE-01 | warning | seller and buyer are in Germany (BT-40, BT-55) and the profile (BT-24) is MINIMUM or BASIC WL, which is no permitted e-invoice format according to the BMF (letter of 15 October 2025); also for plain XML; not for a hybrid PDF where BR-HYBRID-DE-01 or BR-HYBRID-DE-02 reported it | 0.9.0-beta.3 |

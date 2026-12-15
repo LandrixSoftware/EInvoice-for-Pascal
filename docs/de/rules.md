@@ -76,8 +76,8 @@ gemeldet werden) und damit das Urteil, sofern nicht ein Fehler das PDF ohnehin a
 | LX-PDF-09 | Warnung | der MIME-Typ der Rechnung ist `application/xml`, nicht `text/xml` | 0.9.0-beta.1 |
 | LX-PDF-10 | Fehler | die eingebettete Rechnung ist UBL, keine CII-Rechnung eines ZUGFeRD-Profils | 0.9.0-beta.1 |
 | LX-PDF-11 | Fehler | die XMP-Metadaten fehlen, lassen sich nicht dekodieren, sind nicht wohlgeformt oder haben kein `rdf:RDF` mit `rdf:Description` | 0.9.0-beta.1 |
-| LX-PDF-12 | Warnung | die PDF/A-Prüfung brach ab, bevor sie vollständig war | unveröffentlicht |
-| LX-PDF-13 | Warnung | die Datei hat Bytes vor `%PDF-` (höchstens 1024, die PDF-Leser hinnehmen; ISO 32000-2, 7.5.2 verlangt den Kopf zuerst); auch bei einer PDF/A-4-Angabe, die die PDF/A-Prüfung nicht abdeckt, und wenn das PDF nicht lesbar ist | unveröffentlicht |
+| LX-PDF-12 | Warnung | die PDF/A-Prüfung brach ab, bevor sie vollständig war | 0.9.0-beta.3 |
+| LX-PDF-13 | Warnung | die Datei hat Bytes vor `%PDF-` (höchstens 1024, die PDF-Leser hinnehmen; ISO 32000-2, 7.5.2 verlangt den Kopf zuerst); auch bei einer PDF/A-4-Angabe, die die PDF/A-Prüfung nicht abdeckt, und wenn das PDF nicht lesbar ist | 0.9.0-beta.3 |
 
 ## LX-ID: Kennungen und Zeichen (Hinweise)
 
@@ -96,16 +96,16 @@ SEPA-Zahlung (58, 59) oder eines, das wie eine IBAN beginnt.
 
 | Kennung | Schweregrad | Befund | Seit |
 |---|---|---|---|
-| LX-ID-01 | Warnung | ein bidirektionales Steuerzeichen (U+061C, U+200E, U+200F, U+202A bis U+202E, U+2066 bis U+2069) in einem Kennungsfeld | unveröffentlicht |
-| LX-ID-02 | Warnung | ein unsichtbares Zeichen (z. B. U+200B bis U+200D, U+2060, U+FEFF, U+00AD, Variantenselektoren, Tag-Zeichen) oder ein Leerzeichen außer U+0020 (z. B. U+00A0, U+2000 bis U+200A, U+3000) in einem Kennungsfeld | unveröffentlicht |
-| LX-ID-03 | Warnung | ein C1-Steuerzeichen (U+0080 bis U+009F) in einem beliebigen Textfeld, meist eine falsche Zeichenkodierung | unveröffentlicht |
-| LX-ID-04 | Hinweis | ein bidirektionales Steuerzeichen oder unsichtbares Zeichen in einem Namen oder Freitext, wo es berechtigt sein kann | unveröffentlicht |
-| LX-ID-05 | Warnung | ein anderes Zeichen außerhalb von ASCII in einer ASCII-Kennung, z. B. ein kyrillischer Buchstabe, der wie ein lateinischer aussieht | unveröffentlicht |
-| LX-ID-06 | Warnung | eine GLN (Schema 0088; eine globale Kennung ohne Schema zählt als solche) eines Beteiligten, Orts oder einer elektronischen Adresse, die nicht 13 Ziffern hat oder eine falsche GS1-Prüfziffer (bei Peppol BIS, wo die Regelprüfung im selben Lauf PEPPOL-COMMON-R040 gemeldet hat, nur die Länge) | unveröffentlicht |
-| LX-ID-07 | Warnung | eine GTIN (BT-157 mit Schema 0160 oder das GTIN-Feld einer Position ohne BT-157), die nicht 8, 12, 13 oder 14 Ziffern hat oder eine falsche GS1-Prüfziffer | unveröffentlicht |
-| LX-ID-08 | Warnung | eine GTIN (Schema 0160) für einen Beteiligten, Ort oder eine Adresse, oder eine GLN (Schema 0088) für einen Artikel | unveröffentlicht |
-| LX-ID-09 | Warnung (BT-10 außerhalb von XRechnung: Hinweis) | eine Leitweg-ID (Schema 0204), die nicht der Formatspezifikation 2.0.2 folgt (Form, Grobadressierung aus 2, 3, 5, 8, 9 oder 12 Ziffern, beginnend mit 01 bis 16 oder 99, Prüfziffern MOD 97-10), auch als Artikelkennung, oder eine Käuferreferenz (BT-10), die wie eine Leitweg-ID aussieht (Grobadressierung aus 8 oder mehr Ziffern, oder 99... mit Feinadressierung), aber falsche Prüfziffern hat | unveröffentlicht |
-| LX-ID-10 | Hinweis | Käuferreferenz (BT-10) und elektronische Adresse des Käufers (BT-49, Schema 0204) sind verschiedene gültige Leitweg-IDs; die Peppol-ID muss nicht die Leitweg-ID sein (`expected`: BT-49, `found`: BT-10) | unveröffentlicht |
+| LX-ID-01 | Warnung | ein bidirektionales Steuerzeichen (U+061C, U+200E, U+200F, U+202A bis U+202E, U+2066 bis U+2069) in einem Kennungsfeld | 0.9.0-beta.3 |
+| LX-ID-02 | Warnung | ein unsichtbares Zeichen (z. B. U+200B bis U+200D, U+2060, U+FEFF, U+00AD, Variantenselektoren, Tag-Zeichen) oder ein Leerzeichen außer U+0020 (z. B. U+00A0, U+2000 bis U+200A, U+3000) in einem Kennungsfeld | 0.9.0-beta.3 |
+| LX-ID-03 | Warnung | ein C1-Steuerzeichen (U+0080 bis U+009F) in einem beliebigen Textfeld, meist eine falsche Zeichenkodierung | 0.9.0-beta.3 |
+| LX-ID-04 | Hinweis | ein bidirektionales Steuerzeichen oder unsichtbares Zeichen in einem Namen oder Freitext, wo es berechtigt sein kann | 0.9.0-beta.3 |
+| LX-ID-05 | Warnung | ein anderes Zeichen außerhalb von ASCII in einer ASCII-Kennung, z. B. ein kyrillischer Buchstabe, der wie ein lateinischer aussieht | 0.9.0-beta.3 |
+| LX-ID-06 | Warnung | eine GLN (Schema 0088; eine globale Kennung ohne Schema zählt als solche) eines Beteiligten, Orts oder einer elektronischen Adresse, die nicht 13 Ziffern hat oder eine falsche GS1-Prüfziffer (bei Peppol BIS, wo die Regelprüfung im selben Lauf PEPPOL-COMMON-R040 gemeldet hat, nur die Länge) | 0.9.0-beta.3 |
+| LX-ID-07 | Warnung | eine GTIN (BT-157 mit Schema 0160 oder das GTIN-Feld einer Position ohne BT-157), die nicht 8, 12, 13 oder 14 Ziffern hat oder eine falsche GS1-Prüfziffer | 0.9.0-beta.3 |
+| LX-ID-08 | Warnung | eine GTIN (Schema 0160) für einen Beteiligten, Ort oder eine Adresse, oder eine GLN (Schema 0088) für einen Artikel | 0.9.0-beta.3 |
+| LX-ID-09 | Warnung (BT-10 außerhalb von XRechnung: Hinweis) | eine Leitweg-ID (Schema 0204), die nicht der Formatspezifikation 2.0.2 folgt (Form, Grobadressierung aus 2, 3, 5, 8, 9 oder 12 Ziffern, beginnend mit 01 bis 16 oder 99, Prüfziffern MOD 97-10), auch als Artikelkennung, oder eine Käuferreferenz (BT-10), die wie eine Leitweg-ID aussieht (Grobadressierung aus 8 oder mehr Ziffern, oder 99... mit Feinadressierung), aber falsche Prüfziffern hat | 0.9.0-beta.3 |
+| LX-ID-10 | Hinweis | Käuferreferenz (BT-10) und elektronische Adresse des Käufers (BT-49, Schema 0204) sind verschiedene gültige Leitweg-IDs; die Peppol-ID muss nicht die Leitweg-ID sein (`expected`: BT-49, `found`: BT-10) | 0.9.0-beta.3 |
 
 ## LX-PL: Plausibilität von Daten und Zahlung (Hinweise)
 
@@ -115,11 +115,11 @@ Regel in Klammern).
 
 | Kennung | Schweregrad | Befund | Seit |
 |---|---|---|---|
-| LX-PL-01 | Warnung | das Fälligkeitsdatum (BT-9) liegt vor dem Rechnungsdatum (BT-2); nicht bei einer Gutschrift (Typcode 81, 83, 261, 262, 296, 308, 381, 396, 420, 458, 502, 503, 532, auch als anderer Code), einer negativen Summe oder einer im Voraus bezahlten Rechnung (BT-113 über 0 und BT-115 höchstens 0); `expected` das Rechnungsdatum, `found` das Fälligkeitsdatum | unveröffentlicht |
-| LX-PL-02 | Warnung | das Konto (BT-84, BT-91) einer SEPA-Zahlung (58, 59) oder eines, das wie eine IBAN beginnt, ist keine IBAN: nicht zwei Großbuchstaben, zwei Prüfziffern und 1 bis 30 Buchstaben oder Ziffern, Kleinbuchstaben, ein Ländercode, der kein ISO-3166-Land ist (XK erlaubt), oder andere Prüfziffern als MOD 97-10 ergibt (`expected` die richtigen; die Länge je Land wird nicht geprüft, die vollständige Tabelle ist das IBAN-Register von SWIFT, das nicht gewerblich kopiert werden darf); nicht für ein Konto, das BR-DE-19, BR-DE-20, DE-R-019 oder DE-R-020 gemeldet hat | unveröffentlicht |
-| LX-PL-03 | Warnung | der Zahlungsdienstleister (BT-86) besteht aus Buchstaben und Ziffern mit mindestens einem Buchstaben, ist aber kein BIC: nicht acht oder elf Zeichen in der Form von ISO 9362 (Präfix aus vier Buchstaben oder Ziffern, Ländercode, Ort, optionale Filiale) in Großbuchstaben, oder ein Ländercode, der kein ISO-3166-Land ist (XK erlaubt, XI nicht); nationale Bankleitzahlen, Clearing-Kennungen wie SE:BANKGIRO und indische IFSC bleiben unbeachtet | unveröffentlicht |
-| LX-PL-04 | Hinweis | der Kontoinhaber (BT-85) einer Überweisung (30, 58) ist nicht der Verkäufer (BT-27, BT-28; keiner der Namen enthält den anderen, verglichen in Großbuchstaben mit Umlauten als AE, OE, UE und ß als SS; kein Hinweis, wenn ein Name Zeichen außerhalb von Latin-1 hat), und kein Zahlungsempfänger (BG-10: Name, Kennung oder Registernummer) ist genannt | unveröffentlicht |
-| LX-PL-05 | Warnung | eine SEPA-Lastschrift (59) ohne Mandatsreferenz (BT-89), Gläubiger-Identifikationsnummer (BT-90; bei UBL auch als Kennung des Zahlungsempfängers oder globale Kennung des Verkäufers mit Schema SEPA) oder belastetes Konto (BT-91); auch mit dem Code der Zahlungsart als anderem Text; nicht nach BR-DE-25-a oder DE-R-025-1 (Mandat, Konto; bei CII auch die Gläubiger-ID), BR-DE-30, BR-DE-31, DE-R-030, DE-R-031, PEPPOL-EN16931-R061 | unveröffentlicht |
+| LX-PL-01 | Warnung | das Fälligkeitsdatum (BT-9) liegt vor dem Rechnungsdatum (BT-2); nicht bei einer Gutschrift (Typcode 81, 83, 261, 262, 296, 308, 381, 396, 420, 458, 502, 503, 532, auch als anderer Code), einer negativen Summe oder einer im Voraus bezahlten Rechnung (BT-113 über 0 und BT-115 höchstens 0); `expected` das Rechnungsdatum, `found` das Fälligkeitsdatum | 0.9.0-beta.3 |
+| LX-PL-02 | Warnung | das Konto (BT-84, BT-91) einer SEPA-Zahlung (58, 59) oder eines, das wie eine IBAN beginnt, ist keine IBAN: nicht zwei Großbuchstaben, zwei Prüfziffern und 1 bis 30 Buchstaben oder Ziffern, Kleinbuchstaben, ein Ländercode, der kein ISO-3166-Land ist (XK erlaubt), oder andere Prüfziffern als MOD 97-10 ergibt (`expected` die richtigen; die Länge je Land wird nicht geprüft, die vollständige Tabelle ist das IBAN-Register von SWIFT, das nicht gewerblich kopiert werden darf); nicht für ein Konto, das BR-DE-19, BR-DE-20, DE-R-019 oder DE-R-020 gemeldet hat | 0.9.0-beta.3 |
+| LX-PL-03 | Warnung | der Zahlungsdienstleister (BT-86) besteht aus Buchstaben und Ziffern mit mindestens einem Buchstaben, ist aber kein BIC: nicht acht oder elf Zeichen in der Form von ISO 9362 (Präfix aus vier Buchstaben oder Ziffern, Ländercode, Ort, optionale Filiale) in Großbuchstaben, oder ein Ländercode, der kein ISO-3166-Land ist (XK erlaubt, XI nicht); nationale Bankleitzahlen, Clearing-Kennungen wie SE:BANKGIRO und indische IFSC bleiben unbeachtet | 0.9.0-beta.3 |
+| LX-PL-04 | Hinweis | der Kontoinhaber (BT-85) einer Überweisung (30, 58) ist nicht der Verkäufer (BT-27, BT-28; keiner der Namen enthält den anderen, verglichen in Großbuchstaben mit Umlauten als AE, OE, UE und ß als SS; kein Hinweis, wenn ein Name Zeichen außerhalb von Latin-1 hat), und kein Zahlungsempfänger (BG-10: Name, Kennung oder Registernummer) ist genannt | 0.9.0-beta.3 |
+| LX-PL-05 | Warnung | eine SEPA-Lastschrift (59) ohne Mandatsreferenz (BT-89), Gläubiger-Identifikationsnummer (BT-90; bei UBL auch als Kennung des Zahlungsempfängers oder globale Kennung des Verkäufers mit Schema SEPA) oder belastetes Konto (BT-91); auch mit dem Code der Zahlungsart als anderem Text; nicht nach BR-DE-25-a oder DE-R-025-1 (Mandat, Konto; bei CII auch die Gläubiger-ID), BR-DE-30, BR-DE-31, DE-R-030, DE-R-031, PEPPOL-EN16931-R061 | 0.9.0-beta.3 |
 
 ## LX-DE: deutsches Steuerrecht (Hinweise)
 
@@ -129,4 +129,4 @@ im Sinne des UStG ist, sagen sie nicht.
 
 | Kennung | Schweregrad | Befund | Seit |
 |---|---|---|---|
-| LX-DE-01 | Warnung | Verkäufer und Käufer sind in Deutschland (BT-40, BT-55), und das Profil (BT-24) ist MINIMUM oder BASIC WL, nach dem BMF (Schreiben vom 15. Oktober 2025) kein zulässiges E-Rechnungsformat; auch für reines XML; nicht bei einem hybriden PDF, für das BR-HYBRID-DE-01 oder BR-HYBRID-DE-02 es gemeldet hat | unveröffentlicht |
+| LX-DE-01 | Warnung | Verkäufer und Käufer sind in Deutschland (BT-40, BT-55), und das Profil (BT-24) ist MINIMUM oder BASIC WL, nach dem BMF (Schreiben vom 15. Oktober 2025) kein zulässiges E-Rechnungsformat; auch für reines XML; nicht bei einem hybriden PDF, für das BR-HYBRID-DE-01 oder BR-HYBRID-DE-02 es gemeldet hat | 0.9.0-beta.3 |
