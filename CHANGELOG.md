@@ -9,6 +9,13 @@ Supported invoice standards are documented per release.
 
 ## [Unreleased]
 
+### Changed
+- German country and currency names from Unicode CLDR 49.0.0 (was 47.0.0); the rendered names stay the same. CLDR
+  now has the German names of the currencies XCG and ZWG, so `tools/codelists/names-de.json` no longer carries them.
+- Oracle tools in `addons/java-tools/tools.json`: qpdf 12.4.3 (was 12.4.2) and Mustang 2.27.0 (was 2.26.0); the
+  PDF oracle and the Mustang oracle give the same results. The Temurin runtime stays at 21.0.12.1: 21.0.13 has no
+  Windows ARM64 build.
+
 ## Releases
 
 - [0.9.0-beta.3](docs/changelog/0.9.0-beta.3.md) - 2026-12-15

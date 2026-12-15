@@ -64,7 +64,7 @@ CORPUS = os.path.join(ROOT, 'tests', 'data', 'local', 'pdf')
 OUT = os.path.join(ROOT, 'build', 'mustang-oracle')
 EXCEPTIONS = os.path.join(ROOT, 'tools', 'pdfcheck', 'mustang-exceptions.txt')
 TOOLS = os.path.join(ROOT, 'addons', 'java-tools')
-MUSTANG = '2.26.0'
+MUSTANG = '2.27.0'
 JAR = os.path.join(TOOLS, 'mustang', 'Mustang-CLI-' + MUSTANG + '.jar')
 # seconds per Mustang run and per probe run
 TIMEOUT = 600

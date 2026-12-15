@@ -196,7 +196,7 @@ begin
     'FC de');
   CheckEqualsInvoiceStr('Freight service', LandrixEInvoiceCodeName(ecl_SpecialServiceDescriptionCode, 'FC',
     eln_English), 'FC en');
-  { CLDR 47 has no German name: names-de.json, cldr_gaps }
+  { CLDR 49 has no German name for XI: names-de.json, cldr_gaps; ZWG comes from CLDR (since 49) }
   CheckEqualsInvoiceStr(Wide([Ord('V'), Ord('e'), Ord('r'), Ord('e'), Ord('i'), Ord('n'), Ord('i'), Ord('g'), Ord('t'),
     Ord('e'), Ord('s'), Ord(' '), Ord('K'), $F6, Ord('n'), Ord('i'), Ord('g'), Ord('r'), Ord('e'), Ord('i'), Ord('c'),
     Ord('h'), Ord(' '), Ord('('), Ord('N'), Ord('o'), Ord('r'), Ord('d'), Ord('i'), Ord('r'), Ord('l'), Ord('a'),

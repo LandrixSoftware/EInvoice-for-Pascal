@@ -5,7 +5,7 @@ source/LandrixEInvoiceCodeNames.pas with the names of the codes: English
 from the genericode Name columns (names-en.json, hand-written, replaces the
 few the source cuts off or decorates), German from names-de.json
 (hand-written) and, for countries and currencies, from Unicode CLDR
-(src/cldr-47).
+(src/cldr-49).
 
 The sources are committed byte-exact; their SHA-256 checksums are in the
 manifest and are verified before anything is generated. Nothing is

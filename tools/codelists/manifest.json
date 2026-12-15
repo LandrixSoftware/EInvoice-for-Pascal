@@ -1,13 +1,13 @@
 {
   "comment": "Input of gen-codelists.py. Sources are committed byte-exact under src/; the generator verifies the checksums and never downloads anything.",
   "sources": {
-    "cldr-47": {
-      "title": "Unicode CLDR 47.0.0, German territory and currency names (cldr-json: cldr-localenames-full main/de/territories.json, cldr-numbers-full main/de/currencies.json), Unicode License V3",
+    "cldr-49": {
+      "title": "Unicode CLDR 49.0.0, German territory and currency names (cldr-json: cldr-localenames-full main/de/territories.json, cldr-numbers-full main/de/currencies.json), Unicode License V3",
       "registry": "https://github.com/unicode-org/cldr-json",
       "files": {
-        "LICENSE": "b4c0ae8ef04f7059f96ce5bbe0467f9fe6f6d81bbe13517701dfeb961fb4d0b6",
-        "currencies.json": "9765520521fbfe95b6d4c58adb2e5430e36f8d06d1d33e52586ef7c64f1f1744",
-        "territories.json": "7a588516781c3d235e7e0d4557f20c65e8c81bd1887f301283c616e1e26734ac"
+        "LICENSE": "65eb33419e22a297550a811b5b535f5e532f9a7e0114b516c0ea18afd53c3804",
+        "currencies.json": "3789758ee750ddd2a3aa27f6610eae40e5f70cd585b6573ad1e5734f743e5d00",
+        "territories.json": "e5b7a831cd70afeaad10a56360c08e2d970e9fe79f254ee8d937a7dfa13686b7"
       }
     },
     "ec-v18": {
@@ -38,10 +38,10 @@
   "names": {
     "german": "names-de.json",
     "english": "names-en.json",
-    "cldr_version": "47.0.0",
+    "cldr_version": "49.0.0",
     "cldr": {
-      "CountryCode": {"file": "cldr-47/territories.json", "path": ["main", "de", "localeDisplayNames", "territories"]},
-      "CurrencyCode": {"file": "cldr-47/currencies.json", "path": ["main", "de", "numbers", "currencies"], "field": "displayName"}
+      "CountryCode": {"file": "cldr-49/territories.json", "path": ["main", "de", "localeDisplayNames", "territories"]},
+      "CurrencyCode": {"file": "cldr-49/currencies.json", "path": ["main", "de", "numbers", "currencies"], "field": "displayName"}
     }
   },
   "lists": [

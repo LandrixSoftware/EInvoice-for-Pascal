@@ -10,9 +10,9 @@
     },
     {
       "name": "mustang",
-      "url": "https://github.com/ZUGFeRD/mustangproject/releases/download/core-2.26.0/Mustang-CLI-2.26.0.jar",
-      "file": "Mustang-CLI-2.26.0.jar",
-      "sha256": "42d7868cb68264874a7b8cab4c3587b03b23ccc7cd72373da917f66758bb9736",
+      "url": "https://github.com/ZUGFeRD/mustangproject/releases/download/core-2.27.0/Mustang-CLI-2.27.0.jar",
+      "file": "Mustang-CLI-2.27.0.jar",
+      "sha256": "731ec37f62048202ca28b0d05c4e66ec96363acd547ae0c39fec1d979a83bb70",
       "dir": "mustang"
     },
     {
@@ -100,9 +100,9 @@
     {
       "name": "qpdf",
       "platform": "windows-x64",
-      "url": "https://github.com/qpdf/qpdf/releases/download/v12.4.2/qpdf-12.4.2-msvc64.zip",
-      "file": "qpdf-12.4.2-msvc64.zip",
-      "sha256": "db87077e683630c1217e0e8f9a20a9749d952ab676e881c3689187763a5de25d",
+      "url": "https://github.com/qpdf/qpdf/releases/download/v12.4.3/qpdf-12.4.3-msvc64.zip",
+      "file": "qpdf-12.4.3-msvc64.zip",
+      "sha256": "ca71e0cf021ba87613d791ac4c5ce735c10b6e21aee3ed1dae40a87f48cb7e30",
       "dir": "qpdf/windows-x64",
       "unpack": true,
       "strip": 1
@@ -110,9 +110,9 @@
     {
       "name": "qpdf",
       "platform": "windows-aarch64",
-      "url": "https://github.com/qpdf/qpdf/releases/download/v12.4.2/qpdf-12.4.2-msvc-arm64.zip",
-      "file": "qpdf-12.4.2-msvc-arm64.zip",
-      "sha256": "2b5d7740a2513d8a841116692dc2cf7efe83f35262386ebab18bed35fbf15ab1",
+      "url": "https://github.com/qpdf/qpdf/releases/download/v12.4.3/qpdf-12.4.3-msvc-arm64.zip",
+      "file": "qpdf-12.4.3-msvc-arm64.zip",
+      "sha256": "b3dbb3a1e478b3cecdb9d0b35fefc5477e06eb3aeeede91443998c6885dc39b6",
       "dir": "qpdf/windows-aarch64",
       "unpack": true,
       "strip": 1
