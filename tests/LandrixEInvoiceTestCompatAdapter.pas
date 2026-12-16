@@ -198,7 +198,7 @@ begin
   State.Files := 0;
   State.Failed := 0;
   RunAllScenarios(GoldenSink, @State, ScenarioAttachmentDir);
-  CheckEquals(134, State.Files, 'outputs');
+  CheckEquals(137, State.Files, 'outputs');
   CheckEquals(0, State.Failed, IntToStr(State.Files) + ' outputs, differences to the golden files');
 end;
 
@@ -269,7 +269,7 @@ begin
   finally
     FindClose(SR);
   end;
-  CheckEquals(134, Files, 'golden files');
+  CheckEquals(137, Files, 'golden files');
   CheckEquals(0, Failed, IntToStr(Files) + ' golden files, failed load and save');
 end;
 
@@ -769,7 +769,7 @@ begin
   Check(ForceDirectories(CrossOutDir), 'cross folder');
   Files := 0;
   RunAllScenarios(CrossSink, @Files, ScenarioAttachmentDir);
-  CheckEquals(134, Files, 'scenario outputs');
+  CheckEquals(137, Files, 'scenario outputs');
 end;
 
 { Reads what another compiler wrote: detected version, LoadFromFile, saved
@@ -819,7 +819,7 @@ begin
     finally
       FindClose(SR);
     end;
-  CheckEquals(134, Files, 'files in ' + Dir);
+  CheckEquals(137, Files, 'files in ' + Dir);
   CheckEquals(0, Failed, IntToStr(Files) + ' files of another compiler, failed');
 end;
 

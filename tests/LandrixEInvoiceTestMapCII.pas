@@ -183,7 +183,7 @@ begin
   State.Files := 0;
   State.Failed := 0;
   RunAllScenarios(GoldenSink, @State, ScenarioAttachmentDir);
-  CheckEquals(80, State.Files, 'CII outputs');
+  CheckEquals(82, State.Files, 'CII outputs');
   CheckEquals(0, State.Failed, IntToStr(State.Files) + ' CII outputs, differences to the golden files');
 end;
 
@@ -262,7 +262,7 @@ begin
   finally
     FindClose(SR);
   end;
-  CheckEquals(80, Files, 'CII golden files');
+  CheckEquals(82, Files, 'CII golden files');
   CheckEquals(0, Failed, IntToStr(Files) + ' CII golden files, failed read round trips');
 end;
 

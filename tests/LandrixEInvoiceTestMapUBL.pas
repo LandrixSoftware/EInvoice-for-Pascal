@@ -267,7 +267,7 @@ begin
   State.Files := 0;
   State.Failed := 0;
   RunAllScenarios(GoldenSink, @State, ScenarioAttachmentDir);
-  CheckEquals(54, State.Files, 'UBL outputs');
+  CheckEquals(55, State.Files, 'UBL outputs');
   CheckEquals(0, State.Failed, IntToStr(State.Files) + ' UBL outputs, differences to the golden files');
 end;
 
@@ -332,7 +332,7 @@ begin
   finally
     FindClose(SR);
   end;
-  CheckEquals(54, Files, 'UBL golden files');
+  CheckEquals(55, Files, 'UBL golden files');
   CheckEquals(0, Failed, IntToStr(Files) + ' UBL golden files, failed read round trips');
 end;
 

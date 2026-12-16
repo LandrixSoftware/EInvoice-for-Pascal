@@ -16,7 +16,7 @@
   business cases (overall example, credit note, reverse charge, small
   business regulation, direct debit, payment card, corrected invoice, title
   line groups and more), and RunAllScenarios, which writes every case for
-  the targets it fits (134 output files). BusinessCases.dpr writes them
+  the targets it fits (137 output files). BusinessCases.dpr writes them
   through the facade; the test runner compares them with the golden files
   of XRechnung-for-Delphi (one call of ASave per output file, same order,
   same file names, same per-target changes).
@@ -45,7 +45,7 @@ type
     const AFileName: string; AData: Pointer);
 
 { Replays the golden file sequence and calls ASave once per output file
-  (134 calls). AAttachmentDir is the folder with attachment.pdf/.png/.jpg/.csv
+  (137 calls). AAttachmentDir is the folder with attachment.pdf/.png/.jpg/.csv
   and ends with a path delimiter. }
 procedure RunAllScenarios(ASave: TScenarioSave; AData: Pointer; const AAttachmentDir: string);
 
@@ -76,6 +76,7 @@ procedure ScenarioMetalSurcharge(AInvoice: TLandrixInvoice);
 procedure ScenarioQuantityPriceDecimals(AInvoice: TLandrixInvoice);
 procedure ScenarioPayee(AInvoice: TLandrixInvoice);
 procedure ScenarioDeliveryLocationWithoutScheme(AInvoice: TLandrixInvoice);
+procedure ScenarioSellerContactWithoutPhoneEmail(AInvoice: TLandrixInvoice);
 procedure ScenarioFourDecimalPlaces(AInvoice: TLandrixInvoice);
 procedure ScenarioBaseQuantityDecimals(AInvoice: TLandrixInvoice);
 procedure ScenarioPeppolEndpointSchemeID(AInvoice: TLandrixInvoice;
@@ -1754,6 +1755,53 @@ begin
   SetTotals(AInvoice, Cents(6840), 360, 360, Cents(42840), Cents(42840));
 end;
 
+{ A seller contact (BG-6) with a name only, without telephone (BT-42) and
+  e-mail (BT-43): optional outside XRechnung (BR-DE-6/7), so only the
+  ZUGFeRD and Peppol outputs exist; the writers leave the empty elements
+  out. The buyer is in Austria, since Peppol asks for both when seller and
+  buyer are in Germany (DE-R-006/007). }
+procedure ScenarioSellerContactWithoutPhoneEmail(AInvoice: TLandrixInvoice);
+begin
+  FillHeader(AInvoice, LandrixEInvoiceLeitwegIDNonExistent);
+  AddManagerNote(AInvoice);
+  FillSeller(AInvoice);
+  AInvoice.AccountingSupplierParty.ContactTelephone := '';
+  AInvoice.AccountingSupplierParty.ContactElectronicMail := '';
+  FillBuyer(AInvoice, False);
+  AInvoice.AccountingCustomerParty.Address.City := 'Wien';
+  AInvoice.AccountingCustomerParty.Address.PostalZone := '1010';
+  AInvoice.AccountingCustomerParty.Address.CountryCode := 'AT';
+  AInvoice.AccountingCustomerParty.VATCompanyID := 'ATU12345678';
+
+  AInvoice.DeliveryInformation.ActualDeliveryDate := PeriodEndDate;
+
+  AInvoice.PaymentID := 'Verwendungszweck ...R2020-0815';
+  with AInvoice.PaymentTypes.AddPaymentType do
+  begin
+    PaymentMeansCode := ipmc_SEPACreditTransfer;
+    FinancialAccount := DefaultIBAN;
+    FinancialAccountName := 'Verkaeufername';
+  end;
+  AInvoice.PaymentTermsType := iptt_None;
+
+  with AInvoice.InvoiceLines.AddInvoiceLine do
+  begin
+    ID := '01';
+    Name := 'Kurzinfo Artikel 1';
+    Description := 'Langtext Artikel';
+    Quantity := 1;
+    UnitCode := UnitOf('Stk');
+    TaxPercent := 19;
+    TaxCategory := idtfcc_S_StandardRate;
+    GrossPriceAmount := 360;
+    NetPriceAmount := 360;
+    LineAmount := 360;
+  end;
+
+  AddTaxSubtotal(AInvoice, 19, idtfcc_S_StandardRate, 360, Cents(6840));
+  SetTotals(AInvoice, Cents(6840), 360, 360, Cents(42840), Cents(42840));
+end;
+
 { Net price with four decimal places. }
 procedure ScenarioFourDecimalPlaces(AInvoice: TLandrixInvoice);
 begin
@@ -2046,6 +2094,14 @@ begin
     Renew;
     ScenarioDeliveryLocationWithoutScheme(Inv);
     SaveAllFive('LieferortOhneSchema');
+
+    { ZUGFeRD and Peppol only: XRechnung requires telephone and e-mail }
+    Renew;
+    ScenarioSellerContactWithoutPhoneEmail(Inv);
+    Save(ZUGFeRDEN16931, 'KontaktVerkaeuferOhneTelefonEmail-ciiEN16931-25.xml');
+    Save(ZUGFeRDExtended, 'KontaktVerkaeuferOhneTelefonEmail-ciiextended-25.xml');
+    PeppolAddresses;
+    Save(Peppol, 'KontaktVerkaeuferOhneTelefonEmail-ubl-peppol.xml');
   finally
     Inv.Free;
   end;

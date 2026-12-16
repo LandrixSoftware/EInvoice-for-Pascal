@@ -60,6 +60,10 @@ Supported invoice standards are documented per release.
   invoice reference without number and date, an invoice without type code or currency code; R141 to R208 for credit
   notes, type 381, R210 to R276 for invoices). The writer always meets the other 77. They fire next to the rule on the missing
   value (for example R212 next to BR-07).
+- Example scenario `KontaktVerkaeuferOhneTelefonEmail` (`ScenarioSellerContactWithoutPhoneEmail`), as in
+  XRechnung-for-Delphi: a seller contact (BG-6) with a name only, written for ZUGFeRD EN16931 and EXTENDED and for
+  Peppol without empty telephone and e-mail elements; the business case examples write 137 files, Workbench offers
+  the case.
 
 ### Changed
 - Factur-X 1.10 rules: BR-CO-25 is a warning from BASIC WL to EXTENDED; BR-50 and BR-61 also apply when the account

@@ -32,10 +32,7 @@ function ScenarioAttachmentDir: string;
   XRechnung-for-Delphi carry one invoiced object identifier (BT-18);
   Factur-X EXTENDED takes the second of the scenario as well (owner
   decision 2026-10-21), so it is removed from an EXTENDED output before
-  the comparison. The Peppol golden files carry the seller's electronic
-  address 9482348239847239874 (scheme 0088), which Peppol BIS 3.1.0
-  rejects (PEPPOL-COMMON-R040: GLN of 13 digits); the scenarios write the
-  GLN 4000001000012, which is put back before the comparison. }
+  the comparison. }
 function GoldenView(const AFileName: string; const AXml: TLandrixXmlUtf8): TLandrixXmlUtf8;
 
 { The reason this library deliberately writes the golden file AFileName
@@ -83,27 +80,10 @@ const
   Second: TLandrixXmlUtf8 = '<ram:IssuerAssignedID>BT-18 67890</ram:IssuerAssignedID>';
   StartTag: TLandrixXmlUtf8 = '<ram:AdditionalReferencedDocument>';
   EndTag: TLandrixXmlUtf8 = '</ram:AdditionalReferencedDocument>';
-const
-  NewGLN: TLandrixXmlUtf8 = '>4000001000012<';
-  OldGLN: TLandrixXmlUtf8 = '>9482348239847239874<';
 var
   P, First, Last: Integer;
 begin
   Result := AXml;
-  if Pos('-ubl-peppol', AFileName) > 0 then
-  begin
-    P := 1;
-    while P <= Length(Result) do
-      if MatchesAt(Result, NewGLN, P) then
-      begin
-        Delete(Result, P, Length(NewGLN));
-        Insert(OldGLN, Result, P);
-        Inc(P, Length(OldGLN));
-      end
-      else
-        Inc(P);
-    Exit;
-  end;
   if Pos('-ciiextended-', AFileName) = 0 then
     Exit;
   P := 1;
