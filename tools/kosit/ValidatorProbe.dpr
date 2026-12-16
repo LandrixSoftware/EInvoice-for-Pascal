@@ -22,9 +22,9 @@ program ValidatorProbe;
   The rule folder is tests/data/local/kosit as tools/testdata/sync-local.py
   fills it: the LandrixXML rule files in rules/rules (en16931-ubl.xml,
   en16931-cii.xml, xrechnung-ubl.xml, xrechnung-cii.xml) for the XRechnung
-  configuration, and for Peppol BIS en16931-ubl.xml (the configuration's
-  CEN-EN16931-UBL is the same source) and peppol/PEPPOL-EN16931-UBL.sch,
-  compiled when loaded. An argument <xslt>=<rule file> maps an XSLT file
+  configuration, and for Peppol BIS peppol/CEN-EN16931-UBL.sch and
+  peppol/PEPPOL-EN16931-UBL.sch of Peppol BIS Billing 3.1.0, compiled when
+  loaded. An argument <xslt>=<rule file> maps an XSLT file
   name (replacing a built-in mapping; a .sch rule file is compiled); it
   applies to the files after it.
   Output per file (codes, levels and positions only, ASCII):
@@ -69,7 +69,7 @@ const
     ('EN16931-CII-validation.xsl', 'rules/rules/en16931-cii.xml'),
     ('XRechnung-UBL-validation.xsl', 'rules/rules/xrechnung-ubl.xml'),
     ('XRechnung-CII-validation.xsl', 'rules/rules/xrechnung-cii.xml'),
-    ('CEN-EN16931-UBL.xslt', 'rules/rules/en16931-ubl.xml'),
+    ('CEN-EN16931-UBL.xslt', 'peppol/CEN-EN16931-UBL.sch'),
     ('PEPPOL-EN16931-UBL.xslt', 'peppol/PEPPOL-EN16931-UBL.sch'));
   StepNames: array[TLandrixEInvoiceValidationStep] of string = ('wf', 'xsd', 'sch');
 

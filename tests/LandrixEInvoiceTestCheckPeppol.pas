@@ -138,7 +138,13 @@ begin
   else if Copy(AID, 1, 3) = 'IS-' then
     SetCountries(Invoice, 'IS', 'DE')
   else if Copy(AID, 1, 3) = 'NL-' then
-    SetCountries(Invoice, 'NL', 'DE');
+    SetCountries(Invoice, 'NL', 'DE')
+  else if Copy(AID, 1, 3) = 'SK-' then
+  begin
+    SetCountries(Invoice, 'SK', 'SK');
+    Seller.VATCompanyID := 'SK2020273893';
+    Buyer.VATCompanyID := '';
+  end;
   { the core rules }
   if AID = 'PEPPOL-EN16931-R002' then
   begin
@@ -151,7 +157,7 @@ begin
   else if AID = 'PEPPOL-EN16931-P0100' then
   begin
     Invoice.InvoiceTypeCode := itc_None;
-    Invoice.InvoiceTypeCodeOther := '389';
+    Invoice.InvoiceTypeCodeOther := '81';
   end
   else if AID = 'PEPPOL-EN16931-P0104' then
     Invoice.TaxAmountSubtotals[0].TaxExemptionReasonCode := 'VATEX-EU-G'
@@ -234,6 +240,12 @@ begin
     Buyer.VATCompanyID := 'NL123'
   else if AID = 'PEPPOL-COMMON-R057' then
     SetCompanyID(Seller, '123', '0217')
+  else if AID = 'PEPPOL-COMMON-R058' then
+    Seller.VATCompanyID := 'LU12345678'
+  else if AID = 'PEPPOL-COMMON-R059' then
+    SetCompanyID(Seller, '12345678901', '0240')
+  else if AID = 'PEPPOL-COMMON-R062' then
+    Seller.VATCompanyID := 'BE0123456789'
   { Norway }
   else if AID = 'NO-R-001' then
     Seller.VATCompanyID := 'NO987654325'
@@ -313,7 +325,8 @@ begin
   else if AID = 'SE-R-005' then
     Seller.VATCompanyNumber := 'x'
   else if AID = 'SE-R-006' then
-    { the complete invoice has 19 % }
+    { the complete invoice has 19 %; since 3.1.0 for a Swedish buyer only }
+    Buyer.Address.CountryCode := 'SE'
   else if (AID = 'SE-R-007') or (AID = 'SE-R-010') or (AID = 'SE-R-008') or (AID = 'SE-R-009') then
   begin
     if (AID = 'SE-R-007') or (AID = 'SE-R-008') then
@@ -343,8 +356,6 @@ begin
     Invoice.InvoiceNumber := '094014201|21/10/2026|1|1.1|A|1'
   else if AID = 'GR-R-001-4' then
     Invoice.InvoiceNumber := '094014201|20/10/2026|-1|1.1|A|1'
-  else if AID = 'GR-R-001-5' then
-    Invoice.InvoiceNumber := '094014201|20/10/2026|1|9.9|A|1'
   else if AID = 'GR-R-001-6' then
     Invoice.InvoiceNumber := '094014201|20/10/2026|1|1.1||1'
   else if AID = 'GR-R-001-7' then
@@ -500,6 +511,21 @@ begin
     Seller.ContactTelephone := '+49'
   else if AID = 'DE-R-028' then
     Seller.ContactElectronicMail := 'accounting'
+  { Slovakia }
+  else if AID = 'SK-R-001' then
+    Invoice.InvoiceTypeCode := itc_CorrectedInvoice
+  else if AID = 'SK-R-002' then
+    Seller.Address.StreetName := ''
+  else if AID = 'SK-R-003' then
+    Seller.Address.City := ''
+  else if AID = 'SK-R-004' then
+    Seller.Address.PostalZone := ''
+  else if AID = 'SK-R-005' then
+    Buyer.Address.StreetName := ''
+  else if AID = 'SK-R-006' then
+    Buyer.Address.City := ''
+  else if AID = 'SK-R-007' then
+    Buyer.Address.PostalZone := ''
   else if AID = 'DE-R-T02' then
     AddReference(Invoice, 'A-1', 'Link').ExternalReference := 'example.org/a'
   else
@@ -508,7 +534,7 @@ end;
 
 const
   { Every rule of LandrixEInvoiceCheckPeppol. }
-  PeppolRules: array[0..132] of string = (
+  PeppolRules: array[0..141] of string = (
     'PEPPOL-EN16931-R002', 'PEPPOL-EN16931-R007', 'PEPPOL-EN16931-P0100', 'PEPPOL-EN16931-P0104',
     'PEPPOL-EN16931-P0105', 'PEPPOL-EN16931-P0106', 'PEPPOL-EN16931-P0107', 'PEPPOL-EN16931-P0108',
     'PEPPOL-EN16931-P0109', 'PEPPOL-EN16931-P0110', 'PEPPOL-EN16931-P0111', 'PEPPOL-EN16931-P0112',
@@ -518,28 +544,30 @@ const
     'PEPPOL-COMMON-R044', 'PEPPOL-COMMON-R045', 'PEPPOL-COMMON-R046', 'PEPPOL-COMMON-R047',
     'PEPPOL-COMMON-R049', 'PEPPOL-COMMON-R050', 'PEPPOL-COMMON-R052', 'PEPPOL-COMMON-R053',
     'PEPPOL-COMMON-R054', 'PEPPOL-COMMON-R055', 'PEPPOL-COMMON-R056-1', 'PEPPOL-COMMON-R056-2',
-    'PEPPOL-COMMON-R057',
+    'PEPPOL-COMMON-R057', 'PEPPOL-COMMON-R058', 'PEPPOL-COMMON-R059', 'PEPPOL-COMMON-R062',
     'NO-R-001', 'NO-R-002',
     'DK-R-002', 'DK-R-003', 'DK-R-004', 'DK-R-005', 'DK-R-006', 'DK-R-007', 'DK-R-008', 'DK-R-009', 'DK-R-010',
     'DK-R-011', 'DK-R-013', 'DK-R-014', 'DK-R-016', 'DK-R-017',
     'IT-R-001', 'IT-R-002', 'IT-R-003', 'IT-R-004',
     'SE-R-001', 'SE-R-002', 'SE-R-003', 'SE-R-004', 'SE-R-005', 'SE-R-006', 'SE-R-007', 'SE-R-008', 'SE-R-009',
     'SE-R-010', 'SE-R-011', 'SE-R-012', 'SE-R-013',
-    'GR-R-001-1', 'GR-R-001-2', 'GR-R-001-3', 'GR-R-001-4', 'GR-R-001-5', 'GR-R-001-6', 'GR-R-001-7',
+    'GR-R-001-1', 'GR-R-001-2', 'GR-R-001-3', 'GR-R-001-4', 'GR-R-001-6', 'GR-R-001-7',
     'GR-R-002', 'GR-R-003', 'GR-R-004-1', 'GR-R-004-2', 'GR-R-005', 'GR-R-006', 'GR-R-008-2', 'GR-R-008-3',
     'GR-R-009', 'GR-R-010', 'GR-S-008-1', 'GR-S-011',
     'IS-R-001', 'IS-R-002', 'IS-R-003', 'IS-R-004', 'IS-R-005', 'IS-R-006', 'IS-R-007', 'IS-R-008', 'IS-R-009',
     'IS-R-010',
     'NL-R-001', 'NL-R-002', 'NL-R-003', 'NL-R-004', 'NL-R-005', 'NL-R-006', 'NL-R-007', 'NL-R-008', 'NL-R-009',
+    'SK-R-001', 'SK-R-002', 'SK-R-003', 'SK-R-004', 'SK-R-005', 'SK-R-006', 'SK-R-007',
     'DE-R-001', 'DE-R-002', 'DE-R-003', 'DE-R-004', 'DE-R-005', 'DE-R-006', 'DE-R-007', 'DE-R-008', 'DE-R-009',
     'DE-R-010', 'DE-R-011', 'DE-R-015', 'DE-R-016', 'DE-R-017', 'DE-R-018', 'DE-R-019', 'DE-R-020', 'DE-R-022',
     'DE-R-023-1', 'DE-R-024-1', 'DE-R-025-1', 'DE-R-026', 'DE-R-027', 'DE-R-028',
     'DE-R-030', 'DE-R-031', 'DE-R-T02');
 
   PeppolWarnings = ' PEPPOL-COMMON-R044 PEPPOL-COMMON-R045 PEPPOL-COMMON-R046 PEPPOL-COMMON-R047 ' +
-    'PEPPOL-COMMON-R054 PEPPOL-COMMON-R055 PEPPOL-COMMON-R056-1 PEPPOL-COMMON-R056-2 PEPPOL-COMMON-R057 ' +
-    'NO-R-002 SE-R-007 SE-R-008 SE-R-009 SE-R-010 SE-R-011 SE-R-012 GR-S-008-1 GR-S-011 IS-R-001 DE-R-017 ' +
-    'DE-R-019 DE-R-020 DE-R-026 DE-R-027 DE-R-028 DE-R-T02 ';
+    'PEPPOL-COMMON-R058 PEPPOL-COMMON-R059 PEPPOL-COMMON-R062 ' +
+    'NO-R-002 SE-R-007 SE-R-008 SE-R-009 SE-R-010 SE-R-011 SE-R-012 GR-S-008-1 GR-S-011 IS-R-001 ' +
+    'SK-R-001 SK-R-002 SK-R-003 SK-R-004 SK-R-005 SK-R-006 SK-R-007 DE-R-017 ' +
+    'DE-R-019 DE-R-020 DE-R-026 DE-R-027 DE-R-028 ';
 
 function HasRule(D: TLandrixEInvoiceDiagnostics; const AID: string): Boolean;
 var
@@ -647,12 +675,27 @@ begin
     Check(LandrixEInvoiceCheckRule(Invoice, PeppolSpec, 'NO-R-001', nil),
       'NO-R-001 tests the seller VAT identifier only');
     Check(not LandrixEInvoiceCheckRule(Invoice, PeppolSpec, 'NO-R-002', nil), 'tax representative VAT prefix NO');
+    { SE-R-006 (3.1.0): the buyer's postal country SE as written, a Slovak
+      buyer without SK street (SK-R-005) only with a Slovak seller }
+    Invoice.TaxRepresentativeParty.Clear;
+    SetCountries(Invoice, 'SE', 'DE');
+    Invoice.AccountingSupplierParty.VATCompanyID := 'SE556036079301';
+    Check(LandrixEInvoiceCheckRule(Invoice, PeppolSpec, 'SE-R-006', nil), 'SE-R-006: buyer in Germany');
+    Invoice.AccountingCustomerParty.Address.CountryCode := 'se';
+    Check(LandrixEInvoiceCheckRule(Invoice, PeppolSpec, 'SE-R-006', nil), 'SE-R-006: se is not SE');
+    Invoice.AccountingCustomerParty.Address.CountryCode := 'SE';
+    Check(not LandrixEInvoiceCheckRule(Invoice, PeppolSpec, 'SE-R-006', nil), 'SE-R-006: buyer in Sweden');
+    SetCountries(Invoice, 'DE', ' sk ');
+    Invoice.AccountingCustomerParty.Address.StreetName := '';
+    Check(LandrixEInvoiceCheckRule(Invoice, PeppolSpec, 'SK-R-005', nil), 'SK-R-005: seller in Germany');
+    Invoice.AccountingSupplierParty.Address.CountryCode := 'sk';
+    Check(not LandrixEInvoiceCheckRule(Invoice, PeppolSpec, 'SK-R-005', nil), 'SK-R-005: sk, upper case');
   finally
     Invoice.Free;
   end;
 end;
 
-{ PEPPOL-EN16931-P0112 (3.0.22): 326 and 389 between German parties only,
+{ PEPPOL-EN16931-P0112 (since 3.0.22): 326 and 389 between German parties only,
   384 between German or between Slovak parties; Slovakia by $supplierCountry
   and $customerCountry (VAT prefix first). }
 procedure TestTypeCodeCountries;

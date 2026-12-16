@@ -13,12 +13,11 @@ Document validation gives the same verdict as the KoSIT validator (Java), checke
 reports in the repository's tests. It needs the configuration files and rule files described
 below; they are not part of the library.
 
-One known exception: the Peppol rule file (`PEPPOL-EN16931-UBL.sch`) is the OpenPEPPOL hotfix
-3.0.22, while KoSIT's Peppol BIS configuration is still 3.0.21. PEPPOL-EN16931-P0112 therefore
-accepts the invoice type code 384 between two Slovak parties (by VAT identifier prefix, else postal
-country) whose postal addresses are not both in Germany, which the KoSIT validator rejects,
-and its message differs from the one in KoSIT's report. This lasts until KoSIT publishes a newer
-configuration.
+One known exception: the Peppol rule files (`CEN-EN16931-UBL.sch` with the EN 16931 rules 1.3.17 and
+`PEPPOL-EN16931-UBL.sch`) are those of Peppol BIS Billing 3.1.0 (OpenPEPPOL, December 2026,
+mandatory from 2027-02-22), while KoSIT's Peppol BIS configuration is still 3.0.21. Where the rules
+of 3.1.0 differ from 3.0.21 (new and stricter rules, other code lists), the verdict follows 3.1.0, not
+the KoSIT validator with its configuration. This lasts until KoSIT publishes a newer configuration.
 
 > **Preview.** Document validation, the reports and the invoice rendering live in units marked
 > `API: internal` (`LandrixEInvoiceValidator`, `LandrixEInvoiceValidation`,
@@ -44,9 +43,9 @@ from its publisher, verifies its SHA-256 (pinned in
 | `validator-configuration-xrechnung/` | KoSIT configuration XRechnung 3.0.2, release 2026-08-31 | `xrechnung` |
 | `validator-configuration-bis/` | KoSIT configuration Peppol BIS Billing 3.0.21 | `bis` |
 | `validator-configuration-zugferd/` | ZUGFeRD 2.6 / Factur-X 1.10 configuration, 2027-01-04, with its Schematron sources | `zugferd` |
-| `rules/en16931-ubl.xml`, `en16931-cii.xml`, `xrechnung-ubl.xml`, `xrechnung-cii.xml` | the EN 16931 and XRechnung Schematron, compiled by LandrixXML (copied from the submodule or downloaded from the LandrixXML release) | `xrechnung`, `bis` (UBL only) |
-| `rules/PEPPOL-EN16931-UBL.sch` | the Peppol Schematron (OpenPEPPOL, October 2026 hotfix 3.0.22) | `bis` |
-| `rules/NOTICE.md` | sources and licences of the four rule files (the notice of the LandrixXML folder they come from; its other sections do not apply here) | `xrechnung`, `bis` |
+| `rules/en16931-ubl.xml`, `en16931-cii.xml`, `xrechnung-ubl.xml`, `xrechnung-cii.xml` | the EN 16931 and XRechnung Schematron, compiled by LandrixXML (copied from the submodule or downloaded from the LandrixXML release) | `xrechnung` |
+| `rules/CEN-EN16931-UBL.sch`, `PEPPOL-EN16931-UBL.sch` | the Schematron of Peppol BIS Billing 3.1.0 (OpenPEPPOL, December 2026; EN 16931 rules 1.3.17 and the Peppol rules), compiled by the library when it loads them | `bis` |
+| `rules/NOTICE.md` | sources and licences of the four LandrixXML rule files (the notice of the LandrixXML folder they come from; its other sections do not apply here) | `xrechnung` |
 | `xrechnung-visualization/` | the KoSIT XRechnung visualization, release 2026-01-31; its `xsl/` folder is used ([Showing the invoice](#showing-the-invoice)) | `visualization` |
 
 Why rule files: the KoSIT configurations contain the Schematron as XSLT, which the validation does
@@ -54,7 +53,7 @@ not run (the XSLT engine serves the KoSIT report and the visualization only). Ea
 below); the ZUGFeRD configuration ships the Schematron sources itself, which the library compiles
 when it loads them.
 
-Without PowerShell: download the four archives and the Peppol file from the URLs in
+Without PowerShell: download the four archives and the two Peppol files from the URLs in
 `kosit.json`, unpack each archive into its folder and copy the four rule files and `NOTICE.md`
 from `external/landrix-xml/tests/data/schematron/` (rule files under `rules/`) into `rules/`.
 
@@ -71,7 +70,7 @@ begin
   V.RuleFiles.Values['EN16931-CII-validation.xsl'] := ARules + 'en16931-cii.xml';
   V.RuleFiles.Values['XRechnung-UBL-validation.xsl'] := ARules + 'xrechnung-ubl.xml';
   V.RuleFiles.Values['XRechnung-CII-validation.xsl'] := ARules + 'xrechnung-cii.xml';
-  V.RuleFiles.Values['CEN-EN16931-UBL.xslt'] := ARules + 'en16931-ubl.xml';
+  V.RuleFiles.Values['CEN-EN16931-UBL.xslt'] := ARules + 'CEN-EN16931-UBL.sch';
   V.RuleFiles.Values['PEPPOL-EN16931-UBL.xslt'] := ARules + 'PEPPOL-EN16931-UBL.sch';
 end;
 

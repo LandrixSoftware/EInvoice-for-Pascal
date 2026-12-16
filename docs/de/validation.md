@@ -13,12 +13,12 @@ Die Dokumentvalidierung kommt zum selben Urteil wie der KoSIT-Validator (Java); 
 Repositorys vergleichen sie mit dessen Berichten. Sie braucht die unten beschriebenen
 Konfigurations- und Regeldateien; diese gehören nicht zur Bibliothek.
 
-Eine bekannte Ausnahme: Die Peppol-Regeldatei (`PEPPOL-EN16931-UBL.sch`) ist der OpenPEPPOL-Hotfix
-3.0.22, die Peppol-BIS-Konfiguration von KoSIT dagegen noch 3.0.21. PEPPOL-EN16931-P0112 nimmt
-deshalb den Rechnungstyp 384 zwischen zwei slowakischen Parteien (nach Präfix der USt-IdNr., sonst
-Land der Anschrift) an, deren Anschriften nicht beide in Deutschland liegen; der KoSIT-Validator lehnt
-ihn ab, und ihre Meldung weicht von der im KoSIT-Bericht ab. Das gilt, bis KoSIT eine neuere
-Konfiguration veröffentlicht.
+Eine bekannte Ausnahme: Die Peppol-Regeldateien (`CEN-EN16931-UBL.sch` mit den EN-16931-Regeln 1.3.17
+und `PEPPOL-EN16931-UBL.sch`) sind die von Peppol BIS Billing 3.1.0 (OpenPEPPOL, Dezember 2026,
+verpflichtend ab 22.02.2027), die Peppol-BIS-Konfiguration von KoSIT dagegen noch 3.0.21. Wo sich
+die Regeln von 3.1.0 und 3.0.21 unterscheiden (neue und strengere Regeln, andere Codelisten), folgt
+das Urteil 3.1.0 und nicht dem KoSIT-Validator mit seiner Konfiguration. Das gilt, bis KoSIT eine
+neuere Konfiguration veröffentlicht.
 
 > **Vorschau.** Dokumentvalidierung, Berichte und Darstellung der Rechnung liegen in Units mit
 > der Markierung `API: internal` (`LandrixEInvoiceValidator`, `LandrixEInvoiceValidation`,
@@ -45,9 +45,9 @@ beim Herausgeber, prüft ihre SHA-256 (festgeschrieben in
 | `validator-configuration-xrechnung/` | KoSIT-Konfiguration XRechnung 3.0.2, Stand 2026-08-31 | `xrechnung` |
 | `validator-configuration-bis/` | KoSIT-Konfiguration Peppol BIS Billing 3.0.21 | `bis` |
 | `validator-configuration-zugferd/` | Konfiguration ZUGFeRD 2.6 / Factur-X 1.10, Stand 2027-01-04, mit ihren Schematron-Quellen | `zugferd` |
-| `rules/en16931-ubl.xml`, `en16931-cii.xml`, `xrechnung-ubl.xml`, `xrechnung-cii.xml` | die Schematron von EN 16931 und XRechnung, von LandrixXML übersetzt (aus dem Submodul kopiert oder vom LandrixXML-Release geladen) | `xrechnung`, `bis` (nur UBL) |
-| `rules/PEPPOL-EN16931-UBL.sch` | die Peppol-Schematron (OpenPEPPOL, Hotfix 3.0.22 vom Oktober 2026) | `bis` |
-| `rules/NOTICE.md` | Herkunft und Lizenzen der vier Regeldateien (der Hinweis des LandrixXML-Ordners, aus dem sie kommen; seine übrigen Abschnitte gelten hier nicht) | `xrechnung`, `bis` |
+| `rules/en16931-ubl.xml`, `en16931-cii.xml`, `xrechnung-ubl.xml`, `xrechnung-cii.xml` | die Schematron von EN 16931 und XRechnung, von LandrixXML übersetzt (aus dem Submodul kopiert oder vom LandrixXML-Release geladen) | `xrechnung` |
+| `rules/CEN-EN16931-UBL.sch`, `PEPPOL-EN16931-UBL.sch` | die Schematron von Peppol BIS Billing 3.1.0 (OpenPEPPOL, Dezember 2026; EN-16931-Regeln 1.3.17 und die Peppol-Regeln), von der Bibliothek beim Laden übersetzt | `bis` |
+| `rules/NOTICE.md` | Herkunft und Lizenzen der vier LandrixXML-Regeldateien (der Hinweis des LandrixXML-Ordners, aus dem sie kommen; seine übrigen Abschnitte gelten hier nicht) | `xrechnung` |
 | `xrechnung-visualization/` | die KoSIT-XRechnung-Visualisierung, Stand 2026-01-31; benutzt wird ihr Ordner `xsl/` ([Die Rechnung anzeigen](#die-rechnung-anzeigen)) | `visualization` |
 
 Warum Regeldateien: Die KoSIT-Konfigurationen enthalten die Schematron als XSLT, das die
@@ -56,7 +56,7 @@ Visualisierung). Jeder XSLT-Schritt einer Konfiguration wird einer Regeldatei mi
 denselben Regeln zugeordnet (siehe unten); die ZUGFeRD-Konfiguration bringt die
 Schematron-Quellen selbst mit, die Bibliothek übersetzt sie beim Laden.
 
-Ohne PowerShell: die vier Archive und die Peppol-Datei von den URLs in `kosit.json` laden, jedes
+Ohne PowerShell: die vier Archive und die beiden Peppol-Dateien von den URLs in `kosit.json` laden, jedes
 Archiv in seinen Ordner entpacken und die vier Regeldateien und `NOTICE.md` aus
 `external/landrix-xml/tests/data/schematron/` (Regeldateien unter `rules/`) nach `rules/` kopieren.
 
@@ -73,7 +73,7 @@ begin
   V.RuleFiles.Values['EN16931-CII-validation.xsl'] := ARules + 'en16931-cii.xml';
   V.RuleFiles.Values['XRechnung-UBL-validation.xsl'] := ARules + 'xrechnung-ubl.xml';
   V.RuleFiles.Values['XRechnung-CII-validation.xsl'] := ARules + 'xrechnung-cii.xml';
-  V.RuleFiles.Values['CEN-EN16931-UBL.xslt'] := ARules + 'en16931-ubl.xml';
+  V.RuleFiles.Values['CEN-EN16931-UBL.xslt'] := ARules + 'CEN-EN16931-UBL.sch';
   V.RuleFiles.Values['PEPPOL-EN16931-UBL.xslt'] := ARules + 'PEPPOL-EN16931-UBL.sch';
 end;
 

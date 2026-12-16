@@ -15,7 +15,7 @@ Corpora:
                 instances: standard, extension, technical-cases
   zugferd26     ZUGFeRD 2.6 / Factur-X 1.10 examples of every profile
   zugferd252    ZUGFeRD 2.5.2 / Factur-X 1.09.2 examples (still read: invoices of the old release arrive)
-  peppol        Peppol BIS Billing 3.0 examples (May 2026), invoices only
+  peppol        Peppol BIS Billing 3.1.0 examples (December 2026), invoices only
   kosit-suite   KoSIT XRechnung 3.0.2 testsuite 2026-08-31, the release that
                 matches validator configuration 2026-08-31 in
                 addons/java-tools/tools.json (tests/data/local/kosit/instances)
@@ -24,10 +24,9 @@ Corpora:
                 schematron, checked there against the configuration's XSLT),
                 with their NOTICE.md (tests/data/local/kosit/rules); the
                 paths below that folder are kept
-  kosit-peppol  the Peppol BIS Billing 3.0.22 schematron PEPPOL-EN16931-UBL.sch
-                (October 2026 hotfix), which the validator compiles when it
-                loads (tests/data/local/kosit/peppol); its EN16931 rules are
-                the en16931-ubl of kosit-rules
+  kosit-peppol  the Peppol BIS Billing 3.1.0 schematron PEPPOL-EN16931-UBL.sch
+                and CEN-EN16931-UBL.sch (EN 16931 rules 1.3.17), which the
+                validator compiles when it loads (tests/data/local/kosit/peppol)
   verapdf       the veraPDF test corpus 1.30.4 (CC BY 4.0) for PDF/A-2 and
                 PDF/A-3: PDF_A-2b, PDF_A-2u, PDF_A-3b and the TWG files for
                 parts 2 and 3, paths kept (tests/data/local/verapdf); the
@@ -71,7 +70,7 @@ SOURCES = {
         "exclude": [],
     },
     "peppol": {
-        "root": "Peppol BIS Billing 3.0 - May 2026 Release/BIS-Billing3-Examples/rules/examples",
+        "root": "Peppol BIS Billing 3.1.0/peppol-bis-invoice-3-35f81dfd97a0/rules/examples",
         "flatten": False,
         "exclude": ["sales-order-example.xml"],
     },
@@ -90,8 +89,8 @@ SOURCES = {
         "target": "kosit/rules",
     },
     "kosit-peppol": {
-        "root": "Peppol BIS Billing 3.0 - 3.0.22 Hotfix",
-        "include": ["PEPPOL-EN16931-UBL.sch"],
+        "root": "Peppol BIS Billing 3.1.0",
+        "include": ["CEN-EN16931-UBL.sch", "PEPPOL-EN16931-UBL.sch"],
         "flatten": False,
         "exclude": [],
         "target": "kosit/peppol",

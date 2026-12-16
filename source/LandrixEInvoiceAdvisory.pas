@@ -988,14 +988,14 @@ begin
 end;
 
 { An identifier of a party, location or electronic address with its
-  scheme. ACoveredByPeppol: PEPPOL-COMMON-R040 checks its check digit for
-  Peppol BIS (with the scheme as written); then LX-ID-06 leaves the check
-  digit to it when the rule check runs.
+  scheme. ACoveredByPeppol: PEPPOL-COMMON-R040 checks its length and check
+  digit for Peppol BIS (with the scheme as written); then LX-ID-06 leaves
+  the GLN to it when the rule check runs.
   DE: Eine Kennung eines Beteiligten, Orts oder einer elektronischen
   Adresse mit ihrem Schema. ACoveredByPeppol: PEPPOL-COMMON-R040 prueft
-  ihre Pruefziffer fuer Peppol BIS (mit dem Schema, wie geschrieben); dann
-  ueberlaesst LX-ID-06 ihr die Pruefziffer, wenn die Regelpruefung
-  laeuft. }
+  ihre Laenge und Pruefziffer fuer Peppol BIS (mit dem Schema, wie
+  geschrieben); dann ueberlaesst LX-ID-06 ihr die GLN, wenn die
+  Regelpruefung laeuft. }
 procedure TSchemeChecker.Party(const APath: string; const AValue, AScheme: TLandrixEInvoiceString;
   ACoveredByPeppol: Boolean);
 var
@@ -1006,8 +1006,10 @@ begin
   if (Value = '') or (Scheme = '') then
     Exit;
   if Scheme = '0088' then
-    Gs1(RuleGln, APath, 'The GLN (scheme 0088)', Value, [13], '13',
-      not (FPeppol and FR040Reported and ACoveredByPeppol and (AScheme = '0088')))
+  begin
+    if not (FPeppol and FR040Reported and ACoveredByPeppol and (AScheme = '0088')) then
+      Gs1(RuleGln, APath, 'The GLN (scheme 0088)', Value, [13], '13', True);
+  end
   else if Scheme = '0160' then
     AddHint(FDiagnostics, FCount, RuleWrongScheme, APath, eds_Warning,
       'A GTIN (scheme 0160) identifies a trade item, not a party, location or address', '', Shown(Value))

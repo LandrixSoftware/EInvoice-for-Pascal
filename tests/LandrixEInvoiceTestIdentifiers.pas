@@ -60,6 +60,18 @@ begin
   Check(LandrixEInvoiceBelgianEnterpriseValid('0739484052'), 'Belgian number');
   Check(not LandrixEInvoiceBelgianEnterpriseValid('0739484053'), 'Belgian check number');
   Check(not LandrixEInvoiceBelgianEnterpriseValid('739484052'), 'Belgian nine digits');
+  { values of the OpenPeppol 3.1.0 unit tests }
+  Check(LandrixEInvoiceLuxembourgVATValid('LU12345613'), 'LU VAT');
+  Check(LandrixEInvoiceLuxembourgVATValid('LU00000101'), 'LU VAT leading zeros');
+  Check(not LandrixEInvoiceLuxembourgVATValid('LU12345678'), 'LU VAT check digits');
+  Check(not LandrixEInvoiceLuxembourgVATValid('LU1234561'), 'LU VAT seven digits');
+  Check(LandrixEInvoiceLuxembourgMatriculeValid('12342000019'), 'Matricule');
+  Check(LandrixEInvoiceLuxembourgMatriculeValid('99872000018'), 'Matricule 2');
+  Check(LandrixEInvoiceLuxembourgMatriculeValid('12342400017'), 'Matricule legal form 24, modulus 11');
+  Check(LandrixEInvoiceLuxembourgMatriculeValid('12342400018'), 'Matricule legal form 24, modulus 12');
+  Check(not LandrixEInvoiceLuxembourgMatriculeValid('1234200001'), 'Matricule ten digits');
+  Check(not LandrixEInvoiceLuxembourgMatriculeValid('12341000011'), 'Matricule legal form 10');
+  Check(not LandrixEInvoiceLuxembourgMatriculeValid('12342000018'), 'Matricule check digit');
   Check(LandrixEInvoiceCodiceIPAValid('UFXY12'), 'IPA');
   Check(not LandrixEInvoiceCodiceIPAValid('UFXY1'), 'IPA five');
   Check(not LandrixEInvoiceCodiceIPAValid('UFXY1-'), 'IPA hyphen');

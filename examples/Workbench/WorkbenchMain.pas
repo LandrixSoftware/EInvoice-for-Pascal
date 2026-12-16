@@ -282,7 +282,7 @@ const
     ('EN16931-CII-validation.xsl', 'en16931-cii.xml'),
     ('XRechnung-UBL-validation.xsl', 'xrechnung-ubl.xml'),
     ('XRechnung-CII-validation.xsl', 'xrechnung-cii.xml'),
-    ('CEN-EN16931-UBL.xslt', 'en16931-ubl.xml'),
+    ('CEN-EN16931-UBL.xslt', 'CEN-EN16931-UBL.sch'),
     ('PEPPOL-EN16931-UBL.xslt', 'PEPPOL-EN16931-UBL.sch'));
 
 { Text conversions: TLandrixEInvoiceString is UTF-16 everywhere, the
@@ -438,7 +438,7 @@ end;
   RunAllScenarios does before every Peppol output. }
 procedure PeppolAddresses(AInvoice: TLandrixInvoice);
 begin
-  AInvoice.AccountingSupplierParty.ElectronicAddressSellerBuyer := '9482348239847239874';
+  AInvoice.AccountingSupplierParty.ElectronicAddressSellerBuyer := '4000001000012';
   AInvoice.AccountingSupplierParty.ElectronicAddressSellerBuyerSchemeID := '0088';
   AInvoice.AccountingCustomerParty.ElectronicAddressSellerBuyer := 'FR23342';
   AInvoice.AccountingCustomerParty.ElectronicAddressSellerBuyerSchemeID := '0002';

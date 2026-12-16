@@ -3470,14 +3470,18 @@ const
     ' PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR ST SV SX SY SZ TC TD' +
     ' TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS XI YE YT ZA ZM ZW ';
 
-{ BR-CO-09 as each schematron tests it: UBL looks for the first two
-  characters anywhere in the list (with SS), CII for the code between
-  blanks (with AN); Factur-X 1.10 for the code between blanks, with SS and
-  without AN.
-  DE: BR-CO-09, wie jedes Schematron es prueft: UBL sucht die ersten zwei
-  Zeichen irgendwo in der Liste (mit SS), CII den Code zwischen
-  Leerzeichen (mit AN); Factur-X 1.10 den Code zwischen Leerzeichen, mit SS
-  und ohne AN. }
+{ BR-CO-09 as each schematron tests it: CEN 1.3.16 in UBL looks for the
+  first two characters anywhere in the list (with SS), in CII for the code
+  between blanks (with AN); Factur-X 1.10 for the code between blanks, with
+  SS and without AN; CEN 1.3.17 for the code between blanks, with SS and
+  without AN and EL (Greece is rejected although the message of the rule
+  names EL).
+  DE: BR-CO-09, wie jedes Schematron es prueft: CEN 1.3.16 sucht in UBL die
+  ersten zwei Zeichen irgendwo in der Liste (mit SS), in CII den Code
+  zwischen Leerzeichen (mit AN); Factur-X 1.10 den Code zwischen
+  Leerzeichen, mit SS und ohne AN; CEN 1.3.17 den Code zwischen
+  Leerzeichen, mit SS und ohne AN und EL (Griechenland wird abgelehnt,
+  obwohl die Meldung der Regel EL nennt). }
 function VATPrefixWrong(const AID: TLandrixEInvoiceString; const ASpec: TLandrixEInvoiceSpec): Boolean;
 var
   Prefix: string;
@@ -3488,6 +3492,8 @@ begin
   Prefix := LandrixEInvoiceAsciiText(Copy(AID, 1, 2));
   if ASpec.RuleSet = ers_FacturX110 then
     Result := (Prefix <> 'SS') and (Pos(' ' + Prefix + ' ', VATCountryPrefixes) = 0)
+  else if ASpec.RuleSet = ers_CEN1317 then
+    Result := (Prefix <> 'SS') and ((Prefix = 'EL') or (Pos(' ' + Prefix + ' ', VATCountryPrefixes) = 0))
   else if ASpec.Target.Syntax = esy_UBL then
     Result := (Prefix <> 'SS') and (Pos(Prefix, VATCountryPrefixes) = 0)
   else
@@ -3512,27 +3518,22 @@ type
     cl_Category, cl_Allowance, cl_Charge, cl_VATEX, cl_Unit, cl_EAS);
 
 const
-  { The CEN schematron of the validators (CEN 1.3.16: XRechnung 3.0.2,
-    Peppol BIS 3.0.22) carries older lists than the code lists of the
-    library (EC version 18): ISO 4217 has STD instead of STN, ISO 3166-1 in
-    CII has AN instead of SS, UNTDID 5305 has B as well, the EAS list has
-    0219 and 0220 as well but not 9960, the ICD list lacks 0249 to 0251,
-    VATEX lacks the VATEX-ES codes, and UNTDID 4451 in UBL lacks the codes
-    below. UBL splits UNTDID 1001 into the codes of ubl:Invoice and of
-    ubl:CreditNote. CEN 1.3.17 has the lists of version 18; when the
-    validators move to it, drop the exceptions for 9960, 0249 to 0251 and
-    VATEX-ES (and check the others against its lists: B stays).
-    DE: Das CEN-Schematron der Validatoren (CEN 1.3.16: XRechnung 3.0.2,
-    Peppol BIS 3.0.22) enthaelt aeltere Listen als die Codelisten der
-    Bibliothek (EC Version 18): ISO 4217 hat STD statt STN, ISO 3166-1 in
-    CII hat AN statt SS, UNTDID 5305 hat zusaetzlich B, die EAS-Liste
-    zusaetzlich 0219 und 0220, aber nicht 9960, der ICD-Liste fehlen 0249
-    bis 0251, VATEX fehlen die VATEX-ES-Codes, und UNTDID 4451 fehlen in
-    UBL die Codes unten. UBL teilt UNTDID 1001 in die Codes von ubl:Invoice
-    und von ubl:CreditNote. CEN 1.3.17 hat die Listen der Version 18; wenn
-    die Validatoren darauf umstellen, entfallen die Ausnahmen fuer 9960,
-    0249 bis 0251 und VATEX-ES (die anderen gegen deren Listen pruefen: B
-    bleibt). }
+  { The CEN schematron 1.3.16 (XRechnung 3.0.2) carries older lists than
+    the code lists of the library (EC version 18): ISO 4217 has STD instead
+    of STN, ISO 3166-1 in CII has AN instead of SS, the EAS list has 0219
+    and 0220 as well but not 9960, the ICD list lacks 0249 to 0251, VATEX
+    lacks the VATEX-ES codes, and UNTDID 4451 in UBL lacks the codes below.
+    CEN 1.3.17 (Peppol BIS 3.1.0) has the lists of version 18. Both have B
+    in UNTDID 5305 as well, and UBL splits UNTDID 1001 into the codes of
+    ubl:Invoice and of ubl:CreditNote.
+    DE: Das CEN-Schematron 1.3.16 (XRechnung 3.0.2) enthaelt aeltere Listen
+    als die Codelisten der Bibliothek (EC Version 18): ISO 4217 hat STD
+    statt STN, ISO 3166-1 in CII hat AN statt SS, die EAS-Liste zusaetzlich
+    0219 und 0220, aber nicht 9960, der ICD-Liste fehlen 0249 bis 0251,
+    VATEX fehlen die VATEX-ES-Codes, und UNTDID 4451 fehlen in UBL die Codes
+    unten. CEN 1.3.17 (Peppol BIS 3.1.0) hat die Listen der Version 18.
+    Beide haben zusaetzlich B in UNTDID 5305, und UBL teilt UNTDID 1001 in
+    die Codes von ubl:Invoice und von ubl:CreditNote. }
   UBLInvoiceTypeCodes = '71 80 81 82 84 102 130 202 203 204 211 218 219 295 325 326 331 380 382 383 384 385 ' +
     '386 387 388 389 390 393 394 395 456 457 471 472 473 500 501 527 553 575 623 633 751 780 817 870 875 876 ' +
     '877 935';
@@ -3559,15 +3560,17 @@ begin
 end;
 
 { True if AValue, normalized (normalize-space, one word), is in list AList
-  of the validator (ACII: its CII variant). A member of a code list of the
-  library counts with its exact code only (the schematron compares case
-  sensitively), VATEX after upper-case.
+  of the validator (ACII: its CII variant; ACurrent: the lists of CEN 1.3.17,
+  which are those of the library, otherwise those of CEN 1.3.16). A member
+  of a code list of the library counts with its exact code only (the
+  schematron compares case sensitively), VATEX after upper-case.
   DE: True, wenn AValue normalisiert (normalize-space, ein Wort) in der
-  Liste AList des Validators steht (ACII: deren CII-Variante). Ein Wert
-  einer Codeliste der Bibliothek zaehlt nur mit seinem genauen Code (das
-  Schematron unterscheidet Gross- und Kleinschreibung), VATEX nach
+  Liste AList des Validators steht (ACII: deren CII-Variante; ACurrent: die
+  Listen von CEN 1.3.17, die der Bibliothek, sonst die von CEN 1.3.16). Ein
+  Wert einer Codeliste der Bibliothek zaehlt nur mit seinem genauen Code
+  (das Schematron unterscheidet Gross- und Kleinschreibung), VATEX nach
   upper-case. }
-function CodeListed(AList: TCodeList; const AValue: TLandrixEInvoiceString; ACII: Boolean): Boolean;
+function CodeListed(AList: TCodeList; const AValue: TLandrixEInvoiceString; ACII, ACurrent: Boolean): Boolean;
 var
   Token: TLandrixEInvoiceString;
   TypeCode: TLandrixInvoiceTypeCode;
@@ -3593,7 +3596,8 @@ begin
     cl_TypeCode:
       Result := LandrixEInvoiceTypeCodeFromStr(Token, TypeCode) and (LandrixEInvoiceTypeCodeToStr(TypeCode) = Token);
     cl_Currency:
-      Result := (Token = 'STD') or ((Token <> 'STN') and LandrixEInvoiceCurrencyCodeFromStr(Token, Currency) and
+      Result := (not ACurrent and (Token = 'STD')) or ((ACurrent or (Token <> 'STN')) and
+        LandrixEInvoiceCurrencyCodeFromStr(Token, Currency) and
         (LandrixEInvoiceCurrencyCodeToStr(Currency) = Token));
     cl_Reference:
       Result := LandrixEInvoiceReferenceCodeQualifierFromStr(Token, Reference) and
@@ -3601,15 +3605,15 @@ begin
     cl_Text:
       Result := LandrixEInvoiceNoteSubjectCodeFromStr(Token, Subject) and
         (LandrixEInvoiceNoteSubjectCodeToStr(Subject) = Token) and
-        (ACII or not InList(Token, UBLMissingNoteSubjectCodes));
+        (ACII or ACurrent or not InList(Token, UBLMissingNoteSubjectCodes));
     cl_ICD:
       Result := LandrixEInvoiceIdentifierSchemeFromStr(Token, ICD) and (LandrixEInvoiceIdentifierSchemeToStr(ICD) = Token) and
-        not InList(Token, ValidatorMissingICDCodes);
+        (ACurrent or not InList(Token, ValidatorMissingICDCodes));
     cl_Item:
       Result := LandrixEInvoiceItemClassificationSchemeFromStr(Token, Item) and
         (LandrixEInvoiceItemClassificationSchemeToStr(Item) = Token);
     cl_Country:
-      if ACII and ((Token = 'AN') or (Token = 'SS')) then
+      if ACII and not ACurrent and ((Token = 'AN') or (Token = 'SS')) then
         Result := Token = 'AN'
       else
         Result := LandrixEInvoiceCountryCodeFromStr(Token, Country) and
@@ -3629,12 +3633,14 @@ begin
     cl_VATEX:
       { the codes are upper case; FromStr ignores the case as upper-case(.) does }
       Result := LandrixEInvoiceVATExemptionReasonCodeFromStr(Token, Exemption) and
-        (Pos('VATEX-ES-', UpperCase(string(Token))) <> 1);
+        (ACurrent or (Pos('VATEX-ES-', UpperCase(string(Token))) <> 1));
     cl_Unit:
       Result := LandrixEInvoiceUnitCodeFromStr(Token, UnitCode) and (LandrixEInvoiceUnitCodeToStr(UnitCode) = Token);
   else
-    Result := InList(Token, ValidatorEASCodes) or (LandrixEInvoiceElectronicAddressSchemeFromStr(Token, EAS) and
-      (LandrixEInvoiceElectronicAddressSchemeToStr(EAS) = Token) and not InList(Token, ValidatorMissingEASCodes));
+    Result := (not ACurrent and InList(Token, ValidatorEASCodes)) or
+      (LandrixEInvoiceElectronicAddressSchemeFromStr(Token, EAS) and
+      (LandrixEInvoiceElectronicAddressSchemeToStr(EAS) = Token) and
+      (ACurrent or not InList(Token, ValidatorMissingEASCodes)));
   end;
 end;
 
@@ -3652,14 +3658,14 @@ end;
 { An element is written with text, an attribute when it is not empty.
   DE: Ein Element wird mit Text geschrieben, ein Attribut, wenn es nicht
   leer ist. }
-function BadCode(AList: TCodeList; const AValue: TLandrixEInvoiceString; ACII: Boolean): Boolean;
+function BadCode(AList: TCodeList; const AValue: TLandrixEInvoiceString; ACII, ACurrent: Boolean): Boolean;
 begin
-  Result := Present(AValue) and not CodeListed(AList, AValue, ACII);
+  Result := Present(AValue) and not CodeListed(AList, AValue, ACII, ACurrent);
 end;
 
-function BadAttribute(AList: TCodeList; const AValue: TLandrixEInvoiceString; ACII: Boolean): Boolean;
+function BadAttribute(AList: TCodeList; const AValue: TLandrixEInvoiceString; ACII, ACurrent: Boolean): Boolean;
 begin
-  Result := (AValue <> '') and not CodeListed(AList, AValue, ACII);
+  Result := (AValue <> '') and not CodeListed(AList, AValue, ACII, ACurrent);
 end;
 
 { The extension codes XR01 to XR03 as identifier scheme, exactly (as in
@@ -3732,7 +3738,7 @@ end;
   ersten beiden '#', wenn er drei Zeichen hat. Ein Text mit Leerzeichen
   dort gilt als nicht gelistet (das Schematron findet ihn in seiner Liste,
   wenn er zwei Codes ueberspannt). }
-function UBLNoteSubjectWrong(const AText: TLandrixEInvoiceString): Boolean;
+function UBLNoteSubjectWrong(const AText: TLandrixEInvoiceString; ACurrent: Boolean): Boolean;
 var
   Rest: TLandrixEInvoiceString;
   P: Integer;
@@ -3745,22 +3751,23 @@ begin
   P := Pos('#', Rest);
   if P <> 4 then
     Exit;
-  Result := not CodeListed(cl_Text, Copy(Rest, 1, 3), False);
+  Result := not CodeListed(cl_Text, Copy(Rest, 1, 3), False, ACurrent);
 end;
 
 { BR-CL-19 (allowances) and BR-CL-20 (charges): the reason code as written.
   DE: BR-CL-19 (Nachlaesse) und BR-CL-20 (Zuschlaege): der Grundcode, wie
   er geschrieben wird. }
-function ReasonCodeWrong(AIndex: TCheckRuleIndex; AItem: TLandrixInvoiceAllowanceCharge; ACII: Boolean): Boolean;
+function ReasonCodeWrong(AIndex: TCheckRuleIndex; AItem: TLandrixInvoiceAllowanceCharge;
+  ACII, ACurrent: Boolean): Boolean;
 begin
   if AIndex = cr_BRCL19 then
     Result := not AItem.ChargeIndicator and BadCode(cl_Allowance,
       WrittenCode(LandrixEInvoiceAllowanceOrChargeIdentCodeToStr(AItem.ReasonCodeAllowance),
-      AItem.ReasonCodeAllowanceOther), ACII)
+      AItem.ReasonCodeAllowanceOther), ACII, ACurrent)
   else
     Result := AItem.ChargeIndicator and BadCode(cl_Charge,
       WrittenCode(LandrixEInvoiceSpecialServiceDescriptionCodeToStr(AItem.ReasonCodeCharge),
-      AItem.ReasonCodeChargeOther), ACII);
+      AItem.ReasonCodeChargeOther), ACII, ACurrent);
 end;
 
 { The extension codes XR01 to XR03 as a scheme the way the schematron
@@ -3784,8 +3791,8 @@ end;
   DE: Die Codelistenregeln auf den Positionen, wie sie geschrieben werden,
   Unterpositionen eingeschlossen, wo ASubLines: BR-CL-07 (BT-128), 13, 15,
   18, 19, 20, 21 und 23. }
-function LineCodeViolated(AIndex: TCheckRuleIndex; ALines: TLandrixInvoiceLines; ACII, ASubLines: Boolean;
-  AExtension: Boolean = False): Boolean;
+function LineCodeViolated(AIndex: TCheckRuleIndex; ALines: TLandrixInvoiceLines; ACII, ASubLines,
+  ACurrent, AExtension: Boolean): Boolean;
 var
   I, J: TLandrixEInvoiceListIndex;
   Line: TLandrixInvoiceLine;
@@ -3799,41 +3806,41 @@ begin
       { CII writes the scheme as element, UBL as attribute }
       cr_BRCL07:
         if Present(Line.ObjectIdentifier) and
-           ((ACII and BadCode(cl_Reference, Line.ObjectIdentifierSchemeID, ACII)) or
-           (not ACII and BadAttribute(cl_Reference, Line.ObjectIdentifierSchemeID, ACII))) then
+           ((ACII and BadCode(cl_Reference, Line.ObjectIdentifierSchemeID, ACII, ACurrent)) or
+           (not ACII and BadAttribute(cl_Reference, Line.ObjectIdentifierSchemeID, ACII, ACurrent))) then
           Exit;
       { a classification without scheme is left out (BR-65) }
       cr_BRCL13:
         for J := 0 to Line.ItemClassifications.Count - 1 do
           if Present(Line.ItemClassifications[J].ClassCode) and Present(Line.ItemClassifications[J].ListID) and
-             not CodeListed(cl_Item, Line.ItemClassifications[J].ListID, ACII) then
+             not CodeListed(cl_Item, Line.ItemClassifications[J].ListID, ACII, ACurrent) then
             Exit;
       cr_BRCL15:
-        if BadCode(cl_Country, Line.OriginTradeCountry, ACII) then
+        if BadCode(cl_Country, Line.OriginTradeCountry, ACII, ACurrent) then
           Exit;
       cr_BRCL18:
-        if BadCode(cl_Category, TaxCategoryText(Line.TaxCategory, Line.TaxCategoryOther), ACII) then
+        if BadCode(cl_Category, TaxCategoryText(Line.TaxCategory, Line.TaxCategoryOther), ACII, ACurrent) then
           Exit;
       cr_BRCL19, cr_BRCL20:
         for J := 0 to Line.AllowanceCharges.Count - 1 do
-          if ReasonCodeWrong(AIndex, Line.AllowanceCharges[J], ACII) then
+          if ReasonCodeWrong(AIndex, Line.AllowanceCharges[J], ACII, ACurrent) then
             Exit;
       cr_BRCL21XR, cr_BRCL21BIS:
         if LandrixEInvoiceStandardItemIdentifierOf(Line, Value, Scheme, Conflict) and
-           BadAttribute(cl_ICD, Scheme, ACII) and not (AExtension and IsExtensionCode(Scheme)) then
+           BadAttribute(cl_ICD, Scheme, ACII, ACurrent) and not (AExtension and IsExtensionCode(Scheme)) then
           Exit;
       cr_BRCL23XR, cr_BRCL23BIS:
         if BadAttribute(cl_Unit, WrittenCode(LandrixEInvoiceUnitCodeToStr(Line.UnitCode), Line.UnitCodeOther),
-             ACII) or
+             ACII, ACurrent) or
            ((Line.BaseQuantity <> 0) and BadAttribute(cl_Unit,
              WrittenCode(LandrixEInvoiceUnitCodeToStr(Line.BaseQuantityUnitCode), Line.BaseQuantityUnitCodeOther),
-             ACII)) then
+             ACII, ACurrent)) then
           Exit;
     else
       { no rule on the lines }
       Break;
     end;
-    if ASubLines and LineCodeViolated(AIndex, Line.SubInvoiceLines, ACII, True, AExtension) then
+    if ASubLines and LineCodeViolated(AIndex, Line.SubInvoiceLines, ACII, True, ACurrent, AExtension) then
       Exit;
   end;
   Result := False;
@@ -3845,11 +3852,11 @@ end;
   DE: BR-CL-10: eine globale Kennung ohne Schema bekommt 0088 (ADefault),
   CII schreibt eine andere Kennung ohne Schema als ram:ID; UBL nimmt SEPA
   fuer Verkaeufer und Zahlungsempfaenger an (ASEPA). }
-function PartySchemeWrong(const AValue, AScheme: TLandrixEInvoiceString; ADefault, ASEPA, ACII: Boolean;
-  AExtension: Boolean = False): Boolean;
+function PartySchemeWrong(const AValue, AScheme: TLandrixEInvoiceString; ADefault, ASEPA, ACII,
+  ACurrent, AExtension: Boolean): Boolean;
 begin
   Result := Present(AValue) and not ((ADefault or ACII) and not Present(AScheme)) and
-    BadAttribute(cl_ICD, AScheme, ACII) and not (ASEPA and (NormalizedSpace(AScheme) = 'SEPA')) and
+    BadAttribute(cl_ICD, AScheme, ACII, ACurrent) and not (ASEPA and (NormalizedSpace(AScheme) = 'SEPA')) and
     not (AExtension and IsExtensionCode(AScheme));
 end;
 
@@ -3863,7 +3870,7 @@ end;
 function CodeListViolated(AIndex: TCheckRuleIndex; AInvoice: TLandrixInvoice; const ASpec: TLandrixEInvoiceSpec): Boolean;
 var
   I: TLandrixEInvoiceListIndex;
-  CII, SubLines, Written, TenderWritten, ObjectWritten, Ext: Boolean;
+  CII, SubLines, Written, TenderWritten, ObjectWritten, Ext, Current: Boolean;
   Seller, Buyer: TLandrixInvoiceAccountingParty;
   Payee, TaxRepresentative, Invoicee: TLandrixInvoiceParty;
   Item: TLandrixInvoiceAllowanceCharge;
@@ -3872,7 +3879,7 @@ var
   { a scheme of an ICD or EAS rule, extension codes accepted for BR-DEX-* }
   function BadScheme(AList: TCodeList; const AScheme: TLandrixEInvoiceString): Boolean;
   begin
-    Result := BadAttribute(AList, AScheme, CII) and not (Ext and IsExtensionCode(AScheme));
+    Result := BadAttribute(AList, AScheme, CII, Current) and not (Ext and IsExtensionCode(AScheme));
   end;
 
 begin
@@ -3893,6 +3900,9 @@ begin
         AIndex := cr_BRCL26;
       end;
   CII := ASpec.Target.Syntax = esy_CII;
+  { CEN 1.3.17 checks against the code lists of the library (version 18)
+    DE: CEN 1.3.17 prueft gegen die Codelisten der Bibliothek (Version 18) }
+  Current := ASpec.RuleSet = ers_CEN1317;
   SubLines := LandrixEInvoiceSubLinesNested(AInvoice, ASpec);
   Seller := AInvoice.AccountingSupplierParty;
   Buyer := AInvoice.AccountingCustomerParty;
@@ -3906,21 +3916,21 @@ begin
         Code := WrittenCode(LandrixEInvoiceTypeCodeToStr(AInvoice.InvoiceTypeCode), AInvoice.InvoiceTypeCodeOther);
         { UBL writes 381 as ubl:CreditNote, everything else as ubl:Invoice }
         if CII then
-          Result := BadCode(cl_TypeCode, Code, True)
+          Result := BadCode(cl_TypeCode, Code, True, Current)
         else
           Result := Present(Code) and (AInvoice.InvoiceTypeCode <> itc_CreditNote) and
             not InList(NormalizedSpace(Code), UBLInvoiceTypeCodes);
       end;
     { UBL: every amount carries @currencyID, CII: the VAT total }
     cr_BRCL03:
-      Result := BadAttribute(cl_Currency, AInvoice.InvoiceCurrencyCode, CII) or
+      Result := BadAttribute(cl_Currency, AInvoice.InvoiceCurrencyCode, CII, Current) or
         (Present(AInvoice.TaxCurrencyCode) and (AInvoice.TaxCurrencyCode <> AInvoice.InvoiceCurrencyCode) and
-        AInvoice.TaxAmountTotalInTaxCurrency.HasValue and BadAttribute(cl_Currency, AInvoice.TaxCurrencyCode, CII));
+        AInvoice.TaxAmountTotalInTaxCurrency.HasValue and BadAttribute(cl_Currency, AInvoice.TaxCurrencyCode, CII, Current));
     cr_BRCL04:
-      Result := BadCode(cl_Currency, AInvoice.InvoiceCurrencyCode, CII);
+      Result := BadCode(cl_Currency, AInvoice.InvoiceCurrencyCode, CII, Current);
     cr_BRCL05:
       Result := (AInvoice.TaxCurrencyCode <> AInvoice.InvoiceCurrencyCode) and
-        BadCode(cl_Currency, AInvoice.TaxCurrencyCode, CII);
+        BadCode(cl_Currency, AInvoice.TaxCurrencyCode, CII, Current);
     { BT-8 is left out next to BT-7 (BR-CO-03); CII writes it in the first VAT
       breakdown, converted to UNTDID 2475 }
     cr_BRCL06:
@@ -3947,11 +3957,11 @@ begin
              (ObjectWritten and (not CII or Forbidden(ASpec, LandrixEInvoiceRuleFurtherObjectIdentifier))) then
             Continue;
           ObjectWritten := True;
-          if (CII and BadCode(cl_Reference, Attachment.SchemeID, CII)) or
-             (not CII and BadAttribute(cl_Reference, Attachment.SchemeID, CII)) then
+          if (CII and BadCode(cl_Reference, Attachment.SchemeID, CII, Current)) or
+             (not CII and BadAttribute(cl_Reference, Attachment.SchemeID, CII, Current)) then
             Exit;
         end;
-        Result := LineCodeViolated(AIndex, AInvoice.InvoiceLines, CII, SubLines);
+        Result := LineCodeViolated(AIndex, AInvoice.InvoiceLines, CII, SubLines, Current, False);
       end;
     cr_BRCL08:
       begin
@@ -3963,15 +3973,15 @@ begin
             AInvoice.Notes[I].SubjectCodeOther);
           if CII then
           begin
-            if BadCode(cl_Text, Code, CII) then
+            if BadCode(cl_Text, Code, CII, Current) then
               Exit;
           end
           else if Present(Code) then
           begin
-            if UBLNoteSubjectWrong('#' + Code + '#' + AInvoice.Notes[I].Content) then
+            if UBLNoteSubjectWrong('#' + Code + '#' + AInvoice.Notes[I].Content, Current) then
               Exit;
           end
-          else if UBLNoteSubjectWrong(AInvoice.Notes[I].Content) then
+          else if UBLNoteSubjectWrong(AInvoice.Notes[I].Content, Current) then
             Exit;
         end;
         Result := False;
@@ -3981,16 +3991,16 @@ begin
       tax representative has one in EXTENDED only }
     cr_BRCL10:
       Result := PartySchemeWrong(Seller.GlobalIdentifierSellerBuyer, Seller.GlobalIdentifierSellerBuyerSchemeID,
-        True, not CII, CII, Ext) or
+        True, not CII, CII, Current, Ext) or
         PartySchemeWrong(Buyer.GlobalIdentifierSellerBuyer, Buyer.GlobalIdentifierSellerBuyerSchemeID, True, False,
-        CII, Ext) or
+        CII, Current, Ext) or
         (PartySet(Payee) and PartySchemeWrong(Payee.Identifier, Payee.IdentifierSchemeID, False, not CII, CII,
-        Ext)) or
+        Current, Ext)) or
         (CII and PartySet(TaxRepresentative) and not Forbidden(ASpec, LandrixEInvoiceRuleTaxRepresentativeExtended) and
         PartySchemeWrong(TaxRepresentative.Identifier, TaxRepresentative.IdentifierSchemeID, False, False, CII,
-        Ext)) or
+        Current, Ext)) or
         (CIIInvoiceeWritten(AInvoice, ASpec) and
-        PartySchemeWrong(Invoicee.Identifier, Invoicee.IdentifierSchemeID, False, False, CII, Ext));
+        PartySchemeWrong(Invoicee.Identifier, Invoicee.IdentifierSchemeID, False, False, CII, Current, Ext));
     cr_BRCL11:
       Result := (Present(Seller.CompanyID) and BadScheme(cl_ICD, Seller.CompanyIDSchemeID)) or
         (Present(Buyer.CompanyID) and BadScheme(cl_ICD, Buyer.CompanyIDSchemeID)) or
@@ -4002,22 +4012,22 @@ begin
         BadScheme(cl_ICD, Invoicee.CompanyIDSchemeID));
     { the payee address in CII EXTENDED only }
     cr_BRCL14:
-      Result := BadCode(cl_Country, Seller.Address.CountryCode, CII) or
-        BadCode(cl_Country, Buyer.Address.CountryCode, CII) or
+      Result := BadCode(cl_Country, Seller.Address.CountryCode, CII, Current) or
+        BadCode(cl_Country, Buyer.Address.CountryCode, CII, Current) or
         (PartySet(TaxRepresentative) and AddressSet(TaxRepresentative.Address) and
-        BadCode(cl_Country, TaxRepresentative.Address.CountryCode, CII)) or
+        BadCode(cl_Country, TaxRepresentative.Address.CountryCode, CII, Current)) or
         (AddressSet(AInvoice.DeliveryInformation.Address) and
-        BadCode(cl_Country, AInvoice.DeliveryInformation.Address.CountryCode, CII)) or
+        BadCode(cl_Country, AInvoice.DeliveryInformation.Address.CountryCode, CII, Current)) or
         (CIIPayeeFull(AInvoice, ASpec) and AddressSet(Payee.Address) and
-        BadCode(cl_Country, Payee.Address.CountryCode, CII)) or
+        BadCode(cl_Country, Payee.Address.CountryCode, CII, Current)) or
         (CIIInvoiceeWritten(AInvoice, ASpec) and AddressSet(Invoicee.Address) and
-        BadCode(cl_Country, Invoicee.Address.CountryCode, CII));
+        BadCode(cl_Country, Invoicee.Address.CountryCode, CII, Current));
     cr_BRCL16:
       begin
         for I := 0 to AInvoice.PaymentTypes.Count - 1 do
           if PaymentWritten(AInvoice.PaymentTypes[I]) and BadCode(cl_Payment,
              WrittenCode(LandrixEInvoicePaymentMeansCodeToStr(AInvoice.PaymentTypes[I].PaymentMeansCode),
-             AInvoice.PaymentTypes[I].PaymentMeansCodeOther), CII) then
+             AInvoice.PaymentTypes[I].PaymentMeansCodeOther), CII, Current) then
             Exit;
         Result := False;
       end;
@@ -4029,31 +4039,31 @@ begin
           for I := 0 to AInvoice.AllowanceCharges.Count - 1 do
           begin
             Item := AInvoice.AllowanceCharges[I];
-            if BadCode(cl_Category, TaxCategoryText(Item.TaxCategory, Item.TaxCategoryOther), CII) then
+            if BadCode(cl_Category, TaxCategoryText(Item.TaxCategory, Item.TaxCategoryOther), CII, Current) then
               Exit;
           end
-        else if LineCodeViolated(AIndex, AInvoice.InvoiceLines, CII, SubLines) then
+        else if LineCodeViolated(AIndex, AInvoice.InvoiceLines, CII, SubLines, Current, False) then
           Exit;
         if (AIndex = cr_BRCL17) <> CII then
           for I := 0 to AInvoice.TaxAmountSubtotals.Count - 1 do
             if BadCode(cl_Category, TaxCategoryText(AInvoice.TaxAmountSubtotals[I].TaxCategory,
-               AInvoice.TaxAmountSubtotals[I].TaxCategoryOther), CII) then
+               AInvoice.TaxAmountSubtotals[I].TaxCategoryOther), CII, Current) then
               Exit;
         Result := False;
       end;
     cr_BRCL19, cr_BRCL20:
       begin
         for I := 0 to AInvoice.AllowanceCharges.Count - 1 do
-          if ReasonCodeWrong(AIndex, AInvoice.AllowanceCharges[I], CII) then
+          if ReasonCodeWrong(AIndex, AInvoice.AllowanceCharges[I], CII, Current) then
             Exit;
-        Result := LineCodeViolated(AIndex, AInvoice.InvoiceLines, CII, SubLines);
+        Result := LineCodeViolated(AIndex, AInvoice.InvoiceLines, CII, SubLines, Current, False);
       end;
     cr_BRCL13, cr_BRCL15, cr_BRCL21XR, cr_BRCL21BIS, cr_BRCL23XR, cr_BRCL23BIS:
-      Result := LineCodeViolated(AIndex, AInvoice.InvoiceLines, CII, SubLines, Ext);
+      Result := LineCodeViolated(AIndex, AInvoice.InvoiceLines, CII, SubLines, Current, Ext);
     cr_BRCL22:
       begin
         for I := 0 to AInvoice.TaxAmountSubtotals.Count - 1 do
-          if BadCode(cl_VATEX, AInvoice.TaxAmountSubtotals[I].TaxExemptionReasonCode, CII) then
+          if BadCode(cl_VATEX, AInvoice.TaxAmountSubtotals[I].TaxExemptionReasonCode, CII, Current) then
             Exit;
         Result := False;
       end;

@@ -32,13 +32,13 @@
   ],
   "rules": [
     {
-      "modules": ["xrechnung", "bis"],
+      "modules": ["xrechnung"],
       "file": "NOTICE.md",
       "landrixxml": "tests/data/schematron/NOTICE.md",
       "sha256": "44103ad8fd0c595f382c9c1df3287c2f29c9f74f0cbcea8927498ec81d570d17"
     },
     {
-      "modules": ["xrechnung", "bis"],
+      "modules": ["xrechnung"],
       "file": "en16931-ubl.xml",
       "landrixxml": "tests/data/schematron/rules/en16931-ubl.xml",
       "sha256": "10156d9cf6de00dc01c9ea7744be8ab7a2eb4e43a200b0d1945e53da0bb4773e"
@@ -64,8 +64,14 @@
     {
       "modules": ["bis"],
       "file": "PEPPOL-EN16931-UBL.sch",
-      "url": "https://raw.githubusercontent.com/OpenPEPPOL/peppol-bis-invoice-3/38d693d71d28d813781323a6ca97324edcc4d239/rules/sch/PEPPOL-EN16931-UBL.sch",
-      "sha256": "f637444fab75a6da7e5004f94a6de8e71383ef5658dafe6c68925103b17ea148"
+      "url": "https://raw.githubusercontent.com/OpenPEPPOL/peppol-bis-invoice-3/35f81dfd97a01043af84e4c546686fd6ff824877/rules/sch/PEPPOL-EN16931-UBL.sch",
+      "sha256": "6436303f7a2c1a4bf5eddd5c89fb0c60e2d563cd725f2ab12b2fd5ad98680ad6"
+    },
+    {
+      "modules": ["bis"],
+      "file": "CEN-EN16931-UBL.sch",
+      "url": "https://raw.githubusercontent.com/OpenPEPPOL/peppol-bis-invoice-3/35f81dfd97a01043af84e4c546686fd6ff824877/rules/sch/CEN-EN16931-UBL.sch",
+      "sha256": "a292cf3f33688432e37aa66da1d03aaacb4eaecbdd8ad6040f30e6310d4634d5"
     }
   ],
   "landrixxml": {

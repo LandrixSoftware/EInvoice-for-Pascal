@@ -2125,6 +2125,7 @@ begin
     Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_XRUBL), 'BR-CO-09', nil), 'UBL SS');
     Check(not LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_XRCII), 'BR-CO-09', nil), 'CII SS');
     Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_FXEN16931), 'BR-CO-09', nil), 'Factur-X 1.10 SS');
+    Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_Peppol), 'BR-CO-09', nil), 'CEN 1.3.17 SS');
     Invoice.AccountingSupplierParty.VATCompanyID := 'AN123';
     Check(not LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_XRUBL), 'BR-CO-09', nil), 'UBL AN');
     Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_XRCII), 'BR-CO-09', nil), 'CII AN');
@@ -2138,11 +2139,18 @@ begin
     Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_XRCII), 'BR-CO-09', nil), 'CII EL');
     Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_XRUBL), 'BR-CO-09', nil), 'UBL EL');
     Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_FXEN16931), 'BR-CO-09', nil), 'Factur-X 1.10 EL');
+    Check(not LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_Peppol), 'BR-CO-09', nil), 'CEN 1.3.17 EL');
+    { CEN 1.3.16 in UBL finds 'E ' inside the list, CEN 1.3.17 compares
+      whole codes }
+    Invoice.AccountingSupplierParty.VATCompanyID := 'E 123';
+    Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_XRUBL), 'BR-CO-09', nil), 'UBL E blank');
+    Check(not LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_Peppol), 'BR-CO-09', nil), 'CEN 1.3.17 E blank');
+    Invoice.AccountingSupplierParty.VATCompanyID := 'EL123';
     { CII also writes the invoicee and, in EXTENDED, the payee VAT identifier }
     Invoice.InvoiceeParty.Name := 'Invoicee';
     Invoice.InvoiceeParty.VATCompanyID := 'XX1';
     Check(not LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_FXExtended), 'BR-CO-09', nil), 'CII invoicee');
-    Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_Peppol), 'BR-CO-09', nil), 'UBL has no invoicee');
+    Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_XRUBL), 'BR-CO-09', nil), 'UBL has no invoicee');
     Invoice.InvoiceeParty.Clear;
     Invoice.PayeeParty.Name := 'Factor';
     Invoice.PayeeParty.VATCompanyID := 'XX1';
@@ -2319,7 +2327,8 @@ end;
 
 { The lists of the validators: STD instead of STN, AN instead of SS (CII
   only), B as VAT category, the EAS codes 0219 and 0220, the UBL note
-  subjects without the newest codes. Codes are normalized and compared
+  subjects without the newest codes; Peppol (CEN 1.3.17) has the lists of
+  EC version 18 with B. Codes are normalized and compared
   case sensitively; BR-CL-24 compares without normalizing. }
 procedure TestCodeListDeltas;
 var
@@ -2341,7 +2350,10 @@ begin
     Invoice.InvoiceCurrencyCode := 'STD';
     Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_XRCII), 'BR-CL-04', nil), 'STD of the validators');
     Invoice.InvoiceCurrencyCode := 'STN';
-    Check(not LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_Peppol), 'BR-CL-04', nil), 'STN of EC version 18');
+    Check(not LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_XRUBL), 'BR-CL-04', nil), 'STN of EC version 18');
+    Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_Peppol), 'BR-CL-04', nil), 'CEN 1.3.17: STN');
+    Invoice.InvoiceCurrencyCode := 'STD';
+    Check(not LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_Peppol), 'BR-CL-04', nil), 'CEN 1.3.17: STD');
     Invoice.InvoiceCurrencyCode := 'EUR';
     { BT-6 is written only when it differs, in @currencyID only with BT-111 }
     Invoice.TaxCurrencyCode := 'EURO';
@@ -2364,15 +2376,18 @@ begin
     Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_XRUBL), 'BR-CL-18', nil), 'B');
     Invoice.InvoiceLines[0].TaxCategory := idtfcc_S_StandardRate;
     Invoice.AccountingSupplierParty.ElectronicAddressSellerBuyerSchemeID := '0219';
-    Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_Peppol), 'BR-CL-25', nil), 'EAS 0219');
+    Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_XRUBL), 'BR-CL-25', nil), 'EAS 0219');
+    Check(not LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_Peppol), 'BR-CL-25', nil), 'CEN 1.3.17: EAS 0219');
     { codes of EC version 18 that CEN 1.3.16 does not list: the model knows
       them, the rule check judges like the validators }
     Invoice.AccountingSupplierParty.ElectronicAddressSellerBuyerSchemeID := '9960';
     Check(not LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_XRUBL), 'BR-CL-25', nil), 'EAS 9960');
+    Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_Peppol), 'BR-CL-25', nil), 'CEN 1.3.17: EAS 9960');
     Invoice.AccountingSupplierParty.ElectronicAddressSellerBuyerSchemeID := 'EM';
     Invoice.AccountingSupplierParty.CompanyID := 'X-1';
     Invoice.AccountingSupplierParty.CompanyIDSchemeID := '0249';
     Check(not LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_XRUBL), 'BR-CL-11', nil), 'ICD 0249');
+    Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_Peppol), 'BR-CL-11', nil), 'CEN 1.3.17: ICD 0249');
     Invoice.AccountingSupplierParty.CompanyIDSchemeID := '0250';
     Check(not LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_XRUBL), 'BR-CL-11', nil), 'ICD 0250');
     Invoice.AccountingSupplierParty.CompanyIDSchemeID := '0251';
@@ -2384,6 +2399,7 @@ begin
     Saved := Invoice.TaxAmountSubtotals[0].TaxExemptionReasonCode;
     Invoice.TaxAmountSubtotals[0].TaxExemptionReasonCode := 'vatex-es-n1';
     Check(not LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_XRUBL), 'BR-CL-22', nil), 'VATEX-ES-N1');
+    Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_Peppol), 'BR-CL-22', nil), 'CEN 1.3.17: VATEX-ES-N1');
     Invoice.TaxAmountSubtotals[0].TaxExemptionReasonCode := 'VATEX-EU-G';
     Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_XRUBL), 'BR-CL-22', nil), 'VATEX-EU-G');
     Invoice.TaxAmountSubtotals[0].TaxExemptionReasonCode := Saved;
@@ -2397,6 +2413,7 @@ begin
       SubjectCode := Subject;
     end;
     Check(not LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_XRUBL), 'BR-CL-08', nil), 'UBL: BAT');
+    Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_Peppol), 'BR-CL-08', nil), 'CEN 1.3.17: BAT');
     Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_XRCII), 'BR-CL-08', nil), 'CII: BAT');
     Invoice.Notes[0].SubjectCode := insc_None;
     Invoice.Notes[0].Content := '#ABCD# four characters';

@@ -235,7 +235,7 @@ begin
   try
     Written := MapAndWrite(AInvoice, Spec, D);
     Errors := DiagnosticsOf(D, [edk_ConversionFailed, edk_MissingElement, edk_NotAllowed]);
-    if not XmlEquivalent(LoadFile(State^.Dir + AFileName), Written, Diff) then
+    if not XmlEquivalent(LoadFile(State^.Dir + AFileName), GoldenView(AFileName, Written), Diff) then
     begin
       Inc(State^.Failed);
       WriteLn('  ', AFileName, ': ', Diff);

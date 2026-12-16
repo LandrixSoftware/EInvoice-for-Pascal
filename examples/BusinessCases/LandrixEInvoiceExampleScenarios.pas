@@ -1825,7 +1825,7 @@ procedure ScenarioPeppolEndpointSchemeID(AInvoice: TLandrixInvoice;
 begin
   ScenarioMinimalB2BWithoutLeitwegID(AInvoice);
   if ASellerSchemeID = '0088' then
-    AInvoice.AccountingSupplierParty.ElectronicAddressSellerBuyer := '9482348239847239874'
+    AInvoice.AccountingSupplierParty.ElectronicAddressSellerBuyer := '4000001000012'
   else
     AInvoice.AccountingSupplierParty.ElectronicAddressSellerBuyer := 'rechnung@example.org';
   AInvoice.AccountingSupplierParty.ElectronicAddressSellerBuyerSchemeID := ASellerSchemeID;
@@ -1889,7 +1889,7 @@ var
     set before every Peppol output. }
   procedure PeppolAddresses;
   begin
-    Inv.AccountingSupplierParty.ElectronicAddressSellerBuyer := '9482348239847239874';
+    Inv.AccountingSupplierParty.ElectronicAddressSellerBuyer := '4000001000012';
     Inv.AccountingSupplierParty.ElectronicAddressSellerBuyerSchemeID := '0088';
     Inv.AccountingCustomerParty.ElectronicAddressSellerBuyer := 'FR23342';
     Inv.AccountingCustomerParty.ElectronicAddressSellerBuyerSchemeID := '0002';

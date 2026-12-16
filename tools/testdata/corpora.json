@@ -1,9 +1,10 @@
 {
  "kosit-peppol": {
   "files": {
-   "PEPPOL-EN16931-UBL.sch": "f637444fab75a6da7e5004f94a6de8e71383ef5658dafe6c68925103b17ea148"
+   "CEN-EN16931-UBL.sch": "a292cf3f33688432e37aa66da1d03aaacb4eaecbdd8ad6040f30e6310d4634d5",
+   "PEPPOL-EN16931-UBL.sch": "6436303f7a2c1a4bf5eddd5c89fb0c60e2d563cd725f2ab12b2fd5ad98680ad6"
   },
-  "root": "Peppol BIS Billing 3.0 - 3.0.22 Hotfix"
+  "root": "Peppol BIS Billing 3.1.0"
  },
  "kosit-rules": {
   "files": {
@@ -206,15 +207,15 @@
   "files": {
    "Allowance-example.xml": "aa3df18eb8c634624637eb229891d989c5cfb7cd0d08894ff8e58c58f247ea5b",
    "Vat-category-S.xml": "59f96ae9a77ed3eda4ac17f499994fbd1b050432edf3bb8c117d7f3bca8d5f95",
-   "base-creditnote-correction.xml": "08e0ad82e0dbe7e16d7533c01761843343a56954ea24881d0f7f1cce06f8879e",
-   "base-example.xml": "1b7cc3ff1834c8963f2c93f30f171b58002cbf0b2c52dc8765e7e83aebb9f7c9",
-   "base-example_profile02.xml": "97e9dd5fc1747a9a2447b38bae8d1de3317d2636714369bdd99ba7dd1fb0ee1a",
-   "base-negative-inv-correction.xml": "000781ee8cb7794a140bb1308f7f7a2c9ded3623571b4297aef38423971ab5a4",
+   "base-creditnote-correction.xml": "f21ceeb2e900c5674c3267576e34c99683554a078b480a155f11aa764bb04697",
+   "base-example.xml": "3a906a0ae772cd5d4273397516437622f85e6af755c1024de4994435f5edfb2d",
+   "base-example_profile02.xml": "68b949549a9f87806028f537bd0ab2c31b2f890c598cddabdacb5ba234805842",
+   "base-negative-inv-correction.xml": "3a44aa023e7a597d4ab5e6c7cb2271a5f54f6f591e236f45bbc96b2808c8eae9",
    "vat-category-E.xml": "4f2f20de65a8c088bba6c43177c75b5066bf30f54b996bc1729a82097a6591db",
    "vat-category-O.xml": "212c4eede960a775f8e79dca6cd6430e6f8c105560fbfdeaa03d5e6587eaa1ec",
    "vat-category-Z.xml": "fed3f3f393591e1c628f2da4a3aa77e8c66e4ed8ed4368e18837782beab60daa"
   },
-  "root": "Peppol BIS Billing 3.0 - May 2026 Release/BIS-Billing3-Examples/rules/examples"
+  "root": "Peppol BIS Billing 3.1.0/peppol-bis-invoice-3-35f81dfd97a0/rules/examples"
  },
  "verapdf": {
   "files": {

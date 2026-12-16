@@ -225,10 +225,10 @@ PEPPOL_MUTANTS = [
     ("m-fatal-peppol.xml", "base-example.xml",
      [(b"<cbc:DocumentCurrencyCode>EUR</cbc:DocumentCurrencyCode>",
        b"<cbc:DocumentCurrencyCode>XXX</cbc:DocumentCurrencyCode>")]),
-    # PEPPOL-COMMON-R054 (flag warning) only: KoSIT rejects it
+    # PEPPOL-COMMON-R044 (flag warning in 3.0.21 and 3.1.0) only: KoSIT rejects it
     ("m-warning-peppol.xml", "base-example.xml",
      [(b'<cbc:EndpointID schemeID="0002">FR23342</cbc:EndpointID>',
-       b'<cbc:EndpointID schemeID="0106">123</cbc:EndpointID>')]),
+       b'<cbc:EndpointID schemeID="0201">UFXY1</cbc:EndpointID>')]),
 ]
 
 

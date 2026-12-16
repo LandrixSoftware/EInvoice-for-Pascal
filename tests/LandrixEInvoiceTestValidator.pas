@@ -508,15 +508,15 @@ begin
     PathDelim + 'scenarios.xml';
 end;
 
-{ the Peppol BIS configuration: its EN16931 rules are those of
-  en16931-ubl.xml (the same source), the Peppol rules are compiled from the
-  schematron; nil if a file is missing }
+{ the Peppol BIS configuration with the rules of Peppol BIS Billing 3.1.0:
+  CEN-EN16931-UBL.sch (EN 16931 rules 1.3.17) and PEPPOL-EN16931-UBL.sch,
+  compiled when loaded; nil if a file is missing }
 function NewPeppolValidator: TLandrixEInvoiceValidator;
 var
   En16931, Peppol: string;
 begin
   Result := nil;
-  En16931 := KositLocal + 'rules' + PathDelim + 'rules' + PathDelim + 'en16931-ubl.xml';
+  En16931 := KositLocal + 'peppol' + PathDelim + 'CEN-EN16931-UBL.sch';
   Peppol := KositLocal + 'peppol' + PathDelim + 'PEPPOL-EN16931-UBL.sch';
   if not FileExists(PeppolConfig) or not FileExists(En16931) or not FileExists(Peppol) then
     Exit;

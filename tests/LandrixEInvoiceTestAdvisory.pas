@@ -370,8 +370,7 @@ begin
       'GLN check digit');
     CheckEqualsInvoiceStr('5', D[0].Expected, 'GLN: expected');
     CheckEqualsInvoiceStr('6', D[0].Found, 'GLN: found');
-    { Peppol: PEPPOL-COMMON-R040 reported the check digit, the length is
-      ours }
+    { Peppol: PEPPOL-COMMON-R040 (3.1.0) reports length and check digit }
     CheckEqualsStr('', HintsAs(Inv, D, est_PeppolBIS, True), 'GLN check digit with Peppol');
     CheckEqualsStr('LX-ID-06:AccountingSupplierParty.GlobalIdentifierSellerBuyer:BT-29-0:warning',
       HintsAs(Inv, D, est_PeppolBIS), 'GLN check digit with Peppol, R040 not reported');
@@ -381,8 +380,9 @@ begin
     Inv.AccountingSupplierParty.GlobalIdentifierSellerBuyer := With_('400000100000', [$D835, $DFCF]);
     CheckEqualsStr('', HintsAs(Inv, D, est_PeppolBIS, True), 'GLN with a supplementary digit, R040 reported');
     Inv.AccountingSupplierParty.GlobalIdentifierSellerBuyer := '00012345600013';
+    CheckEqualsStr('', HintsAs(Inv, D, est_PeppolBIS, True), 'GLN of 14 digits with Peppol, R040 reported');
     CheckEqualsStr('LX-ID-06:AccountingSupplierParty.GlobalIdentifierSellerBuyer:BT-29-0:warning',
-      HintsAs(Inv, D, est_PeppolBIS, True), 'GLN of 14 digits with Peppol');
+      HintsAs(Inv, D, est_PeppolBIS), 'GLN of 14 digits with Peppol, R040 not reported');
     Check(Pos('not 13 digits', string(D[0].Message)) > 0, 'GLN length: ' + string(D[0].Message));
     { a padded scheme: R040 compares the scheme as written, so ours stays }
     Inv.AccountingSupplierParty.GlobalIdentifierSellerBuyerSchemeID := ' 0088';

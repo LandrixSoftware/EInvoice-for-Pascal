@@ -387,7 +387,7 @@ const
      CanRead: True;
      CanWrite: True),
     (Target: (Standard: est_PeppolBIS; Syntax: esy_UBL; Profile: epr_None; Version: '3.0');
-     ExactVersion: '3.0.22';
+     ExactVersion: '3.1.0';
      CustomizationID: 'urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0';
      ExtensionCustomizationID: '';
      ProfileID: CPeppolProcess;
@@ -396,7 +396,7 @@ const
      AttachmentFileName: '';
      ZUGFeRDVersion: '';
      CodeLists: '';
-     RuleSet: ers_CEN1316;
+     RuleSet: ers_CEN1317;
      CanRead: True;
      CanWrite: True)
   );

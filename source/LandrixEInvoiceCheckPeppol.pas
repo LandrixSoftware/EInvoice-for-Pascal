@@ -13,7 +13,7 @@
 }
 
 { The rules that only the Peppol BIS Billing 3.0 schematron (release
-  3.0.22, UBL) contains: the PEPPOL-EN16931 rules XRechnung does not share,
+  3.1.0, UBL) contains: the PEPPOL-EN16931 rules XRechnung does not share,
   PEPPOL-COMMON (identifier formats and check digits, see
   LandrixEInvoiceIdentifiers) and the national rules. The rules the
   XRechnung schematron has as well (PEPPOL-EN16931-R003, R005, R010, R020,
@@ -29,12 +29,18 @@
   breakdown has its rate), DE-R-023-2 (the codes 30 and 58 come with
   the payee account only), DE-R-024-2 and DE-R-025-2 (the card codes 48,
   54 and 55 come with the card account only, 49 and 59 with the mandate
-  only: the groups follow the written code). The national rules test the country variables
+  only: the groups follow the written code). The inferred cardinality
+  rules of 3.1.0 (PEPPOL-EN16931-R141 to R276, an element exactly once)
+  have no rows either: the mapper writes no element twice, and where it
+  leaves out a required one, the rule on the missing value fires with the
+  same severity (for example R143 and R212, the buyer name, with BR-07;
+  R150 and R219, the buyer electronic address, with PEPPOL-EN16931-R010);
+  only the second rule identifier is not reported. The national rules test the country variables
   of the schematron, some as written, some after upper-case and
   normalize-space.
 
   DE: Die Regeln, die nur das Schematron von Peppol BIS Billing 3.0
-  (Release 3.0.22, UBL) enthaelt: die PEPPOL-EN16931-Regeln, die XRechnung
+  (Release 3.1.0, UBL) enthaelt: die PEPPOL-EN16931-Regeln, die XRechnung
   nicht teilt, PEPPOL-COMMON (Formate und Pruefziffern von Kennungen, siehe
   LandrixEInvoiceIdentifiers) und die nationalen Regeln. Die Regeln, die
   auch das XRechnung-Schematron hat (PEPPOL-EN16931-R003, R005, R010, R020,
@@ -51,7 +57,13 @@
   Codes 30 und 58 kommen nur mit dem Konto des Zahlungsempfaengers),
   DE-R-024-2 und DE-R-025-2 (die Kartencodes 48, 54 und 55 kommen nur mit
   dem Kartenkonto, 49 und 59 nur mit dem Mandat: die Gruppen folgen dem
-  geschriebenen Code). Die
+  geschriebenen Code). Auch die abgeleiteten Kardinalitaetsregeln von
+  3.1.0 (PEPPOL-EN16931-R141 bis R276, ein Element genau einmal) haben
+  keine Zeilen: Der Mapper schreibt kein Element zweimal, und wo er ein
+  verlangtes weglaesst, schlaegt die Regel fuer den fehlenden Wert mit
+  derselben Schwere an (z. B. R143 und R212, Name des Kaeufers, mit BR-07;
+  R150 und R219, elektronische Adresse des Kaeufers, mit
+  PEPPOL-EN16931-R010); nur die zweite Regelkennung wird nicht gemeldet. Die
   nationalen Regeln pruefen die Laendervariablen des Schematrons, manche
   wie geschrieben, manche nach upper-case und normalize-space. }
 
@@ -128,18 +140,19 @@ type
     pr_P0111, pr_P0112, pr_CL001, pr_CL002, pr_CL003, pr_CL006, pr_CL007, pr_CL008,
     pr_CommonR040, pr_CommonR041, pr_CommonR042, pr_CommonR043, pr_CommonR044, pr_CommonR045, pr_CommonR046,
     pr_CommonR047, pr_CommonR049, pr_CommonR050, pr_CommonR052, pr_CommonR053, pr_CommonR054, pr_CommonR055,
-    pr_CommonR0561, pr_CommonR0562, pr_CommonR057,
+    pr_CommonR0561, pr_CommonR0562, pr_CommonR057, pr_CommonR058, pr_CommonR059, pr_CommonR062,
     pr_NOR001, pr_NOR002,
     pr_DKR002, pr_DKR003, pr_DKR004, pr_DKR005, pr_DKR006, pr_DKR007, pr_DKR008, pr_DKR009, pr_DKR010, pr_DKR011,
     pr_DKR013, pr_DKR014, pr_DKR016, pr_DKR017,
     pr_ITR001, pr_ITR002, pr_ITR003, pr_ITR004,
     pr_SER001, pr_SER002, pr_SER003, pr_SER004, pr_SER005, pr_SER006, pr_SER007, pr_SER008, pr_SER009, pr_SER010,
     pr_SER011, pr_SER012, pr_SER013,
-    pr_GRR0011, pr_GRR0012, pr_GRR0013, pr_GRR0014, pr_GRR0015, pr_GRR0016, pr_GRR0017, pr_GRR002, pr_GRR003,
+    pr_GRR0011, pr_GRR0012, pr_GRR0013, pr_GRR0014, pr_GRR0016, pr_GRR0017, pr_GRR002, pr_GRR003,
     pr_GRR0041, pr_GRR0042, pr_GRR005, pr_GRR006, pr_GRR0082, pr_GRR0083, pr_GRR009, pr_GRR010, pr_GRS0081,
     pr_GRS011,
     pr_ISR001, pr_ISR002, pr_ISR003, pr_ISR004, pr_ISR005, pr_ISR006, pr_ISR007, pr_ISR008, pr_ISR009, pr_ISR010,
     pr_NLR001, pr_NLR002, pr_NLR003, pr_NLR004, pr_NLR005, pr_NLR006, pr_NLR007, pr_NLR008, pr_NLR009,
+    pr_SKR001, pr_SKR002, pr_SKR003, pr_SKR004, pr_SKR005, pr_SKR006, pr_SKR007,
     pr_DER001, pr_DER002, pr_DER003, pr_DER004, pr_DER005, pr_DER006, pr_DER007, pr_DER008, pr_DER009, pr_DER010,
     pr_DER011, pr_DER015, pr_DER016, pr_DER017, pr_DER018, pr_DER019, pr_DER020, pr_DER022, pr_DER0231,
     pr_DER0241, pr_DER0251, pr_DER026, pr_DER027, pr_DER028, pr_DER030, pr_DER031,
@@ -160,7 +173,7 @@ type
   end;
 
 const
-  PeppolSource = 'Peppol BIS Billing 3.0.22';
+  PeppolSource = 'Peppol BIS Billing 3.1.0';
 
   PeppolRows: array[TPeppolRuleIndex] of TPeppolRow = (
     (ID: 'PEPPOL-EN16931-R002'; Severity: eds_Error; Terms: 'BT-22';
@@ -219,7 +232,7 @@ const
      Message: 'the scheme of an electronic address shall be from the EAS code list';
      Source: PeppolSource),
     (ID: 'PEPPOL-COMMON-R040'; Severity: eds_Error; Terms: 'BT-29, BT-34, BT-46, BT-49';
-     Message: 'a GLN (scheme 0088) shall have a valid GS1 check digit';
+     Message: 'a GLN (scheme 0088) shall have 13 digits and a valid GS1 check digit';
      Source: PeppolSource),
     (ID: 'PEPPOL-COMMON-R041'; Severity: eds_Error; Terms: 'BT-29, BT-30, BT-34';
      Message: 'a Norwegian organization number (scheme 0192) shall have nine digits and a valid check digit';
@@ -228,7 +241,8 @@ const
      Message: 'a Danish CVR number (scheme 0184) shall have eight digits, optionally after DK';
      Source: PeppolSource),
     (ID: 'PEPPOL-COMMON-R043'; Severity: eds_Error; Terms: 'BT-29, BT-30, BT-34';
-     Message: 'a Belgian enterprise number (scheme 0208) shall have ten digits and a valid check number';
+     Message: 'a Belgian enterprise number (scheme 0208) shall have ten digits starting with 0 or 1 and a ' +
+       'valid check number';
      Source: PeppolSource),
     (ID: 'PEPPOL-COMMON-R044'; Severity: eds_Warning; Terms: 'BT-29, BT-30, BT-34';
      Message: 'an Italian IPA code (scheme 0201) should have six letters or digits';
@@ -255,20 +269,30 @@ const
     (ID: 'PEPPOL-COMMON-R053'; Severity: eds_Error; Terms: 'BT-29, BT-30, BT-34';
      Message: 'a Danish SE number (scheme 0198) shall be DK followed by eight digits';
      Source: PeppolSource),
-    (ID: 'PEPPOL-COMMON-R054'; Severity: eds_Warning; Terms: 'BT-29, BT-30, BT-34';
-     Message: 'a Dutch KVK number (scheme 0106) should have eight digits';
+    (ID: 'PEPPOL-COMMON-R054'; Severity: eds_Error; Terms: 'BT-29, BT-30, BT-34';
+     Message: 'a Dutch KVK number (scheme 0106) shall have eight digits';
      Source: PeppolSource),
-    (ID: 'PEPPOL-COMMON-R055'; Severity: eds_Warning; Terms: 'BT-29, BT-30, BT-34';
-     Message: 'a Dutch OIN (scheme 0190) should have twenty digits';
+    (ID: 'PEPPOL-COMMON-R055'; Severity: eds_Error; Terms: 'BT-29, BT-30, BT-34';
+     Message: 'a Dutch OIN (scheme 0190) shall have twenty digits';
      Source: PeppolSource),
-    (ID: 'PEPPOL-COMMON-R056-1'; Severity: eds_Warning; Terms: 'BT-29, BT-30, BT-34';
-     Message: 'a Dutch VAT number (scheme 9944) should have the format NL123456789B12';
+    (ID: 'PEPPOL-COMMON-R056-1'; Severity: eds_Error; Terms: 'BT-29, BT-30, BT-34';
+     Message: 'a Dutch VAT number (scheme 9944) shall have the format NL123456789B12';
      Source: PeppolSource),
-    (ID: 'PEPPOL-COMMON-R056-2'; Severity: eds_Warning; Terms: 'BT-31, BT-48, BT-63';
-     Message: 'a Dutch VAT identifier should have the format NL123456789B12';
+    (ID: 'PEPPOL-COMMON-R056-2'; Severity: eds_Error; Terms: 'BT-31, BT-48, BT-63';
+     Message: 'a Dutch VAT identifier shall have the format NL123456789B12';
      Source: PeppolSource),
-    (ID: 'PEPPOL-COMMON-R057'; Severity: eds_Warning; Terms: 'BT-29, BT-30, BT-34';
-     Message: 'a Dutch KVK establishment number (scheme 0217) should have twelve digits';
+    (ID: 'PEPPOL-COMMON-R057'; Severity: eds_Error; Terms: 'BT-29, BT-30, BT-34';
+     Message: 'a Dutch KVK establishment number (scheme 0217) shall have twelve digits';
+     Source: PeppolSource),
+    (ID: 'PEPPOL-COMMON-R058'; Severity: eds_Warning; Terms: 'BT-31, BT-48, BT-63';
+     Message: 'a Luxembourg VAT identifier should be LU and eight digits with valid check digits';
+     Source: PeppolSource),
+    (ID: 'PEPPOL-COMMON-R059'; Severity: eds_Warning; Terms: 'BT-29, BT-30, BT-34, BT-46, BT-47, BT-49, BT-60, BT-61';
+     Message: 'a Luxembourg register number of legal persons (scheme 0240) should have eleven digits, a legal ' +
+       'form from 20 to 99 and a valid check digit';
+     Source: PeppolSource),
+    (ID: 'PEPPOL-COMMON-R062'; Severity: eds_Warning; Terms: 'BT-31, BT-48, BT-63';
+     Message: 'a Belgian VAT identifier should be BE and ten digits starting with 0 or 1 and a valid check number';
      Source: PeppolSource),
     (ID: 'NO-R-001'; Severity: eds_Error; Terms: 'BT-31';
      Message: 'a Norwegian VAT identifier (BT-31) shall be NO, a valid organization number and MVA';
@@ -384,9 +408,6 @@ const
     (ID: 'GR-R-001-4'; Severity: eds_Error; Terms: 'BT-1';
      Message: 'the third segment of the invoice number shall be a non-negative integer';
      Source: PeppolSource),
-    (ID: 'GR-R-001-5'; Severity: eds_Error; Terms: 'BT-1';
-     Message: 'the fourth segment of the invoice number shall be a valid Greek document type';
-     Source: PeppolSource),
     (ID: 'GR-R-001-6'; Severity: eds_Error; Terms: 'BT-1';
      Message: 'the fifth segment of the invoice number shall not be empty';
      Source: PeppolSource),
@@ -486,6 +507,27 @@ const
     (ID: 'NL-R-009'; Severity: eds_Error; Terms: 'BT-13, BT-132';
      Message: 'a Dutch supplier with an order line reference (BT-132) shall provide the order reference (BT-13)';
      Source: PeppolSource),
+    (ID: 'SK-R-001'; Severity: eds_Warning; Terms: 'BT-3, BG-3';
+     Message: 'between Slovak parties a corrected invoice (384) should reference the preceding invoice (BG-3)';
+     Source: PeppolSource),
+    (ID: 'SK-R-002'; Severity: eds_Warning; Terms: 'BT-35';
+     Message: 'between Slovak parties the seller street name (BT-35) should be provided';
+     Source: PeppolSource),
+    (ID: 'SK-R-003'; Severity: eds_Warning; Terms: 'BT-37';
+     Message: 'between Slovak parties the seller city (BT-37) should be provided';
+     Source: PeppolSource),
+    (ID: 'SK-R-004'; Severity: eds_Warning; Terms: 'BT-38';
+     Message: 'between Slovak parties the seller post code (BT-38) should be provided';
+     Source: PeppolSource),
+    (ID: 'SK-R-005'; Severity: eds_Warning; Terms: 'BT-50';
+     Message: 'between Slovak parties the buyer street name (BT-50) should be provided';
+     Source: PeppolSource),
+    (ID: 'SK-R-006'; Severity: eds_Warning; Terms: 'BT-52';
+     Message: 'between Slovak parties the buyer city (BT-52) should be provided';
+     Source: PeppolSource),
+    (ID: 'SK-R-007'; Severity: eds_Warning; Terms: 'BT-53';
+     Message: 'between Slovak parties the buyer post code (BT-53) should be provided';
+     Source: PeppolSource),
     (ID: 'DE-R-001'; Severity: eds_Error; Terms: 'BG-16';
      Message: 'between German parties payment instructions (BG-16) shall be provided';
      Source: PeppolSource),
@@ -566,13 +608,13 @@ const
     (ID: 'DE-R-031'; Severity: eds_Error; Terms: 'BT-91';
      Message: 'between German parties a direct debit (BG-19) shall have the debited account (BT-91)';
      Source: PeppolSource),
-    (ID: 'DE-R-T02'; Severity: eds_Warning; Terms: 'BT-124';
-     Message: 'between German parties an external document location (BT-124) should be an absolute URL';
+    (ID: 'DE-R-T02'; Severity: eds_Error; Terms: 'BT-124';
+     Message: 'between German parties an external document location (BT-124) shall be an absolute URL';
      Source: PeppolSource));
 
-  { The lists of the Peppol schematron 3.0.22 ($ISO4217, $MIMECODE,
+  { The lists of the Peppol schematron 3.1.0 ($ISO4217, $MIMECODE,
     $UNCL2005, $UNCL5189, $UNCL7161, $eaid; the type codes of P0100).
-    DE: Die Listen des Peppol-Schematrons 3.0.22. }
+    DE: Die Listen des Peppol-Schematrons 3.1.0. }
   PeppolCurrencies = 'AED AFN ALL AMD AOA ARS AUD AWG AZN BAM BBD BDT BHD BIF BMD BND BOB BOV BRL BSD BTN BWP ' +
     'BYN BZD CAD CDF CHE CHF CHW CLF CLP CNY COP COU CRC CUP CVE CZK DJF DKK DOP DZD EGP ERN ETB EUR FJD FKP GBP ' +
     'GEL GHS GIP GMD GNF GTQ GYD HKD HNL HTG HUF IDR ILS INR IQD IRR ISK JMD JOD JPY KES KGS KHR KMF KPW KRW KWD ' +
@@ -596,8 +638,8 @@ const
     '0192 0195 0196 0198 0199 0200 0201 0204 0208 0209 0210 0211 0216 0218 0221 0225 0230 0235 0240 0242 0244 0245 ' +
     '0246 0248 9910 9913 9914 9915 9918 9919 9920 9922 9923 9924 9925 9926 9927 9928 9929 9930 9931 9932 9933 9934 ' +
     '9935 9936 9937 9938 9939 9940 9941 9942 9943 9944 9945 9946 9947 9948 9949 9950 9951 9952 9953 9957 9959';
-  PeppolInvoiceTypeCodes = '71 80 82 84 102 218 219 326 331 380 382 383 384 386 388 393 395 553 575 623 780 817 ' +
-    '870 875 876 877';
+  PeppolInvoiceTypeCodes = '71 80 82 84 102 218 219 326 331 380 382 383 384 386 388 389 393 395 553 575 623 780 ' +
+    '817 870 875 876 877';
 
   { $profile '01' or '02' (P0100 applies only to them). DE: $profile '01'
     oder '02' (P0100 gilt nur fuer sie). }
@@ -756,10 +798,11 @@ begin
   AddIdentifier(Result, ip_CompanyID, AInvoice.PayeeParty.CompanyID, AInvoice.PayeeParty.CompanyIDSchemeID);
 end;
 
-{ PEPPOL-COMMON-R040 to R057 for one identifier of their scheme; R042,
-  R052 and R053 test the value as it is, the others after normalize-space.
-  DE: PEPPOL-COMMON-R040 bis R057 fuer eine Kennung ihres Schemas; R042,
-  R052 und R053 pruefen den Wert, wie er ist, die anderen nach
+{ PEPPOL-COMMON-R040 to R057 and R059 for one identifier of their scheme;
+  R042, R052 and R053 test the value as it is, the others after
+  normalize-space.
+  DE: PEPPOL-COMMON-R040 bis R057 und R059 fuer eine Kennung ihres Schemas;
+  R042, R052 und R053 pruefen den Wert, wie er ist, die anderen nach
   normalize-space. }
 function CommonViolated(AIndex: TPeppolRuleIndex; const AIdentifier: TWrittenIdentifier): Boolean;
 var
@@ -771,14 +814,16 @@ begin
   Value := LandrixEInvoiceNormalizeSpace(Raw);
   case AIndex of
     pr_CommonR040:
-      Result := (Scheme = '0088') and not LandrixEInvoiceGS1CheckDigitValid(Value);
+      Result := (Scheme = '0088') and not (LandrixEInvoiceIsDigits(Value, 13) and
+        LandrixEInvoiceGS1CheckDigitValid(Value));
     pr_CommonR041:
       Result := (Scheme = '0192') and not (LandrixEInvoiceIsDigits(Value, 9) and LandrixEInvoiceMod11Valid(Value));
     pr_CommonR042:
       Result := (Scheme = '0184') and not (((Length(Raw) = 10) and (Copy(Raw, 1, 2) = 'DK') and
         LandrixEInvoiceIsDigits(Copy(Raw, 3, 8), 8)) or LandrixEInvoiceIsDigits(Raw, 8));
     pr_CommonR043:
-      Result := (Scheme = '0208') and not LandrixEInvoiceBelgianEnterpriseValid(Value);
+      Result := (Scheme = '0208') and not (((Copy(Value, 1, 1) = '0') or (Copy(Value, 1, 1) = '1')) and
+        LandrixEInvoiceBelgianEnterpriseValid(Value));
     pr_CommonR044:
       Result := (Scheme = '0201') and not LandrixEInvoiceCodiceIPAValid(Value);
     pr_CommonR045:
@@ -807,6 +852,8 @@ begin
         LandrixEInvoiceIsDigits(Copy(Value, 13, 2), 2));
     pr_CommonR057:
       Result := (Scheme = '0217') and not LandrixEInvoiceIsDigits(Value, 12);
+    pr_CommonR059:
+      Result := (Scheme = '0240') and not LandrixEInvoiceLuxembourgMatriculeValid(Value);
   else
     { the other rules are no identifier rules }
     ;
@@ -827,6 +874,35 @@ begin
   Result := (Copy(Value, 1, 2) = 'NL') and not ((Length(Value) = 14) and
     LandrixEInvoiceIsDigits(Copy(Value, 3, 9), 9) and (Value[12] = 'B') and
     LandrixEInvoiceIsDigits(Copy(Value, 13, 2), 2));
+end;
+
+{ PEPPOL-COMMON-R056-2, R058 and R062 for one VAT identifier: R058 and
+  R062 take the identifiers starting with LU or BE after upper-case and
+  normalize-space and test them the same way.
+  DE: PEPPOL-COMMON-R056-2, R058 und R062 fuer eine USt-IdNr.: R058 und
+  R062 nehmen die Kennungen, die nach upper-case und normalize-space mit
+  LU oder BE beginnen, und pruefen sie ebenso. }
+function VATIdentifierWrong(AIndex: TPeppolRuleIndex; const AVATID: TLandrixEInvoiceString): Boolean;
+var
+  Value: TLandrixEInvoiceString;
+begin
+  Result := False;
+  if not Present(AVATID) then
+    Exit;
+  Value := UpperAscii(LandrixEInvoiceNormalizeSpace(AVATID));
+  case AIndex of
+    pr_CommonR0562:
+      Result := DutchVATWrong(AVATID);
+    pr_CommonR058:
+      Result := (Copy(Value, 1, 2) = 'LU') and not LandrixEInvoiceLuxembourgVATValid(Value);
+    pr_CommonR062:
+      Result := (Copy(Value, 1, 2) = 'BE') and not ((Length(Value) = 12) and
+        ((Copy(Value, 3, 1) = '0') or (Copy(Value, 3, 1) = '1')) and
+        LandrixEInvoiceBelgianEnterpriseValid(Copy(Value, 3, 10)));
+  else
+    { the other rules are no VAT identifier rules }
+    ;
+  end;
 end;
 
 { --- code lists ---------------------------------------------------------------- }
@@ -2021,9 +2097,11 @@ begin
       Result := (SellerRaw = 'SE') and Present(Seller.CompanyID) and (SellerTaxNumber(AInvoice) <> '') and
         (LandrixEInvoiceNormalizeSpace(UpperLatin1(SellerTaxNumber(AInvoice))) <>
         'GODK' + TLandrixEInvoiceChar($C4) + 'ND F' + TLandrixEInvoiceChar($D6) + 'R F-SKATT');
+    { since 3.1.0 for a Swedish buyer only (its postal country as written)
+      DE: seit 3.1.0 nur fuer einen schwedischen Kaeufer }
     pr_SER006:
       Result := (SellerRaw = 'SE') and Present(Seller.VATCompanyID) and (Copy(Seller.VATCompanyID, 1, 2) = 'SE') and
-        SwedishRatesWrong(AInvoice, ASpec);
+        (BuyerRaw = 'SE') and SwedishRatesWrong(AInvoice, ASpec);
     pr_SER007..pr_SER011:
       Result := (SellerRaw = 'SE') and AnyPaymentViolated(AIndex, AInvoice);
     pr_SER012:
@@ -2048,8 +2126,6 @@ begin
             Result := (LandrixEInvoiceNormalizeSpace(SegmentAt(ID, 3)) = '') or
               not LandrixEInvoiceIsInteger(LandrixEInvoiceTrimXml(SegmentAt(ID, 3))) or
               (AmountSignOf(LandrixEInvoiceTrimXml(SegmentAt(ID, 3))) < 0);
-          pr_GRR0015:
-            Result := not InList(SegmentAt(ID, 4), '1.1 1.6 2.1 2.4 5.1 5.2');
           pr_GRR0016:
             Result := SegmentAt(ID, 5) = '';
         else
@@ -2165,6 +2241,30 @@ begin
     pr_NLR009:
       Result := NL and OrderLineReferenceWritten(AInvoice.InvoiceLines, SubLines) and
         not (Present(AInvoice.PurchaseOrderReference) or Present(AInvoice.SellerOrderReference));
+    { Slovakia: SK-R-001 by $supplierCountry and $customerCountry, in
+      ubl:Invoice only; the others by the postal countries
+      (upper-case(normalize-space()))
+      DE: Slowakei: SK-R-001 nach $supplierCountry und $customerCountry, nur
+      in ubl:Invoice; die anderen nach den Laendern der Anschriften }
+    pr_SKR001:
+      Result := IsInvoice and (Supplier = 'SK') and (Customer = 'SK') and (TypeCode = '384') and
+        not PrecedingWritten(AInvoice, ASpec, False);
+    pr_SKR002..pr_SKR007:
+      if CountryIs(Seller.Address, 'SK') and CountryIs(Buyer.Address, 'SK') then
+        case AIndex of
+          pr_SKR002:
+            Result := not Present(Seller.Address.StreetName);
+          pr_SKR003:
+            Result := not Present(Seller.Address.City);
+          pr_SKR004:
+            Result := not Present(Seller.Address.PostalZone);
+          pr_SKR005:
+            Result := not Present(Buyer.Address.StreetName);
+          pr_SKR006:
+            Result := not Present(Buyer.Address.City);
+        else
+          Result := not Present(Buyer.Address.PostalZone);
+        end;
     { Germany: seller and buyer in Germany (upper-case(normalize-space())) }
     pr_DER001:
       Result := BothDE and not AnyPaymentWritten(AInvoice);
@@ -2235,11 +2335,13 @@ begin
             Result := not HasPayer;
         end;
       end;
+    { since 3.1.0 after normalize-space
+      DE: seit 3.1.0 nach normalize-space }
     pr_DERT02:
       if BothDE then
         for I := 0 to AInvoice.Attachments.Count - 1 do
           if ReferenceWritten(AInvoice, I) and Present(AInvoice.Attachments[I].ExternalReference) and
-             not AbsoluteURL(AInvoice.Attachments[I].ExternalReference) then
+             not AbsoluteURL(LandrixEInvoiceNormalizeSpace(AInvoice.Attachments[I].ExternalReference)) then
             Result := True;
   else
     { the other rules are no national rules }
@@ -2315,14 +2417,11 @@ begin
           if (Identifiers[I].Place = ip_Endpoint) and not InList(Identifiers[I].Scheme, PeppolEASCodes) then
             Result := True;
       end;
-    pr_CommonR0562:
-      Result := (Present(AInvoice.AccountingSupplierParty.VATCompanyID) and
-        DutchVATWrong(AInvoice.AccountingSupplierParty.VATCompanyID)) or
-        (Present(AInvoice.AccountingCustomerParty.VATCompanyID) and
-        DutchVATWrong(AInvoice.AccountingCustomerParty.VATCompanyID)) or
-        (Present(AInvoice.TaxRepresentativeParty.VATCompanyID) and
-        DutchVATWrong(AInvoice.TaxRepresentativeParty.VATCompanyID));
-    pr_CommonR040..pr_CommonR0561, pr_CommonR057:
+    pr_CommonR0562, pr_CommonR058, pr_CommonR062:
+      Result := VATIdentifierWrong(AIndex, AInvoice.AccountingSupplierParty.VATCompanyID) or
+        VATIdentifierWrong(AIndex, AInvoice.AccountingCustomerParty.VATCompanyID) or
+        VATIdentifierWrong(AIndex, AInvoice.TaxRepresentativeParty.VATCompanyID);
+    pr_CommonR040..pr_CommonR0561, pr_CommonR057, pr_CommonR059:
       begin
         Identifiers := WrittenIdentifiers(AInvoice);
         for I := 0 to Integer(Length(Identifiers)) - 1 do

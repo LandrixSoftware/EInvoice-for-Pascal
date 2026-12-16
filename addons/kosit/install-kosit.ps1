@@ -12,9 +12,9 @@
     xrechnung  KoSIT configuration XRechnung 3.0.2 (2026-08-31) and the
                LandrixXML rule files en16931-ubl/-cii.xml and
                xrechnung-ubl/-cii.xml
-    bis        KoSIT configuration Peppol BIS Billing 3.0.21, the rule file
-               en16931-ubl.xml and PEPPOL-EN16931-UBL.sch (OpenPEPPOL,
-               October 2026 hotfix 3.0.22)
+    bis        KoSIT configuration Peppol BIS Billing 3.0.21 and the rule
+               files CEN-EN16931-UBL.sch and PEPPOL-EN16931-UBL.sch of
+               Peppol BIS Billing 3.1.0 (OpenPEPPOL, December 2026)
     zugferd    ZUGFeRD 2.6 / Factur-X 1.10 configuration (2027-01-04);
                it ships its own Schematron sources
     visualization

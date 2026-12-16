@@ -20,11 +20,21 @@ Supported invoice standards are documented per release.
   BT-X-618); `TLandrixCIILineTradeSettlement.InvoiceReferencedDocument` is a list; new are
   `TLandrixCIILineTradeAgreement.EffectiveNetProductTradePrice` and `TLandrixCIITradeTax.GrandTotalAmount`. The
   mapping to `TLandrixInvoice` takes the price without type code and reports typed prices as not mapped.
+- Peppol BIS Billing 3.1.0 (OpenPEPPOL, December 2026, mandatory from 2027-02-22) replaces 3.0.22 as the checked
+  release (`ExactVersion` `3.1.0`); its EN 16931 rules are CEN 1.3.17 (`ers_CEN1317`). Changes of the rule check for
+  Peppol: BR-IG-... and BR-IP-... instead of BR-AF-... and BR-AG-...; BR-CO-09 compares whole country codes, accepts
+  SS and rejects EL (the list of 1.3.17 lacks it); the code lists BR-CL-... are those of the library (STN instead of
+  STD, EAS 9960 instead of 0219 and 0220, ICD 0249 to 0251, VATEX-ES-..., all note subject codes; B stays);
+  PEPPOL-COMMON-R040 requires 13 digits, R043 a first digit 0 or 1; R054, R055, R056-1, R056-2, R057 and DE-R-T02
+  are errors; PEPPOL-EN16931-P0100 accepts 389; SE-R-006 also needs the buyer in Sweden; GR-R-001-5 is gone.
+  Peppol 3.0.22 is not kept as a second rule set: until 2027-02-22, while 3.0.22 is still in force, the check
+  already judges by 3.1.0 (for example a Greek VAT identifier with EL or an 0088 address that is no GLN is rejected).
 
 ### Added
 - `TLandrixEInvoiceSpec.RuleSet` (`TLandrixEInvoiceRuleSet`): the rule set a target is checked against
-  (`ers_CEN1316` for XRechnung and Peppol, `ers_FacturX110` for Factur-X). Factur-X 1.10 names the IGIC and IPSI
-  rules BR-IG-... and BR-IP-... (BR-FXEXT-IG-01, BR-FXEXT-IP-01) instead of BR-AF-... and BR-AG-...;
+  (`ers_CEN1316` for XRechnung, `ers_CEN1317` for Peppol, `ers_FacturX110` for Factur-X). Factur-X 1.10 and
+  CEN 1.3.17 name the IGIC and IPSI rules BR-IG-... and BR-IP-... (Factur-X also BR-FXEXT-IG-01, BR-FXEXT-IP-01)
+  instead of BR-AF-... and BR-AG-...;
   `LandrixEInvoiceCheckRule` treats an identifier of another rule set as not applicable.
 - Compat adapter: `ZUGFeRDEN16931Version_260` and `ZUGFeRDExtendedVersion_260`; the detection returns them.
   `ZUGFeRDEN16931Version_250` and `ZUGFeRDExtendedVersion_250` are deprecated and write ZUGFeRD 2.6.
@@ -34,6 +44,12 @@ Supported invoice standards are documented per release.
   quantity) + charges - allowances, the difference rounded to the smallest currency unit at most 2 of them.
 - `tools/rulecheck/fx-rule-oracle.py`: negative oracle for the native Factur-X rules; mutants of the ZUGFeRD 2.6
   examples and the local CII examples, KoSIT (ZUGFeRD 2.6 configuration) against `RuleCheckProbe -levels`.
+
+- Peppol BIS 3.1.0 rules (warnings): PEPPOL-COMMON-R058 (Luxembourg VAT number), R059 (Luxembourg register number,
+  scheme 0240), R062 (Belgian VAT number), SK-R-001 to SK-R-007 (Slovakia: a corrected invoice 384 refers to the
+  preceding invoice, street, city and post code of seller and buyer); `LandrixEInvoiceLuxembourgVATValid` and
+  `LandrixEInvoiceLuxembourgMatriculeValid` in `LandrixEInvoiceIdentifiers`. The inferred cardinality rules
+  PEPPOL-EN16931-R141 to R276 have no rows: the writer meets them, or the rule on the missing value fires.
 
 ### Changed
 - Factur-X 1.10 rules: BR-CO-25 is a warning from BASIC WL to EXTENDED; BR-50 and BR-61 also apply when the account
@@ -48,6 +64,14 @@ Supported invoice standards are documented per release.
   Factur-X 1.10 Schematron. The Factur-X code asserts FX-SCH-A-... now number 375 (were 366).
 - German country and currency names from Unicode CLDR 49.0.0 (was 47.0.0); the rendered names stay the same. CLDR
   now has the German names of the currencies XCG and ZWG, so `tools/codelists/names-de.json` no longer carries them.
+- KoSIT module `bis` of `addons/kosit/install-kosit.ps1`: the rule files `CEN-EN16931-UBL.sch` and
+  `PEPPOL-EN16931-UBL.sch` of Peppol BIS Billing 3.1.0 (no longer `en16931-ubl.xml` and `NOTICE.md`); map
+  `CEN-EN16931-UBL.xslt` to `CEN-EN16931-UBL.sch` (docs/validation.md). KoSIT's Peppol BIS configuration is still
+  3.0.21; where 3.1.0 differs, the native validation follows 3.1.0.
+- LX-ID-06 leaves a GLN to PEPPOL-COMMON-R040 entirely when that rule was reported (it now checks the length
+  too).
+- Business case examples and the Workbench write the seller's Peppol address (scheme 0088) as a valid GLN
+  (`4000001000012`).
 - Oracle tools in `addons/java-tools/tools.json`: qpdf 12.4.3 (was 12.4.2) and Mustang 2.27.0 (was 2.26.0); the
   PDF oracle and the Mustang oracle give the same results. The Temurin runtime stays at 21.0.12.1: 21.0.13 has no
   Windows ARM64 build.

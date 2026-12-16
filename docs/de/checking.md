@@ -23,8 +23,10 @@ Fehler, bei denen `SaveTo*` verweigern würde. Überladungen gibt es für die dr
   BR-DEX-04 bis BR-DEX-08) (XRechnung). Jeder Verstoß ist ein Eintrag der Art
   `edk_RuleViolation` mit der Regelkennung in `RuleID`.
 - Kennungen und Prüfungen folgen dem Regelstand des Ziels (`Spec.RuleSet`), so wie seine offizielle
-  Konfiguration sie meldet: XRechnung und Peppol BIS nutzen CEN 1.3.16 (IGIC und IPSI: BR-AF-...,
-  BR-AG-...), Factur-X 1.10 einen eigenen Regelstand (BR-IG-..., BR-IP-..., BR-FXEXT-IG-01,
+  Konfiguration sie meldet: XRechnung nutzt CEN 1.3.16 (IGIC und IPSI: BR-AF-...,
+  BR-AG-...), Peppol BIS 3.1.0 CEN 1.3.17 (BR-IG-..., BR-IP-...; seiner Liste für BR-CO-09 fehlt
+  das griechische Präfix EL, eine USt-IdNr. mit EL verletzt die Regel dort), Factur-X 1.10 einen
+  eigenen Regelstand (BR-IG-..., BR-IP-..., BR-FXEXT-IG-01,
   BR-FXEXT-IP-01; BR-CO-25 ab BASIC WL als Warnung; BR-50 und BR-61 auch ganz ohne Konto).
   `CheckRule` mit einer Kennung eines anderen Regelstands liefert True (gilt nicht).
 - Für Factur-X die Codeprüfungen des Factur-X-Schematrons (FX-SCH-A-...) auf dem
@@ -63,21 +65,23 @@ XRechnung eine Warnung und in Peppol ein Fehler. Nicht jede Regel kann an dem sc
 Bibliothek schreibt: ein Prozentsatz, Grundbetrag, Bruttopreis oder eine Basismenge von 0 wird
 nicht geschrieben, und das Modell hält eine Steuersumme je Währung.
 
-Für Peppol werden auch die Regeln geprüft, die nur das Peppol-Schematron 3.0.22 enthält: die
+Für Peppol werden auch die Regeln geprüft, die nur das Peppol-Schematron 3.1.0 enthält: die
 übrigen PEPPOL-EN16931-Regeln (Bemerkungen, Profil, Typcodes, Befreiungsgrund-Codes, die
-Peppol-Codelisten), PEPPOL-COMMON-R040 bis R057 (Formate und Prüfziffern von Kennungen je Schema,
-z. B. GLN sowie norwegische, dänische, belgische, italienische, schwedische und australische
-Nummern) und die nationalen Regeln von Deutschland (DE-R-...), Dänemark, Griechenland, Island,
-Italien, den Niederlanden, Norwegen und Schweden. Eine nationale Regel gilt, wenn die
+Peppol-Codelisten), PEPPOL-COMMON-R040 bis R062 (Formate und Prüfziffern von Kennungen je Schema,
+z. B. GLN sowie norwegische, dänische, belgische, italienische, schwedische, australische und
+luxemburgische Nummern) und die nationalen Regeln von Deutschland (DE-R-...), Dänemark,
+Griechenland, Island, Italien, den Niederlanden, Norwegen, der Slowakei und Schweden. Eine nationale Regel gilt, wenn die
 Länderbedingung des Schematrons für das geschriebene Dokument zutrifft (das Präfix der USt-IdNr.
 oder das Land der Anschrift von Verkäufer und Käufer). Regeln, die der UBL-Writer immer erfüllt
 (etwa das Datumsformat oder die Spezifikationskennung), brauchen keine Prüfung. Maßstab sind die
 OpenPEPPOL-Unit-Tests des Release (`tools/rulecheck/peppol-oracle.py`).
 
-Die Codelistenregeln BR-CL-01 bis BR-CL-26 verwenden die Listen der Validatoren (XRechnung
-3.0.2, Peppol BIS 3.0.21). Sie sind etwas älter als die Codelisten der Bibliothek: die Währung
-STD gilt, STN nicht, CII nimmt das Land AN an und SS nicht, die Steuerkategorie B gilt, die
-EAS-Codes 0219 und 0220 gelten, und in UBL fehlen die 18 neuesten Betreffcodes für Bemerkungen.
+Die Codelistenregeln BR-CL-01 bis BR-CL-26 verwenden die Listen der Validatoren. Die von
+XRechnung 3.0.2 (CEN 1.3.16) sind etwas älter als die Codelisten der Bibliothek: die Währung STD
+gilt, STN nicht, CII nimmt das Land AN an und SS nicht, die EAS-Codes 0219 und 0220 gelten und
+9960 nicht, die neuesten ICD-Codes (0249 bis 0251) und die spanischen Befreiungsgrund-Codes
+(VATEX-ES-...) fehlen, und in UBL fehlen die 18 neuesten Betreffcodes für Bemerkungen. Die von
+Peppol BIS 3.1.0 (CEN 1.3.17) sind die Listen der Bibliothek. Beide nehmen die Steuerkategorie B an.
 Codes werden nach dem Entfernen umgebender Leerzeichen mit Unterscheidung von Groß- und
 Kleinschreibung verglichen, der Befreiungsgrund-Code (BR-CL-22) in Großbuchstaben und der
 MIME-Code (BR-CL-24) genau so, wie er geschrieben wird. XRechnung meldet BR-CL-21 und BR-CL-23 als Warnungen und, wenn die

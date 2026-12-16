@@ -134,6 +134,29 @@ function LandrixEInvoiceMod11Valid(const AValue: TLandrixEInvoiceString): Boolea
   Ziffern bestehen. }
 function LandrixEInvoiceBelgianEnterpriseValid(const AValue: TLandrixEInvoiceString): Boolean;
 
+{ Luxembourg VAT number (u:mod89-LU_VAT, PEPPOL-COMMON-R058): LU and eight
+  digits, the last two are the first six modulo 89 (with a leading zero).
+  AValue as the rule tests it (upper-case, normalize-space).
+  DE: Luxemburgische USt-IdNr. (u:mod89-LU_VAT, PEPPOL-COMMON-R058): LU und
+  acht Ziffern, die letzten beiden sind die ersten sechs modulo 89 (mit
+  fuehrender Null). AValue so, wie die Regel ihn prueft (upper-case,
+  normalize-space). }
+function LandrixEInvoiceLuxembourgVATValid(const AValue: TLandrixEInvoiceString): Boolean;
+
+{ Luxembourg register number of legal persons (Matricule,
+  u:check-lux-0240, scheme 0240): eleven digits, digits 5 and 6 a legal
+  form from 20 to 99, digit 11 the modulus 11 check digit of the first ten
+  (weights 5, 4, 3, 2, 7, 6, 5, 4, 3, 2; 11 minus the remainder, 0 for
+  remainder 0, no valid digit for remainder 1); legal form 24 also accepts
+  12 minus the remainder (1 for remainder 0, 0 for remainder 1).
+  DE: Luxemburgische Matrikelnummer juristischer Personen (u:check-lux-0240,
+  Schema 0240): elf Ziffern, Ziffern 5 und 6 eine Rechtsform von 20 bis 99,
+  Ziffer 11 die Modulus-11-Pruefziffer der ersten zehn (Gewichte 5, 4, 3,
+  2, 7, 6, 5, 4, 3, 2; 11 minus Rest, 0 bei Rest 0, keine gueltige Ziffer
+  bei Rest 1); Rechtsform 24 nimmt auch 12 minus Rest an (1 bei Rest 0, 0
+  bei Rest 1). }
+function LandrixEInvoiceLuxembourgMatriculeValid(const AValue: TLandrixEInvoiceString): Boolean;
+
 { Italian IPA code (u:checkCodiceIPA, scheme 0201): six ASCII letters or
   digits.
   DE: Italienischer IPA-Code (u:checkCodiceIPA, Schema 0201): sechs
@@ -452,6 +475,49 @@ begin
   for I := 1 to 8 do
     Remainder := (Remainder * 10 + DigitAt(AValue, I)) mod 97;
   Result := 97 - Remainder = DigitAt(AValue, 9) * 10 + DigitAt(AValue, 10);
+end;
+
+function LandrixEInvoiceLuxembourgVATValid(const AValue: TLandrixEInvoiceString): Boolean;
+var
+  I, Base: Integer;
+begin
+  Result := False;
+  if (Length(AValue) <> 10) or (Copy(AValue, 1, 2) <> 'LU') or not LandrixEInvoiceIsDigits(Copy(AValue, 3, 8), 8) then
+    Exit;
+  Base := 0;
+  for I := 3 to 8 do
+    Base := Base * 10 + DigitAt(AValue, I);
+  Result := Base mod 89 = DigitAt(AValue, 9) * 10 + DigitAt(AValue, 10);
+end;
+
+function LandrixEInvoiceLuxembourgMatriculeValid(const AValue: TLandrixEInvoiceString): Boolean;
+const
+  Weights: array[1..10] of Integer = (5, 4, 3, 2, 7, 6, 5, 4, 3, 2);
+var
+  I, Sum, Remainder, LegalForm, Check, Expected11, Expected12: Integer;
+begin
+  Result := False;
+  if not LandrixEInvoiceIsDigits(AValue, 11) then
+    Exit;
+  LegalForm := DigitAt(AValue, 5) * 10 + DigitAt(AValue, 6);
+  if LegalForm < 20 then
+    Exit;
+  Sum := 0;
+  for I := 1 to 10 do
+    Sum := Sum + DigitAt(AValue, I) * Weights[I];
+  Remainder := Sum mod 11;
+  if Remainder = 0 then
+    Expected11 := 0
+  else
+    Expected11 := 11 - Remainder;
+  if Remainder = 0 then
+    Expected12 := 1
+  else if Remainder = 1 then
+    Expected12 := 0
+  else
+    Expected12 := 12 - Remainder;
+  Check := DigitAt(AValue, 11);
+  Result := (Check = Expected11) or ((LegalForm = 24) and (Check = Expected12));
 end;
 
 function LandrixEInvoiceCodiceIPAValid(const AValue: TLandrixEInvoiceString): Boolean;
