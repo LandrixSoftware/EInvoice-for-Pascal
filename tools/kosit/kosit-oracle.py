@@ -31,8 +31,10 @@ build/kosit-oracle/rep-gen/, the longest path has about 250 characters).
 (*-ubl-30x.xml, *-cii-30x.xml of build/<toolchain>/cross, cases and sweep;
 --toolchain, default fpc322-linux), copied to build/kosit-oracle/outputs/
 with the folder as prefix.
---corpus peppol runs the Peppol BIS configuration of addons/java-tools
-(validator-configuration-bis) instead: the Peppol examples (the corpus
+--corpus peppol runs a Peppol BIS 3.1.0 configuration instead (KoSIT's
+validator-configuration-bis of addons/java-tools with the Schematron steps
+of 3.1.0, built by tools/kosit/make-bis-config.py into
+build/kosit-bis-3.1.0/; run it first): the Peppol examples (the corpus
 peppol of tools/testdata/sync-local.py), the documents of the OpenPEPPOL
 unit tests (as tools/rulecheck/peppol-oracle.py writes them, copied to
 build/kosit-oracle/peppol-unit/), the Peppol files of a test run
@@ -141,7 +143,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 TOOLS = os.path.join(REPO, "addons", "java-tools")
 CONFIG = os.path.join(TOOLS, "validator-configuration-xrechnung")
-CONFIG_BIS = os.path.join(TOOLS, "validator-configuration-bis")
+# KoSIT publishes no BIS configuration for Peppol BIS 3.1.0: tools/kosit/make-bis-config.py builds one
+CONFIG_BIS = os.path.join(REPO, "build", "kosit-bis-3.1.0")
 CONFIG_ZF = os.path.join(TOOLS, "validator-configuration-zugferd")
 LOCAL = os.path.join(REPO, "tests", "data", "local", "kosit")
 INSTANCES = os.path.join(LOCAL, "instances")
@@ -575,6 +578,8 @@ AUTO_CONFIGS = [("zugferd", CONFIG_ZF), ("peppol", CONFIG_BIS), ("xrechnung", CO
 
 def check_auto(args):
     """--corpus auto: the candidates of KoSIT and of the probe agree."""
+    if not os.path.isfile(os.path.join(CONFIG_BIS, "scenarios.xml")):
+        sys.exit("missing %s: run tools/kosit/make-bis-config.py" % CONFIG_BIS)
     for path in (PEPPOL_EXAMPLES, ZF_EXAMPLES):
         if not os.path.isdir(path):
             sys.exit("missing examples: run tools/testdata/sync-local.py")
@@ -722,6 +727,8 @@ def main():
     if args.corpus in ("peppol", "all"):
         if not os.path.isfile(PEPPOL_RULES) or not os.path.isdir(PEPPOL_EXAMPLES):
             sys.exit("missing Peppol schematron or examples: run tools/testdata/sync-local.py")
+        if not os.path.isfile(os.path.join(CONFIG_BIS, "scenarios.xml")):
+            sys.exit("missing %s: run tools/kosit/make-bis-config.py" % CONFIG_BIS)
         mutants = os.path.join(OUT, "peppol-mutants")
         make_mutants(mutants, PEPPOL_MUTANTS, PEPPOL_EXAMPLES)
         unit = os.path.join(OUT, "peppol-unit")

@@ -32,6 +32,20 @@
       "unpack": true
     },
     {
+      "name": "iso-schematron",
+      "url": "https://raw.githubusercontent.com/Schematron/schematron/84dd04ebb9eca596257e7277f3d86816e8d8f476/trunk/ant-schematron/code/resource/xslt/iso_svrl_for_xslt2.xsl",
+      "file": "iso_svrl_for_xslt2.xsl",
+      "sha256": "8bc20809aa8eb46aa1e18b1cd7219a451f4588643d9440da3d4b0c076f47213e",
+      "dir": "iso-schematron/svrl"
+    },
+    {
+      "name": "iso-schematron",
+      "url": "https://raw.githubusercontent.com/Schematron/schematron/84dd04ebb9eca596257e7277f3d86816e8d8f476/trunk/ant-schematron/code/resource/xslt/iso_schematron_skeleton_for_saxon.xsl",
+      "file": "iso_schematron_skeleton_for_saxon.xsl",
+      "sha256": "2ae7da140a15bc6630327c1371ff095701029b66d5653978bcf19b7d8295630c",
+      "dir": "iso-schematron/skeleton"
+    },
+    {
       "name": "validator-configuration-zugferd",
       "url": "https://github.com/LandrixSoftware/validator-configuration-zugferd/releases/download/validation-configuration-zugferd-2.6/validation-configuration-zugferd-2.6-2027-01-04.zip",
       "file": "validation-configuration-zugferd-2.6-2027-01-04.zip",

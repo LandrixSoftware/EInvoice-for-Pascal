@@ -17,8 +17,9 @@ Eine bekannte Ausnahme: Die Peppol-Regeldateien (`CEN-EN16931-UBL.sch` mit den E
 und `PEPPOL-EN16931-UBL.sch`) sind die von Peppol BIS Billing 3.1.0 (OpenPEPPOL, Dezember 2026,
 verpflichtend ab 22.02.2027), die Peppol-BIS-Konfiguration von KoSIT dagegen noch 3.0.21. Wo sich
 die Regeln von 3.1.0 und 3.0.21 unterscheiden (neue und strengere Regeln, andere Codelisten), folgt
-das Urteil 3.1.0 und nicht dem KoSIT-Validator mit seiner Konfiguration. Das gilt, bis KoSIT eine
-neuere Konfiguration veröffentlicht.
+das Urteil 3.1.0 und nicht dem KoSIT-Validator mit seiner Konfiguration. Mit den 3.1.0-Regeln in
+seiner Konfiguration kommt der KoSIT-Validator zu denselben Urteilen und Berichten (in den Tests des
+Repositorys geprüft). Das gilt, bis KoSIT eine neuere Konfiguration veröffentlicht.
 
 > **Vorschau.** Dokumentvalidierung, Berichte und Darstellung der Rechnung liegen in Units mit
 > der Markierung `API: internal` (`LandrixEInvoiceValidator`, `LandrixEInvoiceValidation`,

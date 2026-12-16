@@ -17,7 +17,9 @@ One known exception: the Peppol rule files (`CEN-EN16931-UBL.sch` with the EN 16
 `PEPPOL-EN16931-UBL.sch`) are those of Peppol BIS Billing 3.1.0 (OpenPEPPOL, December 2026,
 mandatory from 2027-02-22), while KoSIT's Peppol BIS configuration is still 3.0.21. Where the rules
 of 3.1.0 differ from 3.0.21 (new and stricter rules, other code lists), the verdict follows 3.1.0, not
-the KoSIT validator with its configuration. This lasts until KoSIT publishes a newer configuration.
+the KoSIT validator with its configuration. With the 3.1.0 rules in its configuration instead, the KoSIT
+validator gives the same verdicts and reports (checked in the repository's tests). This lasts until KoSIT
+publishes a newer configuration.
 
 > **Preview.** Document validation, the reports and the invoice rendering live in units marked
 > `API: internal` (`LandrixEInvoiceValidator`, `LandrixEInvoiceValidation`,

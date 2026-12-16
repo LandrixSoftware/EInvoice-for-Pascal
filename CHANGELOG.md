@@ -42,6 +42,9 @@ Supported invoice standards are documented per release.
   schematron of Factur-X 1.10 no longer has CII-SR-465/466 (rule key `Party.ContactDepartmentWithName`).
 - BR-FXEXT-CO-32 (Factur-X 1.10 EXTENDED, warning): the net amount of a DETAIL line equals quantity x (net price / base
   quantity) + charges - allowances, the difference rounded to the smallest currency unit at most 2 of them.
+- `tools/kosit/make-bis-config.py`: builds a KoSIT validator configuration for Peppol BIS 3.1.0 (KoSIT publishes
+  BIS only up to 3.0.21) by compiling the 3.1.0 Schematron with the ISO Schematron skeleton (new in
+  `addons/java-tools/tools.json`); `kosit-oracle.py --corpus peppol` runs against it and needs no exceptions.
 - `tools/rulecheck/fx-rule-oracle.py`: negative oracle for the native Factur-X rules; mutants of the ZUGFeRD 2.6
   examples and the local CII examples, KoSIT (ZUGFeRD 2.6 configuration) against `RuleCheckProbe -levels`.
 
