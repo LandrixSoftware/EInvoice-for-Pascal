@@ -77,6 +77,61 @@ error rejects the PDF anyway.
 | LX-PDF-12 | warning | the PDF/A check stopped before it was complete | 0.9.0-beta.3 |
 | LX-PDF-13 | warning | the file has bytes before `%PDF-` (at most 1024, which PDF readers accept; ISO 32000-2, 7.5.2 wants the header first); also for a PDF/A-4 claim, which the PDF/A check does not cover, and when the PDF cannot be read | 0.9.0-beta.3 |
 
+### Severities that differ from Factur-X 1.10
+
+Factur-X 1.10 makes BR-HYBRID-19 and BR-HYBRID-20 fatal. The checker reports them under their
+identifiers in `pdfEmbedding`, but:
+
+- BR-HYBRID-19 (other embedded files): a format that is not one of chapter 6.4 (PDF, TXT, GIF,
+  TIFF, JPG, CSV, XML, JSON, XLS, XLSX, ODS) is a **warning**; PDFs with such attachments, PNG
+  images for example, are common in practice, including the official ZUGFeRD 2.6 examples. A
+  missing MIME type (`/Subtype`), or one that contradicts the content, is an **error**. Each
+  stream is checked once; the invoice itself is checked by BR-HYBRID-12.
+
+  The format is taken from the content, not from the file name, in this order: XML (a root
+  element); text, if the type is a text type (so a CSV line `GIF89a;...` stays text); the
+  signatures of GIF, TIFF (also BigTIFF), JPEG and PNG, an OLE container, a zip container (ODS if
+  its first entry is `mimetype`, stored, without extra field, with exactly the ODS type, its size in the header or after the data; XLSX if
+  its central directory, or without one its chain of local headers, has an entry
+  `xl/workbook.xml`); PDF (`%PDF-` within the first 1024 bytes; for text content only at the start,
+  unless the type is `application/pdf`); text (no control characters other than TAB, LF, FF, CR
+  and SUB in the first 64 KB, or a UTF-16 byte order mark; JSON if it starts with `{` or `[`).
+  Anything else is not recognised. The type is compared in lower case without parameters and outer blanks or
+  tabs.
+
+  The type names a format: `application/pdf`, `image/gif`, `image/tiff`, `image/jpeg`,
+  `image/png` (also the aliases `application/x-pdf`, `image/tif`, `image/x-tiff`, `image/jpg`,
+  `image/pjpeg`, `image/x-png`), `application/vnd.ms-excel` (XLS),
+  `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` (XLSX),
+  `application/vnd.oasis.opendocument.spreadsheet` (ODS), a text type (`text/*`,
+  `application/xml`, `application/json`, `application/csv`, `application/edifact`, `*+xml`,
+  `*+json`), or another format. Only a sure contradiction is an error: content with a PDF, GIF,
+  TIFF, JPEG or PNG signature declared as anything but its format; one of these five formats
+  declared for content without its signature; text declared as XLS, XLSX or ODS; an OLE
+  container declared as PDF, an image, ODS or text; a zip container declared as PDF, an image,
+  XLS or text, an XLSX one also as ODS and an ODS one as XLSX. Where the content alone does not
+  decide, the type does: an OLE container is XLS with the XLS type (or an encrypted XLSX with the
+  XLSX type), a zip container is XLSX or ODS only as detected above and with that type, text is
+  TXT, CSV, XML or JSON (or a complementary EDIFACT representation) with `text/plain`, `text/csv`,
+  `application/csv`, `text/xml`, `application/xml`, `application/json` or `application/edifact`.
+  An XLSX or ODS without a type gets only the missing-type error. Everything else gets the format
+  warning: other formats (PNG, other zip containers, content not
+  recognised) and text with another type (`text/html`, `image/svg+xml`,
+  `application/octet-stream`). For a container, text or content not recognised, a contradicting
+  type gives the error alone.
+- BR-HYBRID-20 (complementary representations): a UBL invoice besides the CII invoice, or an
+  EDIFACT interchange (text that starts with `UNB`, the data element separator, a syntax
+  identifier `UNO` plus a letter and the component separator; the separators of a service string
+  advice `UNA` before it, else `+` and `:`), named otherwise than `factur-xubl.xml` or
+  `factur-xedifact.edi` (in `/F` or `/UF`, any case) is a **warning**, not a second invoice
+  (BR-HYBRID-16), as an unrelated UBL document cannot be told apart. A second invoice stays a
+  second invoice: an invoice XML or EDIFACT interchange with an invoice name (`factur-x.xml`,
+  `xrechnung.xml`, `zugferd-invoice.xml`) in `/F` or `/UF`, a UBL invoice besides a primary file
+  that is no CII invoice (unless it is named `factur-xubl.xml` in `/F` and `/UF`), a CII invoice
+  under a complementary name, and any invoice XML named `factur-xedifact.edi` besides no CII
+  invoice. Under a complementary name only a CII invoice can be the primary invoice; a UBL invoice
+  named so alone leaves the PDF without one (BR-HYBRID-16).
+
 ## LX-ID: identifiers and characters (advisory)
 
 Hints of the advisory checks (family `eaf_Identifiers`, on by default): characters (LX-ID-01 to

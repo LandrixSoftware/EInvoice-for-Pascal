@@ -2036,6 +2036,414 @@ begin
     CheckEquals(0, Errors, Msg + ': errors');
 end;
 
+{ The reference invoice and one more file AName (a supplement listed in
+  /AF) with the MIME type AMime ('' for no /Subtype) and the content AData. }
+function OtherFilePdf(const AName, AMime, AData: AnsiString): AnsiString;
+var
+  O: TPdfOffsets;
+  Dict: AnsiString;
+  I: Integer;
+begin
+  Dict := '/Type /EmbeddedFile';
+  if AMime <> '' then
+  begin
+    Dict := Dict + ' /Subtype /';
+    for I := 1 to Length(AMime) do
+      case AMime[I] of
+        '/': Dict := Dict + '#2F';
+        ';': Dict := Dict + '#3B';
+        ' ': Dict := Dict + '#20';
+        #9: Dict := Dict + '#09';
+      else
+        Dict := Dict + AMime[I];
+      end;
+  end;
+  O := NoOffsets;
+  Result := PdfHeader;
+  AddObj(Result, O, 1, '<< /Type /Catalog /Pages 2 0 R /Names << /EmbeddedFiles << /Names [(factur-x.xml) 4 0 R ' +
+    '(' + AName + ') 6 0 R] >> >> /AF [4 0 R 6 0 R] >>');
+  AddObj(Result, O, 2, PagesBody);
+  AddObj(Result, O, 3, PageBody);
+  AddObj(Result, O, 4, GoodSpec);
+  AddObj(Result, O, 5, StreamBody(GoodStream, CheckXml));
+  AddObj(Result, O, 6, '<< /Type /Filespec /F (' + AName + ') /UF (' + AName + ') /EF << /F 7 0 R >> ' +
+    '/AFRelationship /Supplement >>');
+  AddObj(Result, O, 7, StreamBody(Dict, AData));
+  Finish(Result, O, 8, '');
+end;
+
+{ Number of findings of rule ARule with severity ASeverity. }
+function SeverityCount(AResult: TLandrixEInvoicePdfCheckResult; const ARule: string;
+  ASeverity: TLandrixEInvoiceDiagnosticSeverity): Integer;
+var
+  I: Integer;
+begin
+  Result := 0;
+  for I := 0 to Integer(AResult.Diagnostics.Count) - 1 do
+    if (string(AResult.Diagnostics[I].RuleID) = ARule) and (AResult.Diagnostics[I].Severity = ASeverity) then
+      Inc(Result);
+end;
+
+{ CheckOnly for a warning of ARule. }
+procedure CheckWarning(R: TLandrixEInvoicePdfCheckResult; const APdf: AnsiString; const ARule, AText, Msg: string);
+begin
+  CheckOnly(R, APdf, eps_Passed, ARule, AText, Msg);
+  CheckEquals(1, SeverityCount(R, ARule, eds_Warning), Msg + ': a warning');
+end;
+
+{ No level 2 finding for the reference invoice with the file AName. }
+procedure CheckNoOther(R: TLandrixEInvoicePdfCheckResult; const AName, AMime, AData: AnsiString;
+  const Msg: string);
+begin
+  RunCheck(OtherFilePdf(AName, AMime, AData), R);
+  Check(R.Status[epl_Embedding] = eps_Passed, Msg + ': ' + StatusText(R));
+  CheckEquals(0, EmbeddingCount(R), Msg + ', no finding: ' + StatusText(R));
+end;
+
+{ BR-HYBRID-19 and -20: the other files. }
+procedure TestCheckAttachments;
+const
+  PdfData = PdfHeader;
+  UblXml = '<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"/>';
+  XlsxMime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  OdsMime = 'application/vnd.oasis.opendocument.spreadsheet';
+var
+  R: TLandrixEInvoicePdfCheckResult;
+  Zip, PngData, OleData, JpegData, Pdf, Other: AnsiString;
+  O: TPdfOffsets;
+  I: Integer;
+  OtherText: string;
+begin
+  { built at run time: bytes above $7F in a literal are not bytes on every
+    compiler }
+  PngData := HexToBytes('89504E470D0A1A0A0000000D49484452');
+  OleData := HexToBytes('D0CF11E0A1B11AE10000');
+  JpegData := HexToBytes('FFD8FFE000104A464946');
+  R := TLandrixEInvoicePdfCheckResult.Create;
+  try
+    { the formats of chapter 6.4 with their MIME types }
+    CheckNoOther(R, 'z.pdf', 'application/pdf', PdfData, 'PDF');
+    CheckNoOther(R, 'z.gif', 'image/gif', 'GIF89a'#1#0#1#0, 'GIF');
+    CheckNoOther(R, 'z.tif', 'image/tiff', 'II*'#0#8#0#0#0, 'TIFF little endian');
+    CheckNoOther(R, 'z.tif', 'image/tiff', 'MM'#0'*'#0#0#0#8, 'TIFF big endian');
+    CheckNoOther(R, 'z.jpg', 'image/jpeg', JpegData, 'JPEG');
+    CheckNoOther(R, 'z.jpg', 'image/jpeg', JpegData + '%PDF-1.7', 'JPEG with %PDF- in it');
+    CheckNoOther(R, 'z.jpg', 'image/jpg', JpegData, 'JPEG with an alias');
+    CheckNoOther(R, 'z.tif', 'image/tiff', 'II+'#0#8#0#0#0, 'BigTIFF');
+    CheckNoOther(R, 'z.xlsx', XlsxMime, OleData, 'encrypted XLSX');
+    CheckNoOther(R, 'z.tif', ' image/tiff'#9'; a=b', 'MM'#0'*'#0#0#0#8, 'type with blanks, a tab and a parameter');
+    { a zip with a workbook stored inside it: no workbook of its own }
+    Zip := 'PK'#3#4#20#0#0#0#0#0#0#0#0#0#0#0#0#0#45#0#0#0#45#0#0#0#11#0#0#0'report.xlsx' +
+      'PK'#3#4#20#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#15#0#0#0'xl/workbook.xml';
+    CheckWarning(R, OtherFilePdf('z.zip', OdsMime, Zip), 'BR-HYBRID-19', '"z.zip" is a zip container', 'nested workbook');
+    { the central directory names the entries }
+    Zip := 'PK'#3#4#20#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#5#0#0#0'a.txt' +
+      'PK'#1#2#20#0#20#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#15#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0'xl/workbook.xml' +
+      'PK'#5#6#0#0#0#0#1#0#1#0#61#0#0#0#35#0#0#0#0#0;
+    CheckNoOther(R, 'z.xlsx', XlsxMime, Zip, 'workbook in the central directory');
+    { an ODS with a data descriptor }
+    CheckNoOther(R, 'z.ods', OdsMime, 'PK'#3#4#10#0#8#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#8#0#0#0'mimetype' +
+      OdsMime + 'PK'#7#8#0#0#0#0#46#0#0#0#46#0#0#0, 'ODS with a data descriptor');
+    CheckNoOther(R, 'z.ods', OdsMime, 'PK'#3#4#10#0#8#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#8#0#0#0'mimetype' +
+      OdsMime + #$7F#0#0#0#46#0#0#0#46#0#0#0, 'ODS with a data descriptor without signature');
+    CheckWarning(R, OtherFilePdf('z.ods', OdsMime, 'PK'#3#4#10#0#8#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#8#0#0#0 +
+      'mimetype' + OdsMime + #10'PK'#7#8#0#0#0#0#47#0#0#0#47#0#0#0), 'BR-HYBRID-19', '"z.ods" is a zip container',
+      'ODS type with a line feed');
+    CheckWarning(R, OtherFilePdf('z.ots', OdsMime, 'PK'#3#4#10#0#8#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#8#0#0#0 +
+      'mimetype' + OdsMime + '-template'), 'BR-HYBRID-19', '"z.ots" is a zip container', 'ODS template');
+    { a zip comment with the signature of the end record }
+    Zip := 'PK'#3#4#20#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#5#0#0#0'a.txt' +
+      'PK'#1#2#20#0#20#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#15#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0'xl/workbook.xml' +
+      'PK'#5#6#0#0#0#0#1#0#1#0#61#0#0#0#35#0#0#0#22#0'PK'#5#6'                  ';
+    CheckNoOther(R, 'z.xlsx', XlsxMime, Zip, 'end record signature in the comment');
+    Zip := Copy(Zip, 1, Length(Zip) - 18) + #0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0;
+    CheckNoOther(R, 'z.xlsx', XlsxMime, Zip, 'empty end record in the comment');
+    { XLSX without a type: the missing type only }
+    CheckOnly(R, OtherFilePdf('z.xlsx', '', 'PK'#3#4#20#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#15#0#0#0 +
+      'xl/workbook.xml'), eps_Failed, 'BR-HYBRID-19', 'has no MIME type', 'XLSX without type');
+    { an OLE container without a type: not XLS, and the type is missing }
+    RunCheck(OtherFilePdf('z.xls', '', OleData), R);
+    CheckEquals(1, SeverityCount(R, 'BR-HYBRID-19', eds_Warning), 'OLE without type, format: ' + StatusText(R));
+    CheckEquals(1, SeverityCount(R, 'BR-HYBRID-19', eds_Error), 'OLE without type, MIME type');
+    CheckEquals(2, EmbeddingCount(R), 'OLE without type, nothing else: ' + StatusText(R));
+    { a second file specification of an attachment: its content is checked once }
+    O := NoOffsets;
+    Pdf := PdfHeader;
+    AddObj(Pdf, O, 1, '<< /Type /Catalog /Pages 2 0 R /Names << /EmbeddedFiles << /Names [(factur-x.xml) 4 0 R ' +
+      '(z.png) 6 0 R (z2.png) 8 0 R] >> >> /AF [4 0 R 6 0 R 8 0 R] >>');
+    AddObj(Pdf, O, 2, PagesBody);
+    AddObj(Pdf, O, 3, PageBody);
+    AddObj(Pdf, O, 4, GoodSpec);
+    AddObj(Pdf, O, 5, StreamBody(GoodStream, CheckXml));
+    AddObj(Pdf, O, 6, '<< /Type /Filespec /F (z.png) /UF (z.png) /EF << /F 7 0 R >> /AFRelationship /Supplement >>');
+    AddObj(Pdf, O, 7, StreamBody('/Type /EmbeddedFile /Subtype /image#2Fpng', PngData));
+    AddObj(Pdf, O, 8, '<< /Type /Filespec /F (z2.png) /UF (z2.png) /EF << /F 7 0 R >> /AFRelationship /Supplement >>');
+    Finish(Pdf, O, 9, '');
+    RunCheck(Pdf, R);
+    CheckEquals(1, Findings(R, 'BR-HYBRID-19', 'is PNG'), 'shared PNG stream, once: ' + StatusText(R));
+    CheckEquals(1, EmbeddingCount(R), 'shared PNG stream, nothing else: ' + StatusText(R));
+    CheckNoOther(R, 'z.xls', 'application/vnd.ms-excel', OleData, 'XLS');
+    Zip := 'PK'#3#4#20#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#15#0#0#0'xl/workbook.xml';
+    CheckNoOther(R, 'z.xlsx', XlsxMime, Zip, 'XLSX');
+    Zip := 'PK'#3#4#10#0#0#0#0#0#0#0#0#0#0#0#0#0#46#0#0#0#46#0#0#0#8#0#0#0'mimetype' + OdsMime;
+    CheckNoOther(R, 'z.ods', OdsMime, Zip, 'ODS');
+    CheckNoOther(R, 'z.json', 'application/json', ' {"a": 1}', 'JSON');
+    CheckNoOther(R, 'z.csv', 'text/csv; charset=UTF-8', 'a;b'#13#10'1;2'#13#10, 'CSV with a parameter');
+    CheckNoOther(R, 'z.txt', 'Text/Plain', HexToBytes('EFBBBF') + 'Hinweis'#9'1'#12, 'text, MIME type in any case');
+    CheckNoOther(R, 'z.txt', 'text/plain', HexToBytes('FFFE6100'), 'UTF-16 text');
+    CheckNoOther(R, 'z.txt', 'text/plain', '', 'empty text');
+    CheckNoOther(R, 'z.xml', 'application/xml', '<a/>', 'XML');
+    { XML, JSON and text cannot always be told apart by content }
+    CheckNoOther(R, 'z.json', 'text/plain', '[1]', 'JSON as text');
+    CheckNoOther(R, 'z.csv', 'text/xml', 'a;b', 'CSV as XML');
+
+    { a format the specification does not list: a warning }
+    CheckWarning(R, OtherFilePdf('z.png', 'image/png', PngData), 'BR-HYBRID-19',
+      '"z.png" is PNG, not a format', 'PNG');
+    CheckWarning(R, OtherFilePdf('z.doc', 'application/msword', OleData), 'BR-HYBRID-19',
+      '"z.doc" is an OLE container declared as application/msword, not a format', 'Word');
+    CheckWarning(R, OtherFilePdf('z.xls', 'application/vnd.ms-foo', OleData), 'BR-HYBRID-19',
+      '"z.xls" is an OLE container', 'OLE with another Office type');
+    Zip := 'PK'#3#4#20#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#17#0#0#0'word/document.xml';
+    CheckWarning(R, OtherFilePdf('z.docx', 'application/zip', Zip), 'BR-HYBRID-19',
+      '"z.docx" is a zip container', 'DOCX');
+    CheckWarning(R, OtherFilePdf('z.bin', 'application/octet-stream', #1#2#3), 'BR-HYBRID-19',
+      'The format of the embedded file "z.bin" is not recognised', 'unknown content');
+    CheckWarning(R, OtherFilePdf('z.bin', 'text/plain', #1#2#3), 'BR-HYBRID-19',
+      '"z.bin" is not recognised', 'unknown content as text');
+    Zip := 'PK'#3#4#20#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#15#0#0#0'xl/workbook.xml';
+    CheckWarning(R, OtherFilePdf('z.xlsm', 'application/vnd.ms-excel.sheet.macroEnabled.12', Zip), 'BR-HYBRID-19',
+      '"z.xlsm" is XLSX declared as application/vnd.ms-excel.sheet.macroEnabled.12, not with the MIME type of a format',
+      'XLSM');
+    { text types the list does not name, with fitting content }
+    CheckWarning(R, OtherFilePdf('z.htm', 'text/html', 'Hinweis'), 'BR-HYBRID-19',
+      '"z.htm" is text declared as text/html, not a format', 'HTML');
+    CheckWarning(R, OtherFilePdf('z.svg', 'image/svg+xml', '<svg/>'), 'BR-HYBRID-19',
+      '"z.svg" is XML declared as image/svg+xml', 'SVG');
+    CheckWarning(R, OtherFilePdf('z.txt', 'application/octet-stream', 'Hinweis'), 'BR-HYBRID-19',
+      '"z.txt" is text declared as application/octet-stream', 'text as octet stream');
+
+    { a MIME type that does not correspond to the content: an error }
+    CheckOnly(R, OtherFilePdf('z.pdf', 'application/octet-stream', PdfData), eps_Failed, 'BR-HYBRID-19',
+      'The MIME type application/octet-stream of the embedded file "z.pdf" does not correspond to its content (PDF)',
+      'PDF as octet stream');
+    CheckOnly(R, OtherFilePdf('z.pdf', 'text/plain', 'junk' + PdfData + #1#2), eps_Failed, 'BR-HYBRID-19',
+      '"z.pdf" does not correspond to its content (PDF)', 'PDF after bytes before the header');
+    CheckOnly(R, OtherFilePdf('z.zip', 'application/pdf', Zip), eps_Failed, 'BR-HYBRID-19',
+      'does not correspond to its content (XLSX)', 'zip as PDF');
+    CheckOnly(R, OtherFilePdf('z.xlsx', 'application/vnd.oasis.opendocument.spreadsheet', Zip), eps_Failed,
+      'BR-HYBRID-19', 'does not correspond to its content', 'XLSX as ODS');
+    CheckOnly(R, OtherFilePdf('z.ods', XlsxMime, 'PK'#3#4#10#0#0#0#0#0#0#0#0#0#0#0#0#0#46#0#0#0#46#0#0#0#8#0#0#0'mimetype' +
+      OdsMime), eps_Failed, 'BR-HYBRID-19', 'does not correspond to its content', 'ODS as XLSX');
+    CheckOnly(R, OtherFilePdf('z.zip', 'application/pdf', 'PK'#3#4'other'), eps_Failed, 'BR-HYBRID-19',
+      'does not correspond to its content (a zip container)', 'other zip as PDF');
+    CheckOnly(R, OtherFilePdf('z.pdf', 'application/pdf', #1#2#3), eps_Failed, 'BR-HYBRID-19',
+      'does not correspond to its content (a format not recognised)', 'no PDF signature');
+    CheckOnly(R, OtherFilePdf('z.pdf', 'application/pdf', 'Hinweis'), eps_Failed, 'BR-HYBRID-19',
+      '/EF/F/Subtype The MIME type application/pdf', 'text as PDF');
+    CheckOnly(R, OtherFilePdf('z.jpg', 'image/png', JpegData), eps_Failed, 'BR-HYBRID-19',
+      'does not correspond to its content (JPEG)', 'JPEG as PNG');
+    CheckOnly(R, OtherFilePdf('z.pdf', '', PdfData), eps_Failed, 'BR-HYBRID-19',
+      '"z.pdf" has no MIME type', 'no MIME type');
+    O := NoOffsets;
+    Pdf := PdfHeader;
+    AddObj(Pdf, O, 1, '<< /Type /Catalog /Pages 2 0 R /Names << /EmbeddedFiles << /Names [(factur-x.xml) 4 0 R ' +
+      '(z.bin) 6 0 R] >> >> /AF [4 0 R 6 0 R] >>');
+    AddObj(Pdf, O, 2, PagesBody);
+    AddObj(Pdf, O, 3, PageBody);
+    AddObj(Pdf, O, 4, GoodSpec);
+    AddObj(Pdf, O, 5, StreamBody(GoodStream, CheckXml));
+    AddObj(Pdf, O, 6, '<< /Type /Filespec /F (z.bin) /UF (z.bin) /EF << /F 7 0 R >> /AFRelationship /Supplement >>');
+    AddObj(Pdf, O, 7, StreamBody('/Type /EmbeddedFile /Filter /FlateDecode', 'not deflated'));
+    Finish(Pdf, O, 8, '');
+    RunCheck(Pdf, R);
+    CheckEquals(1, Findings(R, 'BR-HYBRID-19', '"z.bin" has no MIME type'), 'no MIME type, not decodable: ' +
+      StatusText(R));
+    { both }
+    RunCheck(OtherFilePdf('z.png', 'application/octet-stream', PngData), R);
+    CheckEquals(1, EmbeddingErrors(R), 'PNG as octet stream, the MIME type: ' + StatusText(R));
+    CheckEquals(2, Findings(R, 'BR-HYBRID-19', '"z.png"'), 'PNG as octet stream, format and MIME type');
+    CheckEquals(2, EmbeddingCount(R), 'PNG as octet stream, nothing else: ' + StatusText(R));
+    { where the type decides the format, the contradiction alone }
+    CheckOnly(R, OtherFilePdf('z.xls', 'application/pdf', OleData), eps_Failed, 'BR-HYBRID-19',
+      'does not correspond to its content (an OLE container)', 'OLE as PDF');
+
+    { BR-HYBRID-20: UBL and EDIFACT under another name; a warning, not a
+      second invoice }
+    CheckWarning(R, OtherFilePdf('invoice-ubl.xml', 'text/xml', UblXml), 'BR-HYBRID-20',
+      'The embedded UBL invoice "invoice-ubl.xml" is not named factur-xubl.xml', 'UBL under another name');
+    CheckWarning(R, OtherFilePdf('order.edi', 'text/plain', #13#10'UNB+UNOC:3+a+b'''), 'BR-HYBRID-20',
+      'The embedded EDIFACT interchange "order.edi" is not named factur-xedifact.edi', 'EDIFACT under another name');
+    CheckNoOther(R, 'note.txt', 'text/plain', 'UNBEKANNT', 'text that is no EDIFACT');
+    CheckNoOther(R, 'note.txt', 'text/plain', 'UNAVAILABLE ITEMS', 'text that is no EDIFACT, UNA');
+    CheckNoOther(R, 'note.txt', 'text/plain', 'UNB: University', 'text that is no EDIFACT, UNB');
+    CheckWarning(R, OtherFilePdf('order.edi', 'text/plain', 'UNA:*.? ''UNB*UNOC:3*a*b'''), 'BR-HYBRID-20',
+      '"order.edi" is not named factur-xedifact.edi', 'EDIFACT with other separators');
+    CheckWarning(R, OtherFilePdf('order.edi', 'text/plain', 'UNA:+.? ''' + #10'UNB+UNOC:3+a+b'''), 'BR-HYBRID-20',
+      '"order.edi" is not named factur-xedifact.edi', 'EDIFACT with UNA under another name');
+    CheckNoOther(R, 'factur-xedifact.edi', 'application/EDIFACT', 'UNB+UNOC:3+a+b''', 'EDIFACT with its type');
+    { text that starts like a binary format, declared as text }
+    CheckNoOther(R, 'z.csv', 'text/csv', 'GIF89a;12'#13#10, 'CSV starting with GIF89a');
+    CheckNoOther(R, 'z.txt', 'text/plain', '%PDF-Dokumentation', 'text starting with %PDF-');
+    { a printable PDF after a prefix, declared as PDF }
+    CheckNoOther(R, 'z.pdf', 'application/pdf', #10'%PDF-1.7'#10'1 0 obj', 'printable PDF after a prefix');
+    { a zip entry name inside another name is no workbook }
+    CheckWarning(R, OtherFilePdf('z.zip', XlsxMime,
+      'PK'#3#4#20#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#0#22#0#0#0'backup/xl/workbook.xml'), 'BR-HYBRID-19',
+      '"z.zip" is a zip container', 'zip with backup/xl/workbook.xml');
+    { a UBL invoice under an invoice name stays a second invoice }
+    CheckOnly(R, OtherFilePdf('xrechnung.xml', 'text/xml', UblXml), eps_Failed, 'BR-HYBRID-16',
+      'A second invoice XML "xrechnung.xml"', 'UBL under an invoice name');
+    { beside a primary file that is no CII invoice, a UBL invoice is no
+      complementary representation }
+    O := NoOffsets;
+    Pdf := PdfHeader;
+    AddObj(Pdf, O, 1, '<< /Type /Catalog /Pages 2 0 R /Names << /EmbeddedFiles << /Names [(factur-x.xml) 4 0 R ' +
+      '(invoice-ubl.xml) 6 0 R] >> >> /AF [4 0 R 6 0 R] >>');
+    AddObj(Pdf, O, 2, PagesBody);
+    AddObj(Pdf, O, 3, PageBody);
+    AddObj(Pdf, O, 4, GoodSpec);
+    AddObj(Pdf, O, 5, StreamBody('/Type /EmbeddedFile /Subtype /text#2Fxml', '<note/>'));
+    AddObj(Pdf, O, 6, '<< /Type /Filespec /F (invoice-ubl.xml) /UF (invoice-ubl.xml) /EF << /F 7 0 R >> ' +
+      '/AFRelationship /Supplement >>');
+    AddObj(Pdf, O, 7, StreamBody('/Type /EmbeddedFile /Subtype /text#2Fxml', UblXml));
+    Finish(Pdf, O, 8, '');
+    RunCheck(Pdf, R);
+    CheckEquals(1, Findings(R, 'BR-HYBRID-16', 'A second invoice XML "invoice-ubl.xml"'),
+      'UBL beside no CII invoice: ' + StatusText(R));
+    CheckEquals(0, SeverityCount(R, 'BR-HYBRID-20', eds_Warning), 'UBL beside no CII invoice, no BR-HYBRID-20');
+    { the same under the EDIFACT name }
+    O := NoOffsets;
+    Pdf := PdfHeader;
+    AddObj(Pdf, O, 1, '<< /Type /Catalog /Pages 2 0 R /Names << /EmbeddedFiles << /Names [(factur-x.xml) 4 0 R ' +
+      '(factur-xedifact.edi) 6 0 R] >> >> /AF [4 0 R 6 0 R] >>');
+    AddObj(Pdf, O, 2, PagesBody);
+    AddObj(Pdf, O, 3, PageBody);
+    AddObj(Pdf, O, 4, GoodSpec);
+    AddObj(Pdf, O, 5, StreamBody('/Type /EmbeddedFile /Subtype /text#2Fxml', '<note/>'));
+    AddObj(Pdf, O, 6, '<< /Type /Filespec /F (factur-xedifact.edi) /UF (factur-xedifact.edi) /EF << /F 7 0 R >> ' +
+      '/AFRelationship /Supplement >>');
+    AddObj(Pdf, O, 7, StreamBody('/Type /EmbeddedFile /Subtype /text#2Fxml', UblXml));
+    Finish(Pdf, O, 8, '');
+    RunCheck(Pdf, R);
+    CheckEquals(1, Findings(R, 'BR-HYBRID-16', 'A second invoice XML "factur-xedifact.edi"'),
+      'UBL under the EDIFACT name beside no CII invoice: ' + StatusText(R));
+    { /F with an invoice name, /UF with the complementary name: a second
+      invoice }
+    O := NoOffsets;
+    Pdf := PdfHeader;
+    AddObj(Pdf, O, 1, '<< /Type /Catalog /Pages 2 0 R /Names << /EmbeddedFiles << /Names [(factur-x.xml) 4 0 R ' +
+      '(factur-xubl.xml) 6 0 R] >> >> /AF [4 0 R 6 0 R] >>');
+    AddObj(Pdf, O, 2, PagesBody);
+    AddObj(Pdf, O, 3, PageBody);
+    AddObj(Pdf, O, 4, GoodSpec);
+    AddObj(Pdf, O, 5, StreamBody(GoodStream, CheckXml));
+    AddObj(Pdf, O, 6, '<< /Type /Filespec /F (xrechnung.xml) /UF (factur-xubl.xml) /EF << /F 7 0 R >> ' +
+      '/AFRelationship /Alternative >>');
+    AddObj(Pdf, O, 7, StreamBody('/Type /EmbeddedFile /Subtype /text#2Fxml', UblXml));
+    Finish(Pdf, O, 8, '');
+    CheckOnly(R, Pdf, eps_Failed, 'BR-HYBRID-16', 'A second invoice XML', '/F with an invoice name');
+    { /F with another name, /UF with the complementary name: the other name
+      is reported }
+    O := NoOffsets;
+    Pdf := PdfHeader;
+    AddObj(Pdf, O, 1, '<< /Type /Catalog /Pages 2 0 R /Names << /EmbeddedFiles << /Names [(factur-x.xml) 4 0 R ' +
+      '(factur-xubl.xml) 6 0 R] >> >> /AF [4 0 R 6 0 R] >>');
+    AddObj(Pdf, O, 2, PagesBody);
+    AddObj(Pdf, O, 3, PageBody);
+    AddObj(Pdf, O, 4, GoodSpec);
+    AddObj(Pdf, O, 5, StreamBody(GoodStream, CheckXml));
+    AddObj(Pdf, O, 6, '<< /Type /Filespec /F (wrong.xml) /UF (factur-xubl.xml) /EF << /F 7 0 R >> ' +
+      '/AFRelationship /Alternative >>');
+    AddObj(Pdf, O, 7, StreamBody('/Type /EmbeddedFile /Subtype /text#2Fxml', UblXml));
+    Finish(Pdf, O, 8, '');
+    CheckWarning(R, Pdf, 'BR-HYBRID-20', 'The embedded UBL invoice "wrong.xml" is not named factur-xubl.xml',
+      '/F with another name');
+    { a UBL invoice under the EDIFACT name: no complementary EDIFACT; beside
+      a CII invoice the UBL name is reported; alone it is no primary invoice }
+    CheckOnly(R, SimplePdf('/Names << /EmbeddedFiles << /Names [(factur-xedifact.edi) 4 0 R] >> >> /AF [4 0 R]',
+      '<< /Type /Filespec /F (factur-xedifact.edi) /UF (factur-xedifact.edi) /EF << /F 5 0 R >> ' +
+      '/AFRelationship /Alternative >>', GoodStream, UblXml), eps_Failed, 'BR-HYBRID-16',
+      'None of the 1 embedded files', 'UBL under the EDIFACT name alone');
+    CheckWarning(R, OtherFilePdf('factur-xedifact.edi', 'application/xml', UblXml), 'BR-HYBRID-20',
+      '"factur-xedifact.edi" is not named factur-xubl.xml', 'UBL under the EDIFACT name');
+    { a tie between a UBL and a CII invoice goes to the CII one, but not to
+      a ZUGFeRD 1.0/2.0 one }
+    O := NoOffsets;
+    Pdf := PdfHeader;
+    AddObj(Pdf, O, 1, '<< /Type /Catalog /Pages 2 0 R /Names << /EmbeddedFiles << /Names [(factur-xubl.xml) 6 0 R ' +
+      '(xrechnung.xml) 4 0 R] >> >> /AF [6 0 R 4 0 R] >>');
+    AddObj(Pdf, O, 2, PagesBody);
+    AddObj(Pdf, O, 3, PageBody);
+    AddObj(Pdf, O, 4, '<< /Type /Filespec /F (xrechnung.xml) /UF (xrechnung.xml) /EF << /F 5 0 R >> ' +
+      '/AFRelationship /Alternative >>');
+    AddObj(Pdf, O, 5, StreamBody(GoodStream, CheckXml));
+    AddObj(Pdf, O, 6, '<< /Type /Filespec /F (factur-x.xml) /UF (factur-xubl.xml) /EF << /F 7 0 R >> ' +
+      '/AFRelationship /Alternative >>');
+    AddObj(Pdf, O, 7, StreamBody('/Type /EmbeddedFile /Subtype /text#2Fxml', UblXml));
+    Finish(Pdf, O, 8, '');
+    RunCheck(Pdf, R);
+    CheckEqualsInvoiceStr('xrechnung.xml', R.InvoiceFileName, 'tie: the CII invoice');
+    O := NoOffsets;
+    Pdf := PdfHeader;
+    AddObj(Pdf, O, 1, '<< /Type /Catalog /Pages 2 0 R /Names << /EmbeddedFiles << /Names [(xrechnung.xml) 4 0 R ' +
+      '(zugferd-invoice.xml) 6 0 R] >> >> /AF [4 0 R 6 0 R] >>');
+    AddObj(Pdf, O, 2, PagesBody);
+    AddObj(Pdf, O, 3, PageBody);
+    AddObj(Pdf, O, 4, '<< /Type /Filespec /F (xrechnung.xml) /UF (xrechnung.xml) /EF << /F 5 0 R >> ' +
+      '/AFRelationship /Alternative >>');
+    AddObj(Pdf, O, 5, StreamBody('/Type /EmbeddedFile /Subtype /text#2Fxml', UblXml));
+    AddObj(Pdf, O, 6, '<< /Type /Filespec /F (zugferd-invoice.xml) /UF (zugferd-invoice.xml) /EF << /F 7 0 R >> ' +
+      '/AFRelationship /Alternative >>');
+    AddObj(Pdf, O, 7, StreamBody(GoodStream, CheckXml));
+    Finish(Pdf, O, 8, '');
+    RunCheck(Pdf, R);
+    CheckEqualsInvoiceStr('xrechnung.xml', R.InvoiceFileName, 'tie: no ZUGFeRD 2.0 invoice over XRechnung');
+    { EDIFACT under an invoice name: the second invoice alone }
+    CheckOnly(R, OtherFilePdf('xrechnung.xml', 'text/plain', 'UNB+UNOC:3+a+b'''), eps_Failed, 'BR-HYBRID-16',
+      'A second invoice XML "xrechnung.xml"', 'EDIFACT under an invoice name');
+    { two file specifications of one UBL stream: the wrong name is reported
+      in either order }
+    for I := 0 to 1 do
+    begin
+      if I = 0 then
+      begin
+        Other := 'z-ubl.xml';
+        OtherText := 'z-ubl.xml';
+      end
+      else
+      begin
+        Other := 'a-ubl.xml';
+        OtherText := 'a-ubl.xml';
+      end;
+      O := NoOffsets;
+      Pdf := PdfHeader;
+      if I = 0 then
+        AddObj(Pdf, O, 1, '<< /Type /Catalog /Pages 2 0 R /Names << /EmbeddedFiles << /Names [(factur-x.xml) 4 0 R ' +
+          '(factur-xubl.xml) 6 0 R (z-ubl.xml) 8 0 R] >> >> /AF [4 0 R 6 0 R 8 0 R] >>')
+      else
+        AddObj(Pdf, O, 1, '<< /Type /Catalog /Pages 2 0 R /Names << /EmbeddedFiles << /Names [(a-ubl.xml) 8 0 R ' +
+          '(factur-x.xml) 4 0 R (factur-xubl.xml) 6 0 R] >> >> /AF [8 0 R 4 0 R 6 0 R] >>');
+      AddObj(Pdf, O, 2, PagesBody);
+      AddObj(Pdf, O, 3, PageBody);
+      AddObj(Pdf, O, 4, GoodSpec);
+      AddObj(Pdf, O, 5, StreamBody(GoodStream, CheckXml));
+      AddObj(Pdf, O, 6, '<< /Type /Filespec /F (factur-xubl.xml) /UF (factur-xubl.xml) /EF << /F 7 0 R >> ' +
+        '/AFRelationship /Alternative >>');
+      AddObj(Pdf, O, 7, StreamBody('/Type /EmbeddedFile /Subtype /text#2Fxml', UblXml));
+      AddObj(Pdf, O, 8, '<< /Type /Filespec /F (' + Other + ') /UF (' + Other + ') /EF << /F 7 0 R >> ' +
+        '/AFRelationship /Alternative >>');
+      Finish(Pdf, O, 9, '');
+      RunCheck(Pdf, R);
+      CheckEquals(1, Findings(R, 'BR-HYBRID-20', '"' + OtherText + '"'), 'shared UBL stream ' + IntToStr(I) +
+        ': ' + StatusText(R));
+      CheckEquals(1, EmbeddingCount(R), 'shared UBL stream ' + IntToStr(I) + ', nothing else: ' + StatusText(R));
+    end;
+  finally
+    R.Free;
+  end;
+end;
+
 procedure TestCheckEmbedding;
 var
   R: TLandrixEInvoicePdfCheckResult;
@@ -3113,7 +3521,8 @@ begin
   AddObj(Pdf, O, 4, GoodSpec);
   AddObj(Pdf, O, 5, StreamBody('/Type /EmbeddedFile /Subtype /text#2Fxml /Params << /Size ' + IntToAnsi(Length(VecXml)) +
     ' /ModDate (D:20261028120000+01''00) >>', VecXml));
-  AddObj(Pdf, O, 6, StreamBody('/Type /EmbeddedFile /Filter [/FlateDecode /FlateDecode]', HexToBytes(VecBomb)));
+  AddObj(Pdf, O, 6, StreamBody('/Type /EmbeddedFile /Subtype /application#2Fxml /Filter [/FlateDecode /FlateDecode]',
+    HexToBytes(VecBomb)));
   AddObj(Pdf, O, 7, '<< /Type /Filespec /F (other.bin) /UF (other.bin) /EF << /F 6 0 R >> /AFRelationship /Data >>');
   Finish(Pdf, O, 8, '');
   R := TLandrixEInvoicePdfCheckResult.Create;
@@ -3155,6 +3564,7 @@ begin
   RegisterTest('Pdf.Corpus', TestCorpus);
   RegisterTest('Pdf.Collector', TestCollector);
   RegisterTest('Pdf.CheckEmbedding', TestCheckEmbedding);
+  RegisterTest('Pdf.CheckAttachments', TestCheckAttachments);
   RegisterTest('Pdf.CheckFile', TestCheckFile);
   RegisterTest('Pdf.CheckFacts', TestCheckFacts);
   RegisterTest('Pdf.CheckFactsFacade', TestCheckFactsFacade);

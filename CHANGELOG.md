@@ -31,6 +31,15 @@ Supported invoice standards are documented per release.
   already judges by 3.1.0 (for example a Greek VAT identifier with EL or an 0088 address that is no GLN is rejected).
 
 ### Added
+- PDF checker: BR-HYBRID-19 and BR-HYBRID-20 of Factur-X 1.10 on the other embedded files. BR-HYBRID-19: a format
+  not in chapter 6.4 (PDF, TXT, GIF, TIFF, JPG, CSV, XML, JSON, XLS, XLSX, ODS), taken from the content, is a warning
+  (PNG images, for example, also in the official ZUGFeRD 2.6 examples); a missing MIME type, or one that contradicts
+  the content, is an error (PDFs of older ZUGFeRD packages with `application/octect-stream` now fail level 2).
+  BR-HYBRID-20: an EDIFACT interchange not named `factur-xedifact.edi`, or a UBL invoice besides the CII invoice not
+  named `factur-xubl.xml`, is a warning; such a UBL invoice is no longer a second invoice (BR-HYBRID-16), unless the
+  primary invoice is no CII invoice or the file has an invoice name (in `/F` or `/UF`; then also EDIFACT is a second
+  invoice). Factur-X 1.10 makes both fatal; the deviations and the format detection are described in
+  [docs/rules.md](docs/rules.md).
 - Factur-X 1.10 rules of the specification that no schematron checks, from BASIC to EXTENDED: BR-FX-02 (error: an
   item price base quantity BT-149 needs a unit, that of the invoiced quantity BT-130) and BR-FX-07 (information: a
   base quantity used as a divisor, in EXTENDED that of a line without status or with status DETAIL, is above zero).
@@ -79,7 +88,9 @@ Supported invoice standards are documented per release.
   the profile of the invoice is not known.
 - PDF checker: a complementary UBL or EDIFACT representation (`factur-xubl.xml`, `factur-xedifact.edi`,
   Factur-X 1.10 chapter 6.4) is no longer taken for a second invoice, nor by
-  `TLandrixEInvoicePdfExtractor.FindInvoiceIndex` for the invoice, unless it holds a CII invoice.
+  `TLandrixEInvoicePdfExtractor.FindInvoiceIndex` for the invoice, unless it holds a CII invoice (in the checker, any
+  invoice XML named `factur-xedifact.edi` besides no CII invoice is a second invoice; an invoice name in `/F` or `/UF`
+  counts).
 - Factur-X 1.10 rules: BR-CO-25 is a warning from BASIC WL to EXTENDED; BR-50 and BR-61 also apply when the account
   is missing (payment means 30 or 58); BR-CO-09 accepts the prefix SS and no longer AN (EL stays); the IGIC rate may
   be 0 (BR-IG-05 to -07); the VAT breakdown tolerance of BR-xx-08 is symmetric (a difference of 1.00 fails both

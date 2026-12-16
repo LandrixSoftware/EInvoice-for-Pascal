@@ -29,8 +29,11 @@
   complementary factur-xubl.xml or factur-xedifact.edi is no primary
   invoice), BR-HYBRID-12 (embedding method, a warning since Factur-X 1.10;
   a collective rule: several findings share it), BR-HYBRID-13 (file
-  name) and BR-HYBRID-11 (/AFRelationship, without profile and country only
-  the values the table allows at all), plus own findings LX-PDF-01 to
+  name), BR-HYBRID-11 (/AFRelationship, without profile and country only
+  the values the table allows at all), BR-HYBRID-19 (format and MIME type
+  of the other files; a format not in the list is a warning) and
+  BR-HYBRID-20 (names of the complementary representations, a warning),
+  plus own findings LX-PDF-01 to
   LX-PDF-10 for what the rules do not name. The checker reads no XML except
   for well-formedness: the caller reads the extracted invoice through the
   facade and passes its target and countries to CheckInvoiceFacts, which
@@ -71,9 +74,12 @@
   wohlgeformt; eine ergaenzende factur-xubl.xml oder factur-xedifact.edi
   ist keine primaere Rechnung), BR-HYBRID-12 (Einbettungsmethode, seit
   Factur-X 1.10 eine Warnung; eine Sammelregel: mehrere Befunde
-  teilen sie), BR-HYBRID-13 (Dateiname) und BR-HYBRID-11
+  teilen sie), BR-HYBRID-13 (Dateiname), BR-HYBRID-11
   (/AFRelationship, ohne Profil und Land nur die Werte, die die Tabelle
-  ueberhaupt erlaubt), dazu eigene Befunde LX-PDF-01 bis LX-PDF-10 fuer
+  ueberhaupt erlaubt), BR-HYBRID-19 (Format und MIME-Typ der anderen
+  Dateien; ein Format ausserhalb der Liste ist eine Warnung) und
+  BR-HYBRID-20 (Namen der ergaenzenden Darstellungen, eine Warnung), dazu
+  eigene Befunde LX-PDF-01 bis LX-PDF-10 fuer
   das, was die Regeln nicht nennen. Der Pruefer liest keine XML ausser auf
   Wohlgeformtheit: der Aufrufer liest die extrahierte Rechnung ueber die
   Fassade und uebergibt ihr Ziel und ihre Laender an CheckInvoiceFacts, das
@@ -286,6 +292,12 @@ uses
 const
   { the embedding method (a SHOULD of the specification: a warning) }
   RuleEmbedding = 'BR-HYBRID-12';
+  { the format and MIME type of the other attachments
+    DE: Format und MIME-Typ der anderen Anhaenge }
+  RuleAttachmentFormat = 'BR-HYBRID-19';
+  { the names of the complementary UBL and EDIFACT representations
+    DE: die Namen der ergaenzenden UBL- und EDIFACT-Darstellungen }
+  RuleComplementary = 'BR-HYBRID-20';
   { exactly one primary invoice XML, readable }
   RuleOnePrimary = 'BR-HYBRID-16';
   RuleFileName = 'BR-HYBRID-13';
@@ -494,6 +506,471 @@ end;
 // Level 2: the embedding
 //==============================================================================
 
+{ The format of an attachment, from its content: what the first bytes and,
+  for the zip containers, the entry names say. The text formats are told
+  apart only as far as their content shows it (an XML root element, a JSON
+  value), so TXT and CSV are one.
+  DE: Das Format eines Anhangs nach seinem Inhalt: was die ersten Bytes und
+  bei den Zip-Containern die Eintragsnamen sagen. Die Textformate werden
+  nur so weit unterschieden, wie ihr Inhalt es zeigt (ein XML-Wurzelelement,
+  ein JSON-Wert), TXT und CSV sind also eines. }
+type
+  TAttachmentFormat = (afUnknown, afPdf, afGif, afTiff, afJpeg, afPng, afOle, afXlsx, afOds, afOtherZip,
+    afXml, afJson, afText);
+
+  { What the declared MIME type names: a format of chapter 6.4 or PNG, any
+    text type (dkText), none or another (dkOther).
+    DE: Was der angegebene MIME-Typ nennt: ein Format aus Kapitel 6.4 oder
+    PNG, einen beliebigen Texttyp (dkText), keinen oder einen anderen
+    (dkOther). }
+  TDeclaredKind = (dkNone, dkOther, dkPdf, dkGif, dkTiff, dkJpeg, dkPng, dkXls, dkXlsx, dkOds, dkText);
+
+const
+  { bytes looked at for text: control characters in them make the content
+    binary }
+  TextProbeBytes = 65536;
+  { a PDF may have up to 1024 bytes before %PDF- (see LX-PDF-13) }
+  PdfHeaderWindow = 1024;
+
+function BytesStartWith(const AData: TLandrixEInvoicePdfBytes; APos: Integer; const APrefix: array of Byte): Boolean;
+var
+  I: Integer;
+begin
+  Result := False;
+  if (APos < 0) or (APos + Integer(Length(APrefix)) > Integer(Length(AData))) then
+    Exit;
+  for I := 0 to Integer(Length(APrefix)) - 1 do
+    if AData[APos + I] <> APrefix[I] then
+      Exit;
+  Result := True;
+end;
+
+function BytesStartWithText(const AData: TLandrixEInvoicePdfBytes; APos: Integer; const APrefix: AnsiString): Boolean;
+var
+  I: Integer;
+begin
+  Result := False;
+  if (APos < 0) or (APos + Integer(Length(APrefix)) > Integer(Length(AData))) then
+    Exit;
+  for I := 1 to Integer(Length(APrefix)) do
+    if AData[APos + I - 1] <> Ord(APrefix[I]) then
+      Exit;
+  Result := True;
+end;
+
+{ Position of ASub in the first ALimit bytes of AData (ASub starting there),
+  from AFrom on, -1 if absent. }
+function BytesFind(const AData: TLandrixEInvoicePdfBytes; const ASub: AnsiString; ALimit: Integer;
+  AFrom: Integer = 0): Integer;
+var
+  I, Last: Integer;
+begin
+  Last := Integer(Length(AData)) - Integer(Length(ASub));
+  if Last > ALimit - 1 then
+    Last := ALimit - 1;
+  for I := AFrom to Last do
+    if (AData[I] = Ord(ASub[1])) and BytesStartWithText(AData, I, ASub) then
+    begin
+      Result := I;
+      Exit;
+    end;
+  Result := -1;
+end;
+
+{ Little-endian unsigned 16-bit value at APos (bounds checked by the
+  caller). }
+function ZipWord(const AData: TLandrixEInvoicePdfBytes; APos: Integer): Integer;
+begin
+  Result := AData[APos] or (AData[APos + 1] shl 8);
+end;
+
+{ Little-endian unsigned 32-bit value at APos (bounds checked by the
+  caller). }
+function ZipDWord(const AData: TLandrixEInvoicePdfBytes; APos: Integer): Int64;
+begin
+  Result := Int64(ZipWord(AData, APos)) or (Int64(ZipWord(AData, APos + 2)) shl 16);
+end;
+
+{ The zip archive has an entry named AName exactly, an entry of this
+  archive, not of one stored inside it: from the central directory the end
+  record points to, or, without an end record, from the chain of local file
+  headers from the start (it stops at a header whose sizes follow the data).
+  DE: Das Zip-Archiv hat einen Eintrag mit genau dem Namen AName, einen
+  Eintrag dieses Archivs, nicht eines darin gespeicherten: aus dem
+  zentralen Verzeichnis, auf das der Endsatz zeigt, oder, ohne Endsatz, aus
+  der Kette der lokalen Dateikoepfe ab dem Anfang (sie endet an einem Kopf,
+  dessen Groessen den Daten folgen). }
+function HasZipEntry(const AData: TLandrixEInvoicePdfBytes; const AName: AnsiString): Boolean;
+var
+  Len, E, Stop, Count, N: Integer;
+  P: Int64;
+begin
+  Result := False;
+  Len := Integer(Length(AData));
+  { the end of central directory record: 22 bytes and a comment of at most
+    65535 bytes }
+  E := Len - 22;
+  Stop := E - 65535;
+  if Stop < 0 then
+    Stop := 0;
+  { the record whose comment length reaches the end and which points to a
+    central directory (a comment may hold the signature too) }
+  while E >= Stop do
+  begin
+    if BytesStartWith(AData, E, [$50, $4B, 5, 6]) and (ZipWord(AData, E + 20) = Len - E - 22) then
+    begin
+      Count := ZipWord(AData, E + 10);
+      P := ZipDWord(AData, E + 16);
+      if (Count > 0) and (P + 46 <= Len) and BytesStartWith(AData, Integer(P), [$50, $4B, 1, 2]) then
+      begin
+        while (Count > 0) and (P + 46 <= Len) and BytesStartWith(AData, Integer(P), [$50, $4B, 1, 2]) do
+        begin
+          N := ZipWord(AData, Integer(P) + 28);
+          if (N = Length(AName)) and BytesStartWithText(AData, Integer(P) + 46, AName) then
+          begin
+            Result := True;
+            Exit;
+          end;
+          P := P + 46 + N + ZipWord(AData, Integer(P) + 30) + ZipWord(AData, Integer(P) + 32);
+          Dec(Count);
+        end;
+        Exit;
+      end;
+    end;
+    Dec(E);
+  end;
+  P := 0;
+  while (P + 30 <= Len) and BytesStartWith(AData, Integer(P), [$50, $4B, 3, 4]) do
+  begin
+    N := ZipWord(AData, Integer(P) + 26);
+    if (N = Length(AName)) and BytesStartWithText(AData, Integer(P) + 30, AName) then
+    begin
+      Result := True;
+      Exit;
+    end;
+    if ZipWord(AData, Integer(P) + 6) and 8 <> 0 then
+      Exit;
+    P := P + 30 + N + ZipWord(AData, Integer(P) + 28) + ZipDWord(AData, Integer(P) + 18);
+  end;
+end;
+
+{ OpenDocument spreadsheet: the first entry is "mimetype", stored, without
+  extra field, and holds exactly the spreadsheet type (ODF 1.2, part 3,
+  3.3); its size, the length of the type, is in the header or, with a
+  data descriptor, 0 there and in the descriptor.
+  DE: OpenDocument-Tabelle: der erste Eintrag ist "mimetype", ungepackt,
+  ohne Zusatzfeld, und enthaelt genau den Tabellentyp (ODF 1.2, Teil 3,
+  3.3); seine Groesse, die Laenge des Typs, steht im Kopf oder, mit einem
+  Datendeskriptor, dort 0 und im Deskriptor. }
+function IsOdsZip(const AData: TLandrixEInvoicePdfBytes): Boolean;
+const
+  OdsType = 'application/vnd.oasis.opendocument.spreadsheet';
+var
+  D: Integer;
+begin
+  Result := (Integer(Length(AData)) >= 38 + Length(OdsType)) and (ZipWord(AData, 8) = 0) and
+    (ZipWord(AData, 26) = 8) and (ZipWord(AData, 28) = 0) and BytesStartWithText(AData, 30, 'mimetype' + OdsType);
+  if not Result or (ZipDWord(AData, 18) = Length(OdsType)) then
+    Exit;
+  { the sizes in the data descriptor after the data: CRC-32, compressed
+    size, with or without its signature
+    DE: die Groessen im Datendeskriptor nach den Daten: CRC-32, gepackte
+    Groesse, mit oder ohne seine Signatur }
+  D := 38 + Length(OdsType);
+  if BytesStartWith(AData, D, [$50, $4B, 7, 8]) then
+    D := D + 4;
+  Result := (ZipWord(AData, 6) and 8 <> 0) and (ZipDWord(AData, 18) = 0) and (D + 8 <= Integer(Length(AData))) and
+    (ZipDWord(AData, D + 4) = Length(OdsType));
+end;
+
+{ The content is text: no control characters except TAB, LF, FF, CR and
+  SUB (an old end of file) in the first TextProbeBytes bytes; UTF-16 with a
+  byte order mark counts as text. AStart gets the first byte after a UTF-8
+  byte order mark and white space (-1 for UTF-16).
+  DE: Der Inhalt ist Text: keine Steuerzeichen ausser TAB, LF, FF, CR und
+  SUB (ein altes Dateiende) in den ersten TextProbeBytes Bytes; UTF-16 mit
+  Byte-Order-Mark zaehlt als Text. AStart erhaelt das erste Byte nach einer
+  UTF-8-Byte-Order-Mark und Leerraum (-1 bei UTF-16). }
+function IsTextContent(const AData: TLandrixEInvoicePdfBytes; out AStart: Integer): Boolean;
+var
+  I, Last: Integer;
+begin
+  AStart := -1;
+  Result := True;
+  if BytesStartWith(AData, 0, [$FF, $FE]) or BytesStartWith(AData, 0, [$FE, $FF]) then
+    Exit;
+  Last := Integer(Length(AData)) - 1;
+  if Last >= TextProbeBytes then
+    Last := TextProbeBytes - 1;
+  for I := 0 to Last do
+    if (AData[I] < 32) and not (AData[I] in [9, 10, 12, 13, 26]) then
+    begin
+      Result := False;
+      Exit;
+    end;
+  AStart := 0;
+  if BytesStartWith(AData, 0, [$EF, $BB, $BF]) then
+    AStart := 3;
+  while (AStart < Integer(Length(AData))) and (AStart < TextProbeBytes) and (AData[AStart] in [9, 10, 13, 32]) do
+    Inc(AStart);
+end;
+
+{ The content is an EDIFACT interchange: the header UNB with a syntax
+  identifier UNOx, with the separators of the service string advice UNA
+  before it, if there is one (ISO 9735: UNA and six service characters,
+  the first the component, the second the data element separator), else
+  with + and :.
+  DE: Der Inhalt ist ein EDIFACT-Austausch: der Kopf UNB mit einer
+  Syntaxkennung UNOx, mit den Trennzeichen der Steuerzeichenvorgabe UNA
+  davor, falls es sie gibt (ISO 9735: UNA und sechs Dienstzeichen, das
+  erste das Gruppen-, das zweite das Datenelement-Trennzeichen), sonst mit
+  + und :. }
+function IsEdifact(const AData: TLandrixEInvoicePdfBytes): Boolean;
+var
+  Start: Integer;
+  Component, Element: Byte;
+begin
+  Result := False;
+  if not IsTextContent(AData, Start) or (Start < 0) then
+    Exit;
+  Component := Ord(':');
+  Element := Ord('+');
+  if BytesStartWithText(AData, Start, 'UNA') then
+  begin
+    if Start + 9 > Integer(Length(AData)) then
+      Exit;
+    Component := AData[Start + 3];
+    Element := AData[Start + 4];
+    Start := Start + 9;
+    while (Start < Integer(Length(AData))) and (AData[Start] in [10, 13, 32]) do
+      Inc(Start);
+  end;
+  Result := (Start + 9 <= Integer(Length(AData))) and BytesStartWithText(AData, Start, 'UNB') and
+    (AData[Start + 3] = Element) and BytesStartWithText(AData, Start + 4, 'UNO') and
+    (AData[Start + 7] in [Ord('A')..Ord('Z')]) and (AData[Start + 8] = Component);
+end;
+
+{ The MIME type of /Subtype in lower case, without parameters and outer
+  blanks and tabs. }
+function MimeType(const ASubtype: AnsiString): TLandrixEInvoiceString;
+var
+  I, First, Last: Integer;
+begin
+  Last := Length(ASubtype);
+  for I := 1 to Length(ASubtype) do
+    if ASubtype[I] = ';' then
+    begin
+      Last := I - 1;
+      Break;
+    end;
+  First := 1;
+  while (First <= Last) and (ASubtype[First] in [' ', #9]) do
+    Inc(First);
+  while (Last >= First) and (ASubtype[Last] in [' ', #9]) do
+    Dec(Last);
+  Result := AsciiLower(AnsiToText(Copy(ASubtype, First, Last - First + 1)));
+end;
+
+function TextEndsWith(const S, ASuffix: TLandrixEInvoiceString): Boolean;
+begin
+  Result := (Length(S) >= Length(ASuffix)) and (Copy(S, Length(S) - Length(ASuffix) + 1, Length(ASuffix)) = ASuffix);
+end;
+
+function DeclaredKind(const AMime: TLandrixEInvoiceString): TDeclaredKind;
+begin
+  if AMime = '' then
+    Result := dkNone
+  else if (AMime = 'application/pdf') or (AMime = 'application/x-pdf') then
+    Result := dkPdf
+  else if AMime = 'image/gif' then
+    Result := dkGif
+  else if (AMime = 'image/tiff') or (AMime = 'image/tif') or (AMime = 'image/x-tiff') then
+    Result := dkTiff
+  else if (AMime = 'image/jpeg') or (AMime = 'image/jpg') or (AMime = 'image/pjpeg') then
+    Result := dkJpeg
+  else if (AMime = 'image/png') or (AMime = 'image/x-png') then
+    Result := dkPng
+  else if AMime = 'application/vnd.ms-excel' then
+    Result := dkXls
+  else if AMime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' then
+    Result := dkXlsx
+  else if AMime = 'application/vnd.oasis.opendocument.spreadsheet' then
+    Result := dkOds
+  else if (Copy(AMime, 1, 5) = 'text/') or (AMime = 'application/xml') or (AMime = 'application/json') or
+    (AMime = 'application/csv') or (AMime = 'application/edifact') or TextEndsWith(AMime, '+xml') or
+    TextEndsWith(AMime, '+json') then
+    Result := dkText
+  else
+    Result := dkOther;
+end;
+
+{ ARoot: the root element found by LandrixEInvoicePdfDetectXmlRootNs ('' for
+  none). ADeclared: what the declared type names; with a text type, text
+  content stays text even if it starts like PDF or GIF (a CSV line
+  "GIF89a,..."); with a PDF type, a printable PDF after a prefix is PDF.
+  DE: ARoot: das von LandrixEInvoicePdfDetectXmlRootNs gefundene
+  Wurzelelement ('' fuer keines). ADeclared: was der angegebene Typ nennt;
+  mit einem Texttyp bleibt Textinhalt Text, auch wenn er wie PDF oder GIF
+  beginnt (eine CSV-Zeile "GIF89a,..."); mit einem PDF-Typ ist ein
+  druckbares PDF nach einem Vorspann PDF. }
+function AttachmentFormat(const AData: TLandrixEInvoicePdfBytes; const ARoot: TLandrixEInvoiceString;
+  ADeclared: TDeclaredKind): TAttachmentFormat;
+var
+  Start: Integer;
+  IsText: Boolean;
+begin
+  Result := afUnknown;
+  IsText := IsTextContent(AData, Start);
+  if ARoot <> '' then
+    Result := afXml
+  else if IsText and (ADeclared = dkText) then
+  begin
+    if (Start >= 0) and (Start < Integer(Length(AData))) and (AData[Start] in [Ord('{'), Ord('[')]) then
+      Result := afJson
+    else
+      Result := afText;
+  end
+  else if BytesStartWithText(AData, 0, 'GIF87a') or BytesStartWithText(AData, 0, 'GIF89a') then
+    Result := afGif
+  else if BytesStartWith(AData, 0, [$49, $49, $2A, 0]) or BytesStartWith(AData, 0, [$4D, $4D, 0, $2A]) or
+    BytesStartWith(AData, 0, [$49, $49, $2B, 0]) or BytesStartWith(AData, 0, [$4D, $4D, 0, $2B]) then
+    Result := afTiff
+  else if BytesStartWith(AData, 0, [$FF, $D8, $FF]) then
+    Result := afJpeg
+  else if BytesStartWith(AData, 0, [$89, $50, $4E, $47, $0D, $0A, $1A, $0A]) then
+    Result := afPng
+  else if BytesStartWith(AData, 0, [$D0, $CF, $11, $E0, $A1, $B1, $1A, $E1]) then
+    Result := afOle
+  else if BytesStartWith(AData, 0, [$50, $4B, 3, 4]) then
+  begin
+    { OpenDocument: the stored entry "mimetype" first (ODF 1.2, part 3,
+      3.3); Office Open XML: the workbook part (entry names are not
+      compressed)
+      DE: OpenDocument: der ungepackte Eintrag "mimetype" zuerst (ODF 1.2,
+      Teil 3, 3.3); Office Open XML: der Arbeitsmappen-Teil (Eintragsnamen
+      werden nicht gepackt) }
+    if IsOdsZip(AData) then
+      Result := afOds
+    else if HasZipEntry(AData, 'xl/workbook.xml') then
+      Result := afXlsx
+    else
+      Result := afOtherZip;
+  end
+  { after the signatures at the start (a JPEG may hold "%PDF-" in its
+    metadata); text only if it starts with the header or is declared as
+    PDF
+    DE: nach den Signaturen am Anfang (ein JPEG kann "%PDF-" in seinen
+    Metadaten haben); Text nur, wenn er mit dem Kopf beginnt oder als PDF
+    angegeben ist }
+  else if (not IsText or (ADeclared = dkPdf) or BytesStartWithText(AData, 0, '%PDF-')) and
+    (BytesFind(AData, '%PDF-', PdfHeaderWindow + 1) >= 0) then
+    Result := afPdf
+  else if IsText then
+  begin
+    if (Start >= 0) and (Start < Integer(Length(AData))) and (AData[Start] in [Ord('{'), Ord('[')]) then
+      Result := afJson
+    else
+      Result := afText;
+  end;
+end;
+
+{ BR-HYBRID-19: a text type of a format of chapter 6.4: XML, JSON, TXT,
+  CSV, and EDIFACT, which 6.4 allows as a complementary representation.
+  DE: BR-HYBRID-19: ein Texttyp eines Formats aus Kapitel 6.4: XML, JSON,
+  TXT, CSV und EDIFACT, das 6.4 als ergaenzende Darstellung erlaubt. }
+function IsListedTextType(const AMime: TLandrixEInvoiceString): Boolean;
+begin
+  Result := (AMime = 'text/xml') or (AMime = 'application/xml') or (AMime = 'application/json') or
+    (AMime = 'text/plain') or (AMime = 'text/csv') or (AMime = 'application/csv') or
+    (AMime = 'application/edifact');
+end;
+
+{ BR-HYBRID-19: the content is a format of chapter 6.4 (PDF, TXT, GIF,
+  TIFF, JPG, CSV, XML, JSON, XLS, XLSX, ODS). Where the content alone does
+  not tell (an OLE or zip container, text), the declared type decides: an
+  OLE file is XLS with its type (or XLSX, encrypted), a zip file XLSX or
+  ODS with theirs, text
+  with a listed text type (a missing type is BR-HYBRID-19 as an error).
+  DE: BR-HYBRID-19: der Inhalt ist ein Format aus Kapitel 6.4 (PDF, TXT,
+  GIF, TIFF, JPG, CSV, XML, JSON, XLS, XLSX, ODS). Wo der Inhalt allein es
+  nicht sagt (ein OLE- oder Zip-Container, Text), entscheidet der
+  angegebene Typ: eine OLE-Datei ist mit ihrem Typ XLS (oder XLSX,
+  verschluesselt), eine Zip-Datei mit
+  ihrem XLSX oder ODS, Text mit einem gelisteten Texttyp (ein fehlender
+  Typ ist BR-HYBRID-19 als Fehler). }
+function FormatPermitted(AFormat: TAttachmentFormat; const AMime: TLandrixEInvoiceString): Boolean;
+begin
+  case AFormat of
+    afPdf, afGif, afTiff, afJpeg:
+      Result := True;
+    afOle:
+      Result := DeclaredKind(AMime) in [dkXls, dkXlsx];
+    afXlsx:
+      Result := DeclaredKind(AMime) = dkXlsx;
+    afOds:
+      Result := DeclaredKind(AMime) = dkOds;
+    afXml, afJson, afText:
+      Result := (AMime = '') or IsListedTextType(AMime);
+  else
+    Result := False;
+  end;
+end;
+
+{ BR-HYBRID-19: the declared type contradicts the content (a type is taken
+  with its usual aliases: image/jpg, image/pjpeg, image/tif, image/x-tiff,
+  image/x-png, application/x-pdf). Only a sure
+  contradiction counts: the content has the signature of another format
+  (PDF, GIF, TIFF, JPEG, PNG, an OLE or zip container), or the type names
+  one of these and the content does not have its signature, or text is
+  declared with a binary type of the list. Content not recognised is no
+  contradiction to a text type or another type, and a zip container none to
+  a type the zip signature does not exclude (XLSX detection is by an entry
+  name).
+  DE: BR-HYBRID-19: der angegebene Typ widerspricht dem Inhalt (ein Typ
+  gilt mit seinen ueblichen Aliasen: image/jpg, image/pjpeg, image/tif,
+  image/x-tiff, image/x-png, application/x-pdf). Nur ein
+  sicherer Widerspruch zaehlt: der Inhalt hat die Signatur eines anderen
+  Formats (PDF, GIF, TIFF, JPEG, PNG, ein OLE- oder Zip-Container), oder
+  der Typ nennt eines davon und dem Inhalt fehlt dessen Signatur, oder Text
+  ist mit einem binaeren Typ der Liste angegeben. Nicht erkannter Inhalt
+  widerspricht keinem Texttyp und keinem anderen Typ, ein Zip-Container
+  keinem Typ, den die Zip-Signatur nicht ausschliesst (XLSX wird an einem
+  Eintragsnamen erkannt). }
+function MimeContradicts(AFormat: TAttachmentFormat; const AMime: TLandrixEInvoiceString): Boolean;
+var
+  D: TDeclaredKind;
+begin
+  D := DeclaredKind(AMime);
+  case AFormat of
+    afPdf:
+      Result := D <> dkPdf;
+    afGif:
+      Result := D <> dkGif;
+    afTiff:
+      Result := D <> dkTiff;
+    afJpeg:
+      Result := D <> dkJpeg;
+    afPng:
+      Result := D <> dkPng;
+    afOle:
+      Result := D in [dkPdf, dkGif, dkTiff, dkJpeg, dkPng, dkOds, dkText];
+    afXlsx:
+      Result := D in [dkPdf, dkGif, dkTiff, dkJpeg, dkPng, dkXls, dkOds, dkText];
+    afOds:
+      Result := D in [dkPdf, dkGif, dkTiff, dkJpeg, dkPng, dkXls, dkXlsx, dkText];
+    afOtherZip:
+      Result := D in [dkPdf, dkGif, dkTiff, dkJpeg, dkPng, dkXls, dkText];
+    afXml, afJson, afText:
+      Result := D in [dkPdf, dkGif, dkTiff, dkJpeg, dkPng, dkXls, dkXlsx, dkOds];
+  else
+    Result := D in [dkPdf, dkGif, dkTiff, dkJpeg, dkPng];
+  end;
+end;
+
+const
+  AttachmentFormatNames: array[TAttachmentFormat] of string = ('', 'PDF', 'GIF', 'TIFF', 'JPEG',
+    'PNG', 'an OLE container', 'XLSX', 'ODS', 'a zip container', 'XML', 'JSON', 'text');
+
 type
   TEmbeddingCheck = class(TObject)
   private
@@ -539,6 +1016,11 @@ type
     procedure CheckStream(AIndex: Integer; const APath: TLandrixEInvoiceString);
     procedure CheckXml(const AData: TLandrixEInvoicePdfBytes; const AName, APath: TLandrixEInvoiceString);
     procedure CheckOtherFiles(AInvoice: Integer);
+    function IsUbl(AIndex: Integer): Boolean;
+    function IsComplementaryUbl(AIndex, AInvoice: Integer): Boolean;
+    function IsCiiInvoice(AIndex: Integer): Boolean;
+    function ComplementaryNamed(AIndex: Integer): Boolean;
+    procedure CheckAttachments(AInvoice: Integer);
   public
     constructor Create(ADoc: TLandrixEInvoicePdfDocument; AResult: TLandrixEInvoicePdfCheckResult);
     destructor Destroy; override;
@@ -730,38 +1212,81 @@ end;
 
 { A file that may be the primary invoice. A complementary representation
   (factur-xubl.xml, factur-xedifact.edi; specification 6.4, BR-HYBRID-20)
-  is none, unless it holds a CII invoice under that name.
+  is none, unless it holds a CII invoice as factur-xubl.xml or any invoice
+  XML as factur-xedifact.edi. An invoice name in /F or /UF makes a file a
+  candidate, a complementary name only if /F and /UF both have one (or
+  are empty). Under a complementary name only a CII invoice becomes the
+  primary one (ChooseInvoice).
   DE: Eine Datei, die die primaere Rechnung sein kann. Eine ergaenzende
   Darstellung (factur-xubl.xml, factur-xedifact.edi; Spezifikation 6.4,
-  BR-HYBRID-20) ist keine, ausser sie enthaelt unter diesem Namen eine
-  CII-Rechnung. }
-function TEmbeddingCheck.IsCandidate(AIndex: Integer): Boolean;
-var
-  N: TLandrixEInvoiceString;
+  BR-HYBRID-20) ist keine, ausser sie enthaelt als factur-xubl.xml eine
+  CII-Rechnung oder als factur-xedifact.edi irgendeine Rechnungs-XML. Ein
+  Rechnungsname in /F oder /UF macht eine Datei zum Kandidaten, ein
+  ergaenzender Name nur, wenn /F und /UF beide einen haben (oder leer
+  sind). Primaer (ChooseInvoice) wird unter einem ergaenzenden Namen nur
+  eine CII-Rechnung. }
+function TEmbeddingCheck.ComplementaryNamed(AIndex: Integer): Boolean;
+
+  function Complementary(const N: TLandrixEInvoiceString): Boolean;
+  begin
+    Result := (N = '') or (N = 'factur-xubl.xml') or (N = 'factur-xedifact.edi');
+  end;
+
 begin
-  N := AsciiLower(FSpecs[AIndex].FileName);
-  if (N = 'factur-xubl.xml') or (N = 'factur-xedifact.edi') then
-    Result := FRootIsInvoice[AIndex] and ((FRoots[AIndex] = 'CrossIndustryInvoice') or
-      (FRoots[AIndex] = 'CrossIndustryDocument'))
-  else
-    Result := IsInvoiceName(FSpecs[AIndex].FileName) or FRootIsInvoice[AIndex];
+  Result := Complementary(AsciiLower(FSpecs[AIndex].FileNameF)) and
+    Complementary(AsciiLower(FSpecs[AIndex].FileNameUF)) and
+    ((FSpecs[AIndex].FileNameF <> '') or (FSpecs[AIndex].FileNameUF <> ''));
 end;
 
-{ The invoice among the candidates: an exact invoice name counts more than
-  an invoice root element, the first wins a tie; -1 if there is none. }
+function TEmbeddingCheck.IsCandidate(AIndex: Integer): Boolean;
+var
+  F, U: TLandrixEInvoiceString;
+begin
+  F := AsciiLower(FSpecs[AIndex].FileNameF);
+  U := AsciiLower(FSpecs[AIndex].FileNameUF);
+  if IsInvoiceName(F) or IsInvoiceName(U) then
+    Result := True
+  else if ComplementaryNamed(AIndex) then
+  begin
+    if (F = 'factur-xedifact.edi') or (U = 'factur-xedifact.edi') then
+      Result := FRootIsInvoice[AIndex]
+    else
+      Result := IsCiiInvoice(AIndex);
+  end
+  else
+    Result := FRootIsInvoice[AIndex];
+end;
+
+{ The invoice among the candidates: an exact invoice name (in /F or /UF)
+  counts more than an invoice root element; a tie goes to a current name
+  over ZUGFeRD 1.0/2.0, then to a CII invoice (not ZUGFeRD 1.0/2.0) over
+  another file, else to the first; a non-CII file with complementary names
+  is never chosen; -1 if there is none.
+  DE: Die Rechnung unter den Kandidaten: ein exakter Rechnungsname (in /F
+  oder /UF) zaehlt mehr als ein Rechnungs-Wurzelelement; ein Gleichstand
+  geht an einen aktuellen Namen vor ZUGFeRD 1.0/2.0, dann an eine
+  CII-Rechnung (nicht ZUGFeRD 1.0/2.0) vor einer anderen Datei, sonst an
+  die erste; eine Nicht-CII-Datei mit ergaenzenden Namen wird nie gewaehlt;
+  -1, wenn es keine gibt. }
 function TEmbeddingCheck.ChooseInvoice: Integer;
 var
   I, Score, Best: Integer;
-  N: TLandrixEInvoiceString;
+
+  function InvoiceNamed(const N: TLandrixEInvoiceString): Boolean;
+  begin
+    Result := IsHybridFileName(N) or (N = 'zugferd-invoice.xml') or (N = 'ZUGFeRD-invoice.xml');
+  end;
+
 begin
   Result := -1;
   Best := 0;
   for I := 0 to FSpecs.Count - 1 do
     if IsCandidate(I) then
     begin
-      N := FSpecs[I].FileName;
+      if ComplementaryNamed(I) and not IsCiiInvoice(I) then
+        Continue;
       Score := 1;
-      if IsHybridFileName(N) or (N = 'zugferd-invoice.xml') or (N = 'ZUGFeRD-invoice.xml') then
+      if InvoiceNamed(FSpecs[I].FileNameF) or InvoiceNamed(FSpecs[I].FileNameUF) then
         Inc(Score, 2);
       if FRootIsInvoice[I] then
         Inc(Score);
@@ -771,6 +1296,8 @@ begin
         ZUGFeRD 1.0/2.0 darf keine Factur-X- oder XRechnung-Rechnung
         verdecken }
       if (Score > Best) or ((Score = Best) and (KindOf(Result) in [ehk_ZUGFeRD10, ehk_ZUGFeRD20]) and
+         not (KindOf(I) in [ehk_ZUGFeRD10, ehk_ZUGFeRD20])) or
+         ((Score = Best) and IsCiiInvoice(I) and not IsCiiInvoice(Result) and
          not (KindOf(I) in [ehk_ZUGFeRD10, ehk_ZUGFeRD20])) then
       begin
         Best := Score;
@@ -1047,7 +1574,7 @@ begin
   { invoice names first, so that other attachments cannot use up the
     budget; the root element is needed where the name does not tell }
   for I := 0 to FSpecs.Count - 1 do
-    if IsInvoiceName(FSpecs[I].FileName) then
+    if IsInvoiceName(FSpecs[I].FileNameF) or IsInvoiceName(FSpecs[I].FileNameUF) then
       Decode(I);
   for I := 0 to FSpecs.Count - 1 do
     Decode(I);
@@ -1096,7 +1623,7 @@ begin
   else
   begin
     for I := 0 to FSpecs.Count - 1 do
-      if (I <> Invoice) and IsCandidate(I) then
+      if (I <> Invoice) and IsCandidate(I) and not IsComplementaryUbl(I, Invoice) then
       begin
         Msg := 'A second invoice XML "' + FSpecs[I].FileName + '" besides "' + FResult.InvoiceFileName + '"';
         if (FSpecs[I].Stream <> nil) and (FSpecs[I].Stream = FSpecs[Invoice].Stream) then
@@ -1106,6 +1633,162 @@ begin
     CheckInvoice(Invoice);
   end;
   CheckOtherFiles(Invoice);
+  CheckAttachments(Invoice);
+end;
+
+function TEmbeddingCheck.IsUbl(AIndex: Integer): Boolean;
+begin
+  Result := FRootIsInvoice[AIndex] and ((FRoots[AIndex] = 'Invoice') or (FRoots[AIndex] = 'CreditNote'));
+end;
+
+{ A UBL invoice besides a CII invoice (the primary one has a CII root), not
+  under an invoice name (in /F or /UF): a complementary representation
+  (BR-HYBRID-20), no second invoice.
+  DE: Eine UBL-Rechnung neben einer CII-Rechnung (die primaere hat eine
+  CII-Wurzel), nicht unter einem Rechnungsnamen (in /F oder /UF): eine
+  ergaenzende Darstellung (BR-HYBRID-20), keine zweite Rechnung. }
+function TEmbeddingCheck.IsComplementaryUbl(AIndex, AInvoice: Integer): Boolean;
+begin
+  Result := (AInvoice >= 0) and IsUbl(AIndex) and IsCiiInvoice(AInvoice) and
+    not IsInvoiceName(FSpecs[AIndex].FileNameF) and not IsInvoiceName(FSpecs[AIndex].FileNameUF);
+end;
+
+function TEmbeddingCheck.IsCiiInvoice(AIndex: Integer): Boolean;
+begin
+  Result := FRootIsInvoice[AIndex] and
+    ((FRoots[AIndex] = 'CrossIndustryInvoice') or (FRoots[AIndex] = 'CrossIndustryDocument'));
+end;
+
+{ BR-HYBRID-19 and -20 on every embedded file but the invoice: the format
+  found in the content is one of chapter 6.4 (a warning: the official
+  example XR03_01_Elektron of ZUGFeRD 2.6 embeds PNG files), the declared
+  MIME type is there and does not contradict the content (an error); a UBL
+  invoice or an EDIFACT interchange is named factur-xubl.xml or
+  factur-xedifact.edi (a warning: an unrelated UBL document cannot be told
+  apart). The content of a stream is checked once (not again for a second
+  file specification of it), the name of every file specification. Of a
+  file not decoded only the missing MIME type is reported.
+  DE: BR-HYBRID-19 und -20 an jeder eingebetteten Datei ausser der
+  Rechnung: das im Inhalt gefundene Format ist eines aus Kapitel 6.4 (eine
+  Warnung: das offizielle Beispiel XR03_01_Elektron von ZUGFeRD 2.6 bettet
+  PNG-Dateien ein), der angegebene MIME-Typ ist da und widerspricht dem
+  Inhalt nicht (ein Fehler); eine UBL-Rechnung oder ein EDIFACT-Austausch
+  heisst factur-xubl.xml bzw. factur-xedifact.edi (eine Warnung: ein
+  fremdes UBL-Dokument laesst sich nicht unterscheiden). Der Inhalt eines
+  Streams wird einmal geprueft (nicht erneut fuer eine zweite
+  Dateispezifikation davon), der Name jeder Dateispezifikation. Bei einer
+  nicht dekodierten Datei wird nur der fehlende MIME-Typ gemeldet. }
+procedure TEmbeddingCheck.CheckAttachments(AInvoice: Integer);
+var
+  I, D: Integer;
+  F: TLandrixEInvoicePdfFileSpec;
+  Found: TAttachmentFormat;
+  Mime, Path, What, Wrong: TLandrixEInvoiceString;
+  Contradicts: Boolean;
+  { per stream: 0 not looked at, 1 no EDIFACT, 2 EDIFACT }
+  Edifact: array of Byte;
+
+  { a name of the file specification (/F, /UF) is not AName; no name at
+    all counts as another name. AWrong: the name to report. }
+  function OtherName(const AName: TLandrixEInvoiceString; out AWrong: TLandrixEInvoiceString): Boolean;
+  begin
+    Result := True;
+    if (F.FileNameUF <> '') and (AsciiLower(F.FileNameUF) <> AName) then
+      AWrong := F.FileNameUF
+    else if (F.FileNameF <> '') and (AsciiLower(F.FileNameF) <> AName) then
+      AWrong := F.FileNameF
+    else if (F.FileNameF = '') and (F.FileNameUF = '') then
+      AWrong := ''
+    else
+      Result := False;
+  end;
+
+begin
+  Edifact := nil;
+  SetLength(Edifact, FSpecs.Count);
+  for I := 0 to FSpecs.Count - 1 do
+  begin
+    F := FSpecs[I];
+    if (I = AInvoice) or ((AInvoice >= 0) and (F.Stream = FSpecs[AInvoice].Stream)) then
+      Continue;
+    if not Decode(I) then
+    begin
+      { the missing type needs no content
+        DE: der fehlende Typ braucht keinen Inhalt }
+      if (F.DuplicateOf < 0) and (F.Stream <> nil) and (MimeType(F.Subtype) = '') then
+        Add(RuleAttachmentFormat, eds_Error, SpecPath(I) + '/EF/F/Subtype', 'The embedded file "' + F.FileName +
+          '" has no MIME type (/Subtype)');
+      Continue;
+    end;
+    D := I;
+    if F.DuplicateOf >= 0 then
+      D := F.DuplicateOf;
+    if F.DuplicateOf < 0 then
+    begin
+      Path := SpecPath(I) + '/EF/F';
+      Mime := MimeType(F.Subtype);
+      Found := AttachmentFormat(FData[D], FRoots[D], DeclaredKind(Mime));
+      { where the type decides the format (containers, text) or the content
+        is not recognised, a type that contradicts the content is the error
+        alone
+        DE: wo der Typ das Format entscheidet (Container, Text) oder der
+        Inhalt nicht erkannt ist, ist ein Typ, der dem Inhalt widerspricht,
+        allein der Fehler }
+      Contradicts := (Mime <> '') and MimeContradicts(Found, Mime);
+      if not FormatPermitted(Found, Mime) and
+        not (Contradicts and (Found in [afUnknown, afOle, afXlsx, afOds, afOtherZip, afXml, afJson, afText])) and
+        not ((Mime = '') and (Found in [afXlsx, afOds])) then
+      begin
+        if Found = afUnknown then
+          What := 'The format of the embedded file "' + F.FileName + '" is not recognised, so it is not'
+        else if Found in [afXlsx, afOds] then
+          What := 'The embedded file "' + F.FileName + '" is ' + ToText(AttachmentFormatNames[Found]) +
+            ' declared as ' + AnsiToText(F.Subtype) + ', not with the MIME type of'
+        else if (Found in [afXml, afJson, afText]) or ((Found = afOle) and (Mime <> '')) then
+          What := 'The embedded file "' + F.FileName + '" is ' + ToText(AttachmentFormatNames[Found]) +
+            ' declared as ' + AnsiToText(F.Subtype) + ', not'
+        else
+          What := 'The embedded file "' + F.FileName + '" is ' + ToText(AttachmentFormatNames[Found]) + ', not';
+        Add(RuleAttachmentFormat, eds_Warning, Path, What + ' a format of the Factur-X specification (6.4: ' +
+          'PDF, TXT, GIF, TIFF, JPG, CSV, XML, JSON, XLS, XLSX, ODS)');
+      end;
+      if Mime = '' then
+        Add(RuleAttachmentFormat, eds_Error, Path + '/Subtype', 'The embedded file "' + F.FileName +
+          '" has no MIME type (/Subtype)')
+      else if Contradicts then
+      begin
+        if Found = afUnknown then
+          What := 'a format not recognised'
+        else
+          What := ToText(AttachmentFormatNames[Found]);
+        Add(RuleAttachmentFormat, eds_Error, Path + '/Subtype', 'The MIME type ' + AnsiToText(F.Subtype) +
+          ' of the embedded file "' + F.FileName + '" does not correspond to its content (' + What + ')');
+      end;
+    end;
+    { a file reported as a second invoice (BR-HYBRID-16) is not reported
+      again
+      DE: eine als zweite Rechnung gemeldete Datei (BR-HYBRID-16) wird
+      nicht erneut gemeldet }
+    if IsCandidate(I) and not IsComplementaryUbl(I, AInvoice) then
+      Continue;
+    if (AInvoice >= 0) and IsUbl(I) and IsCiiInvoice(AInvoice) then
+    begin
+      if OtherName('factur-xubl.xml', Wrong) then
+        Add(RuleComplementary, eds_Warning, SpecPath(I), 'The embedded UBL invoice "' + Wrong +
+          '" is not named factur-xubl.xml, the name of a complementary UBL representation');
+      Continue;
+    end;
+    if Edifact[D] = 0 then
+    begin
+      if IsEdifact(FData[D]) then
+        Edifact[D] := 2
+      else
+        Edifact[D] := 1;
+    end;
+    if (Edifact[D] = 2) and OtherName('factur-xedifact.edi', Wrong) then
+      Add(RuleComplementary, eds_Warning, SpecPath(I), 'The embedded EDIFACT interchange "' + Wrong +
+        '" is not named factur-xedifact.edi, the name of a complementary EDIFACT representation');
+  end;
 end;
 
 //==============================================================================

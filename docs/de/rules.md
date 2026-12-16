@@ -79,6 +79,63 @@ gemeldet werden) und damit das Urteil, sofern nicht ein Fehler das PDF ohnehin a
 | LX-PDF-12 | Warnung | die PDF/A-Prüfung brach ab, bevor sie vollständig war | 0.9.0-beta.3 |
 | LX-PDF-13 | Warnung | die Datei hat Bytes vor `%PDF-` (höchstens 1024, die PDF-Leser hinnehmen; ISO 32000-2, 7.5.2 verlangt den Kopf zuerst); auch bei einer PDF/A-4-Angabe, die die PDF/A-Prüfung nicht abdeckt, und wenn das PDF nicht lesbar ist | 0.9.0-beta.3 |
 
+### Schweregrade, die von Factur-X 1.10 abweichen
+
+Factur-X 1.10 macht BR-HYBRID-19 und BR-HYBRID-20 fatal. Der Prüfer meldet sie unter ihren
+Kennungen in `pdfEmbedding`, aber:
+
+- BR-HYBRID-19 (weitere eingebettete Dateien): ein Format, das nicht in Kapitel 6.4 steht (PDF,
+  TXT, GIF, TIFF, JPG, CSV, XML, JSON, XLS, XLSX, ODS), ist eine **Warnung**; PDFs mit solchen
+  Anhängen, etwa PNG-Bildern, sind in der Praxis verbreitet, auch unter den offiziellen
+  ZUGFeRD-2.6-Beispielen. Ein fehlender MIME-Typ (`/Subtype`) oder einer, der dem Inhalt
+  widerspricht, ist ein **Fehler**. Jeder Stream wird einmal geprüft; die Rechnung selbst prüft
+  BR-HYBRID-12.
+
+  Das Format ergibt sich aus dem Inhalt, nicht aus dem Dateinamen, in dieser Reihenfolge: XML (ein
+  Wurzelelement); Text, wenn der Typ ein Texttyp ist (eine CSV-Zeile `GIF89a;...` bleibt also
+  Text); die Signaturen von GIF, TIFF (auch BigTIFF), JPEG und PNG, ein OLE-Container, ein
+  Zip-Container (ODS, wenn sein erster Eintrag `mimetype` ist, ungepackt, ohne Zusatzfeld, mit genau
+  dem ODS-Typ, seine Größe im Kopf oder nach den Daten; XLSX, wenn sein zentrales Verzeichnis, ohne ein solches die Kette seiner lokalen
+  Köpfe, einen Eintrag `xl/workbook.xml` hat); PDF (`%PDF-` in den ersten 1024 Bytes; bei
+  Textinhalt nur am Anfang, außer der Typ ist `application/pdf`); Text (keine Steuerzeichen außer
+  TAB, LF, FF, CR und SUB in den ersten 64 KB, oder eine UTF-16-Byte-Order-Mark; JSON, wenn er mit
+  `{` oder `[` beginnt). Alles andere ist nicht erkannt. Der Typ wird klein, ohne Parameter
+  und äußere Leerzeichen oder Tabulatoren verglichen.
+
+  Der Typ nennt ein Format: `application/pdf`, `image/gif`, `image/tiff`, `image/jpeg`,
+  `image/png` (auch die Aliase `application/x-pdf`, `image/tif`, `image/x-tiff`, `image/jpg`,
+  `image/pjpeg`, `image/x-png`), `application/vnd.ms-excel` (XLS),
+  `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` (XLSX),
+  `application/vnd.oasis.opendocument.spreadsheet` (ODS), einen Texttyp (`text/*`,
+  `application/xml`, `application/json`, `application/csv`, `application/edifact`, `*+xml`,
+  `*+json`) oder ein anderes Format. Nur ein sicherer Widerspruch ist ein Fehler: Inhalt mit einer
+  PDF-, GIF-, TIFF-, JPEG- oder PNG-Signatur, der nicht als sein Format angegeben ist; eines
+  dieser fünf Formate, angegeben für Inhalt ohne dessen Signatur; Text, angegeben als XLS, XLSX
+  oder ODS; ein OLE-Container, angegeben als PDF, Bild, ODS oder Text; ein Zip-Container,
+  angegeben als PDF, Bild, XLS oder Text, ein XLSX-Container auch als ODS und ein ODS-Container
+  als XLSX. Wo der Inhalt allein nicht entscheidet, entscheidet der Typ: ein OLE-Container ist mit
+  dem XLS-Typ XLS (oder mit dem XLSX-Typ ein verschlüsseltes XLSX), ein Zip-Container ist nur wie
+  oben erkannt und mit diesem Typ XLSX oder ODS, Text ist mit `text/plain`, `text/csv`,
+  `application/csv`, `text/xml`, `application/xml`, `application/json` oder
+  `application/edifact` TXT, CSV, XML oder JSON (oder eine ergänzende EDIFACT-Darstellung). Ein XLSX
+  oder ODS ohne Typ erhält nur den Fehler zum fehlenden Typ. Alles andere erhält die Formatwarnung: andere Formate (PNG, andere Zip-Container, nicht erkannter
+  Inhalt) und Text mit einem anderen Typ (`text/html`, `image/svg+xml`,
+  `application/octet-stream`). Bei einem Container, Text oder nicht erkanntem Inhalt ergibt ein
+  widersprechender Typ allein den Fehler.
+- BR-HYBRID-20 (ergänzende Darstellungen): eine UBL-Rechnung neben der CII-Rechnung oder ein
+  EDIFACT-Austausch (Text, der mit `UNB`, dem Datenelement-Trennzeichen, einer Syntaxkennung `UNO`
+  mit einem Buchstaben und dem Gruppentrennzeichen beginnt; die Trennzeichen einer
+  Steuerzeichenvorgabe `UNA` davor, sonst `+` und `:`), die anders als `factur-xubl.xml` bzw.
+  `factur-xedifact.edi` heißen (in `/F` oder `/UF`, Schreibung beliebig), ist eine **Warnung**,
+  keine zweite Rechnung (BR-HYBRID-16), da sich ein fremdes UBL-Dokument nicht unterscheiden lässt.
+  Eine zweite Rechnung bleibt eine zweite Rechnung: eine Rechnungs-XML oder ein EDIFACT-Austausch
+  mit einem Rechnungsnamen (`factur-x.xml`, `xrechnung.xml`, `zugferd-invoice.xml`) in `/F` oder
+  `/UF`, eine UBL-Rechnung neben einer primären Datei, die keine CII-Rechnung ist (außer sie heißt
+  in `/F` und `/UF` `factur-xubl.xml`), eine CII-Rechnung unter einem ergänzenden Namen und jede
+  Rechnungs-XML namens `factur-xedifact.edi` neben keiner CII-Rechnung. Unter einem ergänzenden
+  Namen kann nur eine CII-Rechnung die primäre Rechnung sein; eine so benannte UBL-Rechnung allein
+  lässt das PDF ohne eine (BR-HYBRID-16).
+
 ## LX-ID: Kennungen und Zeichen (Hinweise)
 
 Hinweise der Hinweisprüfungen (Familie `eaf_Identifiers`, standardmäßig an): Zeichen (LX-ID-01 bis
