@@ -599,9 +599,16 @@ def check_auto(args):
         make_mutants(mutants, ZF_MUTANTS, ZF_EXAMPLES)
         sources.append(("zugferd-m", mutants))
         sources += [(os.path.basename(d), d) for d in CII_EXAMPLES if os.path.isdir(d)]
+        # the reports are found by file name: white space runs become "_" (as for --corpus zugferd)
         for prefix, folder in sources:
             for f in glob.glob(os.path.join(folder, "*.xml")):
-                shutil.copyfile(f, os.path.join(docs, prefix + "_" + os.path.basename(f)))
+                name = re.sub(r"\s+", "_", os.path.basename(f)[:-4].strip()) + ".xml"
+                target = os.path.join(docs, prefix + "_" + name)
+                if os.path.exists(target):
+                    # no half corpus for a later --keep
+                    shutil.rmtree(docs)
+                    sys.exit("two documents become %s" % target)
+                shutil.copyfile(f, target)
     files = sorted(glob.glob(os.path.join(docs, "*.xml")))
     candidates = collections.defaultdict(list)
     unexpected = 0
