@@ -2270,11 +2270,24 @@ begin
     end;
 end;
 
+{ A line without status code whose status the model holds as text other
+  than DETAIL: the writer writes that text, which excludes the line from
+  the EXTENDED sums of lines without status or with status DETAIL.
+  DE: Eine Position ohne Statuscode, deren Status das Modell als Text
+  ausser DETAIL haelt: der Writer schreibt diesen Text, der die Position
+  aus den EXTENDED-Summen der Positionen ohne Status oder mit Status DETAIL
+  ausschliesst. }
+function OtherLineStatus(ALine: TLandrixInvoiceLine; AIsSubLine: Boolean): Boolean;
+begin
+  Result := (LandrixEInvoiceLineStatusOf(ALine, AIsSubLine) = ilsrc_None) and
+    Present(ALine.LineStatusReasonCodeOther) and (ALine.LineStatusReasonCodeOther <> 'DETAIL');
+end;
+
 { Sum of the line net amounts and number of lines. EN 16931: the top
   level (CII writes sub lines in EXTENDED only, a UBL cac:SubInvoiceLine is
   no invoice line). EXTENDED (ADetailOnly): every level, the sum over
-  lines without status or with status DETAIL (as written), the count of
-  those lines (AAllCount: of all lines).
+  lines without status or with status DETAIL (as written, OtherLineStatus),
+  the count of those lines (AAllCount: of all lines).
   DE: Summe der Positionsnettobetraege und Anzahl der Positionen. EN 16931:
   die oberste Ebene (CII schreibt Unterpositionen nur in EXTENDED, eine
   UBL-cac:SubInvoiceLine ist keine Rechnungsposition). EXTENDED
@@ -2290,7 +2303,8 @@ begin
   begin
     Inc(AAllCount);
     if not ADetailOnly or
-       (LandrixEInvoiceLineStatusOf(ALines[I], AIsSubLine) in [ilsrc_None, ilsrc_Detail]) then
+       ((LandrixEInvoiceLineStatusOf(ALines[I], AIsSubLine) in [ilsrc_None, ilsrc_Detail]) and
+        not OtherLineStatus(ALines[I], AIsSubLine)) then
     begin
       Inc(ASum, Cents(ALines[I].LineAmount));
       Inc(ACount);
@@ -2355,6 +2369,90 @@ begin
     'may be ' + Allowed);
 end;
 
+{ The sum of the magnitudes of the line net amounts that LineCents sums
+  for EXTENDED, in cents, held at 2^60.
+  DE: Die Summe der Betraege der Positionsnettobetraege, die LineCents
+  fuer EXTENDED summiert, in Cent, bei 2^60 festgehalten. }
+function LineAbsCents(ALines: TLandrixInvoiceLines; AIsSubLine: Boolean): Int64;
+const
+  Cap = Int64(1) shl 60;
+var
+  I: TLandrixEInvoiceListIndex;
+  Value: Int64;
+begin
+  Result := 0;
+  for I := 0 to ALines.Count - 1 do
+  begin
+    if (LandrixEInvoiceLineStatusOf(ALines[I], AIsSubLine) in [ilsrc_None, ilsrc_Detail]) and
+       not OtherLineStatus(ALines[I], AIsSubLine) then
+    begin
+      Value := Abs(Cents(ALines[I].LineAmount));
+      if Value >= Cap - Result then
+        Result := Cap
+      else
+        Inc(Result, Value);
+    end;
+    Value := LineAbsCents(ALines[I].SubInvoiceLines, True);
+    if Value >= Cap - Result then
+      Result := Cap
+    else
+      Inc(Result, Value);
+  end;
+end;
+
+{ The sum of the magnitudes of the document level allowances (ACharge
+  False) or charges, in cents, held at 2^60.
+  DE: Die Summe der Betraege der Nachlaesse (ACharge False) oder
+  Zuschlaege der Dokumentebene, in Cent, bei 2^60 festgehalten. }
+function AllowanceChargeAbsCents(AInvoice: TLandrixInvoice; ACharge: Boolean): Int64;
+const
+  Cap = Int64(1) shl 60;
+var
+  I: TLandrixEInvoiceListIndex;
+  Value: Int64;
+begin
+  Result := 0;
+  for I := 0 to AInvoice.AllowanceCharges.Count - 1 do
+    if AInvoice.AllowanceCharges[I].ChargeIndicator = ACharge then
+    begin
+      Value := Abs(Cents(AInvoice.AllowanceCharges[I].Amount));
+      if Value >= Cap - Result then
+        Result := Cap
+      else
+        Inc(Result, Value);
+    end;
+end;
+
+{ The error of the xs:double that round(sum * 100) div 100 gives for ACount
+  amounts of two decimals with the exact sum ASum and the sum of
+  magnitudes AAbs, all in cents: the error of the double nearest to
+  ASum / 100 (ExactDoubleCentsError), when round(sum * 100) is certain to
+  be ASum. Each amount and each partial sum, in any order, is rounded
+  once by at most 2^-53 of its size, and so is each of the at most two
+  products that make the factor 100 (the rules write * 100 or * 10 * 10),
+  so the double sum times 100 lies within about (ACount + 2) * AAbs * 2^-53
+  cents of ASum; False (AError 0) unless (ACount + 2) * AAbs <= 2^50,
+  which keeps that below 1/8 cent and well below the half cent that
+  rounding needs.
+  DE: Der Fehler des xs:double, den round(sum * 100) div 100 fuer ACount
+  Betraege mit zwei Nachkommastellen mit der genauen Summe ASum und der
+  Summe der Betraege AAbs ergibt, alles in Cent: der Fehler des ASum / 100
+  naechsten Doubles (ExactDoubleCentsError), wenn round(sum * 100) sicher
+  ASum ist. Jeder Betrag und jede Teilsumme, in jeder Reihenfolge, wird
+  einmal um hoechstens 2^-53 seiner Groesse gerundet, ebenso jedes der
+  hoechstens zwei Produkte, die den Faktor 100 bilden (die Regeln
+  schreiben * 100 oder * 10 * 10), also liegt die Double-Summe mal 100
+  innerhalb von etwa (ACount + 2) * AAbs * 2^-53 Cent um ASum; False
+  (AError 0), ausser wenn (ACount + 2) * AAbs <= 2^50, was das unter 1/8
+  Cent und weit unter dem halben Cent haelt, den das Runden braucht. }
+function DoubleSumError(ASum: Int64; ACount: Integer; AAbs: Int64; out AError: TExact): Boolean;
+const
+  Bound = Int64(1) shl 50;
+begin
+  AError := ExactInt(0);
+  Result := (ACount >= 0) and (AAbs <= Bound div (Int64(ACount) + 2)) and ExactDoubleCentsError(ASum, AError);
+end;
+
 { The calculation rules on the totals as written.
   DE: Die Rechenregeln auf den geschriebenen Summen. }
 function CalculationViolated(AIndex: TCheckRuleIndex; AInvoice: TLandrixInvoice;
@@ -2365,7 +2463,7 @@ var
   Tolerance: Int64;
   Calculation: TLandrixEInvoiceString;
   Scratch: TRuleDetail;
-  Extension: Boolean;
+  Extension, Boundary: Boolean;
 
   function Count(AValue: Integer; const AOne, AMany: TLandrixEInvoiceString): TLandrixEInvoiceString;
   begin
@@ -2378,6 +2476,8 @@ var
   function Within(ACents: Int64): TLandrixEInvoiceString;
   begin
     Result := '; the difference may be up to ' + CentsText(ACents);
+    if Boundary then
+      Result := Result + ', but at exactly this difference the binary (xs:double) sum of the amounts decides';
   end;
 
   { sets the detail of a violated total rule
@@ -2387,6 +2487,80 @@ var
   begin
     if AViolated then
       SetDetail(ADetail, APath, CentsText(AExpected), CentsText(AFound), ACalculation);
+  end;
+
+  { adds ASign times the double error of a sum to AError; False if the
+    bound of DoubleSumError does not hold
+    DE: addiert ASign mal den Double-Fehler einer Summe zu AError; False,
+    wenn die Schranke von DoubleSumError nicht gilt }
+  function AddSumError(var AError: TExact; ASign: Integer; ASum: Int64; ACount: Integer; AAbs: Int64): Boolean;
+  var
+    Error: TExact;
+  begin
+    Result := DoubleSumError(ASum, ACount, AAbs, Error);
+    if not Result then
+      Exit;
+    if ASign < 0 then
+      AError := ExactSub(AError, Error)
+    else
+      AError := ExactAdd(AError, Error);
+  end;
+
+  { BR-FXEXT-CO-10 to -13: the Factur-X 1.10 schematron sums the amounts
+    of the XML as xs:double, rounds the sum to cents and compares the
+    decimal value of that double with the total. The total minus that
+    value is ADiff + E, E the sum of the double errors of the line sum
+    (ALines), allowance sum (AAllowances) and charge sum (ACharges), each
+    with the sign given (0: not part of the rule). One cent away from the
+    tolerance E cannot change the result, so this is called only at
+    exactly the tolerance, where the sign of E decides, as KoSIT does
+    (fx-rule-oracle, mutators bt106-up to bt109-down and bt107-frac,
+    bt108-frac). Where the bound of DoubleSumError does not hold, the
+    difference is accepted as before. The rule judges the invoice as
+    written: logistics service charges are document charges there.
+    DE: BR-FXEXT-CO-10 bis -13: das Schematron von Factur-X 1.10 summiert
+    die Betraege der XML als xs:double, rundet die Summe auf Cent und
+    vergleicht den Dezimalwert dieses Doubles mit der Summe. Die Summe
+    minus dieser Wert ist ADiff + E, E die Summe der Double-Fehler der
+    Positionssumme (ALines), Nachlasssumme (AAllowances) und
+    Zuschlagssumme (ACharges), jeweils mit dem angegebenen Vorzeichen (0:
+    nicht Teil der Regel). Einen Cent von der Toleranz entfernt kann E das
+    Ergebnis nicht aendern, daher wird dies nur genau auf der Toleranz
+    aufgerufen, wo das Vorzeichen von E entscheidet, wie bei KoSIT
+    (fx-rule-oracle, Mutatoren bt106-up bis bt109-down und bt107-frac,
+    bt108-frac). Wo die Schranke von DoubleSumError nicht gilt, wird die
+    Differenz wie bisher hingenommen. Die Regel beurteilt die Rechnung wie
+    geschrieben: Logistikzuschlaege sind dort Zuschlaege der Dokumentebene. }
+  function DoubleBoundaryViolated(ADiff: Int64; ALines, AAllowances, ACharges: Integer): Boolean;
+  var
+    E: TExact;
+    S: Integer;
+  begin
+    Result := False;
+    E := ExactInt(0);
+    if (ALines <> 0) and not AddSumError(E, ALines, Lines, LineCount,
+      LineAbsCents(AInvoice.InvoiceLines, False)) then
+      Exit;
+    if (AAllowances <> 0) and not AddSumError(E, AAllowances, Allowances, AllowanceCount,
+      AllowanceChargeAbsCents(AInvoice, False)) then
+      Exit;
+    if (ACharges <> 0) and not AddSumError(E, ACharges, Charges, ChargeCount,
+      AllowanceChargeAbsCents(AInvoice, True)) then
+      Exit;
+    S := ExactSign(E);
+    Result := (S <> 0) and ((ADiff = 0) or ((S > 0) = (ADiff > 0)));
+    Boundary := Result;
+  end;
+
+  { BR-FXEXT-CO-10 to -13 with the tolerance, see DoubleBoundaryViolated
+    DE: BR-FXEXT-CO-10 bis -13 mit der Toleranz, siehe
+    DoubleBoundaryViolated }
+  function TotalViolated(ADiff, ATolerance: Int64; ALines, AAllowances, ACharges: Integer): Boolean;
+  begin
+    if Abs(ADiff) = ATolerance then
+      Result := DoubleBoundaryViolated(ADiff, ALines, AAllowances, ACharges)
+    else
+      Result := Abs(ADiff) > ATolerance;
   end;
 
   { an amount in cents, exact (sums of several amounts cannot overflow)
@@ -2414,6 +2588,7 @@ begin
   Allowances := AllowanceChargeCents(AInvoice, False, AllowanceCount);
   Charges := AllowanceChargeCents(AInvoice, True, ChargeCount);
   Tolerance := Int64(LineCount) + AllowanceCount + ChargeCount;
+  Boundary := False;
   Result := False;
   case AIndex of
     cr_BRCO10:
@@ -2517,27 +2692,28 @@ begin
       end;
     cr_BRFXEXTCO10:
       begin
-        Result := Abs(Cents(AInvoice.LineAmount) - Lines) > AllLines;
+        Result := TotalViolated(Cents(AInvoice.LineAmount) - Lines, AllLines, -1, 0, 0);
         Total(Result, 'LineAmount', Lines, Cents(AInvoice.LineAmount), 'sum of the line net amounts (BT-131) of ' +
           Count(LineCount, 'line', 'lines') + ' without status or with status DETAIL' + Within(AllLines));
       end;
     cr_BRFXEXTCO11:
       begin
-        Result := Abs(Cents(AInvoice.AllowanceTotalAmount) - Allowances) > AllowanceCount;
+        Result := TotalViolated(Cents(AInvoice.AllowanceTotalAmount) - Allowances, AllowanceCount, 0, -1, 0);
         Total(Result, 'AllowanceTotalAmount', Allowances, Cents(AInvoice.AllowanceTotalAmount),
           'sum of the document level allowance amounts (BT-92) of ' +
           Count(AllowanceCount, 'allowance', 'allowances') + Within(AllowanceCount));
       end;
     cr_BRFXEXTCO12:
       begin
-        Result := Abs(Cents(AInvoice.ChargeTotalAmount) - Charges) > ChargeCount;
+        Result := TotalViolated(Cents(AInvoice.ChargeTotalAmount) - Charges, ChargeCount, 0, 0, -1);
         Total(Result, 'ChargeTotalAmount', Charges, Cents(AInvoice.ChargeTotalAmount),
           'sum of the document level charge amounts (BT-99) of ' + Count(ChargeCount, 'charge', 'charges') +
           Within(ChargeCount));
       end;
     cr_BRFXEXTCO13:
       begin
-        Result := Abs(Cents(AInvoice.TaxExclusiveAmount) - Lines + Allowances - Charges) > Tolerance;
+        Result := TotalViolated(Cents(AInvoice.TaxExclusiveAmount) - Lines + Allowances - Charges, Tolerance, -1, 1,
+          -1);
         TotalExact(Result, 'TaxExclusiveAmount', ExactAdd(ExactSub(CentsExact(Lines), CentsExact(Allowances)),
           CentsExact(Charges)), Cents(AInvoice.TaxExclusiveAmount),
           'sum of the line net amounts (BT-131) ' + CentsText(Lines) + ' - sum of the allowances (BT-92) ' +
@@ -3359,12 +3535,6 @@ end;
   DE: BR-FXEXT-CO-04: jede Position ohne Status oder mit Status DETAIL, auf
   jeder Ebene; ein anderer Statuscode, den das Modell als Text haelt, wird
   geschrieben und schliesst die Position aus. }
-function OtherLineStatus(ALine: TLandrixInvoiceLine; AIsSubLine: Boolean): Boolean;
-begin
-  Result := (LandrixEInvoiceLineStatusOf(ALine, AIsSubLine) = ilsrc_None) and
-    Present(ALine.LineStatusReasonCodeOther) and (ALine.LineStatusReasonCodeOther <> 'DETAIL');
-end;
-
 function DetailTaxCategoryMissing(ALines: TLandrixInvoiceLines; AIsSubLine: Boolean): Boolean;
 var
   I: TLandrixEInvoiceListIndex;

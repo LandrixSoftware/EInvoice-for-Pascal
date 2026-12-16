@@ -81,6 +81,14 @@ Supported invoice standards are documented per release.
   is missing (payment means 30 or 58); BR-CO-09 accepts the prefix SS and no longer AN (EL stays); the IGIC rate may
   be 0 (BR-IG-05 to -07); the VAT breakdown tolerance of BR-xx-08 is symmetric (a difference of 1.00 fails both
   ways); BR-FXEXT-xx-01 counts only lines without status or with status DETAIL.
+- Factur-X 1.10 rules BR-FXEXT-CO-10 to -13: a total that differs from the sum by exactly the tolerance (0.01 per
+  line, allowance or charge) is judged as the schematron judges it with xs:double sums: the total is compared with
+  the nearest double of each sum, so it fails when that double lies on the other side of the sum (BT-106 1.24 for
+  a line total of 1.23, whose double lies below 1.23, fails; 1.22 passes). Before, a difference equal to the
+  tolerance always passed; it still does where the double sum is not certain to round to the cent sum (the number
+  of amounts plus 2, times the sum of their magnitudes in cents, above 2^50, for example 10,000 lines of 120,000.00).
+  A line whose status is held as text other than DETAIL (for example INFORMATION) is no longer summed for
+  BR-FXEXT-CO-10 and -13 nor counted in the tolerance of -13 and -15, as it is written with that status.
 - PDF check: the MIME type `application/xml` of the embedded invoice is accepted (Factur-X 1.10, 6.2); the warning
   LX-PDF-09 is retired. The XMP extension schema of an XRechnung PDF gives the XRechnung version as `fx:Version`
   (3.0).

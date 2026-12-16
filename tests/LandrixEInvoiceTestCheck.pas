@@ -46,6 +46,7 @@ uses
   LandrixEInvoiceCodes,
   LandrixEInvoiceSpecs,
   LandrixEInvoiceCalc,
+  LandrixEInvoiceExact,
   LandrixEInvoiceCII,
   LandrixEInvoiceMapCII,
   LandrixEInvoiceUBL,
@@ -1715,6 +1716,33 @@ begin
   end;
 end;
 
+procedure CheckDoubleCents(ACents: Int64; const AExpected: string);
+var
+  Error: TExact;
+begin
+  Check(ExactDoubleCentsError(ACents, Error), 'ExactDoubleCentsError ' + IntToStr(ACents));
+  CheckEqualsStr(AExpected, string(ExactText(Error, 0)), 'ExactDoubleCentsError ' + IntToStr(ACents));
+end;
+
+{ The error of the double nearest to an amount in cents; the values are
+  those of Python's exact fractions of float(n / 100). }
+procedure TestDoubleCents;
+var
+  Error: TExact;
+begin
+  CheckDoubleCents(0, '0');
+  CheckDoubleCents(50, '0');
+  CheckDoubleCents(1, '0.00000000000000000020816681711721685132943093776702880859375');
+  CheckDoubleCents(5, '0.00000000000000000277555756156289135105907917022705078125');
+  CheckDoubleCents(123, '-0.000000000000000017763568394002504646778106689453125');
+  CheckDoubleCents(-30, '0.000000000000000011102230246251565404236316680908203125');
+  CheckDoubleCents(Int64(1125899906842623), '0.00046875');
+  CheckDoubleCents(-Int64(1125899906842623), '-0.00046875');
+  Check(not ExactDoubleCentsError(Int64(1125899906842624), Error), 'ExactDoubleCentsError 2^50');
+  Check(not ExactDoubleCentsError(-Int64(1125899906842624), Error), 'ExactDoubleCentsError -2^50');
+  Check(not ExactDoubleCentsError(Low(Int64), Error), 'ExactDoubleCentsError Low(Int64)');
+end;
+
 { Third-party payments: where the target writes them the amount due
   includes them (BR-DEX-09, BR-FXEXT-CO-16) and BR-CO-16 gives way; where
   they are left out BR-CO-16 fails. EXTENDED allows 0.01 per amount
@@ -1722,6 +1750,7 @@ end;
 procedure TestTotals;
 var
   Invoice: TLandrixInvoice;
+  I: Integer;
 begin
   Invoice := TLandrixInvoice.Create;
   try
@@ -1749,6 +1778,57 @@ begin
     Invoice.TaxInclusiveAmount := 100;
     Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_XRCII), 'BR-CO-15', nil), 'CII: BT-112 = BT-109');
     Check(not LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_XRUBL), 'BR-CO-15', nil), 'UBL: BT-112 = BT-109');
+    { exactly at the tolerance the double sum of the schematron decides:
+      the double of 1.23 lies below 1.23 }
+    Invoice.InvoiceLines[0].LineAmount := CentsValue(123);
+    Invoice.LineAmount := CentsValue(124);
+    Check(not LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_FXExtended), 'BR-FXEXT-CO-10', nil), 'CO-10 1.24 for 1.23');
+    Invoice.LineAmount := CentsValue(122);
+    Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_FXExtended), 'BR-FXEXT-CO-10', nil), 'CO-10 1.22 for 1.23');
+    Invoice.LineAmount := CentsValue(125);
+    Check(not LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_FXExtended), 'BR-FXEXT-CO-10', nil), 'CO-10 1.25 for 1.23');
+    Invoice.TaxExclusiveAmount := CentsValue(124);
+    Check(not LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_FXExtended), 'BR-FXEXT-CO-13', nil), 'CO-13 1.24 for 1.23');
+    Invoice.TaxExclusiveAmount := CentsValue(122);
+    Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_FXExtended), 'BR-FXEXT-CO-13', nil), 'CO-13 1.22 for 1.23');
+    { a line whose status the model holds as text (INFORMATION) is written
+      with that status and not summed; the tolerance of BR-FXEXT-CO-10 still
+      counts it, those of -13 and -15 do not }
+    Invoice.InvoiceLines[0].LineAmount := 100;
+    with Invoice.InvoiceLines.AddInvoiceLine do
+    begin
+      LineAmount := CentsValue(3);
+      LineStatusReasonCodeOther := 'INFORMATION';
+    end;
+    Invoice.LineAmount := 100;
+    Invoice.TaxExclusiveAmount := 100;
+    Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_FXExtended), 'BR-FXEXT-CO-10', nil), 'CO-10 INFORMATION');
+    Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_FXExtended), 'BR-FXEXT-CO-13', nil), 'CO-13 INFORMATION');
+    Invoice.LineAmount := CentsValue(10002);
+    Invoice.TaxExclusiveAmount := CentsValue(10002);
+    Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_FXExtended), 'BR-FXEXT-CO-10', nil),
+      'CO-10 tolerance counts every line');
+    Check(not LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_FXExtended), 'BR-FXEXT-CO-13', nil),
+      'CO-13 tolerance counts only summed lines');
+    Invoice.TaxExclusiveAmount := 100;
+    Invoice.LineAmount := CentsValue(10003);
+    Check(not LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_FXExtended), 'BR-FXEXT-CO-10', nil),
+      'CO-10 INFORMATION not summed');
+    Invoice.TaxAmountTotal := 19;
+    Invoice.TaxInclusiveAmount := CentsValue(11902);
+    Check(not LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_FXExtended), 'BR-FXEXT-CO-15', nil),
+      'CO-15 INFORMATION not counted');
+    Invoice.InvoiceLines.Delete(1);
+    { amounts so large that the double sum need not give the cent sum: the
+      difference at the tolerance is accepted as before }
+    Invoice.InvoiceLines[0].LineAmount := CentsValue(900000000000004);
+    for I := 1 to 7 do
+      if Odd(I) then
+        Invoice.InvoiceLines.AddInvoiceLine.LineAmount := CentsValue(-899999999999996)
+      else
+        Invoice.InvoiceLines.AddInvoiceLine.LineAmount := CentsValue(900000000000004);
+    Invoice.LineAmount := CentsValue(24);
+    Check(LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_FXExtended), 'BR-FXEXT-CO-10', nil), 'CO-10 large amounts');
   finally
     Invoice.Free;
   end;
@@ -3322,6 +3402,7 @@ begin
   RegisterTest('Check.CheckUBL', TestCheckUBL);
   RegisterTest('Check.SEPAIdentifiers', TestSEPAIdentifiers);
   RegisterTest('Check.TaxTolerance', TestTaxTolerance);
+  RegisterTest('Check.DoubleCents', TestDoubleCents);
   RegisterTest('Check.UnwritableNumbers', TestUnwritableNumbers);
   RegisterTest('Check.UnwritableDates', TestUnwritableDates);
   RegisterTest('Check.Totals', TestTotals);

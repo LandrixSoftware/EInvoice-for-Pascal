@@ -50,33 +50,3 @@ z26_X11_01_Kostenrechnung-m-*	extra BR-S-04
 z26_X19_01_Warenrechnung-m-*	extra BR-IG-04
 z26_X19_01_Warenrechnung-m-*	extra BR-IP-04
 z26_X19_01_Warenrechnung-m-*	extra BR-S-04
-
-# The line-2c and line-3c mutants move one line net amount by exactly the tolerance of BR-FXEXT-CO-10 and -CO-13
-# (0.01 per line). In these documents KoSIT reports the difference as a violation, in others of the same kind it
-# does not; the native check compares exact cents and accepts a difference equal to the tolerance, as the
-# schematron's 'le' reads. Not decided yet whether to follow KoSIT there.
-cii_Gesamtbeispiel-Alles-Skonto2-ciiextended-25-m-line-2c.xml	missed BR-FXEXT-CO-10
-cii_Gesamtbeispiel-Alles-ciiextended-25-m-line-2c.xml	missed BR-FXEXT-CO-10
-cii_Gesamtbeispiel-Nettoziel-ciiextended-25-m-line-2c.xml	missed BR-FXEXT-CO-10
-cii_Gesamtbeispiel-Nettoziel-ciiextended-25-m-line-2c.xml	missed BR-FXEXT-CO-13
-cii_Gesamtbeispiel-Skonto1-ciiextended-25-m-line-2c.xml	missed BR-FXEXT-CO-10
-cii_Gesamtbeispiel-Skonto1-ciiextended-25-m-line-2c.xml	missed BR-FXEXT-CO-13
-cii_Gesamtbeispiel-Skonto2-ciiextended-25-m-line-2c.xml	missed BR-FXEXT-CO-10
-cii_Gesamtbeispiel-Skonto2-ciiextended-25-m-line-2c.xml	missed BR-FXEXT-CO-13
-cii_Gesamtbeispiel-ciiextended-25-m-line-2c.xml	missed BR-FXEXT-CO-10
-cii_Gesamtbeispiel-ciiextended-25-m-line-2c.xml	missed BR-FXEXT-CO-13
-cii_SammelrechnungLieferscheine-ciiextended-25-m-line-3c.xml	missed BR-FXEXT-CO-10
-cii_SammelrechnungLieferscheine-ciiextended-25-m-line-3c.xml	missed BR-FXEXT-CO-13
-cii_zfd-06c97a21-rnogutschrift_zur_Rechnung_X16_01_Stornogutschrift_zu_RE-m-line-2c.xml	missed BR-FXEXT-CO-10
-cii_zfd-06c97a21-rnogutschrift_zur_Rechnung_X16_01_Stornogutschrift_zu_RE-m-line-2c.xml	missed BR-FXEXT-CO-13
-cii_zfd-1cd51a81-EXTENDED_Rechnungskorrektur_EXTENDED_Rechnungskorrektur-m-line-2c.xml	missed BR-FXEXT-CO-10
-cii_zfd-2378f6d7-XTENDED_X14_Rechnungskorrektur_X14_01_Rechnungskorrektur-m-line-2c.xml	missed BR-FXEXT-CO-10
-cii_zfd-7fd2bb1c-xamples_4._EXTENDED_EXTENDED_Rechnungskorrektur_factur-x-m-line-2c.xml	missed BR-FXEXT-CO-10
-cii_zfd-99408da9-ispiele_4._EXTENDED_EXTENDED_Rechnungskorrektur_factur-x-m-line-2c.xml	missed BR-FXEXT-CO-10
-cii_zfd-ff745dc9-rift_zur_Rechnung_X16_02_Rechnung_f_r_Storno_Gutschrift_-m-line-2c.xml	missed BR-FXEXT-CO-10
-cii_zfd-ff745dc9-rift_zur_Rechnung_X16_02_Rechnung_f_r_Storno_Gutschrift_-m-line-2c.xml	missed BR-FXEXT-CO-13
-z26_X14_01_Rechnungskorrektur-m-line-2c.xml	missed BR-FXEXT-CO-10
-z26_X16_01_Stornogutschrift_zu_RE-m-line-2c.xml	missed BR-FXEXT-CO-10
-z26_X16_01_Stornogutschrift_zu_RE-m-line-2c.xml	missed BR-FXEXT-CO-13
-z26_X16_02_Rechnung_fuer_Storno_Gutschrift_-m-line-2c.xml	missed BR-FXEXT-CO-10
-z26_X16_02_Rechnung_fuer_Storno_Gutschrift_-m-line-2c.xml	missed BR-FXEXT-CO-13

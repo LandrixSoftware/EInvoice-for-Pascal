@@ -92,6 +92,16 @@ function ExactText(const A: TExact; AMinDecimals: Integer): TLandrixEInvoiceStri
   ACents; False, wenn der Betrag ueber 9e16 Cent liegt (nahe dem Ende von
   Currency). }
 function ExactRoundCents(const A: TExact; out ACents: Int64): Boolean;
+{ The exact value of D - ACents/100, where D is the IEEE 754 double nearest
+  to ACents/100 (ties to even): what an xs:double of that amount differs from
+  the amount. Computed with integers only, the same on every compiler; False
+  (AError 0) if the magnitude is 2^50 cents or more.
+  DE: Der genaue Wert von D - ACents/100, wobei D der IEEE-754-Double ist,
+  der ACents/100 am naechsten liegt (bei Gleichstand gerade): um so viel
+  weicht ein xs:double dieses Betrags vom Betrag ab. Nur mit ganzen Zahlen
+  gerechnet, auf jedem Compiler gleich; False (AError 0), wenn der Betrag
+  2^50 Cent oder mehr ist. }
+function ExactDoubleCentsError(ACents: Int64; out AError: TExact): Boolean;
 
 implementation
 
@@ -501,6 +511,54 @@ begin
   if A.Negative then
     ACents := -ACents;
   Result := True;
+end;
+
+function ExactDoubleCentsError(ACents: Int64; out AError: TExact): Boolean;
+const
+  Limit = Int64(1) shl 50;
+var
+  Value, Rem100, Rem200, Distance: Int64;
+  Shift, I: Integer;
+  Up: Boolean;
+begin
+  AError := ExactInt(0);
+  Result := False;
+  if (ACents >= Limit) or (ACents <= -Limit) then
+    Exit;
+  Value := ACents;
+  if Value < 0 then
+    Value := -Value;
+  Result := True;
+  if Value = 0 then
+    Exit;
+  { the double is M * 2^-Shift with 2^52 <= M < 2^53: the smallest Shift
+    with Value * 2^Shift >= 100 * 2^52 (Value < 2^50 makes Shift >= 9) }
+  Shift := 0;
+  while ((Shift <= 52) and (Value < Int64(100) shl (52 - Shift))) or
+    ((Shift > 52) and (Value shl (Shift - 52) < 100)) do
+    Inc(Shift);
+  { Value * 2^Shift modulo 100 and 200: the remainder of the division by
+    100 and the parity of its quotient }
+  Rem100 := Value mod 100;
+  Rem200 := Value mod 200;
+  for I := 1 to Shift do
+  begin
+    Rem100 := (Rem100 * 2) mod 100;
+    Rem200 := (Rem200 * 2) mod 200;
+  end;
+  { round to nearest, ties to an even M }
+  Up := (Rem100 > 50) or ((Rem100 = 50) and (Rem200 >= 100));
+  if Up then
+    Distance := 100 - Rem100
+  else
+    Distance := -Rem100;
+  { Distance / (100 * 2^Shift) = Distance * 5^Shift / 10^(Shift + 2) }
+  AError := ExactInt(Distance);
+  for I := 1 to Shift do
+    AError := ExactMul(AError, ExactInt(5));
+  Inc(AError.Scale, Shift + 2);
+  if ACents < 0 then
+    AError := ExactNegated(AError);
 end;
 
 end.

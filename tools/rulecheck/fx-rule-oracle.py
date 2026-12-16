@@ -6,7 +6,9 @@ fixed list of mutators, each aimed at rules whose test changed with
 Factur-X 1.10 (a payee account removed, payment terms removed, VAT
 categories swapped for IGIC or IPSI, the seller VAT identifier given another
 prefix, a category on GROUP or DETAIL lines, a line net amount moved by
-0.02 or 0.03, ...). Originals and mutants are validated with the KoSIT validator
+0.02 or 0.03, a total BT-106 to BT-109 moved by exactly the tolerance of
+BR-FXEXT-CO-10 to -13, also after raising the allowance or charge amounts
+by a fraction, ...). Originals and mutants are validated with the KoSIT validator
 and the ZUGFeRD configuration and read and checked with RuleCheckProbe
 -levels (LandrixEInvoiceCheckInvoice against the detected specification).
 For every document of a Factur-X scenario with a schematron result, the
@@ -185,6 +187,70 @@ def line_amount(delta):
     return m
 
 
+UDT_INDICATOR = "{urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100}Indicator"
+
+
+def header_total(element, sign, fraction=None):
+    """Moves a total of an EXTENDED invoice by exactly the tolerance of its
+    rule (0.01 per counted amount): BT-106 (BR-FXEXT-CO-10, every line),
+    BT-107 (CO-11, the allowances), BT-108 (CO-12, the charges and logistics
+    service charges), BT-109 (CO-13, the lines without status or with status
+    DETAIL, the allowances and charges). With fraction (BT-107 and BT-108
+    only), every document allowance or charge amount is first raised by it
+    and the total with them, so that the sums are no longer exact binary
+    fractions; documents with logistics service charges are left out."""
+    def m(root):
+        guideline = root.find("rsm:ExchangedDocumentContext/ram:GuidelineSpecifiedDocumentContextParameter/ram:ID", NS)
+        if guideline is None or "extended" not in (guideline.text or "").lower():
+            return 0
+        settlement = root.find("rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement", NS)
+        if settlement is None:
+            return 0
+        total = settlement.find("ram:SpecifiedTradeSettlementHeaderMonetarySummation/ram:" + element, NS)
+        if total is None or not (total.text or "").strip():
+            return 0
+        lines = root.findall("rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem", NS)
+        detail = 0
+        for item in lines:
+            status = item.find("ram:AssociatedDocumentLineDocument/ram:LineStatusReasonCode", NS)
+            if status is None or (status.text or "").strip() == "DETAIL":
+                detail += 1
+        allowances = charges = 0
+        raised = []
+        for ac in settlement.findall("ram:SpecifiedTradeAllowanceCharge", NS):
+            indicator = ac.find("ram:ChargeIndicator/" + UDT_INDICATOR, NS)
+            value = (indicator.text or "").strip() if indicator is not None else ""
+            if value in ("true", "1"):
+                charges += 1
+                if element == "ChargeTotalAmount":
+                    raised.append(ac)
+            elif value in ("false", "0"):
+                allowances += 1
+                if element == "AllowanceTotalAmount":
+                    raised.append(ac)
+        logistics = len(settlement.findall("ram:SpecifiedLogisticsServiceCharge", NS))
+        charges += logistics
+        moved = decimal.Decimal(0)
+        if fraction is not None:
+            if logistics or not raised:
+                return 0
+            for ac in raised:
+                amount = ac.find("ram:ActualAmount", NS)
+                if amount is None or not (amount.text or "").strip():
+                    return 0
+                amount.text = str(decimal.Decimal(amount.text.strip()) + decimal.Decimal(fraction))
+                moved += decimal.Decimal(fraction)
+        count = {"LineTotalAmount": len(lines), "AllowanceTotalAmount": allowances, "ChargeTotalAmount": charges,
+                 "TaxBasisTotalAmount": detail + allowances + charges}[element]
+        if count == 0:
+            return 0
+        total.text = str(decimal.Decimal(total.text.strip()) + moved + sign * decimal.Decimal("0.01") * count)
+        return 1
+    m.__doc__ = "BR-FXEXT-CO-10 to -13: %s moved by %s the tolerance%s" % (
+        element, "+" if sign > 0 else "-", "" if fraction is None else ", amounts raised by " + fraction)
+    return m
+
+
 MUTATORS = {
     "noaccount": m_noaccount,
     "noterms": m_noterms,
@@ -204,6 +270,18 @@ MUTATORS = {
     "detail-z": line_category(("DETAIL",), "Z"),
     "line-2c": line_amount("0.02"),
     "line-3c": line_amount("0.03"),
+    "bt106-up": header_total("LineTotalAmount", 1),
+    "bt106-down": header_total("LineTotalAmount", -1),
+    "bt107-up": header_total("AllowanceTotalAmount", 1),
+    "bt107-down": header_total("AllowanceTotalAmount", -1),
+    "bt108-up": header_total("ChargeTotalAmount", 1),
+    "bt108-down": header_total("ChargeTotalAmount", -1),
+    "bt109-up": header_total("TaxBasisTotalAmount", 1),
+    "bt109-down": header_total("TaxBasisTotalAmount", -1),
+    "bt107-frac-up": header_total("AllowanceTotalAmount", 1, "0.23"),
+    "bt107-frac-down": header_total("AllowanceTotalAmount", -1, "0.23"),
+    "bt108-frac-up": header_total("ChargeTotalAmount", 1, "0.23"),
+    "bt108-frac-down": header_total("ChargeTotalAmount", -1, "0.23"),
 }
 
 
