@@ -757,7 +757,7 @@ begin
     Back.Free;
     Back := nil;
     Back := TLandrixInvoice.Create;
-    Check(LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.ZUGFeRD('2.5', epr_Extended), Spec), 'CII spec');
+    Check(LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.ZUGFeRD('2.6', epr_Extended), Spec), 'CII spec');
     Xml := InvoiceToCIIXml(Invoice, Spec, D);
     Check(CIIToInvoice(Xml, Back, D), 'CII read');
     CheckEquals(0, D.CountOf(edk_NotMapped), 'CII: nothing lost: ' + string(D.ToText));
@@ -1355,7 +1355,7 @@ var
 begin
   Invoice := TLandrixInvoice.Create;
   try
-    Check(LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.FacturX('1.09', epr_EN16931), Spec), 'spec');
+    Check(LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.FacturX('1.10', epr_EN16931), Spec), 'spec');
     try
       LandrixEInvoiceInvoiceToUBLInvoice(Invoice, Spec, nil).Free;
       FailNotRaised('ELandrixEInvoiceError for a CII specification');

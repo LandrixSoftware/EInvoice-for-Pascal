@@ -98,19 +98,28 @@ type
   TXRechnungString = string;
   {$ENDIF}
 
-  { Formats of XRechnung-for-Delphi, in the old order. Written are
+  { Formats of XRechnung-for-Delphi, in the old order; new values are added
+    at the end so the ordinals stay. Written are XRechnungVersion_30x_UBL,
+    XRechnungVersion_30x_UNCEFACT, ZUGFeRDEN16931Version_260,
+    ZUGFeRDExtendedVersion_260 and PeppolBillingVersion_30.
+    ZUGFeRDEN16931Version_250 and ZUGFeRDExtendedVersion_250 are deprecated:
+    ZUGFeRD 2.6 / Factur-X 1.10 replaced 2.5, so they write the same as the
+    _260 values; the detection returns the _260 values.
+    DE: Formate von XRechnung-for-Delphi in der alten Reihenfolge; neue Werte
+    kommen ans Ende, damit die Ordinalzahlen bleiben. Geschrieben werden
     XRechnungVersion_30x_UBL, XRechnungVersion_30x_UNCEFACT,
-    ZUGFeRDEN16931Version_250, ZUGFeRDExtendedVersion_250 and
-    PeppolBillingVersion_30.
-    DE: Formate von XRechnung-for-Delphi in der alten Reihenfolge.
-    Geschrieben werden XRechnungVersion_30x_UBL,
-    XRechnungVersion_30x_UNCEFACT, ZUGFeRDEN16931Version_250,
-    ZUGFeRDExtendedVersion_250 und PeppolBillingVersion_30. }
+    ZUGFeRDEN16931Version_260, ZUGFeRDExtendedVersion_260 und
+    PeppolBillingVersion_30. ZUGFeRDEN16931Version_250 und
+    ZUGFeRDExtendedVersion_250 sind veraltet: ZUGFeRD 2.6 / Factur-X 1.10 hat
+    2.5 abgeloest, sie schreiben daher dasselbe wie die _260-Werte; die
+    Erkennung liefert die _260-Werte. }
   TXRechnungVersion = (
     XRechnungVersion_Unknown,
     XRechnungVersion_30x_UBL,
     XRechnungVersion_30x_UNCEFACT,
+    { deprecated, see above. DE: veraltet, siehe oben. }
     ZUGFeRDEN16931Version_250,
+    { deprecated, see above. DE: veraltet, siehe oben. }
     ZUGFeRDExtendedVersion_250,
     PeppolBillingVersion_30,
     { ZUGFeRD 1 (root CrossIndustryDocument), neither read nor written.
@@ -120,7 +129,11 @@ type
     { Older XRechnung versions and other EN 16931 CIUS in UBL; read only.
       DE: Aeltere XRechnung-Versionen und andere EN-16931-CIUS in UBL; nur
       gelesen. }
-    XRechnungVersion_2x_ReadingOnly
+    XRechnungVersion_2x_ReadingOnly,
+    { ZUGFeRD 2.6 / Factur-X 1.10 EN 16931 and EXTENDED.
+      DE: ZUGFeRD 2.6 / Factur-X 1.10 EN 16931 und EXTENDED. }
+    ZUGFeRDEN16931Version_260,
+    ZUGFeRDExtendedVersion_260
   );
 
 const
@@ -451,9 +464,9 @@ begin
     if ContainsAscii(ID, 'xrechnung_3.0') then
       Result := XRechnungVersion_30x_UNCEFACT
     else if ID = 'urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended' then
-      Result := ZUGFeRDExtendedVersion_250
+      Result := ZUGFeRDExtendedVersion_260
     else if ContainsAscii(ID, 'urn:cen.eu:en16931:2017') then
-      Result := ZUGFeRDEN16931Version_250;
+      Result := ZUGFeRDEN16931Version_260;
   end
   else if LandrixXmlSpanEquals(AReader.LocalNameSpan, 'CrossIndustryDocument') then
     Result := ZUGFeRDExtendedVersion_1_NotSupported;
@@ -481,8 +494,10 @@ begin
   case AVersion of
     XRechnungVersion_30x_UBL: Target := TLandrixEInvoiceTargets.XRechnung('3.0', esy_UBL);
     XRechnungVersion_30x_UNCEFACT: Target := TLandrixEInvoiceTargets.XRechnung('3.0', esy_CII);
-    ZUGFeRDEN16931Version_250: Target := TLandrixEInvoiceTargets.FacturX('1.09', epr_EN16931);
-    ZUGFeRDExtendedVersion_250: Target := TLandrixEInvoiceTargets.FacturX('1.09', epr_Extended);
+    ZUGFeRDEN16931Version_250, ZUGFeRDEN16931Version_260:
+      Target := TLandrixEInvoiceTargets.FacturX('1.10', epr_EN16931);
+    ZUGFeRDExtendedVersion_250, ZUGFeRDExtendedVersion_260:
+      Target := TLandrixEInvoiceTargets.FacturX('1.10', epr_Extended);
     PeppolBillingVersion_30: Target := TLandrixEInvoiceTargets.PeppolBIS('3.0');
   else
     begin

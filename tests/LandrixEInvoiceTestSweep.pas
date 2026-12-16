@@ -64,7 +64,7 @@ uses
   LandrixEInvoiceTestInvoiceCompare;
 
 const
-  Corpora: array[0..2] of string = ('kosit-xr302', 'zugferd252', 'peppol');
+  Corpora: array[0..3] of string = ('kosit-xr302', 'zugferd26', 'zugferd252', 'peppol');
 
 type
   TSweepException = class(TObject)

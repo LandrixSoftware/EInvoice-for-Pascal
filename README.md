@@ -4,7 +4,7 @@ A unified electronic invoicing library for Delphi and Free Pascal supporting XRe
 ZUGFeRD / Factur-X, Peppol BIS Billing, UBL and CII.
 
 > **Status:** beta, version 0.9.0-beta.3. Reading, writing and checking work for XRechnung 3.0,
-> ZUGFeRD 2.5 / Factur-X 1.09 and Peppol BIS 3.0, and documents are validated against the
+> ZUGFeRD 2.6 / Factur-X 1.10 and Peppol BIS 3.0, and documents are validated against the
 > KoSIT configurations without Java. The API may still change until 1.0; see the
 > [CHANGELOG](CHANGELOG.md).
 
@@ -62,12 +62,12 @@ would write. Each family is compared with an official reference:
 
 | Target | Rules | Compared with |
 |---|---|---|
-| all EN 16931 targets | BR-01 to BR-65 (except those the writers always meet, see [Checking](docs/checking.md)), BR-CO-..., the VAT category rules BR-S-... to BR-AG-... | KoSIT XRechnung test suite |
+| all EN 16931 targets | BR-01 to BR-65 (except those the writers always meet, see [Checking](docs/checking.md)), BR-CO-..., the VAT category rules BR-S-... to BR-AG-... (Factur-X 1.10: BR-IG-..., BR-IP-...) | KoSIT XRechnung test suite |
 | XRechnung 3.0 | BR-DE-..., BR-DEX-09, the code lists BR-CL-01 to BR-CL-26 (with the extension BR-DEX-01, BR-DEX-04 to BR-DEX-08), the PEPPOL-EN16931 rules of its schematron | KoSIT XRechnung test suite |
-| ZUGFeRD / Factur-X 1.09 | the EN 16931 rules per profile, BR-FXEXT-... (EXTENDED), the 366 code asserts FX-SCH-A-... | KoSIT validator on the ZUGFeRD examples and mutants |
+| ZUGFeRD 2.6 / Factur-X 1.10 | the EN 16931 rules per profile, BR-FXEXT-... (EXTENDED), the 375 code asserts FX-SCH-A-... | KoSIT validator on the ZUGFeRD examples and mutants |
 | Peppol BIS 3.0.22 | the whole Peppol schematron: PEPPOL-EN16931-..., PEPPOL-COMMON-... (identifier check digits), the national rules of DE, DK, GR, IS, IT, NL, NO and SE | OpenPEPPOL unit tests |
 
-In all about 380 rule identifiers and the 366 Factur-X code asserts. The check does not replace
+In all about 380 rule identifiers and the 375 Factur-X code asserts. The check does not replace
 schema validation; see [Checking](docs/checking.md) for the details and the known limits.
 
 ## Documentation

@@ -12,7 +12,7 @@
   SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Landrix-Commercial
 }
 
-{ Checks of a hybrid invoice PDF (ZUGFeRD 2.5.2 / Factur-X 1.09.2), levels
+{ Checks of a hybrid invoice PDF (ZUGFeRD 2.6 / Factur-X 1.10), levels
   1 to 3. Level 1, PDF/A-3b: the rules of clauses 6.1 (file structure),
   6.2 (graphics in part: not yet fonts and JPEG 2000 images, among others),
   6.3 to 6.5 (annotations, forms, actions), 6.6 (XMP metadata) and 6.8 to
@@ -49,8 +49,8 @@
   of level 3 findings start with "XMP " or are /Root/Metadata. Every level
   has its own status; ZUGFeRD 1.0 and 2.0 leave level 3 eps_Incomplete.
 
-  DE: Pruefungen eines hybriden Rechnungs-PDFs (ZUGFeRD 2.5.2 / Factur-X
-  1.09.2), Ebenen 1 bis 3. Ebene 1, PDF/A-3b: die Regeln der Abschnitte 6.1
+  DE: Pruefungen eines hybriden Rechnungs-PDFs (ZUGFeRD 2.6 / Factur-X
+  1.10), Ebenen 1 bis 3. Ebene 1, PDF/A-3b: die Regeln der Abschnitte 6.1
   (Dateistruktur), 6.2 (Grafik teilweise: unter anderem noch nicht
   Schriften und JPEG-2000-Bilder), 6.3 bis 6.5 (Annotationen, Formulare, Aktionen), 6.6
   (XMP-Metadaten) und 6.8 bis 6.11 (eingebettete
@@ -300,8 +300,6 @@ const
   RuleOtherFile = 'LX-PDF-07';
   { a limit was reached; not everything was checked }
   RuleLimit = 'LX-PDF-08';
-  { the MIME type is application/xml, not text/xml }
-  RuleMimeType = 'LX-PDF-09';
   { the embedded invoice is UBL, no CII invoice of a ZUGFeRD profile }
   RuleNotCII = 'LX-PDF-10';
   RuleNoMinimum = 'BR-HYBRID-DE-01';
@@ -869,18 +867,14 @@ end;
 { BR-HYBRID-12 on the embedded file stream: /Type /EmbeddedFile where
   present (ISO 32000-1, table 45), the MIME type text/xml in /Subtype
   (ISO 19005-3, 6.8; specification 6.2), decodable; LX-PDF-04 and -05 on
-  /Params. application/xml is only a warning (LX-PDF-09): the
-  specification says text/xml "as a rule", yet every hybrid example of
-  the ZUGFeRD 2.5.2 package uses application/xml; it does not hinder the
-  extraction and RFC 7303 treats both alike (owner decision 2026-10-28).
+  /Params. Factur-X 1.10 allows text/xml or application/xml (specification
+  6.2; until 1.09 application/xml was the warning LX-PDF-09, retired).
   DE: BR-HYBRID-12 am eingebetteten Dateistream: /Type /EmbeddedFile, wo
   vorhanden (ISO 32000-1, Tabelle 45), der MIME-Typ text/xml in /Subtype
   (ISO 19005-3, 6.8; Spezifikation 6.2), dekodierbar; LX-PDF-04 und -05 an
-  /Params. application/xml ist nur eine Warnung (LX-PDF-09): die
-  Spezifikation nennt "grundsaetzlich" text/xml, doch jedes hybride
-  Beispiel des ZUGFeRD-2.5.2-Pakets verwendet application/xml; es
-  behindert die Extraktion nicht, und RFC 7303 behandelt beide gleich
-  (Entscheidung des Eigentuemers 2026-10-28). }
+  /Params. Factur-X 1.10 erlaubt text/xml oder application/xml
+  (Spezifikation 6.2; bis 1.09 war application/xml die Warnung LX-PDF-09,
+  zurueckgezogen). }
 procedure TEmbeddingCheck.CheckStream(AIndex: Integer; const APath: TLandrixEInvoiceString);
 var
   F: TLandrixEInvoicePdfFileSpec;
@@ -893,12 +887,10 @@ begin
   if F.Subtype = '' then
     Add(RuleEmbedding, eds_Error, APath + '/Subtype', 'The stream has no /Subtype (MIME type text/xml)')
   { MIME types compare without case (RFC 2045, 5.1) }
-  else if AsciiLower(AnsiToText(F.Subtype)) = 'application/xml' then
-    Add(RuleMimeType, eds_Warning, APath + '/Subtype', 'The MIME type is application/xml; the specification ' +
-      'names text/xml')
-  else if AsciiLower(AnsiToText(F.Subtype)) <> 'text/xml' then
+  else if (AsciiLower(AnsiToText(F.Subtype)) <> 'text/xml') and
+    (AsciiLower(AnsiToText(F.Subtype)) <> 'application/xml') then
     Add(RuleEmbedding, eds_Error, APath + '/Subtype', 'The MIME type is ' + AnsiToText(F.Subtype) +
-      ', not text/xml');
+      ', not text/xml or application/xml');
   if not F.HasModDate then
     Add(RuleModDate, eds_Warning, APath + '/Params', 'The stream has no /Params /ModDate');
   if not Decode(AIndex) then
@@ -1057,7 +1049,7 @@ begin
     else
       Msg := 'ZUGFeRD 2.0';
     Add(RuleLegacy, eds_Info, SpecPath(Invoice), Msg + ' invoice "' + FResult.InvoiceFileName +
-      '"; the embedding is not checked against ZUGFeRD 2.5.2 / Factur-X 1.0');
+      '"; the embedding is not checked against ZUGFeRD 2.6 / Factur-X 1.10');
     I := Invoice;
     if FSpecs[I].DuplicateOf >= 0 then
       I := FSpecs[I].DuplicateOf;

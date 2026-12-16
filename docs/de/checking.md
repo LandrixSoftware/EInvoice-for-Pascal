@@ -13,7 +13,7 @@ Fehler, bei denen `SaveTo*` verweigern würde. Überladungen gibt es für die dr
 
 - Die Geschäftsregeln des Ziels: EN 16931 (BR-...), die Rechenregeln (BR-CO-10 bis
   BR-CO-17), die Regeln der Steuerkategorien (BR-S-..., BR-Z-..., BR-E-..., BR-AE-...,
-  BR-IC-..., BR-G-..., BR-O-..., BR-AF-..., BR-AG-..., BR-B-01, BR-B-02, BR-CO-03, BR-CO-04,
+  BR-IC-..., BR-G-..., BR-O-..., BR-AF-... und BR-AG-... bzw. BR-IG-... und BR-IP-..., BR-B-01, BR-B-02, BR-CO-03, BR-CO-04,
   BR-CO-09, BR-CO-18), die übrigen BR-CO-Regeln (Gründe, Verkäuferkennung,
   Zahlungsbedingungen), XRechnung (BR-DE-...), Peppol (PEPPOL-EN16931-...), die
   Codelistenregeln von XRechnung und Peppol (BR-CL-...), die Regeln von Factur-X EXTENDED
@@ -22,6 +22,11 @@ Fehler, bei denen `SaveTo*` verweigern würde. Überladungen gibt es für die dr
   immer), BR-DEC-15 (CII), BR-TMP-2, BR-DEX-14 und die Codelisten der Extension (BR-DEX-01,
   BR-DEX-04 bis BR-DEX-08) (XRechnung). Jeder Verstoß ist ein Eintrag der Art
   `edk_RuleViolation` mit der Regelkennung in `RuleID`.
+- Kennungen und Prüfungen folgen dem Regelstand des Ziels (`Spec.RuleSet`), so wie seine offizielle
+  Konfiguration sie meldet: XRechnung und Peppol BIS nutzen CEN 1.3.16 (IGIC und IPSI: BR-AF-...,
+  BR-AG-...), Factur-X 1.10 einen eigenen Regelstand (BR-IG-..., BR-IP-..., BR-FXEXT-IG-01,
+  BR-FXEXT-IP-01; BR-CO-25 ab BASIC WL als Warnung; BR-50 und BR-61 auch ganz ohne Konto).
+  `CheckRule` mit einer Kennung eines anderen Regelstands liefert True (gilt nicht).
 - Für Factur-X die Codeprüfungen des Factur-X-Schematrons (FX-SCH-A-...) auf dem
   CII-Syntaxmodell, wie es geschrieben wird, auch für ein CII-Modell, das Sie `Check` oder
   `SaveTo*` direkt übergeben.

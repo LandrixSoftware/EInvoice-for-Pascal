@@ -34,7 +34,10 @@ zugferd252/E23_01_Sachversicherung_berechneter_Steuersatz.xml	BT-131 line 1
 # helper; not supported, refused.
 zugferd252/X06_01_Fallschutz-Set_SubInvoiceLine_Bsp5.xml	lines refused
 zugferd252/X06_01_Fallschutz-Set_SubInvoiceLine_Bsp5.xml	totals refused
+zugferd26/X06_01_Fallschutz-Set_SubInvoiceLine_Bsp5.xml	lines refused
+zugferd26/X06_01_Fallschutz-Set_SubInvoiceLine_Bsp5.xml	totals refused
 
 # A group whose sub lines have different VAT rates: the breakdown would depend on the target
 # (EXTENDED counts the DETAIL lines, UBL the top level); not supported, refused.
 zugferd252/X18_01_SubInvoiceLines_Kaffee_Bundle_Set_Bsp4___.xml	totals refused
+zugferd26/X18_01_SubInvoiceLines_Kaffee_Bundle_Set_Bsp4___.xml	totals refused

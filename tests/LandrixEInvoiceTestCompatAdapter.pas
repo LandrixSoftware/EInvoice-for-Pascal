@@ -125,9 +125,9 @@ begin
         Result := XRechnungVersion_30x_UNCEFACT;
     est_FacturX:
       if ATarget.Profile = epr_Extended then
-        Result := ZUGFeRDExtendedVersion_250
+        Result := ZUGFeRDExtendedVersion_260
       else
-        Result := ZUGFeRDEN16931Version_250;
+        Result := ZUGFeRDEN16931Version_260;
     est_PeppolBIS:
       Result := PeppolBillingVersion_30;
   else
@@ -144,9 +144,9 @@ begin
   else if Pos('-cii-30x', AName) > 0 then
     Result := XRechnungVersion_30x_UNCEFACT
   else if Pos('-ciiEN16931-25', AName) > 0 then
-    Result := ZUGFeRDEN16931Version_250
+    Result := ZUGFeRDEN16931Version_260
   else if Pos('-ciiextended-25', AName) > 0 then
-    Result := ZUGFeRDExtendedVersion_250
+    Result := ZUGFeRDExtendedVersion_260
   else
     Result := XRechnungVersion_Unknown;
 end;
@@ -503,7 +503,7 @@ begin
     Check(TXRechnungValidationHelper.GetXRechnungVersion(M) = XRechnungVersion_Unknown, 'from position 5');
     CheckEquals(5, Integer(M.Position), 'position kept');
     M.Position := 0;
-    Check(TXRechnungValidationHelper.GetXRechnungVersion(M) = ZUGFeRDExtendedVersion_250, 'EXTENDED detected');
+    Check(TXRechnungValidationHelper.GetXRechnungVersion(M) = ZUGFeRDExtendedVersion_260, 'EXTENDED detected');
     CheckEquals(0, Integer(M.Position), 'position kept at 0');
     Check(TXRechnungInvoiceAdapter.LoadFromStream(Back, M, Error), 'load stream: ' + string(Error));
 
@@ -624,6 +624,7 @@ begin
       Check(TXRechnungInvoiceAdapter.LoadFromPdfStream(Back, M, Error, Name), 'from PDF stream: ' + string(Error));
       Check(Name = 'factur-x.xml', 'attachment name');
       CheckEqualsUtf8(Xml, SaveToBytes(Back, ZUGFeRDEN16931Version_250, nil), 'saved again unchanged');
+      CheckEqualsUtf8(Xml, SaveToBytes(Back, ZUGFeRDEN16931Version_260, nil), 'deprecated _250 writes as _260');
 
       M.Position := 0;
       Check(not TXRechnungInvoiceAdapter.LoadFromStream(Back, M, Error), 'PDF without _ProcessPdfFiles');
@@ -632,7 +633,7 @@ begin
 
       M.Position := 0;
       Check(TXRechnungValidationHelper.GetXRechnungVersion(M) = XRechnungVersion_Unknown, 'version without flag');
-      Check(TXRechnungValidationHelper.GetXRechnungVersion(M, True) = ZUGFeRDEN16931Version_250, 'version of the PDF');
+      Check(TXRechnungValidationHelper.GetXRechnungVersion(M, True) = ZUGFeRDEN16931Version_260, 'version of the PDF');
       CheckEquals(0, Integer(M.Position), 'position kept');
 
       M.Position := 0;
@@ -673,7 +674,7 @@ begin
       Check(not TXRechnungInvoiceAdapter.LoadFromFile(Back, TXRechnungString(FileName), Error),
         'file without _ProcessPdfFiles');
       Check(TXRechnungValidationHelper.GetXRechnungVersion(TXRechnungString(FileName), True) =
-        ZUGFeRDEN16931Version_250, 'version of the PDF file');
+        ZUGFeRDEN16931Version_260, 'version of the PDF file');
       Check(TXRechnungPdfExtractor.IsPdfFile(TXRechnungString(FileName)), 'old names: PDF file');
       Check(TXRechnungPdfExtractor.ExtractInvoiceFromFile(TXRechnungString(FileName), Bytes, Name, Info),
         'old names: from file');

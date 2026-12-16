@@ -90,6 +90,11 @@
    "base": "token",
    "attributes": []
   },
+  "qdt:PriceTypeCodeType": {
+   "kind": "simple",
+   "base": "token",
+   "attributes": []
+  },
   "qdt:ReferenceCodeType": {
    "kind": "simple",
    "base": "token",
@@ -780,14 +785,14 @@
      "name": "GrossPriceProductTradePrice",
      "ns": "ram",
      "min": 0,
-     "max": 1,
+     "max": 3,
      "type": "ram:TradePriceType"
     },
     {
      "name": "NetPriceProductTradePrice",
      "ns": "ram",
      "min": 0,
-     "max": 1,
+     "max": 3,
      "type": "ram:TradePriceType"
     },
     {
@@ -803,6 +808,13 @@
      "min": 0,
      "max": -1,
      "type": "ram:ReferencedDocumentType"
+    },
+    {
+     "name": "EffectiveNetProductTradePrice",
+     "ns": "ram",
+     "min": 0,
+     "max": 1,
+     "type": "ram:TradePriceType"
     }
    ]
   },
@@ -916,7 +928,7 @@
      "name": "InvoiceReferencedDocument",
      "ns": "ram",
      "min": 0,
-     "max": 1,
+     "max": -1,
      "type": "ram:ReferencedDocumentType"
     },
     {
@@ -1283,7 +1295,7 @@
     {
      "name": "SpecifiedLineTradeSettlement",
      "ns": "ram",
-     "min": 1,
+     "min": 0,
      "max": 1,
      "type": "ram:LineTradeSettlementType"
     }
@@ -1309,7 +1321,7 @@
     {
      "name": "ApplicableHeaderTradeDelivery",
      "ns": "ram",
-     "min": 1,
+     "min": 0,
      "max": 1,
      "type": "ram:HeaderTradeDeliveryType"
     },
@@ -1818,6 +1830,13 @@
    "kind": "complex",
    "children": [
     {
+     "name": "TypeCode",
+     "ns": "ram",
+     "min": 0,
+     "max": 1,
+     "type": "qdt:PriceTypeCodeType"
+    },
+    {
      "name": "ChargeAmount",
      "ns": "ram",
      "min": 1,
@@ -2257,6 +2276,13 @@
      "min": 0,
      "max": 1,
      "type": "udt:PercentType"
+    },
+    {
+     "name": "GrandTotalAmount",
+     "ns": "ram",
+     "min": 0,
+     "max": 1,
+     "type": "udt:AmountType"
     }
    ]
   },

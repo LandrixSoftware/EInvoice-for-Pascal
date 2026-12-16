@@ -31,7 +31,7 @@ read from: `Doc.CII` for CII, `Doc.UBLInvoice` or `Doc.UBLCreditNote` for UBL (n
 | `GetVersion(FileName)` | `Doc.Info`: `SpecFound`, `Spec.Target` (standard, syntax, profile), `CustomizationID` as read |
 | the profile of the read descriptor | `Doc.Info.Spec.Target.Profile` (for an XRechnung file, UBL or CII, `Standard` is `est_XRechnung` and `Profile` is `epr_None`: test the standard) |
 
-`Spec.Target` names the release this library supports (Factur-X 1.09), not the release of the
+`Spec.Target` names the release this library supports (Factur-X 1.10), not the release of the
 sender: a ZUGFeRD 2.0 file and a 2.3 file give the same target. ZUGFeRD 2.x files of the profiles
 MINIMUM, BASIC WL, BASIC, EN 16931, EXTENDED and XRechnung 3.0 are recognised (the
 `urn:zugferd.de:2p0:...` identifiers are mapped to the Factur-X ones; EN 16931 uses the same
@@ -49,16 +49,16 @@ with a target from `TLandrixEInvoiceTargets`; `AOptions` (default `[]`) and `ADi
 
 | `TZUGFeRDProfile` | Target |
 |---|---|
-| `Minimum` | `TLandrixEInvoiceTargets.ZUGFeRD('2.5', epr_Minimum)` |
-| `BasicWL` | `TLandrixEInvoiceTargets.ZUGFeRD('2.5', epr_BasicWL)` |
-| `Basic` | `TLandrixEInvoiceTargets.ZUGFeRD('2.5', epr_Basic)` |
-| `Comfort` | `TLandrixEInvoiceTargets.ZUGFeRD('2.5', epr_EN16931)` |
-| `Extended` | `TLandrixEInvoiceTargets.ZUGFeRD('2.5', epr_Extended)` |
-| `XRechnung` | `TLandrixEInvoiceTargets.ZUGFeRD('2.5', epr_XRechnung)` (= XRechnung 3.0 CII) |
+| `Minimum` | `TLandrixEInvoiceTargets.ZUGFeRD('2.6', epr_Minimum)` |
+| `BasicWL` | `TLandrixEInvoiceTargets.ZUGFeRD('2.6', epr_BasicWL)` |
+| `Basic` | `TLandrixEInvoiceTargets.ZUGFeRD('2.6', epr_Basic)` |
+| `Comfort` | `TLandrixEInvoiceTargets.ZUGFeRD('2.6', epr_EN16931)` |
+| `Extended` | `TLandrixEInvoiceTargets.ZUGFeRD('2.6', epr_Extended)` |
+| `XRechnung` | `TLandrixEInvoiceTargets.ZUGFeRD('2.6', epr_XRechnung)` (= XRechnung 3.0 CII) |
 | `XRechnung1`, `EReporting` | none |
 | format `UBL` (XRechnung profile) | `TLandrixEInvoiceTargets.XRechnung('3.0', esy_UBL)` (`TLandrixEInvoiceTargets.PeppolBIS('3.0')` writes Peppol BIS instead, another specification identifier) |
 
-Written is ZUGFeRD 2.5 / Factur-X 1.09 only: `ZUGFeRD('2.0', ...)` or `('2.3', ...)` gives a target
+Written is ZUGFeRD 2.6 / Factur-X 1.10 only: `ZUGFeRD('2.0', ...)` to `('2.5', ...)` give a target
 that writing refuses (`ELandrixEInvoiceTargetError`). Who must still send ZUGFeRD 1.0, 2.0, 2.3,
 XRechnung 1.x or 2.x or e-reporting stays with ZUGFeRD-for-Delphi for those. Writing a `TLandrixInvoice`
 checks the business rules of the target first and refuses an invoice with errors

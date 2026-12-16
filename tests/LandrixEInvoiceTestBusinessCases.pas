@@ -87,9 +87,9 @@ begin
     ct_XRechnungUBL: Result := TLandrixEInvoiceTargets.XRechnung('3.0', esy_UBL);
     ct_XRechnungCII: Result := TLandrixEInvoiceTargets.XRechnung('3.0', esy_CII);
     ct_Peppol: Result := TLandrixEInvoiceTargets.PeppolBIS('3.0');
-    ct_FacturXEN16931: Result := TLandrixEInvoiceTargets.FacturX('1.09', epr_EN16931);
+    ct_FacturXEN16931: Result := TLandrixEInvoiceTargets.FacturX('1.10', epr_EN16931);
   else
-    Result := TLandrixEInvoiceTargets.FacturX('1.09', epr_Extended);
+    Result := TLandrixEInvoiceTargets.FacturX('1.10', epr_Extended);
   end;
 end;
 
@@ -888,6 +888,34 @@ begin
   end;
 end;
 
+{ BG-6 seller contact with a person name and a department: Factur-X
+  EXTENDED writes both (no CII-SR-465 in Factur-X 1.10 EXTENDED), the other
+  CII targets leave the department out, UBL has no element for it. }
+procedure TestContactNameAndDepartment;
+const
+  Dept = '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/' +
+    'ram:SellerTradeParty/ram:DefinedTradeContact/ram:DepartmentName';
+var
+  Inv: TLandrixInvoice;
+begin
+  Inv := TLandrixInvoice.Create;
+  try
+    FillBase(Inv);
+    Inv.AccountingSupplierParty.ContactDepartment := 'Buchhaltung';
+    RunCase('contact-name-department', Inv,
+      ['ext:</ram:PersonName><ram:DepartmentName>Buchhaltung</ram:DepartmentName>'],
+      ['-cii-30x.xml write NotAllowed ' + Dept, '-ciiEN16931-25.xml write NotAllowed ' + Dept,
+       '-ubl-30x.xml write NotAllowed /Invoice/cac:AccountingSupplierParty/cac:Party/cac:Contact:',
+       '-ubl-peppol.xml write NotAllowed /Invoice/cac:AccountingSupplierParty/cac:Party/cac:Contact:',
+       '-ubl-30x.xml compare AccountingSupplierParty.ContactDepartment',
+       '-cii-30x.xml compare AccountingSupplierParty.ContactDepartment',
+       '-ubl-peppol.xml compare AccountingSupplierParty.ContactDepartment',
+       '-ciiEN16931-25.xml compare AccountingSupplierParty.ContactDepartment']);
+  finally
+    Inv.Free;
+  end;
+end;
+
 { BG-10 payee (BT-59, BT-60 with scheme) and BG-11 tax representative
   (BT-62, BT-63, BG-12; BR-56, BR-57). }
 procedure TestPayeeAndTaxRepresentative;
@@ -1189,6 +1217,7 @@ begin
   RegisterTest('Cases.PaymentCard', TestPaymentCard);
   RegisterTest('Cases.CashDiscount', TestCashDiscount);
   RegisterTest('Cases.ContactDepartment', TestContactDepartment);
+  RegisterTest('Cases.ContactNameAndDepartment', TestContactNameAndDepartment);
   RegisterTest('Cases.PayeeAndTaxRepresentative', TestPayeeAndTaxRepresentative);
   RegisterTest('Cases.Delivery', TestDelivery);
   RegisterTest('Cases.CreditNote', TestCreditNote);

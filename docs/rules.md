@@ -51,7 +51,7 @@ them; `LandrixEInvoiceCheckRule` and the compatibility layer ask them one by one
 Findings of the PDF checker for what the BR-HYBRID rules do not name. Where they appear in a
 validation:
 
-- `pdfEmbedding`: LX-PDF-01 to LX-PDF-07, LX-PDF-09, LX-PDF-10, LX-PDF-13, and LX-PDF-08 for a limit outside
+- `pdfEmbedding`: LX-PDF-01 to LX-PDF-07, LX-PDF-10, LX-PDF-13, and LX-PDF-08 for a limit outside
   the XMP metadata;
 - `pdfMetadata`: LX-PDF-11, and LX-PDF-08 for a limit in the XMP metadata;
 - `pdfA`: LX-PDF-12; this part does not count for the verdict.
@@ -71,7 +71,7 @@ error rejects the PDF anyway.
 | LX-PDF-06 | warning | the invoice XML is not encoded in UTF-8 | 0.9.0-beta.1 |
 | LX-PDF-07 | error | another embedded file without `/AFRelationship` or not in the `/AF` of the catalog or of a page (ISO 19005-3, 6.8; `/AF` of annotations, form fields, structure elements and XObjects is not searched yet) | 0.9.0-beta.1 |
 | LX-PDF-08 | warning | a limit was reached; not everything was checked | 0.9.0-beta.1 |
-| LX-PDF-09 | warning | the MIME type of the invoice is `application/xml`, not `text/xml` | 0.9.0-beta.1 |
+| LX-PDF-09 | warning | the MIME type of the invoice is `application/xml`, not `text/xml` (Factur-X 1.10 allows both) | 0.9.0-beta.1, retired in unreleased |
 | LX-PDF-10 | error | the embedded invoice is UBL, not a CII invoice of a ZUGFeRD profile | 0.9.0-beta.1 |
 | LX-PDF-11 | error | the XMP metadata is missing, cannot be decoded, is not well-formed or has no `rdf:RDF` with `rdf:Description` | 0.9.0-beta.1 |
 | LX-PDF-12 | warning | the PDF/A check stopped before it was complete | 0.9.0-beta.3 |

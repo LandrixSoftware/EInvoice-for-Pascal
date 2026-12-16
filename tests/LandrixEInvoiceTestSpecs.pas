@@ -72,7 +72,7 @@ begin
   Check(LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.XRechnung('3.0.1', esy_CII), Spec), 'XRechnung 3.0.1 CII (patch)');
   Check(LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.XRechnung('3.0', esy_CII), Spec), 'XRechnung 3.0 CII');
   CheckEqualsInvoiceStr('xrechnung.xml', Spec.AttachmentFileName, 'XRechnung CII attachment name');
-  Check(LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.FacturX('1.09.2', epr_Extended), Spec), 'Factur-X 1.09.2 EXTENDED');
+  Check(LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.FacturX('1.10.0', epr_Extended), Spec), 'Factur-X 1.10.0 EXTENDED');
   CheckEqualsInvoiceStr('urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended', Spec.CustomizationID, 'EXTENDED identifier');
   Check(LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.PeppolBIS('3.0'), Spec), 'Peppol BIS 3.0');
   CheckEqualsInvoiceStr('urn:fdc:peppol.eu:2017:poacc:billing:01:1.0', Spec.ProfileID, 'Peppol ProfileID');
@@ -88,16 +88,20 @@ begin
   Check(not LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.XRechnung('.3.0', esy_UBL), Spec), 'leading dot');
   Check(not LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.XRechnung('2.3', esy_UBL), Spec), 'XRechnung 2.3 not writable');
   Check(not LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.XRechnung('3.0', esy_None), Spec), 'no syntax');
-  Check(LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.FacturX('1.09', epr_Basic), Spec), 'Factur-X 1.09 BASIC');
+  Check(LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.FacturX('1.10', epr_Basic), Spec), 'Factur-X 1.10 BASIC');
   CheckEqualsInvoiceStr('urn:cen.eu:en16931:2017#compliant#urn:factur-x.eu:1p0:basic', Spec.CustomizationID,
     'BASIC identifier');
-  Check(LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.FacturX('1.09', epr_BasicWL), Spec), 'Factur-X 1.09 BASIC WL');
+  Check(LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.FacturX('1.10', epr_BasicWL), Spec), 'Factur-X 1.10 BASIC WL');
   CheckEqualsInvoiceStr('urn:factur-x.eu:1p0:basicwl', Spec.CustomizationID, 'BASIC WL identifier');
-  Check(LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.FacturX('1.09', epr_Minimum), Spec), 'Factur-X 1.09 MINIMUM');
+  Check(LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.FacturX('1.10', epr_Minimum), Spec), 'Factur-X 1.10 MINIMUM');
   CheckEqualsInvoiceStr('urn:factur-x.eu:1p0:minimum', Spec.CustomizationID, 'MINIMUM identifier');
   CheckEqualsInvoiceStr('factur-x.xml', Spec.AttachmentFileName, 'MINIMUM attachment name');
-  Check(not LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.FacturX('1.09', epr_None), Spec), 'Factur-X without profile');
-  Check((Spec.Target.Standard = est_None) and not Spec.CanWrite and (Spec.CustomizationID = ''), 'empty entry when not found');
+  Check(not LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.FacturX('1.10', epr_None), Spec), 'Factur-X without profile');
+  { Factur-X 1.10 replaced 1.09: the old release is no longer a target
+    DE: Factur-X 1.10 hat 1.09 abgeloest: der alte Stand ist kein Ziel mehr }
+  Check(not LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.FacturX('1.09', epr_EN16931), Spec), 'Factur-X 1.09 is gone');
+  Check((Spec.Target.Standard = est_None) and not Spec.CanWrite and (Spec.CustomizationID = '') and
+    (Spec.RuleSet = ers_None), 'empty entry when not found');
 end;
 
 procedure TestZUGFeRD;
@@ -105,17 +109,18 @@ var
   Spec: TLandrixEInvoiceSpec;
   T: TLandrixEInvoiceTarget;
 begin
-  Check(LandrixEInvoiceSameTarget(TLandrixEInvoiceTargets.ZUGFeRD('2.5', epr_EN16931),
-    TLandrixEInvoiceTargets.FacturX('1.09', epr_EN16931)), 'ZUGFeRD 2.5 = Factur-X 1.09');
-  Check(LandrixEInvoiceSameTarget(TLandrixEInvoiceTargets.ZUGFeRD('2.5.2', epr_Extended),
-    TLandrixEInvoiceTargets.FacturX('1.09', epr_Extended)), 'ZUGFeRD 2.5.2 EXTENDED');
-  Check(LandrixEInvoiceSameTarget(TLandrixEInvoiceTargets.ZUGFeRD('2.5', epr_XRechnung),
+  Check(LandrixEInvoiceSameTarget(TLandrixEInvoiceTargets.ZUGFeRD('2.6', epr_EN16931),
+    TLandrixEInvoiceTargets.FacturX('1.10', epr_EN16931)), 'ZUGFeRD 2.6 = Factur-X 1.10');
+  Check(LandrixEInvoiceSameTarget(TLandrixEInvoiceTargets.ZUGFeRD('2.6.0', epr_Extended),
+    TLandrixEInvoiceTargets.FacturX('1.10', epr_Extended)), 'ZUGFeRD 2.6.0 EXTENDED');
+  Check(LandrixEInvoiceSameTarget(TLandrixEInvoiceTargets.ZUGFeRD('2.6', epr_XRechnung),
     TLandrixEInvoiceTargets.XRechnung('3.0', esy_CII)), 'ZUGFeRD XRECHNUNG profile');
-  Check(LandrixEInvoiceSameTarget(TLandrixEInvoiceTargets.ZUGFeRD('2.5', epr_Basic),
-    TLandrixEInvoiceTargets.FacturX('1.09', epr_Basic)), 'ZUGFeRD 2.5 BASIC');
-  Check(LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.ZUGFeRD('2.5', epr_Minimum), Spec), 'ZUGFeRD 2.5 MINIMUM');
-  CheckEqualsInvoiceStr('XRechnung 3.0 CII', LandrixEInvoiceTargetToStr(TLandrixEInvoiceTargets.ZUGFeRD('2.5', epr_XRechnung)),
+  Check(LandrixEInvoiceSameTarget(TLandrixEInvoiceTargets.ZUGFeRD('2.6', epr_Basic),
+    TLandrixEInvoiceTargets.FacturX('1.10', epr_Basic)), 'ZUGFeRD 2.6 BASIC');
+  Check(LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.ZUGFeRD('2.6', epr_Minimum), Spec), 'ZUGFeRD 2.6 MINIMUM');
+  CheckEqualsInvoiceStr('XRechnung 3.0 CII', LandrixEInvoiceTargetToStr(TLandrixEInvoiceTargets.ZUGFeRD('2.6', epr_XRechnung)),
     'ZUGFeRD XRECHNUNG name');
+  Check(not LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.ZUGFeRD('2.5', epr_Extended), Spec), 'ZUGFeRD 2.5 is gone');
   T := TLandrixEInvoiceTargets.ZUGFeRD('2.1', epr_EN16931);
   Check(not LandrixEInvoiceFindSpec(T, Spec), 'unknown ZUGFeRD release matches nothing');
   CheckEqualsInvoiceStr('Factur-X ZUGFeRD 2.1 EN16931', LandrixEInvoiceTargetToStr(T), 'unknown release stays visible');
@@ -127,10 +132,10 @@ begin
     TLandrixEInvoiceTargets.XRechnung('3.0', esy_UBL)), 'patch versions are the same target');
   Check(not LandrixEInvoiceSameTarget(TLandrixEInvoiceTargets.XRechnung('3.0', esy_UBL),
     TLandrixEInvoiceTargets.XRechnung('3.0', esy_CII)), 'different syntax');
-  Check(not LandrixEInvoiceSameTarget(TLandrixEInvoiceTargets.FacturX('1.09', epr_EN16931),
+  Check(not LandrixEInvoiceSameTarget(TLandrixEInvoiceTargets.FacturX('1.10', epr_EN16931),
     TLandrixEInvoiceTargets.FacturX('1.08', epr_EN16931)), 'different minor version');
   CheckEqualsInvoiceStr('XRechnung 3.0.2 UBL', LandrixEInvoiceTargetToStr(TLandrixEInvoiceTargets.XRechnung('3.0.2', esy_UBL)), 'XRechnung name');
-  CheckEqualsInvoiceStr('Factur-X 1.09 EXTENDED', LandrixEInvoiceTargetToStr(TLandrixEInvoiceTargets.FacturX('1.09', epr_Extended)), 'Factur-X name');
+  CheckEqualsInvoiceStr('Factur-X 1.10 EXTENDED', LandrixEInvoiceTargetToStr(TLandrixEInvoiceTargets.FacturX('1.10', epr_Extended)), 'Factur-X name');
   CheckEqualsInvoiceStr('Peppol BIS 3.0', LandrixEInvoiceTargetToStr(TLandrixEInvoiceTargets.PeppolBIS('3.0')), 'Peppol name');
 end;
 
@@ -211,10 +216,10 @@ begin
   CheckEqualsStr(Head + '<fx:DocumentFileName>factur-x.xml</fx:DocumentFileName>' + #10 +
     '<fx:Version>1.0</fx:Version>' + #10 +
     '<fx:ConformanceLevel>EN 16931</fx:ConformanceLevel></rdf:Description>',
-    string(LandrixEInvoicePdfXmpDescription(TLandrixEInvoiceTargets.FacturX('1.09', epr_EN16931))), 'EN 16931');
+    string(LandrixEInvoicePdfXmpDescription(TLandrixEInvoiceTargets.FacturX('1.10', epr_EN16931))), 'EN 16931');
   Check(Pos('<fx:ConformanceLevel>BASIC WL</fx:ConformanceLevel>',
-    string(LandrixEInvoicePdfXmpDescription(TLandrixEInvoiceTargets.FacturX('1.09', epr_BasicWL)))) > 0, 'BASIC WL');
-  Check(Pos('<fx:DocumentFileName>xrechnung.xml</fx:DocumentFileName>' + #10 + '<fx:Version>1.0</fx:Version>' + #10 +
+    string(LandrixEInvoicePdfXmpDescription(TLandrixEInvoiceTargets.FacturX('1.10', epr_BasicWL)))) > 0, 'BASIC WL');
+  Check(Pos('<fx:DocumentFileName>xrechnung.xml</fx:DocumentFileName>' + #10 + '<fx:Version>3.0</fx:Version>' + #10 +
     '<fx:ConformanceLevel>XRECHNUNG</fx:ConformanceLevel>',
     string(LandrixEInvoicePdfXmpDescription(TLandrixEInvoiceTargets.XRechnung('3.0', esy_CII)))) > 0, 'XRechnung CII');
   CheckEqualsStr('', string(LandrixEInvoicePdfXmpDescription(TLandrixEInvoiceTargets.XRechnung('3.0', esy_UBL))),
@@ -232,8 +237,8 @@ var
 begin
   XrUbl := SpecOf(TLandrixEInvoiceTargets.XRechnung('3.0', esy_UBL));
   XrCii := SpecOf(TLandrixEInvoiceTargets.XRechnung('3.0', esy_CII));
-  FxEn := SpecOf(TLandrixEInvoiceTargets.FacturX('1.09', epr_EN16931));
-  FxExt := SpecOf(TLandrixEInvoiceTargets.FacturX('1.09', epr_Extended));
+  FxEn := SpecOf(TLandrixEInvoiceTargets.FacturX('1.10', epr_EN16931));
+  FxExt := SpecOf(TLandrixEInvoiceTargets.FacturX('1.10', epr_Extended));
   Peppol := SpecOf(TLandrixEInvoiceTargets.PeppolBIS('3.0'));
   Check(LandrixEInvoiceRuleLevel(FxExt, LandrixEInvoiceRuleLineSubLines) = erl_Allowed, 'sub lines EXTENDED');
   Check(LandrixEInvoiceRuleLevel(FxEn, LandrixEInvoiceRuleLineSubLines) = erl_Forbidden, 'sub lines EN16931');
@@ -251,7 +256,7 @@ begin
     'preceding invoices XRechnung CII');
   Check(LandrixEInvoiceRuleLevel(FxEn, LandrixEInvoiceRuleMultiplePrecedingInvoices) = erl_Forbidden,
     'preceding invoices EN16931');
-  Check(LandrixEInvoiceRuleLevel(SpecOf(TLandrixEInvoiceTargets.FacturX('1.09', epr_Basic)),
+  Check(LandrixEInvoiceRuleLevel(SpecOf(TLandrixEInvoiceTargets.FacturX('1.10', epr_Basic)),
     LandrixEInvoiceRuleMultiplePrecedingInvoices) = erl_Allowed, 'preceding invoices BASIC');
   Check(LandrixEInvoiceRuleLevel(FxExt, LandrixEInvoiceRuleMultiplePrecedingInvoices) = erl_Allowed,
     'preceding invoices EXTENDED');

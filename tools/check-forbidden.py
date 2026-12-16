@@ -349,9 +349,10 @@ def check_api(files, violations):
 
 RULE_LITERAL = re.compile(r"LX-[A-Z]+-[0-9]{2}")
 RULE_ROW = re.compile(r"^\|\s*(LX-[^|\s]*)\s*\|(.*)$", re.MULTILINE)
-# the column Since: a version, "unreleased", and "retired in <version>" at the end of a retired rule
-SINCE_EN = re.compile(r"^(unreleased|[0-9][^\s,]*)(, retired in [0-9][^\s,]*)?$")
-SINCE_DE = re.compile(r"^(unver\u00f6ffentlicht|[0-9][^\s,]*)(, aufgegeben in [0-9][^\s,]*)?$")
+# the column Since: a version, "unreleased", and "retired in <version>" (or "retired in unreleased") at the end
+# of a retired rule
+SINCE_EN = re.compile(r"^(unreleased|[0-9][^\s,]*)(, retired in (?:unreleased|[0-9][^\s,]*))?$")
+SINCE_DE = re.compile(r"^(unver\u00f6ffentlicht|[0-9][^\s,]*)(, aufgegeben in (?:unver\u00f6ffentlicht|[0-9][^\s,]*))?$")
 
 
 def pascal_strings(text):
@@ -468,8 +469,8 @@ def check_rule_registry(root, violations):
                                         rule))
         unreleased = {"unreleased": "", "unver\u00f6ffentlicht": ""}
         for rule in sorted(set(since_en) & set(since_de)):
-            en = (unreleased.get(since_en[rule][0], since_en[rule][0]), since_en[rule][1])
-            de = (unreleased.get(since_de[rule][0], since_de[rule][0]), since_de[rule][1])
+            en = tuple(unreleased.get(v, v) for v in since_en[rule])
+            de = tuple(unreleased.get(v, v) for v in since_de[rule])
             if en != de:
                 violations.append(Violation(doc_de, listed_de[rule], "rule %s: the column Since differs from the "
                                             "English list" % rule))

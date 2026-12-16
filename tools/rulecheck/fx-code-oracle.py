@@ -2,9 +2,9 @@
 """Oracle for the Factur-X code asserts (LandrixEInvoiceCIICodeRules): the
 local CII example files (tests/data/local/cii and cii-invalid, git-ignored:
 the CII examples of the XRechnung-for-Delphi and ZUGFeRD-for-Delphi test data,
-which the maintainers keep locally; without them the oracle has no documents) are validated with the KoSIT validator and the ZUGFeRD 2.5.2
+which the maintainers keep locally; without them the oracle has no documents) are validated with the KoSIT validator and the ZUGFeRD 2.6
 configuration and read and checked with CIICodeProbe. For every document
-whose scenario is a Factur-X 1.09.2 profile, the FX-SCH-A code asserts of
+whose scenario is a Factur-X 1.10 profile, the FX-SCH-A code asserts of
 that profile (tools/syntaxmodel/cii-codes.json) must agree: 'missed' means
 KoSIT reports the assert and the library does not, 'extra' the other way
 round. Documents of another scenario, documents KoSIT rejects on schema
@@ -59,11 +59,11 @@ oracle = __import__("rule-oracle")
 
 # scenario name of the ZUGFeRD configuration -> profile of cii-codes.json
 SCENARIOS = {
-    "ZUGFeRD 2.5.2/Factur-X 1.09.2 - MINIMUM": "MINIMUM",
-    "ZUGFeRD 2.5.2/Factur-X 1.09.2 - BasicWL": "BASIC WL",
-    "ZUGFeRD 2.5.2/Factur-X 1.09.2 - Basic": "BASIC",
-    "ZUGFeRD 2.5.2/Factur-X 1.09.2 - Comfort (EN16931)": "EN16931",
-    "ZUGFeRD 2.5.2/Factur-X 1.09.2 - EN16931 (CII) Extended": "EXTENDED",
+    "ZUGFeRD 2.6/Factur-X 1.10 - MINIMUM": "MINIMUM",
+    "ZUGFeRD 2.6/Factur-X 1.10 - BasicWL": "BASIC WL",
+    "ZUGFeRD 2.6/Factur-X 1.10 - Basic": "BASIC",
+    "ZUGFeRD 2.6/Factur-X 1.10 - Comfort (EN16931)": "EN16931",
+    "ZUGFeRD 2.6/Factur-X 1.10 - EN16931 (CII) Extended": "EXTENDED",
 }
 PREFIXES = {
     "urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100": "rsm",

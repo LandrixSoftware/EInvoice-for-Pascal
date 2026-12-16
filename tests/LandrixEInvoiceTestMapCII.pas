@@ -378,7 +378,7 @@ begin
     { CII D16B of the KoSIT scenario EN16931 allows one preceding invoice }
     Invoice.PrecedingInvoiceReferences.AddPrecedingInvoiceReference.ID := 'RE-A';
     Invoice.PrecedingInvoiceReferences.AddPrecedingInvoiceReference.ID := 'RE-B';
-    Check(LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.FacturX('1.09', epr_EN16931), Spec), 'spec');
+    Check(LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.FacturX('1.10', epr_EN16931), Spec), 'spec');
     CII := LandrixEInvoiceInvoiceToCII(Invoice, Spec, D);
     try
       Xml := LandrixXmlUtf8ToString(WriteCII(CII));
@@ -396,7 +396,7 @@ begin
     CheckEquals(1, CountKind(D, edk_NotAllowed, '/ram:InvoiceReferencedDocument'), 'second preceding invoice left out');
     Check((Pos('RE-A', Xml) > 0) and (Pos('RE-B', Xml) = 0), 'first preceding invoice written');
     D.Clear;
-    Check(LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.FacturX('1.09', epr_Extended), Spec), 'spec');
+    Check(LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.FacturX('1.10', epr_Extended), Spec), 'spec');
     CII := LandrixEInvoiceInvoiceToCII(Invoice, Spec, D);
     try
       Xml := LandrixXmlUtf8ToString(WriteCII(CII));
@@ -430,7 +430,7 @@ begin
     Invoice.PaymentTermsType := iptt_CashDiscount1;
     Invoice.PaymentTermCashDiscount1Days := 10;
     Invoice.PaymentTermCashDiscount1Percent := 2;
-    Check(LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.FacturX('1.09', epr_Extended), Spec), 'spec');
+    Check(LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.FacturX('1.10', epr_Extended), Spec), 'spec');
     CII := LandrixEInvoiceInvoiceToCII(Invoice, Spec, D);
     try
       LandrixEInvoiceCIIToInvoice(CII, Back, D);
@@ -464,7 +464,7 @@ begin
   try
     Invoice.InvoiceCurrencyCode := 'EUR';
     Invoice.TaxCurrencyCode := 'SEK';
-    Check(LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.FacturX('1.09', epr_EN16931), Spec), 'spec');
+    Check(LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.FacturX('1.10', epr_EN16931), Spec), 'spec');
     CII := LandrixEInvoiceInvoiceToCII(Invoice, Spec, D);
     try
       Xml := LandrixXmlUtf8ToString(WriteCII(CII));
@@ -637,7 +637,7 @@ begin
   Back := TLandrixInvoice.Create;
   try
     FillPhase2(Invoice);
-    Xml := MapToCIIXml(Invoice, TLandrixEInvoiceTargets.FacturX('1.09', epr_Extended), D, Back);
+    Xml := MapToCIIXml(Invoice, TLandrixEInvoiceTargets.FacturX('1.10', epr_Extended), D, Back);
     CheckEquals(0, D.CountOf(edk_NotAllowed), 'nothing left out: ' + string(D.ToText));
     CheckEquals(0, D.CountOf(edk_NotMapped), 'nothing lost: ' + string(D.ToText));
     Check(not D.HasErrors, 'no errors: ' + string(D.ToText));
@@ -694,7 +694,7 @@ begin
   Invoice := TLandrixInvoice.Create;
   try
     FillPhase2(Invoice);
-    Xml := MapToCIIXml(Invoice, TLandrixEInvoiceTargets.FacturX('1.09', epr_EN16931), D, nil);
+    Xml := MapToCIIXml(Invoice, TLandrixEInvoiceTargets.FacturX('1.10', epr_EN16931), D, nil);
     CheckEquals(1, CountKind(D, edk_NotAllowed, '/ram:TestIndicator'), 'BT-X-1 left out');
     CheckEquals(1, CountKind(D, edk_NotAllowed, '/rsm:ExchangedDocument/ram:Name'), 'BT-X-2 left out');
     CheckEquals(1, CountKind(D, edk_NotAllowed, '/ram:ApplicableHeaderTradeAgreement'), 'order dates left out');
@@ -727,10 +727,16 @@ begin
     Check(not D.HasErrors, 'no errors: ' + string(D.ToText));
     D.Clear;
     Invoice.AccountingSupplierParty.ContactDepartment := 'Accounts';
-    Xml := MapToCIIXml(Invoice, TLandrixEInvoiceTargets.FacturX('1.09', epr_EN16931), D, nil);
+    Xml := MapToCIIXml(Invoice, TLandrixEInvoiceTargets.FacturX('1.10', epr_EN16931), D, nil);
     CheckEquals(1, CountKind(D, edk_NotAllowed, '/ram:SellerTradeParty/ram:DefinedTradeContact/ram:DepartmentName'),
       'department besides a person name left out (CII-SR-465)');
     Check(Pos('Accounts', Xml) = 0, 'department not written');
+    { Factur-X 1.10 EXTENDED has no CII-SR-465/466 }
+    D.Clear;
+    Xml := MapToCIIXml(Invoice, TLandrixEInvoiceTargets.FacturX('1.10', epr_Extended), D, nil);
+    CheckEquals(0, CountKind(D, edk_NotAllowed, '/ram:SellerTradeParty/ram:DefinedTradeContact/ram:DepartmentName'),
+      'EXTENDED: department besides a person name');
+    Check(Pos('<ram:DepartmentName>Accounts</ram:DepartmentName>', Xml) > 0, 'EXTENDED: department written');
   finally
     Invoice.Free;
     D.Free;
@@ -941,7 +947,7 @@ begin
     CheckEquals(0, D.CountOf(edk_NotMapped), 'nothing lost: ' + string(D.ToText));
 
     D.Clear;
-    Check(LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.FacturX('1.09', epr_Extended), Spec), 'spec');
+    Check(LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.FacturX('1.10', epr_Extended), Spec), 'spec');
     CII := LandrixEInvoiceInvoiceToCII(Invoice, Spec, D);
     try
       Xml := WriteCII(CII);
@@ -1064,7 +1070,7 @@ var
   Target: TLandrixEInvoiceTarget;
   Xml: string;
 begin
-  Target := TLandrixEInvoiceTargets.FacturX('1.09', epr_EN16931);
+  Target := TLandrixEInvoiceTargets.FacturX('1.10', epr_EN16931);
   D := TLandrixEInvoiceDiagnostics.Create;
   Invoice := TLandrixInvoice.Create;
   Back := TLandrixInvoice.Create;
@@ -1232,7 +1238,7 @@ begin
     Attachment.EmbedDataFromText(TLandrixEInvoiceString('<a/>'));
     Xml := MapToCIIXml(Invoice, Target, D, nil);
     CheckEquals(1, Occurrences(Extension, Xml), 'XML attachment declares the extension');
-    Xml := MapToCIIXml(Invoice, TLandrixEInvoiceTargets.FacturX('1.09', epr_Extended), D, nil);
+    Xml := MapToCIIXml(Invoice, TLandrixEInvoiceTargets.FacturX('1.10', epr_Extended), D, nil);
     CheckEquals(0, Occurrences('extension', Xml), 'Factur-X has no XRechnung extension');
   finally
     Back.Free;
@@ -1324,12 +1330,72 @@ begin
     CheckEquals(1, Integer(D.Count), 'nothing else reported: ' + string(D.ToText));
     Check(D[0].Severity = eds_Info, 'as information');
     D.Clear;
-    Back := StripIndent(MapToCIIXml(Invoice, TLandrixEInvoiceTargets.FacturX('1.09', epr_Extended), D, nil));
+    Back := StripIndent(MapToCIIXml(Invoice, TLandrixEInvoiceTargets.FacturX('1.10', epr_Extended), D, nil));
     Check(Pos('<ram:SpecifiedTradeAllowanceCharge><ram:ChargeIndicator><udt:Indicator>true</udt:Indicator>' +
       '</ram:ChargeIndicator><ram:ActualAmount>15.00</ram:ActualAmount><ram:Reason>Freight</ram:Reason>', Back) > 0,
       'written back as document level charge');
     CheckEquals(0, Occurrences('LogisticsServiceCharge', Back), 'no logistics charge written');
   finally
+    Invoice.Free;
+    D.Free;
+  end;
+end;
+
+{ Factur-X 1.10 EXTENDED price lists (BT-X-617, BT-X-618): the price without
+  type code is the one applied, wherever it stands; typed prices are reported
+  as not mapped; a line with typed prices only has no price. }
+procedure TestTypedPrices;
+var
+  Invoice, Back: TLandrixInvoice;
+  Spec: TLandrixEInvoiceSpec;
+  CII: TLandrixCIIInvoice;
+  D: TLandrixEInvoiceDiagnostics;
+  Agreement: TLandrixCIILineTradeAgreement;
+  Price: TLandrixCIITradePrice;
+  Net, Gross: Double;
+begin
+  D := TLandrixEInvoiceDiagnostics.Create;
+  Invoice := TLandrixInvoice.Create;
+  Back := TLandrixInvoice.Create;
+  try
+    FillPhase2(Invoice);
+    Invoice.InvoiceLines[0].GrossPriceAmount := 100;
+    Check(LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.FacturX('1.10', epr_Extended), Spec), 'spec');
+    CII := LandrixEInvoiceInvoiceToCII(Invoice, Spec, D);
+    try
+      Agreement := CII.SupplyChainTradeTransaction.IncludedSupplyChainTradeLineItem[0].SpecifiedLineTradeAgreement;
+      CheckEquals(1, Integer(Agreement.NetPriceProductTradePrice.Count), 'one net price written');
+      CheckEquals(1, Integer(Agreement.GrossPriceProductTradePrice.Count), 'one gross price written');
+      Net := Invoice.InvoiceLines[0].NetPriceAmount;
+      Gross := Invoice.InvoiceLines[0].GrossPriceAmount;
+      { a typed price before the applied one }
+      Price := Agreement.NetPriceProductTradePrice.Add;
+      Price.TypeCode := 'AAK';
+      Price.ChargeAmount.Value := '999.00';
+      Agreement.NetPriceProductTradePrice.Exchange(0, 1);
+      Price := Agreement.GrossPriceProductTradePrice.Add;
+      Price.TypeCode := 'AAL';
+      Price.ChargeAmount.Value := '888.00';
+      D.Clear;
+      LandrixEInvoiceCIIToInvoice(CII, Back, D);
+      Check(Back.InvoiceLines[0].NetPriceAmount = Net, 'the untyped net price applies');
+      Check(Back.InvoiceLines[0].GrossPriceAmount = Gross, 'the untyped gross price applies');
+      CheckEquals(1, CountKind(D, edk_NotMapped, '/ram:NetPriceProductTradePrice'), 'typed net price reported');
+      CheckEquals(1, CountKind(D, edk_NotMapped, '/ram:GrossPriceProductTradePrice'), 'typed gross price reported');
+      { typed prices only }
+      Agreement.NetPriceProductTradePrice.Delete(1);
+      Agreement.GrossPriceProductTradePrice.Delete(0);
+      Back.Clear;
+      D.Clear;
+      LandrixEInvoiceCIIToInvoice(CII, Back, D);
+      Check(Back.InvoiceLines[0].NetPriceAmount = 0, 'no net price applies');
+      Check(Back.InvoiceLines[0].GrossPriceAmount = 0, 'no gross price applies');
+      CheckEquals(1, CountKind(D, edk_NotMapped, '/ram:NetPriceProductTradePrice'), 'typed net price reported');
+    finally
+      CII.Free;
+    end;
+  finally
+    Back.Free;
     Invoice.Free;
     D.Free;
   end;
@@ -1357,7 +1423,7 @@ begin
     Payment := Invoice.PrepaidPayments.AddPrepaidPayment;
     Payment.ID := 'Fee';
     Payment.PaidAmount := 10;
-    Xml := StripIndent(MapToCIIXml(Invoice, TLandrixEInvoiceTargets.FacturX('1.09', epr_Extended), D, Back));
+    Xml := StripIndent(MapToCIIXml(Invoice, TLandrixEInvoiceTargets.FacturX('1.10', epr_Extended), D, Back));
     Check(Pos('<ram:SpecifiedFinancialAdjustment><ram:Reason>Claim of provider A</ram:Reason>' +
       '<ram:ActualAmount>19.96</ram:ActualAmount></ram:SpecifiedFinancialAdjustment>', Xml) > 0,
       'description as reason');
@@ -1406,7 +1472,7 @@ begin
         FinancialAccount := TLandrixEInvoiceString('DE8937040044053201300' + IntToStr(I));
       end;
     D.Clear;
-    MapToCIIXml(Invoice, TLandrixEInvoiceTargets.FacturX('1.09', epr_Extended), D, nil);
+    MapToCIIXml(Invoice, TLandrixEInvoiceTargets.FacturX('1.10', epr_Extended), D, nil);
     CheckEquals(1, CountKind(D, edk_DuplicateElement, '/ram:ApplicableTradeSettlementFinancialCard'), 'second card');
     CheckEquals(1, CountKind(D, edk_DuplicateElement, '/ram:PayerPartyDebtorFinancialAccount'), 'second account');
     for I := 0 to Integer(D.Count) - 1 do
@@ -1414,7 +1480,7 @@ begin
         Check(D[I].Severity = eds_Info, 'an info: ' + string(D[I].Message));
     { MINIMUM writes no payment means: nothing to report }
     D.Clear;
-    MapToCIIXml(Invoice, TLandrixEInvoiceTargets.FacturX('1.09', epr_Minimum), D, nil);
+    MapToCIIXml(Invoice, TLandrixEInvoiceTargets.FacturX('1.10', epr_Minimum), D, nil);
     CheckEquals(0, CountKind(D, edk_DuplicateElement, '/ram:ApplicableTradeSettlementFinancialCard'), 'MINIMUM: card');
     CheckEquals(0, CountKind(D, edk_DuplicateElement, '/ram:PayerPartyDebtorFinancialAccount'), 'MINIMUM: account');
   finally
@@ -1446,7 +1512,7 @@ begin
       ID := 'OBJ-2';
       TypeCode := iatc_130;
     end;
-    Xml := StripIndent(MapToCIIXml(Invoice, TLandrixEInvoiceTargets.FacturX('1.09', epr_Extended), D, Back));
+    Xml := StripIndent(MapToCIIXml(Invoice, TLandrixEInvoiceTargets.FacturX('1.10', epr_Extended), D, Back));
     Check(Pos('<ram:IssuerAssignedID>OBJ-2</ram:IssuerAssignedID>', Xml) > 0, 'second identifier in EXTENDED');
     CheckEquals(0, CountKind(D, edk_NotAllowed, '/ram:AdditionalReferencedDocument'), 'EXTENDED: no report');
     CheckEquals(2, Integer(Back.Attachments.Count), 'both read back');
@@ -1645,7 +1711,7 @@ begin
   Back := TLandrixInvoice.Create;
   CII := nil;
   try
-    Check(LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.FacturX('1.09', epr_Extended), Spec), 'spec');
+    Check(LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.FacturX('1.10', epr_Extended), Spec), 'spec');
 
     { udt:Indicator is an xs:boolean: white space around it is collapsed }
     Invoice.InvoiceCurrencyCode := 'EUR';
@@ -1671,7 +1737,7 @@ begin
     Sub.Quantity := 1;
     Sub.UnitCode := iuc_one;
     D.Clear;
-    Xml := MapToCIIXml(Invoice, TLandrixEInvoiceTargets.FacturX('1.09', epr_Extended), D, nil);
+    Xml := MapToCIIXml(Invoice, TLandrixEInvoiceTargets.FacturX('1.10', epr_Extended), D, nil);
     CheckEquals(1, Occurrences('<ram:BilledQuantity', Xml), 'only the detail line has a quantity');
     CheckEquals(1, Occurrences('<ram:BilledQuantity unitCode="C62">1.0000</ram:BilledQuantity>', Xml),
       'the detail line keeps its quantity');
@@ -1681,7 +1747,7 @@ begin
     Invoice.InvoiceCurrencyCode := 'EUR';
     Invoice.AccountingCustomerParty.VATCompanyNumber := '201/113/40209';
     D.Clear;
-    Xml := MapToCIIXml(Invoice, TLandrixEInvoiceTargets.FacturX('1.09', epr_EN16931), D, nil);
+    Xml := MapToCIIXml(Invoice, TLandrixEInvoiceTargets.FacturX('1.10', epr_EN16931), D, nil);
     CheckEquals(0, Occurrences('schemeID="FC"', Xml), 'no FC for the buyer in Factur-X');
     CheckEquals(1, CountKind(D, edk_NotAllowed, '/ram:BuyerTradeParty/ram:SpecifiedTaxRegistration'),
       'buyer tax number reported');
@@ -1697,7 +1763,7 @@ begin
     Payment.FinancialAccount := '123456';
     Payment.FinancialInstitutionBranch := 'MARKDEF1860';
     D.Clear;
-    Xml := MapToCIIXml(Invoice, TLandrixEInvoiceTargets.FacturX('1.09', epr_Extended), D, nil);
+    Xml := MapToCIIXml(Invoice, TLandrixEInvoiceTargets.FacturX('1.10', epr_Extended), D, nil);
     CheckEquals(0, Occurrences('BICID', Xml), 'no BIC with a card');
     CheckEquals(1, CountKind(D, edk_NotAllowed, '/ram:PayeeSpecifiedCreditorFinancialInstitution'),
       'BIC with a card reported on writing');
@@ -1767,7 +1833,7 @@ begin
     Invoice.TaxCurrencyCode := 'SEK';
     Invoice.TaxAmountTotalInTaxCurrency.SetValue(1.5);
     D.Clear;
-    Xml := MapToCIIXml(Invoice, TLandrixEInvoiceTargets.FacturX('1.09', epr_Minimum), D, nil);
+    Xml := MapToCIIXml(Invoice, TLandrixEInvoiceTargets.FacturX('1.10', epr_Minimum), D, nil);
     CheckEquals(0, Occurrences('currencyID="SEK"', Xml), 'no BT-111 in MINIMUM');
     CheckEquals(1, CountKind(D, edk_NotAllowed, '/ram:TaxTotalAmount'), 'BT-111 reported');
 
@@ -1779,7 +1845,7 @@ begin
     Prepaid.PaidAmount := 10;
     Prepaid.PaidAmountCurrencyID := 'USD';
     D.Clear;
-    Xml := MapToCIIXml(Invoice, TLandrixEInvoiceTargets.FacturX('1.09', epr_Extended), D, nil);
+    Xml := MapToCIIXml(Invoice, TLandrixEInvoiceTargets.FacturX('1.10', epr_Extended), D, nil);
     CheckEquals(0, Occurrences('USD', Xml), 'no currency at the adjustment');
     CheckEquals(1, CountKind(D, edk_NotAllowed, '/ram:ActualAmount/@currencyID'), 'currency reported');
     CII := LandrixEInvoiceInvoiceToCII(Invoice, Spec, D);
@@ -1809,6 +1875,7 @@ begin
   RegisterTest('MapCII.WrongSpec', TestWrongSpec);
   RegisterTest('MapCII.ExtensionIdentifier', TestExtensionIdentifier);
   RegisterTest('MapCII.LogisticsCharge', TestLogisticsCharge);
+  RegisterTest('MapCII.TypedPrices', TestTypedPrices);
   RegisterTest('MapCII.ThirdPartyPayments', TestThirdPartyPayments);
   RegisterTest('MapCII.DirectDebit49', TestDirectDebit49);
   RegisterTest('MapCII.DirectDebitPayeeAccount', TestDirectDebitPayeeAccount);

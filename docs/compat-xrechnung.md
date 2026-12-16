@@ -106,7 +106,7 @@ Reading and writing:
   sub lines outside Factur-X EXTENDED.
 - `ConsistencyCheck` follows the rule table of the target for two more codes:
   `ccTooManyPrecedingInvoices` (3) now also applies to Factur-X targets that allow one preceding
-  invoice only (e.g. `ZUGFeRDEN16931Version_250`), not only to XRechnung CII;
+  invoice only (e.g. `ZUGFeRDEN16931Version_260`), not only to XRechnung CII;
   `ccPrepaidPaymentNotSupported` (8) is `ccOK` for Factur-X EXTENDED, which allows third-party
   payments (BG-DEX-09).
 
@@ -139,8 +139,9 @@ The model:
 |---|---|
 | `TXRechnungInvoiceAdapter.SaveToFile(Inv, XRechnungVersion_30x_UBL, Name)` | `TLandrixEInvoice.SaveToFile(Inv, Name, TLandrixEInvoiceTargets.XRechnung('3.0', esy_UBL))` |
 | `XRechnungVersion_30x_UNCEFACT` | `TLandrixEInvoiceTargets.XRechnung('3.0', esy_CII)` |
-| `ZUGFeRDEN16931Version_250` | `TLandrixEInvoiceTargets.ZUGFeRD('2.5', epr_EN16931)` |
-| `ZUGFeRDExtendedVersion_250` | `TLandrixEInvoiceTargets.ZUGFeRD('2.5', epr_Extended)` |
+| `ZUGFeRDEN16931Version_260` | `TLandrixEInvoiceTargets.ZUGFeRD('2.6', epr_EN16931)` |
+| `ZUGFeRDExtendedVersion_260` | `TLandrixEInvoiceTargets.ZUGFeRD('2.6', epr_Extended)` |
+| `ZUGFeRDEN16931Version_250`, `ZUGFeRDExtendedVersion_250` | deprecated: write ZUGFeRD 2.6 like the `_260` values; reading reports `_260` |
 | `PeppolBillingVersion_30` | `TLandrixEInvoiceTargets.PeppolBIS('3.0')` |
 | `LoadFromFile(Inv, Name, Error)` | `Doc := TLandrixEInvoice.LoadFromFile(Name)` (exceptions instead of `Error`); the invoice is `Doc.Invoice`, `Doc.DetachInvoice` hands it over; free `Doc` (`try ... finally Doc.Free; end`) |
 | `GetXRechnungVersion(Name)` | after reading: `if Doc.Info.SpecFound then Target := Doc.Info.Spec.Target` |

@@ -22,8 +22,10 @@ program RuleCheckProbe;
   edk_RuleViolation. Arguments are files or folders (every *.xml in it);
   -peppol checks every file against Peppol BIS Billing 3.0 instead of the
   detected specification (the OpenPEPPOL unit tests are fragments without
-  cbc:CustomizationID). Used by tools/rulecheck/rule-oracle.py and
-  tools/rulecheck/peppol-oracle.py. }
+  cbc:CustomizationID). -levels appends "(w)" to the RuleID of a
+  warning and leaves information out (tools/rulecheck/fx-rule-oracle.py).
+  Used by tools/rulecheck/rule-oracle.py, tools/rulecheck/peppol-oracle.py
+  and tools/rulecheck/fx-rule-oracle.py. }
 
 {$I LandrixEInvoice.inc}
 {$IFDEF MSWINDOWS}
@@ -129,7 +131,7 @@ begin
 end;
 
 var
-  ForcePeppol: Boolean;
+  ForcePeppol, Levels: Boolean;
 
 procedure Probe(const AFileName: string);
 var
@@ -164,7 +166,14 @@ begin
       Rules := '';
       for I := 0 to D.Count - 1 do
         if D[I].Kind = edk_RuleViolation then
-          Rules := Rules + ' ' + string(D[I].RuleID);
+        begin
+          if not Levels then
+            Rules := Rules + ' ' + string(D[I].RuleID)
+          else if D[I].Severity = eds_Error then
+            Rules := Rules + ' ' + string(D[I].RuleID)
+          else if D[I].Severity = eds_Warning then
+            Rules := Rules + ' ' + string(D[I].RuleID) + '(w)';
+        end;
       WriteLn(ExtractFileName(AFileName), #9'ok'#9, Trim(Rules));
     except
       on E: Exception do
@@ -182,9 +191,12 @@ var
   Dir: string;
 begin
   ForcePeppol := False;
+  Levels := False;
   for I := 1 to ParamCount do
     if ParamStr(I) = '-peppol' then
       ForcePeppol := True
+    else if ParamStr(I) = '-levels' then
+      Levels := True
     else if DirectoryExists(ParamStr(I)) then
     begin
       Dir := IncludeTrailingPathDelimiter(ParamStr(I));

@@ -682,6 +682,7 @@ procedure TCIIWriteMapper.MapLineAgreement(ALine: TLandrixInvoiceLine; AAgreemen
 var
   BaseQuantity: TLandrixCIIQuantity;
   HasBaseQuantity: Boolean;
+  Gross, Net: TLandrixCIITradePrice;
   Discount: TLandrixCIITradeAllowanceCharge;
 begin
   if Present(ALine.OrderNumber) and
@@ -704,19 +705,25 @@ begin
   if (ALine.GrossPriceAmount = 0) and (ALine.DiscountOnTheGrossPrice <> 0) then
     Report(edk_NotAllowed, APath + '/ram:GrossPriceProductTradePrice', 'discount on the gross price (BT-147) of line ' +
       ALine.ID + ' left out: no gross price (BT-148)', eds_Warning);
+  { the applied prices, without type code (Factur-X 1.10 allows typed old and
+    new prices next to them, which the invoice model does not hold)
+    DE: die angewandten Preise, ohne Typcode (Factur-X 1.10 erlaubt daneben
+    typisierte alte und neue Preise, die das Rechnungsmodell nicht kennt) }
   if ALine.GrossPriceAmount <> 0 then
   begin
-    AAgreement.GrossPriceProductTradePrice.ChargeAmount := CIIPrice(ALine.GrossPriceAmount);
+    Gross := AAgreement.GrossPriceProductTradePrice.Add;
+    Gross.ChargeAmount := CIIPrice(ALine.GrossPriceAmount);
     if HasBaseQuantity then
-      AAgreement.GrossPriceProductTradePrice.BasisQuantity := BaseQuantity;
+      Gross.BasisQuantity := BaseQuantity;
     { the discount is written also when it is 0 }
-    Discount := AAgreement.GrossPriceProductTradePrice.AppliedTradeAllowanceCharge.Add;
+    Discount := Gross.AppliedTradeAllowanceCharge.Add;
     Discount.ChargeIndicator := 'false';
     Discount.ActualAmount := CIIPrice(ALine.DiscountOnTheGrossPrice);
   end;
-  AAgreement.NetPriceProductTradePrice.ChargeAmount := CIIPrice(ALine.NetPriceAmount);
+  Net := AAgreement.NetPriceProductTradePrice.Add;
+  Net.ChargeAmount := CIIPrice(ALine.NetPriceAmount);
   if HasBaseQuantity then
-    AAgreement.NetPriceProductTradePrice.BasisQuantity := BaseQuantity;
+    Net.BasisQuantity := BaseQuantity;
 end;
 
 { BT-129/BT-130 invoiced quantity; EXTENDED only: BT-X-85 delivery date and
@@ -846,12 +853,14 @@ begin
   ATarget.CountrySubDivisionName := AAddress.CountrySubentity;
 end;
 
-{ BG-6/BG-9 contact: BT-41/BT-56 as person name or, without one, as
-  department (CII-SR-465/466 allow only one of both), BT-42/BT-57,
-  BT-43/BT-58.
-  DE: BG-6/BG-9 Kontakt: BT-41/BT-56 als Personenname oder, ohne diesen,
-  als Abteilung (CII-SR-465/466 erlauben nur eines von beiden),
-  BT-42/BT-57, BT-43/BT-58. }
+{ BG-6/BG-9 contact: BT-41/BT-56 as person name and the department; both
+  only where LandrixEInvoiceRuleContactDepartmentWithName allows it
+  (Factur-X EXTENDED), elsewhere the department only without a person name
+  (CII-SR-465/466); BT-42/BT-57, BT-43/BT-58.
+  DE: BG-6/BG-9 Kontakt: BT-41/BT-56 als Personenname und die Abteilung;
+  beide nur, wo LandrixEInvoiceRuleContactDepartmentWithName es erlaubt
+  (Factur-X EXTENDED), sonst die Abteilung nur ohne Personennamen
+  (CII-SR-465/466); BT-42/BT-57, BT-43/BT-58. }
 procedure TCIIWriteMapper.MapContact(AParty: TLandrixInvoiceAccountingParty; AParty2: TLandrixCIITradeParty;
   const APath: TLandrixEInvoiceString);
 var
@@ -862,7 +871,8 @@ begin
     Exit;
   Contact := AParty2.DefinedTradeContact.Add;
   Contact.PersonName := AParty.ContactName;
-  if Blank(AParty.ContactName) then
+  if Blank(AParty.ContactName) or
+     (LandrixEInvoiceRuleLevel(FSpec, LandrixEInvoiceRuleContactDepartmentWithName) = erl_Allowed) then
     Contact.DepartmentName := AParty.ContactDepartment
   else if Present(AParty.ContactDepartment) then
     Report(edk_NotAllowed, APath + '/ram:DefinedTradeContact/ram:DepartmentName', 'contact department ' +
@@ -1774,6 +1784,8 @@ type
     function Indicator(const AText, APath: TLandrixEInvoiceString): Boolean;
     procedure Rest(const APath: TLandrixEInvoiceString; const ATaken: array of string);
     procedure Excess(ACount: TLandrixEInvoiceListIndex; const APath: TLandrixEInvoiceString);
+    function AppliedPrice(AList: TLandrixCIITradePriceList; const APath, AWhat: TLandrixEInvoiceString):
+      TLandrixCIITradePrice;
     function Amount(const AValue: TLandrixCIIAmount; const APath: TLandrixEInvoiceString): Currency;
     function Price(const AValue: TLandrixCIIAmount; const APath: TLandrixEInvoiceString): Double;
     function Decimal(const AText, APath: TLandrixEInvoiceString): Double;
@@ -1894,6 +1906,32 @@ procedure TCIIReadMapper.Excess(ACount: TLandrixEInvoiceListIndex; const APath: 
 begin
   if ACount > 1 then
     NotMapped(APath, TLandrixEInvoiceString(IntToStr(ACount - 1)) + ' further occurrence(s)');
+end;
+
+{ The applied gross or net price of a line (BT-148, BT-146): the first price
+  without type code, wherever it stands in the list. Factur-X 1.10 EXTENDED
+  allows up to three prices with a type code (BT-X-617/618, e.g. AAL old and
+  AAK new price of a price change invoice); they and further untyped prices
+  are reported as not mapped. nil when there is none.
+  DE: Der angewandte Brutto- oder Nettopreis einer Position (BT-148, BT-146):
+  der erste Preis ohne Typcode, egal an welcher Stelle der Liste. Factur-X
+  1.10 EXTENDED erlaubt bis zu drei Preise mit Typcode (BT-X-617/618, z. B.
+  AAL alter und AAK neuer Preis einer Preisaenderungsrechnung); sie und
+  weitere Preise ohne Typcode werden als nicht abgebildet gemeldet. nil,
+  wenn es keinen gibt. }
+function TCIIReadMapper.AppliedPrice(AList: TLandrixCIITradePriceList; const APath, AWhat: TLandrixEInvoiceString):
+  TLandrixCIITradePrice;
+var
+  I: TLandrixEInvoiceListIndex;
+begin
+  Result := nil;
+  for I := 0 to AList.Count - 1 do
+    if not LandrixEInvoiceIsBlank(AList[I].TypeCode) then
+      NotMapped(APath, AWhat + ' with type code ' + AList[I].TypeCode)
+    else if Result <> nil then
+      NotMapped(APath, 'further ' + AWhat + ' without type code')
+    else
+      Result := AList[I];
 end;
 
 function TCIIReadMapper.Amount(const AValue: TLandrixCIIAmount; const APath: TLandrixEInvoiceString): Currency;
@@ -2232,7 +2270,7 @@ end;
 procedure TCIIReadMapper.ReadLineAgreement(ALine: TLandrixInvoiceLine; AAgreement: TLandrixCIILineTradeAgreement;
   const APath: TLandrixEInvoiceString);
 var
-  Gross, Net: TLandrixCIITradePrice;
+  Gross, Net, NoPrice: TLandrixCIITradePrice;
   Discount: TLandrixCIITradeAllowanceCharge;
   Same: Boolean;
 begin
@@ -2246,62 +2284,73 @@ begin
   AAgreement.BuyerOrderReferencedDocument.ListFilledChildren(FFilled);
   Rest(APath + '/ram:BuyerOrderReferencedDocument', ['ram:IssuerAssignedID', 'ram:LineID',
     'ram:FormattedIssueDateTime']);
-  Net := AAgreement.NetPriceProductTradePrice;
-  ALine.NetPriceAmount := Price(Net.ChargeAmount, APath + '/ram:NetPriceProductTradePrice/ram:ChargeAmount');
-  if Net.BasisQuantity.Value <> '' then
-  begin
-    ALine.BaseQuantity := Decimal(Net.BasisQuantity.Value, APath + '/ram:NetPriceProductTradePrice/ram:BasisQuantity');
-    ReadUnit(Net.BasisQuantity.UnitCode, APath + '/ram:NetPriceProductTradePrice/ram:BasisQuantity/@unitCode',
-      ALine.BaseQuantityUnitCode, ALine.BaseQuantityUnitCodeOther);
-  end;
-  Net.ListFilledChildren(FFilled);
-  Rest(APath + '/ram:NetPriceProductTradePrice', ['ram:ChargeAmount', 'ram:BasisQuantity']);
-  Gross := AAgreement.GrossPriceProductTradePrice;
-  if not Gross.IsEmpty then
-  begin
-    ALine.GrossPriceAmount := Price(Gross.ChargeAmount, APath + '/ram:GrossPriceProductTradePrice/ram:ChargeAmount');
-    if Gross.AppliedTradeAllowanceCharge.Count > 0 then
+  NoPrice := TLandrixCIITradePrice.Create;
+  try
+    Net := AppliedPrice(AAgreement.NetPriceProductTradePrice, APath + '/ram:NetPriceProductTradePrice', 'net price');
+    if Net = nil then
+      Net := NoPrice;
+    ALine.NetPriceAmount := Price(Net.ChargeAmount, APath + '/ram:NetPriceProductTradePrice/ram:ChargeAmount');
+    if Net.BasisQuantity.Value <> '' then
     begin
-      Discount := Gross.AppliedTradeAllowanceCharge[0];
-      if Indicator(Discount.ChargeIndicator,
-        APath + '/ram:GrossPriceProductTradePrice/ram:AppliedTradeAllowanceCharge/ram:ChargeIndicator/udt:Indicator') then
-        NotMapped(APath + '/ram:GrossPriceProductTradePrice/ram:AppliedTradeAllowanceCharge',
-          'charge on the gross price')
-      else
-        ALine.DiscountOnTheGrossPrice := Price(Discount.ActualAmount,
-          APath + '/ram:GrossPriceProductTradePrice/ram:AppliedTradeAllowanceCharge/ram:ActualAmount');
-      Discount.ListFilledChildren(FFilled);
-      Rest(APath + '/ram:GrossPriceProductTradePrice/ram:AppliedTradeAllowanceCharge',
-        ['ram:ChargeIndicator', 'ram:ActualAmount']);
-      Excess(Gross.AppliedTradeAllowanceCharge.Count, APath + '/ram:GrossPriceProductTradePrice/ram:AppliedTradeAllowanceCharge');
-    end;
-    { BT-149 may sit at the gross price only (KoSIT testsuite 03.07a); it is
-      the base quantity of both prices.
-      DE: BT-149 darf nur am Bruttopreis stehen (KoSIT-Testsuite 03.07a); es
-      ist die Basismenge beider Preise. }
-    if (Gross.BasisQuantity.Value <> '') and (Net.BasisQuantity.Value = '') then
-    begin
-      ALine.BaseQuantity := Decimal(Gross.BasisQuantity.Value,
-        APath + '/ram:GrossPriceProductTradePrice/ram:BasisQuantity');
-      ReadUnit(Gross.BasisQuantity.UnitCode, APath + '/ram:GrossPriceProductTradePrice/ram:BasisQuantity/@unitCode',
+      ALine.BaseQuantity := Decimal(Net.BasisQuantity.Value,
+        APath + '/ram:NetPriceProductTradePrice/ram:BasisQuantity');
+      ReadUnit(Net.BasisQuantity.UnitCode, APath + '/ram:NetPriceProductTradePrice/ram:BasisQuantity/@unitCode',
         ALine.BaseQuantityUnitCode, ALine.BaseQuantityUnitCodeOther);
-    end
-    else if Gross.BasisQuantity.Value <> '' then
-    begin
-      { the same quantity may give its unit at the gross price only
-        DE: dieselbe Menge darf ihre Einheit nur am Bruttopreis angeben }
-      Same := SameNumber(Gross.BasisQuantity.Value, Net.BasisQuantity.Value);
-      if Same and (Net.BasisQuantity.UnitCode = '') and (Gross.BasisQuantity.UnitCode <> '') then
-        ReadUnit(Gross.BasisQuantity.UnitCode, APath + '/ram:GrossPriceProductTradePrice/ram:BasisQuantity/@unitCode',
-          ALine.BaseQuantityUnitCode, ALine.BaseQuantityUnitCodeOther)
-      else if not Same or ((Gross.BasisQuantity.UnitCode <> '') and
-         (Gross.BasisQuantity.UnitCode <> Net.BasisQuantity.UnitCode)) then
-        NotMapped(APath + '/ram:GrossPriceProductTradePrice/ram:BasisQuantity',
-          'base quantity of the gross price that differs from the net price');
     end;
-    Gross.ListFilledChildren(FFilled);
-    Rest(APath + '/ram:GrossPriceProductTradePrice', ['ram:ChargeAmount', 'ram:BasisQuantity',
-      'ram:AppliedTradeAllowanceCharge']);
+    Net.ListFilledChildren(FFilled);
+    Rest(APath + '/ram:NetPriceProductTradePrice', ['ram:ChargeAmount', 'ram:BasisQuantity']);
+    Gross := AppliedPrice(AAgreement.GrossPriceProductTradePrice, APath + '/ram:GrossPriceProductTradePrice',
+      'gross price');
+    if (Gross <> nil) and not Gross.IsEmpty then
+    begin
+      ALine.GrossPriceAmount := Price(Gross.ChargeAmount, APath + '/ram:GrossPriceProductTradePrice/ram:ChargeAmount');
+      if Gross.AppliedTradeAllowanceCharge.Count > 0 then
+      begin
+        Discount := Gross.AppliedTradeAllowanceCharge[0];
+        if Indicator(Discount.ChargeIndicator,
+          APath +
+          '/ram:GrossPriceProductTradePrice/ram:AppliedTradeAllowanceCharge/ram:ChargeIndicator/udt:Indicator') then
+          NotMapped(APath + '/ram:GrossPriceProductTradePrice/ram:AppliedTradeAllowanceCharge',
+            'charge on the gross price')
+        else
+          ALine.DiscountOnTheGrossPrice := Price(Discount.ActualAmount,
+            APath + '/ram:GrossPriceProductTradePrice/ram:AppliedTradeAllowanceCharge/ram:ActualAmount');
+        Discount.ListFilledChildren(FFilled);
+        Rest(APath + '/ram:GrossPriceProductTradePrice/ram:AppliedTradeAllowanceCharge',
+          ['ram:ChargeIndicator', 'ram:ActualAmount']);
+        Excess(Gross.AppliedTradeAllowanceCharge.Count,
+          APath + '/ram:GrossPriceProductTradePrice/ram:AppliedTradeAllowanceCharge');
+      end;
+      { BT-149 may sit at the gross price only (KoSIT testsuite 03.07a); it is
+        the base quantity of both prices.
+        DE: BT-149 darf nur am Bruttopreis stehen (KoSIT-Testsuite 03.07a); es
+        ist die Basismenge beider Preise. }
+      if (Gross.BasisQuantity.Value <> '') and (Net.BasisQuantity.Value = '') then
+      begin
+        ALine.BaseQuantity := Decimal(Gross.BasisQuantity.Value,
+          APath + '/ram:GrossPriceProductTradePrice/ram:BasisQuantity');
+        ReadUnit(Gross.BasisQuantity.UnitCode, APath + '/ram:GrossPriceProductTradePrice/ram:BasisQuantity/@unitCode',
+          ALine.BaseQuantityUnitCode, ALine.BaseQuantityUnitCodeOther);
+      end
+      else if Gross.BasisQuantity.Value <> '' then
+      begin
+        { the same quantity may give its unit at the gross price only
+          DE: dieselbe Menge darf ihre Einheit nur am Bruttopreis angeben }
+        Same := SameNumber(Gross.BasisQuantity.Value, Net.BasisQuantity.Value);
+        if Same and (Net.BasisQuantity.UnitCode = '') and (Gross.BasisQuantity.UnitCode <> '') then
+          ReadUnit(Gross.BasisQuantity.UnitCode, APath + '/ram:GrossPriceProductTradePrice/ram:BasisQuantity/@unitCode',
+            ALine.BaseQuantityUnitCode, ALine.BaseQuantityUnitCodeOther)
+        else if not Same or ((Gross.BasisQuantity.UnitCode <> '') and
+           (Gross.BasisQuantity.UnitCode <> Net.BasisQuantity.UnitCode)) then
+          NotMapped(APath + '/ram:GrossPriceProductTradePrice/ram:BasisQuantity',
+            'base quantity of the gross price that differs from the net price');
+      end;
+      Gross.ListFilledChildren(FFilled);
+      Rest(APath + '/ram:GrossPriceProductTradePrice', ['ram:ChargeAmount', 'ram:BasisQuantity',
+        'ram:AppliedTradeAllowanceCharge']);
+    end;
+  finally
+    NoPrice.Free;
   end;
   AAgreement.ListFilledChildren(FFilled);
   Rest(APath, ['ram:BuyerOrderReferencedDocument', 'ram:GrossPriceProductTradePrice', 'ram:NetPriceProductTradePrice']);

@@ -53,7 +53,7 @@ sie einzeln ab. Schweregrad: Fehler.
 Befunde des PDF-Prüfers zu dem, was die BR-HYBRID-Regeln nicht nennen. Wo sie in einer
 Validierung erscheinen:
 
-- `pdfEmbedding`: LX-PDF-01 bis LX-PDF-07, LX-PDF-09, LX-PDF-10, LX-PDF-13 und LX-PDF-08 für eine Grenze
+- `pdfEmbedding`: LX-PDF-01 bis LX-PDF-07, LX-PDF-10, LX-PDF-13 und LX-PDF-08 für eine Grenze
   außerhalb der XMP-Metadaten;
 - `pdfMetadata`: LX-PDF-11 und LX-PDF-08 für eine Grenze in den XMP-Metadaten;
 - `pdfA`: LX-PDF-12; dieser Teil zählt nicht für das Urteil.
@@ -73,7 +73,7 @@ gemeldet werden) und damit das Urteil, sofern nicht ein Fehler das PDF ohnehin a
 | LX-PDF-06 | Warnung | die Rechnungs-XML ist nicht in UTF-8 kodiert | 0.9.0-beta.1 |
 | LX-PDF-07 | Fehler | eine weitere eingebettete Datei ohne `/AFRelationship` oder nicht im `/AF` des Katalogs oder einer Seite (ISO 19005-3, 6.8; `/AF` von Annotationen, Formularfeldern, Strukturelementen und XObjects wird noch nicht durchsucht) | 0.9.0-beta.1 |
 | LX-PDF-08 | Warnung | eine Grenze wurde erreicht; nicht alles wurde geprüft | 0.9.0-beta.1 |
-| LX-PDF-09 | Warnung | der MIME-Typ der Rechnung ist `application/xml`, nicht `text/xml` | 0.9.0-beta.1 |
+| LX-PDF-09 | Warnung | der MIME-Typ der Rechnung ist `application/xml`, nicht `text/xml` (Factur-X 1.10 erlaubt beide) | 0.9.0-beta.1, aufgegeben in unveröffentlicht |
 | LX-PDF-10 | Fehler | die eingebettete Rechnung ist UBL, keine CII-Rechnung eines ZUGFeRD-Profils | 0.9.0-beta.1 |
 | LX-PDF-11 | Fehler | die XMP-Metadaten fehlen, lassen sich nicht dekodieren, sind nicht wohlgeformt oder haben kein `rdf:RDF` mit `rdf:Description` | 0.9.0-beta.1 |
 | LX-PDF-12 | Warnung | die PDF/A-Prüfung brach ab, bevor sie vollständig war | 0.9.0-beta.3 |

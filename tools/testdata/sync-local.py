@@ -13,7 +13,8 @@ from the documentation folder.
 Corpora:
   kosit-xr302   KoSIT XRechnung 3.0.2 testsuite (bundle 2026-01-31), all
                 instances: standard, extension, technical-cases
-  zugferd252    ZUGFeRD 2.5.2 / Factur-X 1.09.2 examples of every profile
+  zugferd26     ZUGFeRD 2.6 / Factur-X 1.10 examples of every profile
+  zugferd252    ZUGFeRD 2.5.2 / Factur-X 1.09.2 examples (still read: invoices of the old release arrive)
   peppol        Peppol BIS Billing 3.0 examples (May 2026), invoices only
   kosit-suite   KoSIT XRechnung 3.0.2 testsuite 2026-08-31, the release that
                 matches validator configuration 2026-08-31 in
@@ -57,6 +58,11 @@ SOURCES = {
     "kosit-xr302": {
         "root": "XRechnung 3.0.2/xrechnung-3.0.2-bundle-2026-01-31/xrechnung-3.0.2-testsuite-2026-01-31/instances",
         "flatten": True,
+        "exclude": [],
+    },
+    "zugferd26": {
+        "root": "zugferd26-facturx1010/zugferd26de/Beispiele",
+        "flatten": False,
         "exclude": [],
     },
     "zugferd252": {

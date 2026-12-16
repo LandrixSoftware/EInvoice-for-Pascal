@@ -1858,7 +1858,7 @@ end;
 
 function GoodXmp: AnsiString;
 begin
-  Result := XmpPacket(TLandrixEInvoiceTargets.FacturX('1.09', epr_EN16931));
+  Result := XmpPacket(TLandrixEInvoiceTargets.FacturX('1.10', epr_EN16931));
 end;
 
 { Number of level 3 findings: their paths start with "XMP " or are
@@ -2088,8 +2088,11 @@ begin
     CheckEqualsBytes(CheckXml, StreamText(R.Invoice), 'still extracted');
     CheckOnly(R, SimplePdf(TreeAndAF, '<< /Type /Filespec /F (factur-x.xml) /UF (factur-x.xml) /AFRelationship /Data >>',
       GoodStream, CheckXml), eps_Failed, 'BR-HYBRID-12', 'no embedded file stream', 'no /EF');
-    CheckOnly(R, SimplePdf(TreeAndAF, GoodSpec, '/Type /EmbeddedFile /Subtype /application#2Fxml ' + GoodParams,
-      CheckXml), eps_Passed, 'LX-PDF-09', 'application/xml', 'application/xml');
+    { Factur-X 1.10 allows application/xml }
+    RunCheck(SimplePdf(TreeAndAF, GoodSpec, '/Type /EmbeddedFile /Subtype /application#2FXML ' + GoodParams,
+      CheckXml), R);
+    Check(R.Status[epl_Embedding] = eps_Passed, 'application/xml: ' + StatusText(R));
+    CheckEquals(0, EmbeddingCount(R), 'application/xml, no finding: ' + StatusText(R));
     CheckOnly(R, SimplePdf(TreeAndAF, GoodSpec, '/Type /EmbeddedFile /Subtype /text#2Fplain ' + GoodParams,
       CheckXml), eps_Failed, 'BR-HYBRID-12', 'text/plain, not text/xml', 'MIME type');
     CheckOnly(R, SimplePdf(TreeAndAF, GoodSpec, '/Type /EmbeddedFile ' + GoodParams,
@@ -2543,10 +2546,18 @@ begin
     Check(R.Status[epl_Embedding] = eps_Failed, 'BASIC WL in DE fails level 2: ' + StatusText(R));
     Check(R.Status[epl_Metadata] = eps_Passed, 'BASIC WL in DE, level 3: ' + MetadataStatusText(R));
 
-    { XRECHNUNG: a version like 3.0 is accepted }
+    { XRECHNUNG: the writer puts the XRechnung version 3.0 (Factur-X 1.10,
+      7.7); 1.0 is accepted as well }
+    Check(Pos(AnsiString('<fx:Version>3.0</fx:Version>'), XR) > 0, 'the writer puts 3.0 for XRECHNUNG');
     Pdf := SimplePdfX('/Names << /EmbeddedFiles << /Names [(xrechnung.xml) 4 0 R] >> >> /AF [4 0 R]',
       '<< /Type /Filespec /F (xrechnung.xml) /UF (xrechnung.xml) /EF << /F 5 0 R >> /AFRelationship /Alternative >>',
-      GoodStream, CheckXml, RawReplace(XR, '<fx:Version>1.0<', '<fx:Version>3.0<'));
+      GoodStream, CheckXml, RawReplace(XR, '<fx:Version>3.0<', '<fx:Version>1.0<'));
+    RunCheck(Pdf, R);
+    Check(R.Status[epl_Metadata] = eps_Passed, 'XRECHNUNG 1.0: ' + MetadataStatusText(R));
+    CheckEquals(0, MetadataCount(R), 'XRECHNUNG 1.0: ' + MetadataStatusText(R));
+    Pdf := SimplePdfX('/Names << /EmbeddedFiles << /Names [(xrechnung.xml) 4 0 R] >> >> /AF [4 0 R]',
+      '<< /Type /Filespec /F (xrechnung.xml) /UF (xrechnung.xml) /EF << /F 5 0 R >> /AFRelationship /Alternative >>',
+      GoodStream, CheckXml, XR);
     RunCheck(Pdf, R);
     Check(R.Status[epl_Metadata] = eps_Passed, 'XRECHNUNG 3.0: ' + MetadataStatusText(R));
     CheckEquals(0, MetadataCount(R), 'XRECHNUNG 3.0 without BR-HYBRID-10: ' + MetadataStatusText(R));
@@ -2633,7 +2644,7 @@ begin
       Pdf := Pdf + '0';
     Pdf := SimplePdfX('/Names << /EmbeddedFiles << /Names [(xrechnung.xml) 4 0 R] >> >> /AF [4 0 R]',
       '<< /Type /Filespec /F (xrechnung.xml) /UF (xrechnung.xml) /EF << /F 5 0 R >> /AFRelationship /Alternative >>',
-      GoodStream, CheckXml, RawReplace(XR, '<fx:Version>1.0<', '<fx:Version>' + Pdf + 'X<'));
+      GoodStream, CheckXml, RawReplace(XR, '<fx:Version>3.0<', '<fx:Version>' + Pdf + 'X<'));
     RunCheck(Pdf, R);
     CheckEquals(1, Findings(R, 'BR-HYBRID-09', 'is not in the code list'), 'cut version: ' + MetadataStatusText(R));
     { the same with the rest in a second text piece right at the limit }
@@ -2642,7 +2653,7 @@ begin
       Pdf := Pdf + '0';
     Pdf := SimplePdfX('/Names << /EmbeddedFiles << /Names [(xrechnung.xml) 4 0 R] >> >> /AF [4 0 R]',
       '<< /Type /Filespec /F (xrechnung.xml) /UF (xrechnung.xml) /EF << /F 5 0 R >> /AFRelationship /Alternative >>',
-      GoodStream, CheckXml, RawReplace(XR, '<fx:Version>1.0<', '<fx:Version>' + Pdf + '<![CDATA[X]]><'));
+      GoodStream, CheckXml, RawReplace(XR, '<fx:Version>3.0<', '<fx:Version>' + Pdf + '<![CDATA[X]]><'));
     RunCheck(Pdf, R);
     CheckEquals(1, Findings(R, 'BR-HYBRID-09', 'is not in the code list'), 'cut at a piece boundary: ' +
       MetadataStatusText(R));

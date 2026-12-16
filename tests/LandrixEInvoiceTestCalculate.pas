@@ -250,7 +250,7 @@ var
   D: TLandrixEInvoiceDiagnostics;
   Extended: TLandrixEInvoiceTarget;
 begin
-  Extended := TLandrixEInvoiceTargets.FacturX('1.09', epr_Extended);
+  Extended := TLandrixEInvoiceTargets.FacturX('1.10', epr_Extended);
   Invoice := TLandrixInvoice.Create;
   D := TLandrixEInvoiceDiagnostics.Create;
   try
@@ -271,7 +271,7 @@ begin
     CheckEquals(1, TLandrixEInvoice.CalculateTotals(Invoice, D), 'without target: E twice');
     Check(Pos('occurs twice', string(D.ToText)) > 0, 'reported: ' + string(D.ToText));
     D.Clear;
-    CheckEquals(1, TLandrixEInvoice.CalculateTotals(Invoice, TLandrixEInvoiceTargets.FacturX('1.09', epr_EN16931),
+    CheckEquals(1, TLandrixEInvoice.CalculateTotals(Invoice, TLandrixEInvoiceTargets.FacturX('1.10', epr_EN16931),
       D), 'EN 16931: E twice');
     D.Clear;
     CheckEquals(0, TLandrixEInvoice.CalculateTotals(Invoice, Extended, D), 'EXTENDED: ' + string(D.ToText));
@@ -361,7 +361,7 @@ var
   D: TLandrixEInvoiceDiagnostics;
   Extended: TLandrixEInvoiceTarget;
 begin
-  Extended := TLandrixEInvoiceTargets.FacturX('1.09', epr_Extended);
+  Extended := TLandrixEInvoiceTargets.FacturX('1.10', epr_Extended);
   Invoice := TLandrixInvoice.Create;
   D := TLandrixEInvoiceDiagnostics.Create;
   try
@@ -765,7 +765,7 @@ begin
     WriteLn('  calculate oracle: ', Files, ' invoices with lines');
     { the sweep corpora are pinned (tools/testdata/corpora.json); fewer
       means invoices were skipped }
-    CheckEquals(152, Files, 'invoices with lines compared');
+    CheckEquals(213, Files, 'invoices with lines compared');
     Check(Files > 0, 'invoices recalculated');
     CheckEquals(0, Failed, 'deviations from the sweep invoices (tests/data/calc-exceptions.txt)');
   finally
