@@ -31,6 +31,9 @@ Supported invoice standards are documented per release.
   already judges by 3.1.0 (for example a Greek VAT identifier with EL or an 0088 address that is no GLN is rejected).
 
 ### Added
+- Factur-X 1.10 rules of the specification that no schematron checks, from BASIC to EXTENDED: BR-FX-02 (error: an
+  item price base quantity BT-149 needs a unit, that of the invoiced quantity BT-130) and BR-FX-07 (information: a
+  base quantity used as a divisor, in EXTENDED that of a line without status or with status DETAIL, is above zero).
 - `TLandrixEInvoiceSpec.RuleSet` (`TLandrixEInvoiceRuleSet`): the rule set a target is checked against
   (`ers_CEN1316` for XRechnung, `ers_CEN1317` for Peppol, `ers_FacturX110` for Factur-X). Factur-X 1.10 and
   CEN 1.3.17 name the IGIC and IPSI rules BR-IG-... and BR-IP-... (Factur-X also BR-FXEXT-IG-01, BR-FXEXT-IP-01)

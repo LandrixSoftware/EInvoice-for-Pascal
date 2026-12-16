@@ -64,6 +64,11 @@ def implemented_rules():
     text = open(CHECK_UNIT, encoding="utf-8").read()
     rows = re.findall(r"\(ID: '([^']+)';[^()]*?Legacy: (True|False);", text)
     rules = set(i for i, legacy in rows if legacy == "False")
+    # rules of a specification that no schematron of the oracles checks: left out of the comparison
+    spec = re.findall(r"\(ID: '([^']+)';(?:(?!\(ID: ).)*?Source: FacturXSpecSource\)", text, re.S)
+    if not spec:
+        sys.exit("no row with source FacturXSpecSource found: adjust implemented_rules")
+    rules -= set(spec)
     # every value of TCheckRuleIndex must have a row here
     enum = re.search(r"TCheckRuleIndex = \(([^)]*)\)", text)
     count = len(enum.group(1).split(",")) if enum else -1

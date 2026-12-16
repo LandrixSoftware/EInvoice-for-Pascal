@@ -17,7 +17,10 @@ Fehler, bei denen `SaveTo*` verweigern würde. Überladungen gibt es für die dr
   BR-CO-09, BR-CO-18), die übrigen BR-CO-Regeln (Gründe, Verkäuferkennung,
   Zahlungsbedingungen), XRechnung (BR-DE-...), Peppol (PEPPOL-EN16931-...), die
   Codelistenregeln von XRechnung und Peppol (BR-CL-...), die Regeln von Factur-X EXTENDED
-  (BR-FXEXT-...), die Syntaxregeln zu mehreren Zahlungsanweisungen (CII-SR-467, CII-SR-468,
+  (BR-FXEXT-...), zwei Regeln der Factur-X-1.10-Spezifikation, die kein Schematron prüft
+  (BASIC bis EXTENDED: BR-FX-02, eine Basismenge BT-149 braucht die Einheit der Menge BT-130;
+  BR-FX-07, Information: eine Basismenge, durch die geteilt wird, ist größer als null), die
+  Syntaxregeln zu mehreren Zahlungsanweisungen (CII-SR-467, CII-SR-468,
   UBL-SR-47, UBL-SR-54, UBL-SR-55; der UBL-Writer schreibt BT-82 einmal, UBL-SR-46 hält daher
   immer), BR-DEC-15 (CII), BR-TMP-2, BR-DEX-14 und die Codelisten der Extension (BR-DEX-01,
   BR-DEX-04 bis BR-DEX-08) (XRechnung). Jeder Verstoß ist ein Eintrag der Art

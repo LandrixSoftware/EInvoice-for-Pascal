@@ -46,9 +46,11 @@
   come from the group and the number, and each follows the schematron of
   its syntax, which differ in context and tolerance; BR-B-01, BR-B-02,
   BR-CO-03, BR-CO-04, BR-CO-09, BR-CO-18, BR-CO-21 to BR-CO-26 and
-  BR-FXEXT-CO-04 have rows. The format rules BR-DE-17, BR-DE-19,
-  BR-DE-20, BR-DE-27, BR-DE-28 (warnings) and BR-51 (UBL warning, CII
-  error) follow the KoSIT functions and patterns. The code list rules
+  BR-FXEXT-CO-04 have rows. BR-FX-02 and BR-FX-07 are rules of the
+  Factur-X 1.10 specification (annex, BASIC to EXTENDED) that its
+  schematron does not check (source FacturXSpecSource). The format rules
+  BR-DE-17, BR-DE-19, BR-DE-20, BR-DE-27, BR-DE-28 (warnings) and BR-51
+  (UBL warning, CII error) follow the KoSIT functions and patterns. The code list rules
   BR-CL-01 to BR-CL-26 apply to XRechnung and Peppol (the Factur-X
   schematron checks codes with rules of its own, FX-SCH-A-..., which
   LandrixEInvoiceCIICodeRules checks on the CII syntax model, see
@@ -101,9 +103,12 @@
   keine Zeilen: ihre Kennungen ergeben sich aus Gruppe und Nummer, und jede
   folgt dem Schematron ihrer Syntax, die sich in Kontext und Toleranz
   unterscheiden; BR-B-01, BR-B-02, BR-CO-03, BR-CO-04, BR-CO-09, BR-CO-18,
-  BR-CO-21 bis BR-CO-26 und BR-FXEXT-CO-04 haben Zeilen. Die Formatregeln
-  BR-DE-17, BR-DE-19, BR-DE-20, BR-DE-27, BR-DE-28 (Warnungen) und BR-51
-  (UBL Warnung, CII Fehler) folgen den Funktionen und Mustern der KoSIT.
+  BR-CO-21 bis BR-CO-26 und BR-FXEXT-CO-04 haben Zeilen. BR-FX-02 und
+  BR-FX-07 sind Regeln der Factur-X-1.10-Spezifikation (Anhang, BASIC bis
+  EXTENDED), die ihr Schematron nicht prueft (Herkunft
+  FacturXSpecSource). Die Formatregeln BR-DE-17, BR-DE-19, BR-DE-20,
+  BR-DE-27, BR-DE-28 (Warnungen) und BR-51 (UBL Warnung, CII Fehler)
+  folgen den Funktionen und Mustern der KoSIT.
   Die Codelistenregeln BR-CL-01 bis BR-CL-26 gelten fuer XRechnung und
   Peppol (das Factur-X-Schematron prueft Codes mit eigenen Regeln,
   FX-SCH-A-..., die LandrixEInvoiceCIICodeRules auf dem CII-Syntaxmodell
@@ -278,7 +283,7 @@ type
     cr_BRCO10, cr_BRCO11, cr_BRCO12, cr_BRCO13, cr_BRCO14, cr_BRCO15, cr_BRCO16, cr_BRCO17, cr_BRCO18,
     cr_BRCO21, cr_BRCO22, cr_BRCO23, cr_BRCO24, cr_BRCO25, cr_BRCO26, cr_BRFXEXTCO04,
     cr_BRFXEXTCO10, cr_BRFXEXTCO11, cr_BRFXEXTCO12, cr_BRFXEXTCO13, cr_BRFXEXTCO15, cr_BRFXEXTCO16,
-    cr_BRFXEXTCO32, cr_BRFXEXT08, cr_BRDEX09, cr_BRDEX14,
+    cr_BRFXEXTCO32, cr_BRFXEXT08, cr_BRFX02, cr_BRFX07, cr_BRDEX09, cr_BRDEX14,
     cr_BRCL01, cr_BRCL03, cr_BRCL04, cr_BRCL05, cr_BRCL06, cr_BRCL07, cr_BRCL08, cr_BRCL10, cr_BRCL11,
     cr_BRCL13, cr_BRCL14, cr_BRCL15, cr_BRCL16, cr_BRCL17, cr_BRCL18, cr_BRCL19, cr_BRCL20,
     cr_BRCL21XR, cr_BRCL21BIS, cr_BRCL22, cr_BRCL23XR, cr_BRCL23BIS, cr_BRCL24, cr_BRCL25, cr_BRCL26,
@@ -322,6 +327,11 @@ const
   PeppolXRechnungSource = 'Peppol BIS Billing 3.0, XRechnung 3.0';
   FacturXSource = 'Factur-X 1.10 schematron';
   FacturXExtendedSource = 'Factur-X 1.10 EXTENDED schematron';
+  { Rules of the Factur-X 1.10 specification that no schematron checks; the
+    rule oracles leave rows of this source out.
+    DE: Regeln der Factur-X-1.10-Spezifikation, die kein Schematron prueft;
+    die Regel-Orakel lassen Zeilen dieser Herkunft aus. }
+  FacturXSpecSource = 'Factur-X 1.10 specification (no schematron)';
 
   { Factur-X 1.10 profiles by the EN 16931 rules their schematron contains
     (XRechnung and Peppol have epr_None and get every rule): MINIMUM has
@@ -979,6 +989,15 @@ const
      Message: 'the amount of a GROUP line (BT-131) shall be the sum of the amounts of its DETAIL and ' +
        'GROUP sub lines';
      Source: FacturXExtendedSource),
+    (ID: 'BR-FX-02'; Standards: [est_FacturX]; Syntaxes: AllSyntaxes;
+     Profiles: [epr_Basic, epr_EN16931, epr_Extended]; Severity: eds_Error; Legacy: False; Terms: 'BT-150, BT-130';
+     Message: 'an item price base quantity (BT-149) shall have a unit (BT-150), the unit of the invoiced ' +
+       'quantity (BT-130)';
+     Source: FacturXSpecSource),
+    (ID: 'BR-FX-07'; Standards: [est_FacturX]; Syntaxes: AllSyntaxes;
+     Profiles: [epr_Basic, epr_EN16931, epr_Extended]; Severity: eds_Info; Legacy: False; Terms: 'BT-149';
+     Message: 'the item price base quantity (BT-149) shall be greater than zero';
+     Source: FacturXSpecSource),
     (ID: 'BR-DEX-09'; Standards: [est_XRechnung]; Syntaxes: [esy_UBL];
      Profiles: AllProfiles; Severity: eds_Error; Legacy: False; Terms: 'BT-115, BT-DEX-002';
      Message: 'amount due for payment (BT-115) = BT-112 - BT-113 + BT-114 + sum of third-party payment ' +
@@ -4538,6 +4557,12 @@ end;
   price div base quantity) + charges - allowances within the slack (a
   missing or zero base quantity counts as 1); R121 base quantity above 0;
   R130 the unit of the base quantity is that of the invoiced quantity.
+  Factur-X 1.10 (specification): BR-FX-07 is R121 for the lines whose
+  base quantity is a divisor (where the line status is written,
+  AStatusWritten: without status or with status DETAIL, as CO-32; else
+  every line); BR-FX-02 is R130, but the unit has to be written (the writer
+  writes one base quantity for the gross and the net price, so their
+  units are always the same).
   BR-FXEXT-CO-32 (Factur-X 1.10 EXTENDED) is R120 for the lines without
   status or with status DETAIL; the difference, rounded to the smallest
   currency unit (half up), may be 2 of them, so ASlack is 2.5 units and
@@ -4549,13 +4574,20 @@ end;
   entfaellt); R120 Positionsnettobetrag = Menge x (Nettopreis div
   Basismenge) + Zuschlaege - Nachlaesse innerhalb der Toleranz (eine
   fehlende oder 0-Basismenge zaehlt als 1); R121 Basismenge ueber 0; R130
-  die Einheit der Basismenge ist die der Menge. BR-FXEXT-CO-32 (Factur-X
+  die Einheit der Basismenge ist die der Menge. Factur-X 1.10
+  (Spezifikation): BR-FX-07 ist R121 fuer die Positionen, deren Basismenge
+  ein Teiler ist (wo der Positionsstatus geschrieben wird, AStatusWritten:
+  ohne Status oder mit Status DETAIL, wie CO-32; sonst jede Position); BR-FX-02
+  ist R130, aber die Einheit muss geschrieben werden (der Writer schreibt
+  eine Basismenge fuer Brutto- und Nettopreis, ihre Einheiten sind also
+  immer gleich). BR-FXEXT-CO-32 (Factur-X
   1.10 EXTENDED) ist R120 fuer die Positionen ohne Status oder mit Status
   DETAIL; die Differenz, auf die kleinste Waehrungseinheit gerundet (halb
   aufwaerts), darf 2 davon betragen, ASlack ist also 2,5 Einheiten und
   ausgeschlossen. }
 function PeppolLineViolated(AIndex: TCheckRuleIndex; AInvoice: TLandrixInvoice; ALine: TLandrixInvoiceLine;
-  AIsSubLine: Boolean; const ASlack: TExact; const APath: TLandrixEInvoiceString; var ADetail: TRuleDetail): Boolean;
+  AIsSubLine, AStatusWritten: Boolean; const ASlack: TExact; const APath: TLandrixEInvoiceString;
+  var ADetail: TRuleDetail): Boolean;
 var
   I: TLandrixEInvoiceListIndex;
   Base, Allowances, Charges, Value, Quantity, Diff: TExact;
@@ -4643,15 +4675,24 @@ begin
             ExactText(Base, 0) + ') + line charges (BT-141) ' + ExactText(Charges, 2) + ' - line allowances (BT-136) ' +
             ExactText(Allowances, 2) + SlackText);
       end;
-    cr_PeppolR121:
-      Result := (ALine.BaseQuantity <> 0) and
-        (ExactCompare(ExactOf(LandrixEInvoiceBaseQuantityToLexical(Writable(ALine.BaseQuantity))), ExactOf('0')) <= 0);
-    cr_PeppolR130:
+    cr_PeppolR121, cr_BRFX07:
+      begin
+        if (AIndex = cr_BRFX07) and AStatusWritten and
+           (not (LandrixEInvoiceLineStatusOf(ALine, AIsSubLine) in [ilsrc_None, ilsrc_Detail]) or
+            OtherLineStatus(ALine, AIsSubLine)) then
+          Exit;
+        Result := (ALine.BaseQuantity <> 0) and
+          (ExactCompare(ExactOf(LandrixEInvoiceBaseQuantityToLexical(Writable(ALine.BaseQuantity))), ExactOf('0')) <= 0);
+      end;
+    cr_PeppolR130, cr_BRFX02:
       begin
         BaseUnit := WrittenCode(LandrixEInvoiceUnitCodeToStr(ALine.BaseQuantityUnitCode),
           ALine.BaseQuantityUnitCodeOther);
-        Result := (ALine.BaseQuantity <> 0) and (BaseUnit <> '') and
-          (BaseUnit <> WrittenCode(LandrixEInvoiceUnitCodeToStr(ALine.UnitCode), ALine.UnitCodeOther));
+        if BaseUnit = '' then
+          Result := (ALine.BaseQuantity <> 0) and (AIndex = cr_BRFX02)
+        else
+          Result := (ALine.BaseQuantity <> 0) and
+            (BaseUnit <> WrittenCode(LandrixEInvoiceUnitCodeToStr(ALine.UnitCode), ALine.UnitCodeOther));
       end;
   else
     { the other rules are no Peppol line rules }
@@ -4664,10 +4705,11 @@ begin
       ADetail.Path := APath + '.InvoiceLinePeriodStartDate';
     cr_PeppolR111:
       ADetail.Path := APath + '.InvoiceLinePeriodEndDate';
-    cr_PeppolR121:
+    cr_PeppolR121, cr_BRFX07:
       ADetail.Path := APath + '.BaseQuantity';
-    cr_PeppolR130:
-      if Present(LandrixEInvoiceUnitCodeToStr(ALine.BaseQuantityUnitCode)) then
+    cr_PeppolR130, cr_BRFX02:
+      if Present(LandrixEInvoiceUnitCodeToStr(ALine.BaseQuantityUnitCode)) or
+         (ALine.BaseQuantityUnitCodeOther = '') then
         ADetail.Path := APath + '.BaseQuantityUnitCode'
       else
         ADetail.Path := APath + '.BaseQuantityUnitCodeOther';
@@ -4678,7 +4720,7 @@ begin
 end;
 
 function AnyPeppolLineViolated(AIndex: TCheckRuleIndex; AInvoice: TLandrixInvoice; ALines: TLandrixInvoiceLines;
-  ASubLines, AAreSubLines: Boolean; const ASlack: TExact; const APath: TLandrixEInvoiceString;
+  ASubLines, AAreSubLines, AStatusWritten: Boolean; const ASlack: TExact; const APath: TLandrixEInvoiceString;
   var ADetail: TRuleDetail): Boolean;
 var
   I: TLandrixEInvoiceListIndex;
@@ -4688,9 +4730,9 @@ begin
   for I := 0 to ALines.Count - 1 do
   begin
     Line := APath + '[' + TLandrixEInvoiceString(IntToStr(I)) + ']';
-    if PeppolLineViolated(AIndex, AInvoice, ALines[I], AAreSubLines, ASlack, Line, ADetail) or
+    if PeppolLineViolated(AIndex, AInvoice, ALines[I], AAreSubLines, AStatusWritten, ASlack, Line, ADetail) or
        (ASubLines and AnyPeppolLineViolated(AIndex, AInvoice, ALines[I].SubInvoiceLines, True,
-       ALines[I].ID <> '', ASlack, Line + '.SubInvoiceLines', ADetail)) then
+       ALines[I].ID <> '', AStatusWritten, ASlack, Line + '.SubInvoiceLines', ADetail)) then
       Exit;
   end;
   Result := False;
@@ -4698,10 +4740,13 @@ end;
 
 { UBL checks R110, R111, R120 and R121 on cac:InvoiceLine only, R046 and
   R130 (context cac:Price) also on cac:SubInvoiceLine; CII checks every
-  line. Sub lines count only where they are written.
+  line. Sub lines count only where they are written; the CII writer
+  writes the line status where sub lines are allowed.
   DE: UBL prueft R110, R111, R120 und R121 nur an cac:InvoiceLine, R046
   und R130 (Kontext cac:Price) auch an cac:SubInvoiceLine; CII prueft jede
-  Position. Unterpositionen zaehlen nur, wo sie geschrieben werden. }
+  Position. Unterpositionen zaehlen nur, wo sie geschrieben werden; der
+  CII-Writer schreibt den Positionsstatus, wo Unterpositionen erlaubt
+  sind. }
 function PeppolLinesViolated(AIndex: TCheckRuleIndex; AInvoice: TLandrixInvoice;
   const ASpec: TLandrixEInvoiceSpec; var ADetail: TRuleDetail): Boolean;
 var
@@ -4712,8 +4757,8 @@ begin
   else
     Slack := PeppolSlack(AInvoice, ASpec);
   Result := AnyPeppolLineViolated(AIndex, AInvoice, AInvoice.InvoiceLines, SubLinesWritten(AInvoice, ASpec) and
-    ((ASpec.Target.Syntax = esy_CII) or (AIndex in [cr_PeppolR046, cr_PeppolR130])), False, Slack,
-    'InvoiceLines', ADetail);
+    ((ASpec.Target.Syntax = esy_CII) or (AIndex in [cr_PeppolR046, cr_PeppolR130])), False,
+    not Forbidden(ASpec, LandrixEInvoiceRuleLineSubLines), Slack, 'InvoiceLines', ADetail);
 end;
 
 { Whether rule AIndex is violated; ADetail gets what the rule reports
@@ -4962,7 +5007,7 @@ begin
     cr_PeppolR053, cr_PeppolR054, cr_PeppolR055:
       Result := PeppolTaxTotalViolated(AIndex, AInvoice, ASpec);
     cr_PeppolR046, cr_PeppolR110, cr_PeppolR111, cr_PeppolR120XR, cr_PeppolR120BIS, cr_PeppolR121, cr_PeppolR130,
-    cr_BRFXEXTCO32:
+    cr_BRFXEXTCO32, cr_BRFX02, cr_BRFX07:
       Result := PeppolLinesViolated(AIndex, AInvoice, ASpec, ADetail);
     cr_BRCO10, cr_BRCO11, cr_BRCO12, cr_BRCO13, cr_BRCO14, cr_BRCO15, cr_BRCO16, cr_BRCO17,
     cr_BRFXEXTCO10, cr_BRFXEXTCO11, cr_BRFXEXTCO12, cr_BRFXEXTCO13, cr_BRFXEXTCO15, cr_BRFXEXTCO16,

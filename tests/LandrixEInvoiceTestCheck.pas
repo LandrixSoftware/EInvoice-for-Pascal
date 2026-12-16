@@ -533,9 +533,12 @@ begin
   end
   else if (AID = 'PEPPOL-EN16931-R120') or (AID = 'BR-FXEXT-CO-32') then
     Line.LineAmount := 99
-  else if AID = 'PEPPOL-EN16931-R121' then
-    Line.BaseQuantity := -1
-  else if AID = 'PEPPOL-EN16931-R130' then
+  else if (AID = 'PEPPOL-EN16931-R121') or (AID = 'BR-FX-07') then
+  begin
+    Line.BaseQuantity := -1;
+    Line.BaseQuantityUnitCode := iuc_piece;
+  end
+  else if (AID = 'PEPPOL-EN16931-R130') or (AID = 'BR-FX-02') then
   begin
     Line.BaseQuantity := 1;
     Line.BaseQuantityUnitCodeOther := 'KGM';
@@ -673,7 +676,7 @@ type
   end;
 
 const
-  RuleCases: array[0..161] of TRuleCase = (
+  RuleCases: array[0..164] of TRuleCase = (
     (ID: 'BR-02'; Target: tk_FXMinimum; NotApplicable: tk_None),
     (ID: 'BR-03'; Target: tk_XRUBL; NotApplicable: tk_None),
     (ID: 'BR-04'; Target: tk_XRCII; NotApplicable: tk_None),
@@ -830,6 +833,9 @@ const
     (ID: 'BR-DEC-15'; Target: tk_XRCII; NotApplicable: tk_XRUBL),
     (ID: 'BR-FXEXT-08'; Target: tk_FXExtended; NotApplicable: tk_FXEN16931),
     (ID: 'BR-FXEXT-CO-32'; Target: tk_FXExtended; NotApplicable: tk_FXEN16931),
+    (ID: 'BR-FX-02'; Target: tk_FXBasic; NotApplicable: tk_FXBasicWL),
+    (ID: 'BR-FX-02'; Target: tk_FXExtended; NotApplicable: tk_XRCII),
+    (ID: 'BR-FX-07'; Target: tk_FXEN16931; NotApplicable: tk_Peppol),
     (ID: 'CII-SR-467'; Target: tk_XRCII; NotApplicable: tk_XRUBL),
     (ID: 'CII-SR-468'; Target: tk_FXEN16931; NotApplicable: tk_FXMinimum),
     (ID: 'UBL-SR-47'; Target: tk_Peppol; NotApplicable: tk_FXEN16931),
@@ -1026,7 +1032,8 @@ end;
 
 { Each rule case: the rule fires once for its target with its severity
   (WarningRules lists the warnings, as ID or as ID@Ord(target) where the
-  severity differs per syntax or standard; all others are errors), also inside
+  severity differs per syntax or standard, InfoRules the information; all
+  others are errors), also inside
   LandrixEInvoiceCheckInvoice, where an error counts, and holds for a
   target it does not apply to. }
 procedure TestRuleCases;
@@ -1035,6 +1042,7 @@ const
     BR-CL-23 in XRechnung (1 UBL, 2 CII), BR-CO-25 in Factur-X 1.10 }
   WarningRules = ' BR-DE-17 BR-DE-19 BR-DE-20 BR-DE-26 BR-DE-27 BR-DE-28 BR-51@3 PEPPOL-EN16931-R120@2 ' +
     'BR-CL-21@1 BR-CL-23@2 BR-CO-25 BR-FXEXT-CO-32 ';
+  InfoRules = ' BR-FX-07 ';
 var
   Invoice: TLandrixInvoice;
   D: TLandrixEInvoiceDiagnostics;
@@ -1058,6 +1066,8 @@ begin
         if (Pos(' ' + ID + ' ', WarningRules) > 0) or
            (Pos(' ' + ID + '@' + IntToStr(Ord(RuleCases[I].Target)) + ' ', WarningRules) > 0) then
           Severity := eds_Warning
+        else if Pos(' ' + ID + ' ', InfoRules) > 0 then
+          Severity := eds_Info
         else
           Severity := eds_Error;
         if D.Count = 1 then
@@ -2631,6 +2641,57 @@ begin
   Result := LandrixEInvoiceCheckRule(Invoice, SpecOf(AKind), TLandrixEInvoiceString(AID), nil);
 end;
 
+{ BR-FX-02 (Factur-X 1.10 specification): a base quantity needs a unit,
+  that of the invoiced quantity (also when the invoiced quantity has none);
+  the R130 row accepts a missing unit. The rule applies to every line, sub
+  lines included. BR-FX-07 only where the base quantity is a divisor: not
+  on a GROUP line, nor on a line with a status held as text other than
+  DETAIL, unless the profile does not write the status (below EXTENDED). }
+procedure TestFacturXBaseQuantity;
+var
+  Invoice: TLandrixInvoice;
+  Sub: TLandrixInvoiceLine;
+begin
+  Invoice := TLandrixInvoice.Create;
+  try
+    FillComplete(Invoice);
+    Invoice.InvoiceLines[0].BaseQuantity := 1;
+    Check(not RuleHolds(Invoice, tk_FXEN16931, 'BR-FX-02'), 'BR-FX-02 without unit');
+    Check(RuleHolds(Invoice, tk_XRCII, 'PEPPOL-EN16931-R130'), 'R130 without unit');
+    Invoice.InvoiceLines[0].UnitCode := iuc_None;
+    Check(not RuleHolds(Invoice, tk_FXEN16931, 'BR-FX-02'), 'BR-FX-02 without any unit');
+    Check(RuleHolds(Invoice, tk_XRCII, 'PEPPOL-EN16931-R130'), 'R130 without any unit');
+    Invoice.InvoiceLines[0].UnitCode := iuc_piece;
+    Invoice.InvoiceLines[0].BaseQuantityUnitCode := iuc_piece;
+    Check(RuleHolds(Invoice, tk_FXEN16931, 'BR-FX-02'), 'BR-FX-02 with the unit of BT-130');
+    Check(RuleHolds(Invoice, tk_FXBasicWL, 'BR-FX-02'), 'BR-FX-02 not in BASIC WL');
+    Invoice.InvoiceLines[0].BaseQuantity := 0;
+    Invoice.InvoiceLines[0].BaseQuantityUnitCode := iuc_None;
+    Check(RuleHolds(Invoice, tk_FXEN16931, 'BR-FX-02'), 'BR-FX-02 without base quantity');
+    Sub := Invoice.InvoiceLines[0].SubInvoiceLines.AddInvoiceLine;
+    Sub.ID := '1.1';
+    Sub.Quantity := 1;
+    Sub.UnitCode := iuc_piece;
+    Sub.BaseQuantity := 1;
+    Sub.BaseQuantityUnitCodeOther := 'KGM';
+    Check(not RuleHolds(Invoice, tk_FXExtended, 'BR-FX-02'), 'BR-FX-02 on a sub line');
+    Sub.BaseQuantityUnitCodeOther := '';
+    Sub.BaseQuantityUnitCode := iuc_piece;
+    Invoice.InvoiceLines[0].BaseQuantity := -1;
+    Invoice.InvoiceLines[0].BaseQuantityUnitCode := iuc_piece;
+    Check(RuleHolds(Invoice, tk_FXExtended, 'BR-FX-07'), 'BR-FX-07 not on a GROUP line');
+    Sub.BaseQuantity := -1;
+    Check(not RuleHolds(Invoice, tk_FXExtended, 'BR-FX-07'), 'BR-FX-07 on a DETAIL line');
+    Invoice.InvoiceLines[0].SubInvoiceLines.Clear;
+    Invoice.InvoiceLines[0].LineStatusReasonCodeOther := 'INFORMATION';
+    Check(RuleHolds(Invoice, tk_FXExtended, 'BR-FX-07'), 'BR-FX-07 not on an INFORMATION line');
+    Check(not RuleHolds(Invoice, tk_FXEN16931, 'BR-FX-07'), 'BR-FX-07 EN 16931 writes no status');
+    Check(not RuleHolds(Invoice, tk_FXBasic, 'BR-FX-07'), 'BR-FX-07 BASIC writes no status');
+  finally
+    Invoice.Free;
+  end;
+end;
+
 { With the XRechnung extension the code list rules BR-CL-10, 11, 21, 24, 25
   and 26 give way to BR-DEX-04, 05, 06, 01, 07 and 08: the same checks, the
   extension codes allowed. }
@@ -3403,6 +3464,7 @@ begin
   RegisterTest('Check.SEPAIdentifiers', TestSEPAIdentifiers);
   RegisterTest('Check.TaxTolerance', TestTaxTolerance);
   RegisterTest('Check.DoubleCents', TestDoubleCents);
+  RegisterTest('Check.FacturXBaseQuantity', TestFacturXBaseQuantity);
   RegisterTest('Check.UnwritableNumbers', TestUnwritableNumbers);
   RegisterTest('Check.UnwritableDates', TestUnwritableDates);
   RegisterTest('Check.Totals', TestTotals);
