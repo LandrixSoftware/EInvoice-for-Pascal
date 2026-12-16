@@ -47,12 +47,19 @@ Supported invoice standards are documented per release.
   `addons/java-tools/tools.json`); `kosit-oracle.py --corpus peppol` runs against it and needs no exceptions.
 - `tools/rulecheck/fx-rule-oracle.py`: negative oracle for the native Factur-X rules; mutants of the ZUGFeRD 2.6
   examples and the local CII examples, KoSIT (ZUGFeRD 2.6 configuration) against `RuleCheckProbe -levels`.
+- `tools/rulecheck/peppol-oracle.py --written`: the Peppol cardinality rules on what the library writes; the test
+  `CheckPeppol.RuleCases` writes one document per rule with a row to `build/<toolchain>/cardinality/`, KoSIT (BIS
+  3.1.0 configuration of `make-bis-config.py`) must report exactly the rules of the native check.
 
 - Peppol BIS 3.1.0 rules (warnings): PEPPOL-COMMON-R058 (Luxembourg VAT number), R059 (Luxembourg register number,
   scheme 0240), R062 (Belgian VAT number), SK-R-001 to SK-R-007 (Slovakia: a corrected invoice 384 refers to the
   preceding invoice, street, city and post code of seller and buyer); `LandrixEInvoiceLuxembourgVATValid` and
-  `LandrixEInvoiceLuxembourgMatriculeValid` in `LandrixEInvoiceIdentifiers`. The inferred cardinality rules
-  PEPPOL-EN16931-R141 to R276 have no rows: the writer meets them, or the rule on the missing value fires.
+  `LandrixEInvoiceLuxembourgMatriculeValid` in `LandrixEInvoiceIdentifiers`.
+- Peppol BIS 3.1.0 inferred cardinality rules (errors): the 43 of PEPPOL-EN16931-R141 to R276 the writer can break
+  (a party, postal address, VAT category, item, payee or tax representative without a required element, a preceding
+  invoice reference without number and date, an invoice without type code or currency code; R141 to R208 for credit
+  notes, type 381, R210 to R276 for invoices). The writer always meets the other 77. They fire next to the rule on the missing
+  value (for example R212 next to BR-07).
 
 ### Changed
 - Factur-X 1.10 rules: BR-CO-25 is a warning from BASIC WL to EXTENDED; BR-50 and BR-61 also apply when the account

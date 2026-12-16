@@ -31,6 +31,7 @@ implementation
 
 uses
   SysUtils,
+  Classes,
   LandrixEInvoiceTypes,
   LandrixEInvoiceDiagnostics,
   LandrixEInvoiceCodes,
@@ -39,6 +40,7 @@ uses
   LandrixEInvoiceUBL,
   LandrixEInvoiceMapUBL,
   LandrixEInvoiceCheck,
+  LandrixEInvoice,
   LandrixEInvoiceTestCheck,
   LandrixEInvoiceTestFramework;
 
@@ -95,6 +97,105 @@ begin
   AParty.CompanyIDSchemeID := AScheme;
 end;
 
+{ The number of an inferred cardinality rule of 3.1.0 (PEPPOL-EN16931-R141
+  to R276), otherwise 0. }
+function CardinalityNumber(const AID: string): Integer;
+begin
+  Result := 0;
+  if Copy(AID, 1, 16) = 'PEPPOL-EN16931-R' then
+    Result := StrToIntDef(Copy(AID, 17, Length(AID)), 0);
+  if (Result < 141) or (Result > 276) then
+    Result := 0;
+end;
+
+{ Breaks the inferred cardinality rule AID (3.1.0, PEPPOL-EN16931-R141
+  to R276) if it is one: R141 to R208 in a credit note (381), R210 to R276
+  in an invoice. }
+function MutateCardinality(Invoice: TLandrixInvoice; const AID: string): Boolean;
+var
+  N: Integer;
+  Seller, Buyer: TLandrixInvoiceAccountingParty;
+  Line: TLandrixInvoiceLine;
+  Representative: TLandrixInvoiceParty;
+  Attribute: TLandrixInvoiceLineItemAttribute;
+  Item: TLandrixInvoiceAllowanceCharge;
+begin
+  N := CardinalityNumber(AID);
+  Result := N > 0;
+  if not Result then
+    Exit;
+  if N <= 208 then
+    Invoice.InvoiceTypeCode := itc_CreditNote;
+  Seller := Invoice.AccountingSupplierParty;
+  Buyer := Invoice.AccountingCustomerParty;
+  Line := Invoice.InvoiceLines[0];
+  Representative := Invoice.TaxRepresentativeParty;
+  case N of
+    143, 212:
+      Buyer.RegistrationName := '';
+    146, 215:
+      Buyer.Address.Clear;
+    148, 217:
+      Buyer.Address.CountryCode := ' ';
+    150, 219:
+      Buyer.ElectronicAddressSellerBuyer := '';
+    153, 222:
+      Seller.RegistrationName := '';
+    156, 225:
+      Seller.Address.Clear;
+    158, 227:
+      Seller.Address.CountryCode := '';
+    160, 229:
+      Seller.ElectronicAddressSellerBuyer := '';
+    165, 234:
+      begin
+        Item := Invoice.AllowanceCharges.AddAllowanceCharge;
+        Item.Amount := 1;
+        Item.Reason := 'Discount';
+      end;
+    166, 235:
+      Invoice.PrecedingInvoiceReferences.AddPrecedingInvoiceReference.ID := ' ';
+    169, 241:
+      begin
+        Attribute := Line.ItemAttributes.AddItemAttribute;
+        Attribute.Name := 'Colour';
+      end;
+    173, 245:
+      Line.TaxCategory := idtfcc_None;
+    176, 248:
+      Line.Name := '';
+    181, 237:
+      Invoice.DeliveryInformation.Address.City := 'Berlin';
+    188, 256:
+      Invoice.PayeeParty.Identifier := 'P-1';
+    193, 194, 197, 199, 261, 262, 265, 267:
+      begin
+        Representative.Name := 'Representative';
+        Representative.VATCompanyID := 'DE123456780';
+        Representative.Address.City := 'Berlin';
+        Representative.Address.CountryCode := 'DE';
+        case N of
+          193, 261:
+            Representative.Name := '';
+          194, 262:
+            Representative.VATCompanyID := '';
+          197, 265:
+            Representative.Address.Clear;
+        else
+          Representative.Address.CountryCode := '';
+        end;
+      end;
+    203, 271:
+      Invoice.TaxAmountSubtotals[0].TaxCategory := idtfcc_None;
+    207, 274:
+      Invoice.InvoiceCurrencyCode := ' ';
+    275:
+      Invoice.InvoiceTypeCode := itc_None;
+  else
+    Fail('no cardinality mutation for ' + AID);
+  end;
+end;
+
 { Breaks rule AID in a complete invoice (seller and buyer in Germany). }
 procedure Mutate(Invoice: TLandrixInvoice; const AID: string);
 var
@@ -145,6 +246,8 @@ begin
     Seller.VATCompanyID := 'SK2020273893';
     Buyer.VATCompanyID := '';
   end;
+  if MutateCardinality(Invoice, AID) then
+    Exit;
   { the core rules }
   if AID = 'PEPPOL-EN16931-R002' then
   begin
@@ -534,12 +637,23 @@ end;
 
 const
   { Every rule of LandrixEInvoiceCheckPeppol. }
-  PeppolRules: array[0..141] of string = (
+  PeppolRules: array[0..184] of string = (
     'PEPPOL-EN16931-R002', 'PEPPOL-EN16931-R007', 'PEPPOL-EN16931-P0100', 'PEPPOL-EN16931-P0104',
     'PEPPOL-EN16931-P0105', 'PEPPOL-EN16931-P0106', 'PEPPOL-EN16931-P0107', 'PEPPOL-EN16931-P0108',
     'PEPPOL-EN16931-P0109', 'PEPPOL-EN16931-P0110', 'PEPPOL-EN16931-P0111', 'PEPPOL-EN16931-P0112',
     'PEPPOL-EN16931-CL001', 'PEPPOL-EN16931-CL002', 'PEPPOL-EN16931-CL003', 'PEPPOL-EN16931-CL006',
     'PEPPOL-EN16931-CL007', 'PEPPOL-EN16931-CL008',
+    'PEPPOL-EN16931-R143', 'PEPPOL-EN16931-R146', 'PEPPOL-EN16931-R148', 'PEPPOL-EN16931-R150',
+    'PEPPOL-EN16931-R153', 'PEPPOL-EN16931-R156', 'PEPPOL-EN16931-R158', 'PEPPOL-EN16931-R160',
+    'PEPPOL-EN16931-R165', 'PEPPOL-EN16931-R166', 'PEPPOL-EN16931-R169', 'PEPPOL-EN16931-R173',
+    'PEPPOL-EN16931-R176', 'PEPPOL-EN16931-R181', 'PEPPOL-EN16931-R188', 'PEPPOL-EN16931-R193',
+    'PEPPOL-EN16931-R194', 'PEPPOL-EN16931-R197', 'PEPPOL-EN16931-R199', 'PEPPOL-EN16931-R203',
+    'PEPPOL-EN16931-R207', 'PEPPOL-EN16931-R212', 'PEPPOL-EN16931-R215', 'PEPPOL-EN16931-R217',
+    'PEPPOL-EN16931-R219', 'PEPPOL-EN16931-R222', 'PEPPOL-EN16931-R225', 'PEPPOL-EN16931-R227',
+    'PEPPOL-EN16931-R229', 'PEPPOL-EN16931-R234', 'PEPPOL-EN16931-R235', 'PEPPOL-EN16931-R237',
+    'PEPPOL-EN16931-R241', 'PEPPOL-EN16931-R245', 'PEPPOL-EN16931-R248', 'PEPPOL-EN16931-R256',
+    'PEPPOL-EN16931-R261', 'PEPPOL-EN16931-R262', 'PEPPOL-EN16931-R265', 'PEPPOL-EN16931-R267',
+    'PEPPOL-EN16931-R271', 'PEPPOL-EN16931-R274', 'PEPPOL-EN16931-R275',
     'PEPPOL-COMMON-R040', 'PEPPOL-COMMON-R041', 'PEPPOL-COMMON-R042', 'PEPPOL-COMMON-R043',
     'PEPPOL-COMMON-R044', 'PEPPOL-COMMON-R045', 'PEPPOL-COMMON-R046', 'PEPPOL-COMMON-R047',
     'PEPPOL-COMMON-R049', 'PEPPOL-COMMON-R050', 'PEPPOL-COMMON-R052', 'PEPPOL-COMMON-R053',
@@ -601,6 +715,54 @@ begin
   end;
 end;
 
+{ Removes the files of an earlier run from cardinality/ next to the test
+  runner. }
+procedure ClearCardinalityCases;
+var
+  Dir: string;
+  SR: TSearchRec;
+begin
+  Dir := ExtractFilePath(ParamStr(0)) + 'cardinality' + PathDelim;
+  if FindFirst(Dir + '*.*', faAnyFile, SR) = 0 then
+  try
+    repeat
+      if (SR.Attr and faDirectory) = 0 then
+        DeleteFile(Dir + SR.Name);
+    until FindNext(SR) <> 0;
+  finally
+    FindClose(SR);
+  end;
+end;
+
+{ Writes AInvoice as Peppol BIS UBL (despite errors) to
+  cardinality/<AName>.xml next to the test runner and the cardinality rules
+  of 3.1.0 the check reports to <AName>.txt; tools/rulecheck/peppol-oracle.py
+  --written compares them with the KoSIT validator. }
+procedure WriteCardinalityCase(Invoice: TLandrixInvoice; const AName: string);
+var
+  Dir: string;
+  D: TLandrixEInvoiceDiagnostics;
+  Rules: TStringList;
+  I: TLandrixEInvoiceListIndex;
+begin
+  Dir := ExtractFilePath(ParamStr(0)) + 'cardinality' + PathDelim;
+  ForceDirectories(Dir);
+  TLandrixEInvoice.SaveToFile(Invoice, TLandrixEInvoiceString(Dir + AName + '.xml'), PeppolSpec.Target,
+    [eio_WriteDespiteErrors]);
+  D := TLandrixEInvoiceDiagnostics.Create;
+  Rules := TStringList.Create;
+  try
+    LandrixEInvoiceCheckInvoice(Invoice, PeppolSpec, D);
+    for I := 0 to D.Count - 1 do
+      if CardinalityNumber(string(D[I].RuleID)) > 0 then
+        Rules.Add(string(D[I].RuleID));
+    Rules.SaveToFile(Dir + AName + '.txt');
+  finally
+    Rules.Free;
+    D.Free;
+  end;
+end;
+
 { Each rule fires once for Peppol, with its severity, and holds for
   XRechnung (known, not applicable). }
 procedure TestRuleCases;
@@ -610,6 +772,7 @@ var
   I: Integer;
   ID: string;
 begin
+  ClearCardinalityCases;
   D := TLandrixEInvoiceDiagnostics.Create;
   try
     for I := Low(PeppolRules) to High(PeppolRules) do
@@ -635,6 +798,21 @@ begin
         Check(HasRule(D, ID), ID + ' reported by LandrixEInvoiceCheckInvoice');
         Check(LandrixEInvoiceCheckRule(Invoice, XRechnungSpec, TLandrixEInvoiceString(ID), nil),
           ID + ' does not apply to XRechnung');
+        if CardinalityNumber(ID) > 0 then
+          WriteCardinalityCase(Invoice, ID);
+      finally
+        Invoice.Free;
+      end;
+    end;
+    { the complete invoice and credit note break none }
+    for I := 0 to 1 do
+    begin
+      Invoice := TLandrixInvoice.Create;
+      try
+        FillComplete(Invoice);
+        if I = 1 then
+          Invoice.InvoiceTypeCode := itc_CreditNote;
+        WriteCardinalityCase(Invoice, 'complete-' + IntToStr(I));
       finally
         Invoice.Free;
       end;

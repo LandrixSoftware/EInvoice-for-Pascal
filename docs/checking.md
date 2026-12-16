@@ -69,8 +69,15 @@ rules of Germany (DE-R-...), Denmark, Greece, Iceland, Italy, the Netherlands, N
 Sweden. A national
 rule applies when the Schematron's country condition holds for the written document (the VAT
 identifier prefix or the postal country of seller and buyer). Rules the UBL writer always meets
-(for example the date format or the specification identifier) need no check. The OpenPEPPOL unit
-tests of the release are the reference (`tools/rulecheck/peppol-oracle.py`).
+(for example the date format or the specification identifier) need no check. Of the cardinality
+rules of 3.1.0 (PEPPOL-EN16931-R141 to R276, an element exactly once) the 43 the writer can break
+are checked: a party, postal address, VAT category, item, payee or tax representative without a
+required element, a preceding invoice reference without number and date, an invoice without type
+code or currency code. The credit note rules (R141 to R208) apply to type 381, which is written as `ubl:CreditNote`,
+the invoice rules (R210 to R276) to every other type. The OpenPEPPOL unit tests of the release are
+the reference (`tools/rulecheck/peppol-oracle.py`); for the cardinality rules they cover only two the
+writer always meets, so `peppol-oracle.py --written` compares those with a row on written files with
+the KoSIT validator.
 
 The code list rules BR-CL-01 to BR-CL-26 use the lists of the validators. Those of XRechnung 3.0.2
 (CEN 1.3.16) are slightly older than the code lists of the library: the currency STD is accepted

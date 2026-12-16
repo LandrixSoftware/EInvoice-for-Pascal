@@ -29,13 +29,11 @@
   breakdown has its rate), DE-R-023-2 (the codes 30 and 58 come with
   the payee account only), DE-R-024-2 and DE-R-025-2 (the card codes 48,
   54 and 55 come with the card account only, 49 and 59 with the mandate
-  only: the groups follow the written code). The inferred cardinality
+  only: the groups follow the written code). Of the inferred cardinality
   rules of 3.1.0 (PEPPOL-EN16931-R141 to R276, an element exactly once)
-  have no rows either: the mapper writes no element twice, and where it
-  leaves out a required one, the rule on the missing value fires with the
-  same severity (for example R143 and R212, the buyer name, with BR-07;
-  R150 and R219, the buyer electronic address, with PEPPOL-EN16931-R010);
-  only the second rule identifier is not reported. The national rules test the country variables
+  only the 43 have rows where the mapper can write the parent without the
+  required element (CardinalityViolated); it writes no element twice, so
+  the others always hold. The national rules test the country variables
   of the schematron, some as written, some after upper-case and
   normalize-space.
 
@@ -57,13 +55,11 @@
   Codes 30 und 58 kommen nur mit dem Konto des Zahlungsempfaengers),
   DE-R-024-2 und DE-R-025-2 (die Kartencodes 48, 54 und 55 kommen nur mit
   dem Kartenkonto, 49 und 59 nur mit dem Mandat: die Gruppen folgen dem
-  geschriebenen Code). Auch die abgeleiteten Kardinalitaetsregeln von
-  3.1.0 (PEPPOL-EN16931-R141 bis R276, ein Element genau einmal) haben
-  keine Zeilen: Der Mapper schreibt kein Element zweimal, und wo er ein
-  verlangtes weglaesst, schlaegt die Regel fuer den fehlenden Wert mit
-  derselben Schwere an (z. B. R143 und R212, Name des Kaeufers, mit BR-07;
-  R150 und R219, elektronische Adresse des Kaeufers, mit
-  PEPPOL-EN16931-R010); nur die zweite Regelkennung wird nicht gemeldet. Die
+  geschriebenen Code). Von den abgeleiteten Kardinalitaetsregeln von
+  3.1.0 (PEPPOL-EN16931-R141 bis R276, ein Element genau einmal) haben nur
+  die 43 Zeilen, bei denen der Mapper das Elternelement ohne das verlangte
+  Element schreiben kann (CardinalityViolated); er schreibt kein Element
+  zweimal, die uebrigen sind also immer erfuellt. Die
   nationalen Regeln pruefen die Laendervariablen des Schematrons, manche
   wie geschrieben, manche nach upper-case und normalize-space. }
 
@@ -138,6 +134,10 @@ type
   TPeppolRuleIndex = (
     pr_R002, pr_R007, pr_P0100, pr_P0104, pr_P0105, pr_P0106, pr_P0107, pr_P0108, pr_P0109, pr_P0110,
     pr_P0111, pr_P0112, pr_CL001, pr_CL002, pr_CL003, pr_CL006, pr_CL007, pr_CL008,
+    pr_R143, pr_R146, pr_R148, pr_R150, pr_R153, pr_R156, pr_R158, pr_R160, pr_R165, pr_R166, pr_R169, pr_R173,
+    pr_R176, pr_R181, pr_R188, pr_R193, pr_R194, pr_R197, pr_R199, pr_R203, pr_R207, pr_R212, pr_R215, pr_R217, pr_R219,
+    pr_R222, pr_R225, pr_R227, pr_R229, pr_R234, pr_R235, pr_R237, pr_R241, pr_R245, pr_R248, pr_R256, pr_R261,
+    pr_R262, pr_R265, pr_R267, pr_R271, pr_R274, pr_R275,
     pr_CommonR040, pr_CommonR041, pr_CommonR042, pr_CommonR043, pr_CommonR044, pr_CommonR045, pr_CommonR046,
     pr_CommonR047, pr_CommonR049, pr_CommonR050, pr_CommonR052, pr_CommonR053, pr_CommonR054, pr_CommonR055,
     pr_CommonR0561, pr_CommonR0562, pr_CommonR057, pr_CommonR058, pr_CommonR059, pr_CommonR062,
@@ -230,6 +230,137 @@ const
      Source: PeppolSource),
     (ID: 'PEPPOL-EN16931-CL008'; Severity: eds_Error; Terms: 'BT-34, BT-49';
      Message: 'the scheme of an electronic address shall be from the EAS code list';
+     Source: PeppolSource),
+    (ID: 'PEPPOL-EN16931-R143'; Severity: eds_Error; Terms: 'BT-44';
+     Message: 'the buyer legal entity shall contain exactly one registration name (BT-44)';
+     Source: PeppolSource),
+    (ID: 'PEPPOL-EN16931-R146'; Severity: eds_Error; Terms: 'BG-8';
+     Message: 'the buyer shall contain exactly one postal address (BG-8)';
+     Source: PeppolSource),
+    (ID: 'PEPPOL-EN16931-R148'; Severity: eds_Error; Terms: 'BT-55';
+     Message: 'the buyer postal address shall contain exactly one country (BT-55)';
+     Source: PeppolSource),
+    (ID: 'PEPPOL-EN16931-R150'; Severity: eds_Error; Terms: 'BT-49';
+     Message: 'the buyer shall contain exactly one electronic address (BT-49)';
+     Source: PeppolSource),
+    (ID: 'PEPPOL-EN16931-R153'; Severity: eds_Error; Terms: 'BT-27';
+     Message: 'the seller legal entity shall contain exactly one registration name (BT-27)';
+     Source: PeppolSource),
+    (ID: 'PEPPOL-EN16931-R156'; Severity: eds_Error; Terms: 'BG-5';
+     Message: 'the seller shall contain exactly one postal address (BG-5)';
+     Source: PeppolSource),
+    (ID: 'PEPPOL-EN16931-R158'; Severity: eds_Error; Terms: 'BT-40';
+     Message: 'the seller postal address shall contain exactly one country (BT-40)';
+     Source: PeppolSource),
+    (ID: 'PEPPOL-EN16931-R160'; Severity: eds_Error; Terms: 'BT-34';
+     Message: 'the seller shall contain exactly one electronic address (BT-34)';
+     Source: PeppolSource),
+    (ID: 'PEPPOL-EN16931-R165'; Severity: eds_Error; Terms: 'BT-95, BT-102';
+     Message: 'the VAT category of a document level allowance or charge shall contain exactly one code (BT-95, ' +
+       'BT-102)';
+     Source: PeppolSource),
+    (ID: 'PEPPOL-EN16931-R166'; Severity: eds_Error; Terms: 'BG-3, BT-25, BT-26';
+     Message: 'a preceding invoice reference (BG-3) shall contain exactly one invoice document reference';
+     Source: PeppolSource),
+    (ID: 'PEPPOL-EN16931-R169'; Severity: eds_Error; Terms: 'BT-161';
+     Message: 'an item attribute shall contain exactly one value (BT-161)';
+     Source: PeppolSource),
+    (ID: 'PEPPOL-EN16931-R173'; Severity: eds_Error; Terms: 'BT-151';
+     Message: 'the VAT category of an invoiced item shall contain exactly one code (BT-151)';
+     Source: PeppolSource),
+    (ID: 'PEPPOL-EN16931-R176'; Severity: eds_Error; Terms: 'BT-153';
+     Message: 'an item shall contain exactly one name (BT-153)';
+     Source: PeppolSource),
+    (ID: 'PEPPOL-EN16931-R181'; Severity: eds_Error; Terms: 'BT-80';
+     Message: 'the deliver to address shall contain exactly one country (BT-80)';
+     Source: PeppolSource),
+    (ID: 'PEPPOL-EN16931-R188'; Severity: eds_Error; Terms: 'BT-59';
+     Message: 'the payee shall contain exactly one party name (BT-59)';
+     Source: PeppolSource),
+    (ID: 'PEPPOL-EN16931-R193'; Severity: eds_Error; Terms: 'BT-62';
+     Message: 'the tax representative shall contain exactly one party name (BT-62)';
+     Source: PeppolSource),
+    (ID: 'PEPPOL-EN16931-R194'; Severity: eds_Error; Terms: 'BT-63';
+     Message: 'the tax representative shall contain exactly one VAT identifier (BT-63)';
+     Source: PeppolSource),
+    (ID: 'PEPPOL-EN16931-R197'; Severity: eds_Error; Terms: 'BG-12';
+     Message: 'the tax representative shall contain exactly one postal address (BG-12)';
+     Source: PeppolSource),
+    (ID: 'PEPPOL-EN16931-R199'; Severity: eds_Error; Terms: 'BT-69';
+     Message: 'the tax representative postal address shall contain exactly one country (BT-69)';
+     Source: PeppolSource),
+    (ID: 'PEPPOL-EN16931-R203'; Severity: eds_Error; Terms: 'BT-118';
+     Message: 'the VAT category of a VAT breakdown shall contain exactly one code (BT-118)';
+     Source: PeppolSource),
+    (ID: 'PEPPOL-EN16931-R207'; Severity: eds_Error; Terms: 'BT-5';
+     Message: 'the invoice shall contain exactly one invoice currency code (BT-5)';
+     Source: PeppolSource),
+    (ID: 'PEPPOL-EN16931-R212'; Severity: eds_Error; Terms: 'BT-44';
+     Message: 'the buyer legal entity shall contain exactly one registration name (BT-44)';
+     Source: PeppolSource),
+    (ID: 'PEPPOL-EN16931-R215'; Severity: eds_Error; Terms: 'BG-8';
+     Message: 'the buyer shall contain exactly one postal address (BG-8)';
+     Source: PeppolSource),
+    (ID: 'PEPPOL-EN16931-R217'; Severity: eds_Error; Terms: 'BT-55';
+     Message: 'the buyer postal address shall contain exactly one country (BT-55)';
+     Source: PeppolSource),
+    (ID: 'PEPPOL-EN16931-R219'; Severity: eds_Error; Terms: 'BT-49';
+     Message: 'the buyer shall contain exactly one electronic address (BT-49)';
+     Source: PeppolSource),
+    (ID: 'PEPPOL-EN16931-R222'; Severity: eds_Error; Terms: 'BT-27';
+     Message: 'the seller legal entity shall contain exactly one registration name (BT-27)';
+     Source: PeppolSource),
+    (ID: 'PEPPOL-EN16931-R225'; Severity: eds_Error; Terms: 'BG-5';
+     Message: 'the seller shall contain exactly one postal address (BG-5)';
+     Source: PeppolSource),
+    (ID: 'PEPPOL-EN16931-R227'; Severity: eds_Error; Terms: 'BT-40';
+     Message: 'the seller postal address shall contain exactly one country (BT-40)';
+     Source: PeppolSource),
+    (ID: 'PEPPOL-EN16931-R229'; Severity: eds_Error; Terms: 'BT-34';
+     Message: 'the seller shall contain exactly one electronic address (BT-34)';
+     Source: PeppolSource),
+    (ID: 'PEPPOL-EN16931-R234'; Severity: eds_Error; Terms: 'BT-95, BT-102';
+     Message: 'the VAT category of a document level allowance or charge shall contain exactly one code (BT-95, ' +
+       'BT-102)';
+     Source: PeppolSource),
+    (ID: 'PEPPOL-EN16931-R235'; Severity: eds_Error; Terms: 'BG-3, BT-25, BT-26';
+     Message: 'a preceding invoice reference (BG-3) shall contain exactly one invoice document reference';
+     Source: PeppolSource),
+    (ID: 'PEPPOL-EN16931-R237'; Severity: eds_Error; Terms: 'BT-80';
+     Message: 'the deliver to address shall contain exactly one country (BT-80)';
+     Source: PeppolSource),
+    (ID: 'PEPPOL-EN16931-R241'; Severity: eds_Error; Terms: 'BT-161';
+     Message: 'an item attribute shall contain exactly one value (BT-161)';
+     Source: PeppolSource),
+    (ID: 'PEPPOL-EN16931-R245'; Severity: eds_Error; Terms: 'BT-151';
+     Message: 'the VAT category of an invoiced item shall contain exactly one code (BT-151)';
+     Source: PeppolSource),
+    (ID: 'PEPPOL-EN16931-R248'; Severity: eds_Error; Terms: 'BT-153';
+     Message: 'an item shall contain exactly one name (BT-153)';
+     Source: PeppolSource),
+    (ID: 'PEPPOL-EN16931-R256'; Severity: eds_Error; Terms: 'BT-59';
+     Message: 'the payee shall contain exactly one party name (BT-59)';
+     Source: PeppolSource),
+    (ID: 'PEPPOL-EN16931-R261'; Severity: eds_Error; Terms: 'BT-62';
+     Message: 'the tax representative shall contain exactly one party name (BT-62)';
+     Source: PeppolSource),
+    (ID: 'PEPPOL-EN16931-R262'; Severity: eds_Error; Terms: 'BT-63';
+     Message: 'the tax representative shall contain exactly one VAT identifier (BT-63)';
+     Source: PeppolSource),
+    (ID: 'PEPPOL-EN16931-R265'; Severity: eds_Error; Terms: 'BG-12';
+     Message: 'the tax representative shall contain exactly one postal address (BG-12)';
+     Source: PeppolSource),
+    (ID: 'PEPPOL-EN16931-R267'; Severity: eds_Error; Terms: 'BT-69';
+     Message: 'the tax representative postal address shall contain exactly one country (BT-69)';
+     Source: PeppolSource),
+    (ID: 'PEPPOL-EN16931-R271'; Severity: eds_Error; Terms: 'BT-118';
+     Message: 'the VAT category of a VAT breakdown shall contain exactly one code (BT-118)';
+     Source: PeppolSource),
+    (ID: 'PEPPOL-EN16931-R274'; Severity: eds_Error; Terms: 'BT-5';
+     Message: 'the invoice shall contain exactly one invoice currency code (BT-5)';
+     Source: PeppolSource),
+    (ID: 'PEPPOL-EN16931-R275'; Severity: eds_Error; Terms: 'BT-3';
+     Message: 'the invoice shall contain exactly one invoice type code (BT-3)';
      Source: PeppolSource),
     (ID: 'PEPPOL-COMMON-R040'; Severity: eds_Error; Terms: 'BT-29, BT-34, BT-46, BT-49';
      Message: 'a GLN (scheme 0088) shall have 13 digits and a valid GS1 check digit';
@@ -2349,6 +2480,127 @@ begin
   end;
 end;
 
+{ --- inferred cardinality (3.1.0) ---------------------------------------------- }
+
+{ PEPPOL-EN16931-R141 to R208 have ubl:CreditNote as their context, R210 to
+  R276 ubl:Invoice; the mapper writes ubl:CreditNote for type 381 only. A
+  rule fails where the mapper writes the parent without the required
+  element: a cbc element of blank text and an empty aggregate are left
+  out, the parties, cac:PartyLegalEntity, every allowance or charge, VAT
+  breakdown, item attribute and the cac:TaxCategory of each are always
+  written, the payee, tax representative and their addresses as in
+  PayeeWritten, TaxRepresentativeWritten and AddressWritten.
+  DE: PEPPOL-EN16931-R141 bis R208 haben ubl:CreditNote als Kontext, R210
+  bis R276 ubl:Invoice; der Mapper schreibt ubl:CreditNote nur fuer Art
+  381. Eine Regel schlaegt fehl, wo der Mapper das Elternelement ohne das
+  verlangte Element schreibt: ein cbc-Element mit leerem Text und ein
+  leeres Aggregat fallen weg, die Parteien, cac:PartyLegalEntity, jeder
+  Nachlass oder Zuschlag, jede Steueraufschluesselung, jede
+  Artikeleigenschaft und jeweils cac:TaxCategory werden immer geschrieben,
+  Zahlungsempfaenger, Steuervertreter und ihre Anschriften wie in
+  PayeeWritten, TaxRepresentativeWritten und AddressWritten. }
+function CategoryWritten(ACategory: TLandrixInvoiceDutyTaxFeeCategoryCode;
+  const AOther: TLandrixEInvoiceString): Boolean;
+begin
+  Result := Present(WrittenCode(LandrixEInvoiceDutyTaxFeeCategoryCodeToStr(ACategory), AOther));
+end;
+
+function CardinalityViolated(AIndex: TPeppolRuleIndex; AInvoice: TLandrixInvoice;
+  const ASpec: TLandrixEInvoiceSpec): Boolean;
+var
+  I, J: Integer;
+  Buyer, Seller: TLandrixInvoiceAccountingParty;
+  Line: TLandrixInvoiceLine;
+  Reference: TLandrixInvoicePrecedingInvoiceReference;
+begin
+  Result := False;
+  if (AIndex <= pr_R207) <> (AInvoice.InvoiceTypeCode = itc_CreditNote) then
+    Exit;
+  Buyer := AInvoice.AccountingCustomerParty;
+  Seller := AInvoice.AccountingSupplierParty;
+  case AIndex of
+    pr_R143, pr_R212:
+      Result := not Present(Buyer.RegistrationName);
+    pr_R146, pr_R215:
+      Result := not AddressWritten(Buyer.Address);
+    pr_R148, pr_R217:
+      Result := AddressWritten(Buyer.Address) and not Present(Buyer.Address.CountryCode);
+    pr_R150, pr_R219:
+      Result := not Present(Buyer.ElectronicAddressSellerBuyer);
+    pr_R153, pr_R222:
+      Result := not Present(Seller.RegistrationName);
+    pr_R156, pr_R225:
+      Result := not AddressWritten(Seller.Address);
+    pr_R158, pr_R227:
+      Result := AddressWritten(Seller.Address) and not Present(Seller.Address.CountryCode);
+    pr_R160, pr_R229:
+      Result := not Present(Seller.ElectronicAddressSellerBuyer);
+    pr_R165, pr_R234:
+      for I := 0 to Integer(AInvoice.AllowanceCharges.Count) - 1 do
+        if not CategoryWritten(AInvoice.AllowanceCharges[I].TaxCategory,
+           AInvoice.AllowanceCharges[I].TaxCategoryOther) then
+          Result := True;
+    { a written cac:BillingReference without BT-25 and BT-26 is empty
+      (PrecedingWritten) }
+    pr_R166, pr_R235:
+      for I := 0 to Integer(AInvoice.PrecedingInvoiceReferences.Count) - 1 do
+      begin
+        Reference := AInvoice.PrecedingInvoiceReferences[I];
+        if ((I = 0) or (LandrixEInvoiceRuleLevel(ASpec, LandrixEInvoiceRuleMultiplePrecedingInvoices) <>
+           erl_Forbidden)) and not Present(Reference.ID) and not (Reference.IssueDate > 0) then
+          Result := True;
+      end;
+    { the lines as written: Peppol has no sub lines (flattened) }
+    pr_R169, pr_R241, pr_R173, pr_R245, pr_R176, pr_R248:
+      for I := 0 to Integer(AInvoice.InvoiceLines.Count) - 1 do
+      begin
+        Line := AInvoice.InvoiceLines[I];
+        case AIndex of
+          pr_R169, pr_R241:
+            for J := 0 to Integer(Line.ItemAttributes.Count) - 1 do
+              if not Present(Line.ItemAttributes[J].Value) then
+                Result := True;
+          pr_R173, pr_R245:
+            if not CategoryWritten(Line.TaxCategory, Line.TaxCategoryOther) then
+              Result := True;
+        else
+          if not Present(Line.Name) then
+            Result := True;
+        end;
+      end;
+    pr_R181, pr_R237:
+      Result := AddressWritten(AInvoice.DeliveryInformation.Address) and
+        not Present(AInvoice.DeliveryInformation.Address.CountryCode);
+    pr_R188, pr_R256:
+      Result := PayeeWritten(AInvoice) and not Present(AInvoice.PayeeParty.Name);
+    pr_R193, pr_R261:
+      Result := TaxRepresentativeWritten(AInvoice) and not Present(AInvoice.TaxRepresentativeParty.Name);
+    pr_R194, pr_R262:
+      Result := TaxRepresentativeWritten(AInvoice) and not Present(AInvoice.TaxRepresentativeParty.VATCompanyID);
+    pr_R197, pr_R265:
+      Result := TaxRepresentativeWritten(AInvoice) and not AddressWritten(AInvoice.TaxRepresentativeParty.Address);
+    pr_R199, pr_R267:
+      Result := AddressWritten(AInvoice.TaxRepresentativeParty.Address) and
+        not Present(AInvoice.TaxRepresentativeParty.Address.CountryCode);
+    pr_R203, pr_R271:
+      for I := 0 to Integer(AInvoice.TaxAmountSubtotals.Count) - 1 do
+        if not CategoryWritten(AInvoice.TaxAmountSubtotals[I].TaxCategory,
+           AInvoice.TaxAmountSubtotals[I].TaxCategoryOther) then
+          Result := True;
+    { BT-5 of blank text: cbc:DocumentCurrencyCode is left out (the
+      amounts carry the text as @currencyID; an empty one is missing,
+      which the writer reports).
+      DE: BT-5 aus Leerraum: cbc:DocumentCurrencyCode faellt weg (die
+      Betraege tragen den Text als @currencyID; ein leerer fehlt, das
+      meldet der Writer). }
+    pr_R207, pr_R274:
+      Result := not Present(AInvoice.InvoiceCurrencyCode);
+    pr_R275:
+      Result := not Present(WrittenCode(LandrixEInvoiceTypeCodeToStr(AInvoice.InvoiceTypeCode),
+        AInvoice.InvoiceTypeCodeOther));
+  end;
+end;
+
 { --- dispatcher ---------------------------------------------------------------- }
 
 function Violated(AIndex: TPeppolRuleIndex; AInvoice: TLandrixInvoice; const ASpec: TLandrixEInvoiceSpec): Boolean;
@@ -2410,6 +2662,8 @@ begin
       Result := not InList(AInvoice.InvoiceCurrencyCode, PeppolCurrencies) or
         (Present(AInvoice.TaxCurrencyCode) and (AInvoice.TaxCurrencyCode <> AInvoice.InvoiceCurrencyCode) and
         AInvoice.TaxAmountTotalInTaxCurrency.HasValue and not InList(AInvoice.TaxCurrencyCode, PeppolCurrencies));
+    pr_R143..pr_R275:
+      Result := CardinalityViolated(AIndex, AInvoice, ASpec);
     pr_CL008:
       begin
         Identifiers := WrittenIdentifiers(AInvoice);

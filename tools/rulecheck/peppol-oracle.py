@@ -15,12 +15,25 @@ Known differences are listed in tools/rulecheck/peppol-exceptions.txt
 ('file<TAB>missed RULE' or 'file<TAB>extra RULE', each with a reason; '*' in
 the file name stands for any text); an unused line is an error.
 
+The unit tests of the inferred cardinality rules of 3.1.0
+(PEPPOL-EN16931-R141 to R276) cover only R257 and R258, which the writer
+always meets. --written checks the rules with a row on what the library
+writes: the test CheckPeppol.RuleCases writes a credit note or invoice per
+rule with a row (and a complete one of each) to build/<toolchain>/cardinality/,
+with the cardinality rules the native check reports next to it (.txt); the
+KoSIT validator with the Peppol BIS 3.1.0 configuration of
+tools/kosit/make-bis-config.py must report exactly these of the 120 rules,
+without schema errors.
+
 Needs the test sets (see the default of --tests) and the probe:
   ./tools/build.ps1 fpc322-win64 -Program tools/rulecheck/RuleCheckProbe.dpr -NoRun
+--written needs a test run of the toolchain (./tools/build.ps1 fpc322-win64)
+and addons/java-tools/install-tools.ps1.
 
 Usage:
   python tools/rulecheck/peppol-oracle.py [--tests <rules folder>]
       [--probe build/fpc322-win64/RuleCheckProbe.exe] [--unimplemented]
+  python tools/rulecheck/peppol-oracle.py --written [--toolchain fpc322-win64] [--java <java>]
 Exit code 0 = no unexpected difference.
 """
 
@@ -45,16 +58,69 @@ ALWAYS_MET = set(["PEPPOL-EN16931-R001", "PEPPOL-EN16931-R004", "PEPPOL-EN16931-
                   "PEPPOL-EN16931-R051", "PEPPOL-EN16931-R080", "PEPPOL-EN16931-R100", "PEPPOL-EN16931-R101",
                   "PEPPOL-EN16931-F001", "PEPPOL-EN16931-P0101", "DE-R-014", "DE-R-023-2",
                   "DE-R-024-2", "DE-R-025-2"])
-# the inferred cardinality rules of 3.1.0 (an element exactly once): always met, or the rule on the
-# missing value fires instead (header of LandrixEInvoiceCheckPeppol); exactly the 120 identifiers of
-# that release, so that a new rule in the range is not hidden
+# the inferred cardinality rules of 3.1.0 (an element exactly once), exactly the 120 identifiers of that
+# release, so that a new rule in the range is not hidden; those without a row are always met (header of
+# LandrixEInvoiceCheckPeppol), the others are checked by --written
 CARDINALITY = set(["PEPPOL-EN16931-R%d" % n for n in range(141, 277)]) - set(
     ["PEPPOL-EN16931-R%d" % n for n in (147, 157, 163, 171, 180, 198, 201, 209, 216, 226, 232, 236, 243, 251, 266,
                                          269)])
-ALWAYS_MET |= CARDINALITY
+REP = "{http://www.xoev.de/de/validator/varl/1}"
 
 sys.path.insert(0, HERE)
 oracle = __import__("rule-oracle")
+
+
+def check_written(args):
+    """--written: the cardinality rules KoSIT reports on the files of the
+    test run are those of the native check."""
+    sys.path.insert(0, os.path.join(os.path.dirname(HERE), "kosit"))
+    kosit = __import__("kosit-oracle")
+    if not os.path.isfile(os.path.join(kosit.CONFIG_BIS, "scenarios.xml")):
+        sys.exit("missing %s: run tools/kosit/make-bis-config.py" % kosit.CONFIG_BIS)
+    folder = os.path.join(REPO, "build", args.toolchain, "cardinality")
+    files = sorted(glob.glob(os.path.join(folder, "*.xml")))
+    if not files:
+        sys.exit("no files in %s: run the tests of %s first" % (folder, args.toolchain))
+    rows = oracle.implemented_rules() & CARDINALITY
+    names = set(os.path.basename(f)[:-4] for f in files)
+    findings = ["%s: no file (the test writes one per rule with a row and complete-0, complete-1)" % r
+                for r in sorted((rows | set(["complete-0", "complete-1"])) - names)]
+    reports = os.path.join(OUT, "written")
+    if os.path.isdir(reports):
+        shutil.rmtree(reports)
+    kosit.run_kosit(kosit.find_java(args.java), kosit.CONFIG_BIS, files, reports)
+    fired = 0
+    for f in files:
+        name = os.path.basename(f)
+        report = os.path.join(reports, name[:-4] + "-report.xml")
+        if not os.path.isfile(report):
+            findings.append("%s: no KoSIT report" % name)
+            continue
+        root = ET.parse(report).getroot()
+        if root.find(REP + "scenarioMatched") is None:
+            findings.append("%s: no scenario" % name)
+            continue
+        theirs = set()
+        for step in root.iter(REP + "validationStepResult"):
+            if step.get("id") == "val-xsd" and step.findall(REP + "message"):
+                findings.append("%s: schema errors" % name)
+        for message in root.iter(REP + "message"):
+            if message.get("code") in CARDINALITY:
+                theirs.add(message.get("code"))
+        if not os.path.isfile(f[:-4] + ".txt"):
+            findings.append("%s: no .txt with the rules of the library" % name)
+            continue
+        mine = set(l.strip() for l in open(f[:-4] + ".txt", encoding="utf-8") if l.strip())
+        fired += len(mine)
+        if theirs != mine:
+            findings.append("%s: KoSIT %s, library %s" % (name, " ".join(sorted(theirs)) or "-",
+                                                         " ".join(sorted(mine)) or "-"))
+    print("%d written files, %d cardinality rules with a row, %d reported by the library" %
+          (len(files), len(rows), fired))
+    for f in findings:
+        print("  " + f)
+    print("no unexpected difference" if not findings else "%d unexpected difference(s)" % len(findings))
+    return 1 if findings else 0
 
 
 def extract(tests, docs):
@@ -87,7 +153,13 @@ def main():
     ap.add_argument("--tests", default=TESTS)
     ap.add_argument("--probe", default=os.path.join(REPO, "build", "fpc322-win64", "RuleCheckProbe.exe"))
     ap.add_argument("--unimplemented", action="store_true", help="list the expected rules the library lacks")
+    ap.add_argument("--written", action="store_true",
+                    help="check the cardinality rules on the files of a test run against KoSIT")
+    ap.add_argument("--toolchain", default="fpc322-win64")
+    ap.add_argument("--java")
     args = ap.parse_args()
+    if args.written:
+        return check_written(args)
     if not os.path.isdir(args.tests):
         sys.exit("test sets not found: %s" % args.tests)
     if not os.path.isfile(args.probe):
@@ -101,6 +173,8 @@ def main():
         sys.exit("no test fragments in %s" % args.tests)
     ours, unread = oracle.probe_verdicts_args(args.probe, ["-peppol", docs])
     rules = oracle.implemented_rules()
+    # cardinality rules without a row are always met (also those the unit tests have: R257, R258)
+    skip = ALWAYS_MET | (CARDINALITY - rules)
     exceptions = oracle.load_exceptions(EXCEPTIONS)
     findings = []
     compared = 0
@@ -111,7 +185,7 @@ def main():
         compared += 1
         expected = cases[name]
         for rid in sorted(expected["success"] | expected["fire"]):
-            if rid in ALWAYS_MET:
+            if rid in skip:
                 continue
             if rid not in rules:
                 lacking[rid] = lacking.get(rid, 0) + 1

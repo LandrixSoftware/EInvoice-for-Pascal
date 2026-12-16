@@ -73,8 +73,16 @@ luxemburgische Nummern) und die nationalen Regeln von Deutschland (DE-R-...), D�
 Griechenland, Island, Italien, den Niederlanden, Norwegen, der Slowakei und Schweden. Eine nationale Regel gilt, wenn die
 Länderbedingung des Schematrons für das geschriebene Dokument zutrifft (das Präfix der USt-IdNr.
 oder das Land der Anschrift von Verkäufer und Käufer). Regeln, die der UBL-Writer immer erfüllt
-(etwa das Datumsformat oder die Spezifikationskennung), brauchen keine Prüfung. Maßstab sind die
-OpenPEPPOL-Unit-Tests des Release (`tools/rulecheck/peppol-oracle.py`).
+(etwa das Datumsformat oder die Spezifikationskennung), brauchen keine Prüfung. Von den
+Kardinalitätsregeln von 3.1.0 (PEPPOL-EN16931-R141 bis R276, ein Element genau einmal) werden die
+43 geprüft, die der Writer verletzen kann: eine Partei, Anschrift, Steuerkategorie, Position, ein
+Zahlungsempfänger oder Steuervertreter ohne ein verlangtes Element, ein Verweis auf eine
+vorausgegangene Rechnung ohne Nummer und Datum, eine Rechnung ohne Rechnungsart oder Währung. Die Regeln für
+Gutschriften (R141 bis R208) gelten für die Art 381, die als `ubl:CreditNote` geschrieben wird,
+die Regeln für Rechnungen (R210 bis R276) für jede andere Art. Maßstab sind die
+OpenPEPPOL-Unit-Tests des Release (`tools/rulecheck/peppol-oracle.py`); von den
+Kardinalitätsregeln decken sie nur zwei ab, die der Writer immer erfüllt, daher vergleicht
+`peppol-oracle.py --written` die mit Zeile an geschriebenen Dateien mit dem KoSIT-Validator.
 
 Die Codelistenregeln BR-CL-01 bis BR-CL-26 verwenden die Listen der Validatoren. Die von
 XRechnung 3.0.2 (CEN 1.3.16) sind etwas älter als die Codelisten der Bibliothek: die Währung STD

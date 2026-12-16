@@ -45,7 +45,7 @@
   and the git-ignored test data, tests/data/local and the KoSIT folders
   under addons/), brought up to date before each run (only changed files go
   over); the output folders the cross test and -Validate need come back
-  (cross, profiles, cases, sweep*, reports under build/<toolchain>/). One x86
+  (cross, profiles, cases, sweep*, reports, cardinality under build/<toolchain>/). One x86
   run at a time (lock folder x86.lock). One build.ps1 run per checkout at a
   time: runs from the same checkout share build/ and the WSL mirror. If the
   machine does not answer, the
@@ -147,7 +147,7 @@ $X86DataDirs = @('tests/data/local',
   'addons/kosit/validator-configuration-zugferd', 'addons/kosit/xrechnung-visualization', 'addons/kosit/rules')
 # outputs of a test run the cross test, -Validate and a failed golden test need;
 # the rest stays there (a Delphi 6 runner writes file names tar cannot read)
-$X86Outputs = @('cross', 'profiles', 'cases', 'sweep', 'sweep-source', 'sweep-cross', 'reports')
+$X86Outputs = @('cross', 'profiles', 'cases', 'sweep', 'sweep-source', 'sweep-cross', 'reports', 'cardinality')
 # -n: the parallel ssh processes must not read the console's keyboard input (scp has no -n)
 $X86SshN = @('-n')
 $X86Ssh = @('-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15', '-o', 'ServerAliveInterval=15', '-o', 'ServerAliveCountMax=8')
@@ -331,6 +331,7 @@ function Invoke-Toolchain([string]$Name) {
   Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "$out/sweep-source"
   Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "$out/sweep-cross"
   Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "$out/cases"
+  Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "$out/cardinality"
   $exe = $null
   $log = @()
   $runCmd = $null
