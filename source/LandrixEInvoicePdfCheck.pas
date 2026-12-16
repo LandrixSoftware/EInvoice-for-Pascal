@@ -24,8 +24,11 @@
   is eps_Failed on a violation and eps_Incomplete otherwise, never
   eps_Passed. It runs last and not when the XMP claims PDF/A-4 (its rules
   are not implemented). Level 2, the embedding of the invoice XML: the business rules for hybrid
-  documents of the specification (annex 3.d) BR-HYBRID-12 (embedding
-  method, a collective rule: several findings share it), BR-HYBRID-13 (file
+  documents of the specification (annex 4.g) BR-HYBRID-16 (exactly one
+  primary invoice XML, and it can be extracted and is well-formed; a
+  complementary factur-xubl.xml or factur-xedifact.edi is no primary
+  invoice), BR-HYBRID-12 (embedding method, a warning since Factur-X 1.10;
+  a collective rule: several findings share it), BR-HYBRID-13 (file
   name) and BR-HYBRID-11 (/AFRelationship, without profile and country only
   the values the table allows at all), plus own findings LX-PDF-01 to
   LX-PDF-10 for what the rules do not name. The checker reads no XML except
@@ -63,8 +66,11 @@
   eps_Failed und sonst eps_Incomplete, nie eps_Passed. Sie laeuft zuletzt
   und nicht, wenn das XMP PDF/A-4 behauptet (dessen Regeln sind nicht
   umgesetzt). Ebene 2, die Einbettung der Rechnungs-XML: die
-  Geschaeftsregeln fuer hybride Dokumente der Spezifikation (Anhang 3.d)
-  BR-HYBRID-12 (Einbettungsmethode, eine Sammelregel: mehrere Befunde
+  Geschaeftsregeln fuer hybride Dokumente der Spezifikation (Anhang 4.g)
+  BR-HYBRID-16 (genau eine primaere Rechnungs-XML, extrahierbar und
+  wohlgeformt; eine ergaenzende factur-xubl.xml oder factur-xedifact.edi
+  ist keine primaere Rechnung), BR-HYBRID-12 (Einbettungsmethode, seit
+  Factur-X 1.10 eine Warnung; eine Sammelregel: mehrere Befunde
   teilen sie), BR-HYBRID-13 (Dateiname) und BR-HYBRID-11
   (/AFRelationship, ohne Profil und Land nur die Werte, die die Tabelle
   ueberhaupt erlaubt), dazu eigene Befunde LX-PDF-01 bis LX-PDF-10 fuer
@@ -138,18 +144,15 @@ type
     Target is Info.Spec.Target of the document (est_None if unknown; then
     set Target.Syntax to Info.Syntax, so that a UBL invoice with a missing
     or unknown BT-24 is still found, LX-PDF-10);
-    SellerCountryCode is BT-40, BuyerCountryCode BT-55 ('' if unknown; the
-    rule text of annex 3.d swaps the two BT numbers, which does not matter,
-    as its rules need both countries alike). Set every field: a local
+    SellerCountryCode is BT-40, BuyerCountryCode BT-55 ('' if unknown).
+    Set every field: a local
     record is not initialised.
     DE: Fakten der eingebetteten Rechnung, die der Aufrufer ueber die
     Fassade gelesen hat: Target ist Info.Spec.Target des Dokuments
     (est_None, wenn unbekannt; dann Target.Syntax auf Info.Syntax setzen,
     damit eine UBL-Rechnung mit fehlendem oder unbekanntem BT-24 trotzdem
     erkannt wird, LX-PDF-10); SellerCountryCode ist BT-40,
-    BuyerCountryCode BT-55 ('' wenn unbekannt; der Regeltext in Anhang 3.d
-    vertauscht die beiden BT-Nummern, was nichts ausmacht, weil seine
-    Regeln beide Laender gleich verlangen). Jedes Feld setzen: ein lokaler
+    BuyerCountryCode BT-55 ('' wenn unbekannt). Jedes Feld setzen: ein lokaler
     Record ist nicht initialisiert. }
   TLandrixEInvoicePdfInvoiceFacts = record
     Target: TLandrixEInvoiceTarget;
@@ -281,7 +284,10 @@ uses
   LandrixEInvoicePdfARules;
 
 const
+  { the embedding method (a SHOULD of the specification: a warning) }
   RuleEmbedding = 'BR-HYBRID-12';
+  { exactly one primary invoice XML, readable }
+  RuleOnePrimary = 'BR-HYBRID-16';
   RuleFileName = 'BR-HYBRID-13';
   RuleRelationship = 'BR-HYBRID-11';
   { the PDF cannot be read or decrypted }
@@ -722,9 +728,23 @@ begin
     end;
 end;
 
+{ A file that may be the primary invoice. A complementary representation
+  (factur-xubl.xml, factur-xedifact.edi; specification 6.4, BR-HYBRID-20)
+  is none, unless it holds a CII invoice under that name.
+  DE: Eine Datei, die die primaere Rechnung sein kann. Eine ergaenzende
+  Darstellung (factur-xubl.xml, factur-xedifact.edi; Spezifikation 6.4,
+  BR-HYBRID-20) ist keine, ausser sie enthaelt unter diesem Namen eine
+  CII-Rechnung. }
 function TEmbeddingCheck.IsCandidate(AIndex: Integer): Boolean;
+var
+  N: TLandrixEInvoiceString;
 begin
-  Result := IsInvoiceName(FSpecs[AIndex].FileName) or FRootIsInvoice[AIndex];
+  N := AsciiLower(FSpecs[AIndex].FileName);
+  if (N = 'factur-xubl.xml') or (N = 'factur-xedifact.edi') then
+    Result := FRootIsInvoice[AIndex] and ((FRoots[AIndex] = 'CrossIndustryInvoice') or
+      (FRoots[AIndex] = 'CrossIndustryDocument'))
+  else
+    Result := IsInvoiceName(FSpecs[AIndex].FileName) or FRootIsInvoice[AIndex];
 end;
 
 { The invoice among the candidates: an exact invoice name counts more than
@@ -794,17 +814,19 @@ begin
   begin
     Line := FSpecs.NameTreeIssues[I];
     P := Pos(': ', Line);
-    Add(RuleEmbedding, eds_Error, ToText(Copy(Line, 1, P - 1)),
+    Add(RuleEmbedding, eds_Warning, ToText(Copy(Line, 1, P - 1)),
       ToText('Name tree of the embedded files: ' + Copy(Line, P + 2, MaxInt)));
   end;
 end;
 
-{ BR-HYBRID-12, -13 and -11 on the invoice file specification: reachable by
+{ BR-HYBRID-12 (warnings), -13, -11 and -16 (the stream) on the invoice
+  file specification: reachable by
   the name tree and /AF of the catalog (ISO 19005-3, 6.8), /Type /Filespec,
   /F and /UF, /AFRelationship, /EF /F with the stream; the exact file name
   in /F and /UF; /AFRelationship Data, Source or Alternative (the values of
   the table in 6.2.2 over all profiles and countries).
-  DE: BR-HYBRID-12, -13 und -11 an der Dateispezifikation der Rechnung:
+  DE: BR-HYBRID-12 (Warnungen), -13, -11 und -16 (der Stream) an der
+  Dateispezifikation der Rechnung:
   erreichbar ueber Namensbaum und /AF des Katalogs (ISO 19005-3, 6.8),
   /Type /Filespec, /F und /UF, /AFRelationship, /EF /F mit dem Stream; der
   exakte Dateiname in /F und /UF; /AFRelationship Data, Source oder
@@ -820,58 +842,58 @@ begin
   if not (efr_NameTree in F.Routes) then
   begin
     if FSpecs.HasNameTree then
-      Add(RuleEmbedding, eds_Error, Path, 'The invoice is not in the name tree /Root/Names/EmbeddedFiles')
+      Add(RuleEmbedding, eds_Warning, Path, 'The invoice is not in the name tree /Root/Names/EmbeddedFiles')
     else
-      Add(RuleEmbedding, eds_Error, '/Root/Names', 'The catalog has no name tree /EmbeddedFiles');
+      Add(RuleEmbedding, eds_Warning, '/Root/Names', 'The catalog has no name tree /EmbeddedFiles');
   end;
   if not (efr_AF in F.Routes) then
   begin
     if FSpecs.HasAF then
-      Add(RuleEmbedding, eds_Error, Path, 'The invoice is not listed in /AF of the catalog')
+      Add(RuleEmbedding, eds_Warning, Path, 'The invoice is not listed in /AF of the catalog')
     else
-      Add(RuleEmbedding, eds_Error, '/Root/AF', 'The catalog has no /AF array');
+      Add(RuleEmbedding, eds_Warning, '/Root/AF', 'The catalog has no /AF array');
   end;
   if F.TypeName = '' then
-    Add(RuleEmbedding, eds_Error, Path + '/Type', 'The file specification has no /Type /Filespec')
+    Add(RuleEmbedding, eds_Warning, Path + '/Type', 'The file specification has no /Type /Filespec')
   else if F.TypeName <> 'Filespec' then
-    Add(RuleEmbedding, eds_Error, Path + '/Type', '/Type is /' + AnsiToText(F.TypeName) + ', not /Filespec');
+    Add(RuleEmbedding, eds_Warning, Path + '/Type', '/Type is /' + AnsiToText(F.TypeName) + ', not /Filespec');
   if not F.HasF then
-    Add(RuleEmbedding, eds_Error, Path + '/F', 'The file specification has no /F')
+    Add(RuleEmbedding, eds_Warning, Path + '/F', 'The file specification has no /F')
   else if not IsHybridFileName(F.FileNameF) then
     Add(RuleFileName, eds_Error, Path + '/F', 'The file name "' + F.FileNameF +
       '" is not factur-x.xml or xrechnung.xml (compared exactly)');
   if not F.HasUF then
-    Add(RuleEmbedding, eds_Error, Path + '/UF', 'The file specification has no /UF')
+    Add(RuleEmbedding, eds_Warning, Path + '/UF', 'The file specification has no /UF')
   else if not IsHybridFileName(F.FileNameUF) then
     Add(RuleFileName, eds_Error, Path + '/UF', 'The file name "' + F.FileNameUF +
       '" is not factur-x.xml or xrechnung.xml (compared exactly)');
   if not F.HasRelationship then
-    Add(RuleEmbedding, eds_Error, Path + '/AFRelationship', 'The file specification has no /AFRelationship')
+    Add(RuleRelationship, eds_Error, Path + '/AFRelationship', 'The file specification has no /AFRelationship')
   else
   begin
     Rel := AnsiToText(F.Relationship);
     if (Rel <> 'Data') and (Rel <> 'Source') and (Rel <> 'Alternative') then
-      Add(RuleRelationship, eds_Warning, Path + '/AFRelationship', '/AFRelationship is /' + Rel +
+      Add(RuleRelationship, eds_Error, Path + '/AFRelationship', '/AFRelationship is /' + Rel +
         '; the table of the specification allows Data, Source or Alternative');
   end;
   if F.Stream = nil then
-    Add(RuleEmbedding, eds_Error, Path + '/EF', 'The file specification has no embedded file stream (/EF /F)')
+    Add(RuleOnePrimary, eds_Error, Path + '/EF', 'The file specification has no embedded file stream (/EF /F)')
   else
   begin
     if not F.HasEmbeddedF then
-      Add(RuleEmbedding, eds_Error, Path + '/EF/F', 'The embedded file stream is not under /EF /F');
+      Add(RuleEmbedding, eds_Warning, Path + '/EF/F', 'The embedded file stream is not under /EF /F');
     CheckStream(AIndex, Path + '/EF/F');
   end;
 end;
 
-{ BR-HYBRID-12 on the embedded file stream: /Type /EmbeddedFile where
+{ BR-HYBRID-12 (warnings) on the embedded file stream: /Type /EmbeddedFile where
   present (ISO 32000-1, table 45), the MIME type text/xml in /Subtype
-  (ISO 19005-3, 6.8; specification 6.2), decodable; LX-PDF-04 and -05 on
+  (ISO 19005-3, 6.8; specification 6.2); BR-HYBRID-16: decodable; LX-PDF-04 and -05 on
   /Params. Factur-X 1.10 allows text/xml or application/xml (specification
   6.2; until 1.09 application/xml was the warning LX-PDF-09, retired).
-  DE: BR-HYBRID-12 am eingebetteten Dateistream: /Type /EmbeddedFile, wo
+  DE: BR-HYBRID-12 (Warnungen) am eingebetteten Dateistream: /Type /EmbeddedFile, wo
   vorhanden (ISO 32000-1, Tabelle 45), der MIME-Typ text/xml in /Subtype
-  (ISO 19005-3, 6.8; Spezifikation 6.2), dekodierbar; LX-PDF-04 und -05 an
+  (ISO 19005-3, 6.8; Spezifikation 6.2); BR-HYBRID-16: dekodierbar; LX-PDF-04 und -05 an
   /Params. Factur-X 1.10 erlaubt text/xml oder application/xml
   (Spezifikation 6.2; bis 1.09 war application/xml die Warnung LX-PDF-09,
   zurueckgezogen). }
@@ -882,14 +904,14 @@ var
 begin
   F := FSpecs[AIndex];
   if (F.StreamType <> '') and (F.StreamType <> 'EmbeddedFile') then
-    Add(RuleEmbedding, eds_Error, APath + '/Type', 'The stream /Type is /' + AnsiToText(F.StreamType) +
+    Add(RuleEmbedding, eds_Warning, APath + '/Type', 'The stream /Type is /' + AnsiToText(F.StreamType) +
       ', not /EmbeddedFile');
   if F.Subtype = '' then
-    Add(RuleEmbedding, eds_Error, APath + '/Subtype', 'The stream has no /Subtype (MIME type text/xml)')
+    Add(RuleEmbedding, eds_Warning, APath + '/Subtype', 'The stream has no /Subtype (MIME type text/xml)')
   { MIME types compare without case (RFC 2045, 5.1) }
   else if (AsciiLower(AnsiToText(F.Subtype)) <> 'text/xml') and
     (AsciiLower(AnsiToText(F.Subtype)) <> 'application/xml') then
-    Add(RuleEmbedding, eds_Error, APath + '/Subtype', 'The MIME type is ' + AnsiToText(F.Subtype) +
+    Add(RuleEmbedding, eds_Warning, APath + '/Subtype', 'The MIME type is ' + AnsiToText(F.Subtype) +
       ', not text/xml or application/xml');
   if not F.HasModDate then
     Add(RuleModDate, eds_Warning, APath + '/Params', 'The stream has no /Params /ModDate');
@@ -897,7 +919,7 @@ begin
   begin
     { a reached limit is noted already }
     if Copy(FDecodeErrors[AIndex], 1, 12) <> 'not decoded:' then
-      Add(RuleEmbedding, eds_Error, APath, 'The embedded invoice cannot be decoded: ' +
+      Add(RuleOnePrimary, eds_Error, APath, 'The embedded invoice cannot be decoded: ' +
         ToText(FDecodeErrors[AIndex]));
     Exit;
   end;
@@ -911,11 +933,11 @@ begin
   CheckXml(FData[Source], F.FileName, APath);
 end;
 
-{ BR-HYBRID-12: the invoice must be well-formed XML to be extracted and
+{ BR-HYBRID-16: the invoice must be well-formed XML to be extracted and
   read; LX-PDF-06: in UTF-8 (specification 6.2). The place of an XML error
   is the file name and the element path, Line and Column are those of the
   XML.
-  DE: BR-HYBRID-12: die Rechnung muss wohlgeformtes XML sein, um
+  DE: BR-HYBRID-16: die Rechnung muss wohlgeformtes XML sein, um
   extrahiert und gelesen zu werden; LX-PDF-06: in UTF-8 (Spezifikation
   6.2). Der Ort eines XML-Fehlers ist der Dateiname mit dem Elementpfad,
   Line und Column sind die der XML. }
@@ -930,7 +952,7 @@ begin
   Where := AName + ':';
   if Length(AData) = 0 then
   begin
-    Add(RuleEmbedding, eds_Error, APath, 'The embedded invoice is empty');
+    Add(RuleOnePrimary, eds_Error, APath, 'The embedded invoice is empty');
     Exit;
   end;
   Enc := DeclaredEncoding(AData);
@@ -952,7 +974,7 @@ begin
           NoteLimit(Where + R.ElementPathW, 'The invoice XML exceeds a limit of the reader (too deep or too ' +
             'large); its well-formedness is not checked: ' + ToText(E.Message))
         else
-          Add(RuleEmbedding, eds_Error, Where + R.ElementPathW, 'The invoice XML is not well-formed: ' +
+          Add(RuleOnePrimary, eds_Error, Where + R.ElementPathW, 'The invoice XML is not well-formed: ' +
             ToText(E.Message), E.Line, E.Column, Ofs);
       end;
     end;
@@ -1066,9 +1088,9 @@ begin
   if Invoice < 0 then
   begin
     if FSpecs.Count = 0 then
-      Add(RuleEmbedding, eds_Error, '/Root', 'The PDF has no embedded files')
+      Add(RuleOnePrimary, eds_Error, '/Root', 'The PDF has no embedded files')
     else
-      Add(RuleEmbedding, eds_Error, '/Root', 'None of the ' + IntText(FSpecs.Count) +
+      Add(RuleOnePrimary, eds_Error, '/Root', 'None of the ' + IntText(FSpecs.Count) +
         ' embedded files is an invoice XML');
   end
   else
@@ -1079,7 +1101,7 @@ begin
         Msg := 'A second invoice XML "' + FSpecs[I].FileName + '" besides "' + FResult.InvoiceFileName + '"';
         if (FSpecs[I].Stream <> nil) and (FSpecs[I].Stream = FSpecs[Invoice].Stream) then
           Msg := Msg + ' (a second file specification of the same stream)';
-        Add(RuleEmbedding, eds_Error, SpecPath(I), Msg + '; only one is allowed');
+        Add(RuleOnePrimary, eds_Error, SpecPath(I), Msg + '; only one is allowed');
       end;
     CheckInvoice(Invoice);
   end;
@@ -1986,11 +2008,13 @@ begin
     Add(RuleVersionOne, eds_Warning, 'XMP fx:Version', 'fx:Version is ' + Version + '; the specification ' +
       'recommends 1.0');
 
-  { BR-HYBRID-14: the name of the embedded invoice }
-  if (FileName <> '') and (((FResult.InvoiceFileNameF <> '') and (FResult.InvoiceFileNameF <> FileName)) or
-     ((FResult.InvoiceFileNameUF <> '') and (FResult.InvoiceFileNameUF <> FileName))) then
-    Add(RuleXmpFileNameMatch, eds_Warning, 'XMP fx:DocumentFileName', 'fx:DocumentFileName is ' + FileName +
-      '; the embedded invoice is named ' + FResult.InvoiceFileName);
+  { BR-HYBRID-14: the name in /F of the embedded invoice; without /F there
+    is nothing to compare (the missing /F is BR-HYBRID-12)
+    DE: BR-HYBRID-14: der Name in /F der eingebetteten Rechnung; ohne /F
+    gibt es nichts zu vergleichen (das fehlende /F ist BR-HYBRID-12) }
+  if (FileName <> '') and (FResult.InvoiceFileNameF <> '') and (FResult.InvoiceFileNameF <> FileName) then
+    Add(RuleXmpFileNameMatch, eds_Error, 'XMP fx:DocumentFileName', 'fx:DocumentFileName is ' + FileName +
+      '; the embedded invoice is named ' + FResult.InvoiceFileNameF);
 end;
 
 procedure TMetadataCheck.Run;
@@ -2294,7 +2318,7 @@ end;
   applicable in France, see BR-HYBRID-FR-01). The column of a country
   applies only when seller and buyer are both in it (owner decision
   2026-11-02); otherwise the profile row over both columns. A value outside
-  Data, Source and Alternative has its warning from CheckStream already.
+  Data, Source and Alternative has its error from CheckInvoice already.
   DE: BR-HYBRID-11 je Profil und Land (Spezifikation 6.2.2): MINIMUM und
   BASIC WL Data; BASIC, EN 16931, EXTENDED in Deutschland Alternative, in
   Frankreich Alternative, Source oder Data; XRECHNUNG Alternative (in
@@ -2302,7 +2326,7 @@ end;
   Landes gilt nur, wenn Verkaeufer und Kaeufer beide dort sind
   (Entscheidung des Eigentuemers 2026-11-02); sonst die Profilzeile ueber
   beide Spalten. Ein Wert ausserhalb von Data, Source und Alternative hat
-  seine Warnung schon aus CheckStream. }
+  seinen Fehler schon aus CheckInvoice. }
 procedure CheckRelationship(AResult: TLandrixEInvoicePdfCheckResult; const ACountry: TLandrixEInvoiceString);
 var
   Rel, Allowed: TLandrixEInvoiceString;
@@ -2329,26 +2353,27 @@ begin
   if (Allowed <> '') and (Rel <> Allowed) then
   begin
     if ACountry <> '' then
-      AddFindingAt(AResult, RuleRelationship, eds_Warning, AResult.InvoicePath + '/AFRelationship',
+      AddFindingAt(AResult, RuleRelationship, eds_Error, AResult.InvoicePath + '/AFRelationship',
         '/AFRelationship is /' + Rel + '; the table of the specification asks for /' + Allowed + ' for the profile ' +
         ProfileText(AResult.Profile) + ' with seller and buyer in ' + ACountry)
     else
-      AddFindingAt(AResult, RuleRelationship, eds_Warning, AResult.InvoicePath + '/AFRelationship',
+      AddFindingAt(AResult, RuleRelationship, eds_Error, AResult.InvoicePath + '/AFRelationship',
         '/AFRelationship is /' + Rel + '; the table of the specification asks for /' + Allowed + ' for the profile ' +
         ProfileText(AResult.Profile));
   end;
 end;
 
-{ BR-FX-DE-03: with seller and buyer in Germany a missing or wrong PDF/A
-  extension schema (BR-HYBRID-03) is a warning; level 3 is judged again
-  without those errors (its findings have paths starting with 'XMP ' or
-  /Root/Metadata). Returns the number of errors made warnings.
-  DE: BR-FX-DE-03: mit Verkaeufer und Kaeufer in Deutschland ist ein
-  fehlendes oder falsches PDF/A-Erweiterungsschema (BR-HYBRID-03) eine
-  Warnung; Ebene 3 wird ohne diese Fehler neu beurteilt (ihre Befunde haben
-  Pfade, die mit 'XMP ' beginnen, oder /Root/Metadata). Liefert die Zahl
-  der Fehler, die Warnungen wurden. }
-function DowngradeExtensionSchema(AResult: TLandrixEInvoicePdfCheckResult): Integer;
+{ BR-FX-DE-03: with seller and buyer in Germany BR-HYBRID-03 to -09 and
+  BR-HYBRID-14 are warnings (the rule also names -17 and -21, which are not
+  checked); level 3 is judged again without those errors (its findings
+  have paths starting with 'XMP ' or /Root/Metadata). Returns the number
+  of errors made warnings.
+  DE: BR-FX-DE-03: mit Verkaeufer und Kaeufer in Deutschland sind
+  BR-HYBRID-03 bis -09 und BR-HYBRID-14 Warnungen (die Regel nennt auch
+  -17 und -21, die nicht geprueft werden); Ebene 3 wird ohne diese Fehler
+  neu beurteilt (ihre Befunde haben Pfade, die mit 'XMP ' beginnen, oder
+  /Root/Metadata). Liefert die Zahl der Fehler, die Warnungen wurden. }
+function DowngradeForGermany(AResult: TLandrixEInvoicePdfCheckResult): Integer;
 var
   I, Errors: Integer;
   D: TLandrixEInvoiceDiagnostic;
@@ -2358,7 +2383,9 @@ begin
   for I := 0 to Integer(AResult.Diagnostics.Count) - 1 do
   begin
     D := AResult.Diagnostics[I];
-    if (D.RuleID = RuleExtensionSchema) and (D.Severity = eds_Error) then
+    if ((D.RuleID = RuleExtensionSchema) or (D.RuleID = RuleNamespace) or (D.RuleID = RulePrefix) or
+       (D.RuleID = RuleDocumentType) or (D.RuleID = RuleConformance) or (D.RuleID = RuleXmpFileName) or
+       (D.RuleID = RuleVersion) or (D.RuleID = RuleXmpFileNameMatch)) and (D.Severity = eds_Error) then
     begin
       D.Severity := eds_Warning;
       D.Message := D.Message + ' (a warning with seller and buyer in Germany, BR-FX-DE-03)';
@@ -2388,23 +2415,27 @@ begin
   AResult.FactsChecked := True;
   AResult.InvoiceFacts := AFacts;
   AResult.Profile := HybridProfile(AFacts.Target);
+  Country := '';
   if AFacts.Target.Syntax = esy_UBL then
     AddFindingAt(AResult, RuleNotCII, eds_Error, AResult.InvoicePath, 'The embedded invoice is UBL; a hybrid document holds ' +
       'a CII invoice of a ZUGFeRD profile')
-  else if AResult.Profile <> epr_None then
+  else
+  begin
+    if (AFacts.SellerCountryCode = AFacts.BuyerCountryCode) and
+       ((AFacts.SellerCountryCode = 'DE') or (AFacts.SellerCountryCode = 'FR')) then
+      Country := AFacts.SellerCountryCode;
+    { the errors made warnings leave the count, so that a new error of the
+      facts rules still fails level 2; BR-FX-DE-03 asks for the countries
+      only, not for a known profile }
+    if Country = 'DE' then
+      Dec(Before, DowngradeForGermany(AResult));
+  end;
+  if (AFacts.Target.Syntax <> esy_UBL) and (AResult.Profile <> epr_None) then
   begin
     if AResult.InvoiceFileNameF <> '' then
       CheckNameAndProfile(AResult, AResult.InvoiceFileNameF, '/F');
     if AResult.InvoiceFileNameUF <> '' then
       CheckNameAndProfile(AResult, AResult.InvoiceFileNameUF, '/UF');
-    Country := '';
-    if (AFacts.SellerCountryCode = AFacts.BuyerCountryCode) and
-       ((AFacts.SellerCountryCode = 'DE') or (AFacts.SellerCountryCode = 'FR')) then
-      Country := AFacts.SellerCountryCode;
-    { the errors made warnings leave the count, so that a new error of the
-      facts rules still fails level 2 }
-    if Country = 'DE' then
-      Dec(Before, DowngradeExtensionSchema(AResult));
     { BR-HYBRID-DE-01/02: seller and buyer in Germany, no MINIMUM and no
       BASIC WL; BR-HYBRID-FR-01: in France, no XRECHNUNG.
       DE: BR-HYBRID-DE-01/02: Verkaeufer und Kaeufer in Deutschland, kein
@@ -2421,9 +2452,9 @@ begin
         'XRECHNUNG must not be used');
     CheckRelationship(AResult, Country);
     { BR-HYBRID-15: fx:ConformanceLevel and the profile of the invoice; a
-      value outside the code list has its error from level 3 already.
+      value outside the code list has its finding from level 3 already.
       DE: BR-HYBRID-15: fx:ConformanceLevel und das Profil der Rechnung; ein
-      Wert ausserhalb der Codeliste hat seinen Fehler schon aus Ebene 3. }
+      Wert ausserhalb der Codeliste hat seinen Befund schon aus Ebene 3. }
     if (AResult.Status[epl_Metadata] <> eps_NotRun) and IsConformanceLevel(AResult.XmpConformanceLevel) and
        (AResult.XmpConformanceLevel <> ProfileText(AResult.Profile)) then
       AddFindingAt(AResult, RuleXmpProfileMatch, eds_Warning, 'XMP fx:ConformanceLevel', 'fx:ConformanceLevel is ' +

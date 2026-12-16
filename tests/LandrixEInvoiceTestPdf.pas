@@ -741,6 +741,15 @@ begin
     CheckEquals(1, Integer(TLandrixEInvoicePdfExtractor.FindInvoiceIndex(List)), 'specified name wins');
     List[1].Kind := epa_OtherXml;
     CheckEquals(0, Integer(TLandrixEInvoicePdfExtractor.FindInvoiceIndex(List)), 'name alone is not enough');
+    { a complementary representation is not the invoice, unless it is CII }
+    List[0].FileName := 'Factur-XUBL.xml';
+    List[1].FileName := 'other.xml';
+    List[1].Kind := epa_Invoice;
+    CheckEquals(1, Integer(TLandrixEInvoicePdfExtractor.FindInvoiceIndex(List)), 'complementary UBL skipped');
+    List[1].Kind := epa_OtherXml;
+    CheckEquals(-1, Integer(TLandrixEInvoicePdfExtractor.FindInvoiceIndex(List)), 'complementary UBL alone');
+    List[0].RootElement := 'CrossIndustryInvoice';
+    CheckEquals(0, Integer(TLandrixEInvoicePdfExtractor.FindInvoiceIndex(List)), 'CII as factur-xubl.xml');
     CheckEquals(-1, Integer(TLandrixEInvoicePdfExtractor.FindInvoiceIndex(nil)), 'nil list');
   finally
     List.Free;
@@ -2057,7 +2066,7 @@ begin
       eps_Passed, 'LX-PDF-05', 'decoded length 101', 'wrong /Size');
     CheckOnly(R, SimplePdf(TreeAndAF, '<< /Type /Filespec /F (factur-x.xml) /UF (factur-x.xml) /EF << /F 5 0 R >> ' +
       '/AFRelationship /Unspecified >>', GoodStream, CheckXml),
-      eps_Passed, 'BR-HYBRID-11', '/Unspecified', 'relationship outside the table');
+      eps_Failed, 'BR-HYBRID-11', '/Unspecified', 'relationship outside the table');
     CheckOnly(R, SimplePdf(TreeAndAF, GoodSpec, '/Type /EmbeddedFile /Subtype /text#2Fxml /Params << /ModDate (D:2026) >>',
       '<?xml version="1.0" encoding="ISO-8859-1"?>' + CheckXml),
       eps_Passed, 'LX-PDF-06', 'ISO-8859-1', 'not UTF-8');
@@ -2082,38 +2091,42 @@ begin
     Check(R.Status[epl_Embedding] = eps_Failed, 'damaged file specification: ' + StatusText(R));
     CheckEquals(1, Findings(R, 'BR-HYBRID-12', 'no /Type /Filespec'), '/Type');
     CheckEquals(1, Findings(R, 'BR-HYBRID-12', 'no /UF'), '/UF');
-    CheckEquals(1, Findings(R, 'BR-HYBRID-12', 'no /AFRelationship'), '/AFRelationship');
+    CheckEquals(1, Findings(R, 'BR-HYBRID-11', 'no /AFRelationship'), '/AFRelationship');
     CheckEquals(1, Findings(R, 'BR-HYBRID-12', 'not under /EF /F'), '/EF /F');
     CheckEquals(4, EmbeddingCount(R), 'nothing else: ' + StatusText(R));
+    CheckEquals(1, EmbeddingErrors(R), 'only BR-HYBRID-11 is an error: ' + StatusText(R));
     CheckEqualsBytes(CheckXml, StreamText(R.Invoice), 'still extracted');
+    CheckOnly(R, SimplePdf(TreeAndAF, GoodSpec, '/Type /EmbeddedFile /Subtype /text#2Fxml /Params << /ModDate (D:2026) >>',
+      ''), eps_Failed, 'BR-HYBRID-16', 'is empty',
+      'empty invoice');
     CheckOnly(R, SimplePdf(TreeAndAF, '<< /Type /Filespec /F (factur-x.xml) /UF (factur-x.xml) /AFRelationship /Data >>',
-      GoodStream, CheckXml), eps_Failed, 'BR-HYBRID-12', 'no embedded file stream', 'no /EF');
+      GoodStream, CheckXml), eps_Failed, 'BR-HYBRID-16', 'no embedded file stream', 'no /EF');
     { Factur-X 1.10 allows application/xml }
     RunCheck(SimplePdf(TreeAndAF, GoodSpec, '/Type /EmbeddedFile /Subtype /application#2FXML ' + GoodParams,
       CheckXml), R);
     Check(R.Status[epl_Embedding] = eps_Passed, 'application/xml: ' + StatusText(R));
     CheckEquals(0, EmbeddingCount(R), 'application/xml, no finding: ' + StatusText(R));
     CheckOnly(R, SimplePdf(TreeAndAF, GoodSpec, '/Type /EmbeddedFile /Subtype /text#2Fplain ' + GoodParams,
-      CheckXml), eps_Failed, 'BR-HYBRID-12', 'text/plain, not text/xml', 'MIME type');
+      CheckXml), eps_Passed, 'BR-HYBRID-12', 'text/plain, not text/xml', 'MIME type');
     CheckOnly(R, SimplePdf(TreeAndAF, GoodSpec, '/Type /EmbeddedFile ' + GoodParams,
-      CheckXml), eps_Failed, 'BR-HYBRID-12', 'no /Subtype', 'no MIME type');
+      CheckXml), eps_Passed, 'BR-HYBRID-12', 'no /Subtype', 'no MIME type');
     CheckOnly(R, SimplePdf(TreeAndAF, GoodSpec, '/Type /XObject /Subtype /text#2Fxml ' + GoodParams,
-      CheckXml), eps_Failed, 'BR-HYBRID-12', '/XObject', 'stream /Type');
+      CheckXml), eps_Passed, 'BR-HYBRID-12', '/XObject', 'stream /Type');
     CheckOnly(R, SimplePdf(TreeAndAF, GoodSpec, GoodStream + ' /Filter /FlateDecode', CheckXml),
-      eps_Failed, 'BR-HYBRID-12', 'cannot be decoded', 'damaged stream');
+      eps_Failed, 'BR-HYBRID-16', 'cannot be decoded', 'damaged stream');
     CheckOnly(R, SimplePdf(TreeAndAF, GoodSpec, '/Type /EmbeddedFile /Subtype /text#2Fxml /Params << /ModDate (D:2026) >>',
       '<rsm:CrossIndustryInvoice xmlns:rsm="urn:x"><a></b></rsm:CrossIndustryInvoice>'),
-      eps_Failed, 'BR-HYBRID-12', 'factur-x.xml:/rsm:CrossIndustryInvoice', 'not well-formed');
+      eps_Failed, 'BR-HYBRID-16', 'factur-x.xml:/rsm:CrossIndustryInvoice', 'not well-formed');
     Check(R.Diagnostics[0].Line = 1, 'line of the XML error');
     Check(R.Diagnostics[0].Column > 40, 'column of the XML error');
 
     { the ways to the file }
     CheckOnly(R, SimplePdf('/Names << /EmbeddedFiles << /Names [(factur-x.xml) 4 0 R] >> >>', GoodSpec, GoodStream,
-      CheckXml), eps_Failed, 'BR-HYBRID-12', 'no /AF array', 'no /AF');
-    CheckOnly(R, SimplePdf('/AF [4 0 R]', GoodSpec, GoodStream, CheckXml), eps_Failed, 'BR-HYBRID-12',
+      CheckXml), eps_Passed, 'BR-HYBRID-12', 'no /AF array', 'no /AF');
+    CheckOnly(R, SimplePdf('/AF [4 0 R]', GoodSpec, GoodStream, CheckXml), eps_Passed, 'BR-HYBRID-12',
       'no name tree', 'no name tree');
     CheckOnly(R, SimplePdf('/Names << /EmbeddedFiles << /Names [(factur-x.xml) 4 0 R] >> >> /AF []', GoodSpec,
-      GoodStream, CheckXml), eps_Failed, 'BR-HYBRID-12', 'not listed in /AF', 'empty /AF');
+      GoodStream, CheckXml), eps_Passed, 'BR-HYBRID-12', 'not listed in /AF', 'empty /AF');
     O := NoOffsets;
     Pdf := PdfHeader;
     AddObj(Pdf, O, 1, '<< /Type /Catalog /Pages 2 0 R /Names << /EmbeddedFiles << /Names [(z.xml) 6 0 R ' +
@@ -2125,7 +2138,7 @@ begin
     AddObj(Pdf, O, 6, '<< /Type /Filespec /F (z.xml) /UF (z.xml) /EF << /F 7 0 R >> /AFRelationship /Supplement >>');
     AddObj(Pdf, O, 7, StreamBody('/Type /EmbeddedFile /Subtype /text#2Fplain', 'z'));
     Finish(Pdf, O, 8, '');
-    CheckOnly(R, Pdf, eps_Failed, 'BR-HYBRID-12', 'Names[2] Name tree of the embedded files: key not in ascending',
+    CheckOnly(R, Pdf, eps_Passed, 'BR-HYBRID-12', 'Names[2] Name tree of the embedded files: key not in ascending',
       'unsorted name tree');
 
     { other files and a second invoice }
@@ -2155,16 +2168,72 @@ begin
     AddObj(Pdf, O, 5, StreamBody(GoodStream, CheckXml));
     AddObj(Pdf, O, 6, '<< /Type /Filespec /F (a.xml) /UF (a.xml) /EF << /F 5 0 R >> /AFRelationship /Data >>');
     Finish(Pdf, O, 7, '');
-    CheckOnly(R, Pdf, eps_Failed, 'BR-HYBRID-12', 'A second invoice XML "a.xml" besides "factur-x.xml" ' +
+    CheckOnly(R, Pdf, eps_Failed, 'BR-HYBRID-16', 'A second invoice XML "a.xml" besides "factur-x.xml" ' +
       '(a second file specification of the same stream)', 'second invoice');
     CheckEqualsInvoiceStr('factur-x.xml', R.InvoiceFileName, 'the exact name wins');
+    { a complementary UBL representation (factur-xubl.xml, BR-HYBRID-20) is
+      no second invoice, though its root is an invoice }
+    O := NoOffsets;
+    Pdf := PdfHeader;
+    AddObj(Pdf, O, 1, '<< /Type /Catalog /Pages 2 0 R /Names << /EmbeddedFiles << /Names [(factur-x.xml) 4 0 R ' +
+      '(factur-xubl.xml) 6 0 R] >> >> /AF [4 0 R 6 0 R] >>');
+    AddObj(Pdf, O, 2, PagesBody);
+    AddObj(Pdf, O, 3, PageBody);
+    AddObj(Pdf, O, 4, GoodSpec);
+    AddObj(Pdf, O, 5, StreamBody(GoodStream, CheckXml));
+    AddObj(Pdf, O, 6, '<< /Type /Filespec /F (factur-xubl.xml) /UF (factur-xubl.xml) /EF << /F 7 0 R >> ' +
+      '/AFRelationship /Alternative >>');
+    AddObj(Pdf, O, 7, StreamBody(GoodStream, '<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"/>'));
+    Finish(Pdf, O, 8, '');
+    RunCheck(Pdf, R);
+    Check(R.Status[epl_Embedding] = eps_Passed, 'complementary UBL: ' + StatusText(R));
+    CheckEquals(0, EmbeddingCount(R), 'complementary UBL, no finding: ' + StatusText(R));
+    CheckEqualsInvoiceStr('factur-x.xml', R.InvoiceFileName, 'the primary invoice');
+    { any case of the name; EDIFACT as well }
+    O := NoOffsets;
+    Pdf := PdfHeader;
+    AddObj(Pdf, O, 1, '<< /Type /Catalog /Pages 2 0 R /Names << /EmbeddedFiles << /Names [(Factur-XUBL.xml) 6 0 R ' +
+      '(factur-x.xml) 4 0 R (factur-xedifact.edi) 8 0 R] >> >> /AF [4 0 R 6 0 R 8 0 R] >>');
+    AddObj(Pdf, O, 2, PagesBody);
+    AddObj(Pdf, O, 3, PageBody);
+    AddObj(Pdf, O, 4, GoodSpec);
+    AddObj(Pdf, O, 5, StreamBody(GoodStream, CheckXml));
+    AddObj(Pdf, O, 6, '<< /Type /Filespec /F (Factur-XUBL.xml) /UF (Factur-XUBL.xml) /EF << /F 7 0 R >> ' +
+      '/AFRelationship /Alternative >>');
+    AddObj(Pdf, O, 7, StreamBody(GoodStream, '<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"/>'));
+    AddObj(Pdf, O, 8, '<< /Type /Filespec /F (factur-xedifact.edi) /UF (factur-xedifact.edi) /EF << /F 9 0 R >> ' +
+      '/AFRelationship /Alternative >>');
+    AddObj(Pdf, O, 9, StreamBody('/Type /EmbeddedFile /Subtype /text#2Fplain', 'UNA:+.? ''UNB+UNOC:3'''));
+    Finish(Pdf, O, 10, '');
+    RunCheck(Pdf, R);
+    Check(R.Status[epl_Embedding] = eps_Passed, 'complementary UBL and EDIFACT: ' + StatusText(R));
+    CheckEquals(0, EmbeddingCount(R), 'complementary UBL and EDIFACT, no finding: ' + StatusText(R));
+    { a CII invoice under the name of a complementary file is a second invoice }
+    O := NoOffsets;
+    Pdf := PdfHeader;
+    AddObj(Pdf, O, 1, '<< /Type /Catalog /Pages 2 0 R /Names << /EmbeddedFiles << /Names [(factur-x.xml) 4 0 R ' +
+      '(factur-xubl.xml) 6 0 R] >> >> /AF [4 0 R 6 0 R] >>');
+    AddObj(Pdf, O, 2, PagesBody);
+    AddObj(Pdf, O, 3, PageBody);
+    AddObj(Pdf, O, 4, GoodSpec);
+    AddObj(Pdf, O, 5, StreamBody(GoodStream, CheckXml));
+    AddObj(Pdf, O, 6, '<< /Type /Filespec /F (factur-xubl.xml) /UF (factur-xubl.xml) /EF << /F 7 0 R >> ' +
+      '/AFRelationship /Alternative >>');
+    AddObj(Pdf, O, 7, StreamBody(GoodStream, CheckXml));
+    Finish(Pdf, O, 8, '');
+    CheckOnly(R, Pdf, eps_Failed, 'BR-HYBRID-16', 'A second invoice XML "factur-xubl.xml"', 'CII as factur-xubl.xml');
+    { alone it is no primary invoice }
+    CheckOnly(R, SimplePdf('/Names << /EmbeddedFiles << /Names [(factur-xubl.xml) 4 0 R] >> >> /AF [4 0 R]',
+      '<< /Type /Filespec /F (factur-xubl.xml) /UF (factur-xubl.xml) /EF << /F 5 0 R >> /AFRelationship /Alternative >>',
+      GoodStream, '<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"/>'),
+      eps_Failed, 'BR-HYBRID-16', 'None of the 1 embedded files', 'complementary UBL only');
 
     { no invoice }
-    CheckOnly(R, SimplePdf('', GoodSpec, GoodStream, CheckXml), eps_Failed, 'BR-HYBRID-12',
+    CheckOnly(R, SimplePdf('', GoodSpec, GoodStream, CheckXml), eps_Failed, 'BR-HYBRID-16',
       'no embedded files', 'no embedded files');
     CheckOnly(R, SimplePdf('/Names << /EmbeddedFiles << /Names [(a.txt) 4 0 R] >> >> /AF [4 0 R]',
       '<< /Type /Filespec /F (a.txt) /UF (a.txt) /EF << /F 5 0 R >> /AFRelationship /Data >>', GoodStream, 'text'),
-      eps_Failed, 'BR-HYBRID-12', 'None of the 1 embedded files', 'no invoice');
+      eps_Failed, 'BR-HYBRID-16', 'None of the 1 embedded files', 'no invoice');
     Check(R.HybridKind = ehk_None, 'no kind');
     CheckEquals(0, Integer(R.Invoice.Size), 'no bytes');
 
@@ -2186,9 +2255,9 @@ begin
 
     { more ways and values }
     CheckOnly(R, SimplePdf('/Names << /EmbeddedFiles << /Names [] >> >> /AF [4 0 R]', GoodSpec, GoodStream,
-      CheckXml), eps_Failed, 'BR-HYBRID-12', 'not in the name tree', 'only in /AF');
+      CheckXml), eps_Passed, 'BR-HYBRID-12', 'not in the name tree', 'only in /AF');
     CheckOnly(R, SimplePdf(TreeAndAF, '<< /Type /F /F (factur-x.xml) /UF (factur-x.xml) /EF << /F 5 0 R >> ' +
-      '/AFRelationship /Alternative >>', GoodStream, CheckXml), eps_Failed, 'BR-HYBRID-12', '/Type is /F, not',
+      '/AFRelationship /Alternative >>', GoodStream, CheckXml), eps_Passed, 'BR-HYBRID-12', '/Type is /F, not',
       'wrong /Type');
     CheckOnly(R, SimplePdf(TreeAndAF, GoodSpec, '/Type /EmbeddedFile /Subtype /text#2Fxml /Params << /ModDate (D:2026) >>',
       #$FE#$FF#0'<'#0'a'#0'/'#0'>'), eps_Passed, 'LX-PDF-06', 'UTF-16', 'UTF-16');
@@ -2304,15 +2373,15 @@ begin
     Check(R.Profile = epr_EN16931, 'second call keeps the profile');
 
     { BR-HYBRID-11 per profile and country }
-    CheckFactsCase(R, NamedPdf('factur-x.xml', 'Data'), FacturXFacts(epr_EN16931, 'DE', 'DE'), eps_Passed, 1,
+    CheckFactsCase(R, NamedPdf('factur-x.xml', 'Data'), FacturXFacts(epr_EN16931, 'DE', 'DE'), eps_Failed, 1,
       'BR-HYBRID-11', 'asks for /Alternative for the profile EN 16931 with seller and buyer in DE', 'Data in DE');
     CheckFactsCase(R, NamedPdf('factur-x.xml', 'Data'), FacturXFacts(epr_EN16931, 'FR', 'FR'), eps_Passed, 0, '', '',
       'Data in FR');
     CheckFactsCase(R, NamedPdf('factur-x.xml', 'Data'), FacturXFacts(epr_EN16931, 'DE', 'FR'), eps_Passed, 0, '', '',
       'Data across borders');
-    CheckFactsCase(R, Good, FacturXFacts(epr_BasicWL, 'DE', 'FR'), eps_Passed, 1, 'BR-HYBRID-11',
+    CheckFactsCase(R, Good, FacturXFacts(epr_BasicWL, 'DE', 'FR'), eps_Failed, 1, 'BR-HYBRID-11',
       'asks for /Data for the profile BASIC WL', 'BASIC WL across borders');
-    CheckFactsCase(R, NamedPdf('factur-x.xml', 'Unspecified'), FacturXFacts(epr_Minimum, 'FR', 'FR'), eps_Passed, 1,
+    CheckFactsCase(R, NamedPdf('factur-x.xml', 'Unspecified'), FacturXFacts(epr_Minimum, 'FR', 'FR'), eps_Failed, 1,
       'BR-HYBRID-11', '/Unspecified', 'a value outside the table is reported once');
 
     { BR-HYBRID-DE-01/02, BR-HYBRID-FR-01 }
@@ -2328,7 +2397,7 @@ begin
     CheckFactsCase(R, NamedPdf('xrechnung.xml', 'Data'), Facts(est_XRechnung, esy_CII, epr_None, 'FR', 'FR'),
       eps_Failed, 1, 'BR-HYBRID-FR-01', 'XRECHNUNG', 'XRECHNUNG in FR: no BR-HYBRID-11 (not applicable)');
     CheckFactsCase(R, NamedPdf('xrechnung.xml', 'Data'), Facts(est_XRechnung, esy_CII, epr_None, 'DE', 'FR'),
-      eps_Passed, 1, 'BR-HYBRID-11', 'asks for /Alternative for the profile XRECHNUNG', 'XRECHNUNG across borders');
+      eps_Failed, 1, 'BR-HYBRID-11', 'asks for /Alternative for the profile XRECHNUNG', 'XRECHNUNG across borders');
     CheckFactsCase(R, NamedPdf('factur-x.xml', 'Data'), FacturXFacts(epr_None, 'DE', 'DE'), eps_Passed, 0, '', '',
       'Factur-X without profile');
 
@@ -2347,11 +2416,11 @@ begin
     CheckFactsCase(R, NamedPdf('factur-x.xml', 'Data'), Facts(est_None, esy_None, epr_None, 'DE', 'DE'), eps_Passed,
       0, '', '', 'unknown profile: the general table only');
 
-    { an incomplete first pass stays incomplete with a warning and fails with an error }
+    { an incomplete first pass fails with an error }
     Good := SimplePdf(TreeAndAF, GoodSpec, GoodStream, CheckXml);
     Good := Copy(Good, 1, RawPos('startxref', Good) + 9) + '99999'#10'%%EOF'#10;
-    CheckFactsCase(R, Good, FacturXFacts(epr_BasicWL, 'FR', 'FR'), eps_Incomplete, 2, 'BR-HYBRID-11',
-      'asks for /Data', 'incomplete and a warning');
+    CheckFactsCase(R, Good, FacturXFacts(epr_BasicWL, 'FR', 'FR'), eps_Failed, 2, 'BR-HYBRID-11',
+      'asks for /Data', 'incomplete and BR-HYBRID-11');
     CheckFactsCase(R, Good, FacturXFacts(epr_Minimum, 'DE', 'DE'), eps_Failed, 3, 'BR-HYBRID-DE-01', 'MINIMUM',
       'incomplete and an error');
 
@@ -2538,11 +2607,33 @@ begin
       'pdfaExtension:schemaz>'), 'pdfaExtension:schemas>', 'pdfaExtension:schemaz>')), R);
     Checker.CheckInvoiceFacts(R, FacturXFacts(epr_EN16931, 'DE', 'FR'));
     Check(R.Status[epl_Metadata] = eps_Failed, 'still an error across the border');
+    { BR-FX-DE-03 names -03 to -09 and -14 }
+    RunCheck(SimplePdfX(TreeAndAF, GoodSpec, GoodStream, CheckXml, RawReplace(Good, '>INVOICE</fx:', '>Invoice</fx:')), R);
+    Check(R.Status[epl_Metadata] = eps_Failed, 'BR-HYBRID-06 fails first');
+    Checker.CheckInvoiceFacts(R, FacturXFacts(epr_EN16931, 'DE', 'DE'));
+    Check(R.Status[epl_Metadata] = eps_Passed, 'BR-HYBRID-06 a warning in DE: ' + MetadataStatusText(R));
+    CheckEquals(1, Findings(R, 'BR-HYBRID-06', 'BR-FX-DE-03'), 'BR-HYBRID-06 downgraded');
+    RunCheck(SimplePdfX('/Names << /EmbeddedFiles << /Names [(xrechnung.xml) 4 0 R] >> >> /AF [4 0 R]',
+      '<< /Type /Filespec /F (xrechnung.xml) /UF (xrechnung.xml) /EF << /F 5 0 R >> /AFRelationship /Alternative >>',
+      GoodStream, CheckXml, Good), R);
+    Check(R.Status[epl_Metadata] = eps_Failed, 'BR-HYBRID-14 fails first');
+    Checker.CheckInvoiceFacts(R, Facts(est_XRechnung, esy_CII, epr_None, 'DE', 'DE'));
+    CheckEquals(1, Findings(R, 'BR-HYBRID-14', 'BR-FX-DE-03'), 'BR-HYBRID-14 downgraded: ' + MetadataStatusText(R));
+    { the countries are enough, without a known profile }
+    RunCheck(SimplePdfX(TreeAndAF, GoodSpec, GoodStream, CheckXml, RawReplace(Good, '>INVOICE</fx:', '>Invoice</fx:')), R);
+    Checker.CheckInvoiceFacts(R, FacturXFacts(epr_None, 'DE', 'DE'));
+    CheckEquals(1, Findings(R, 'BR-HYBRID-06', 'BR-FX-DE-03'), 'downgraded without a profile: ' + MetadataStatusText(R));
+    { BR-HYBRID-14 compares /F, not /UF }
+    RunCheck(SimplePdf('/Names << /EmbeddedFiles << /Names [(factur-x.xml) 4 0 R] >> >> /AF [4 0 R]',
+      '<< /Type /Filespec /F (factur-x.xml) /UF (Factur-X.xml) /EF << /F 5 0 R >> /AFRelationship /Alternative >>',
+      GoodStream, CheckXml), R);
+    CheckEquals(0, Findings(R, 'BR-HYBRID-14', 'fx:DocumentFileName'), '/F matches: ' + MetadataStatusText(R));
     { the downgrade does not hide a new error of the facts rules }
     RunCheck(SimplePdfX(TreeAndAF, GoodSpec, GoodStream, CheckXml, RawReplace(RawReplace(Good, 'pdfaExtension:schemas>',
       'pdfaExtension:schemaz>'), 'pdfaExtension:schemas>', 'pdfaExtension:schemaz>')), R);
     Checker.CheckInvoiceFacts(R, FacturXFacts(epr_BasicWL, 'DE', 'DE'));
-    CheckEquals(1, EmbeddingErrors(R), 'BASIC WL in DE');
+    { BR-HYBRID-DE-02 and BR-HYBRID-11 (BASIC WL asks for /Data) }
+    CheckEquals(2, EmbeddingErrors(R), 'BASIC WL in DE');
     Check(R.Status[epl_Embedding] = eps_Failed, 'BASIC WL in DE fails level 2: ' + StatusText(R));
     Check(R.Status[epl_Metadata] = eps_Passed, 'BASIC WL in DE, level 3: ' + MetadataStatusText(R));
 
@@ -2567,7 +2658,7 @@ begin
     RunCheck(SimplePdfX('/Names << /EmbeddedFiles << /Names [(xrechnung.xml) 4 0 R] >> >> /AF [4 0 R]',
       '<< /Type /Filespec /F (xrechnung.xml) /UF (xrechnung.xml) /EF << /F 5 0 R >> /AFRelationship /Alternative >>',
       GoodStream, CheckXml, Good), R);
-    Check(R.Status[epl_Metadata] = eps_Passed, 'BR-HYBRID-14 is a warning: ' + MetadataStatusText(R));
+    Check(R.Status[epl_Metadata] = eps_Failed, 'BR-HYBRID-14 is an error: ' + MetadataStatusText(R));
     CheckEquals(1, MetadataCount(R), 'one finding: ' + MetadataStatusText(R));
     CheckEquals(1, Findings(R, 'BR-HYBRID-14', 'fx:DocumentFileName is factur-x.xml; the embedded invoice is ' +
       'named xrechnung.xml'), 'BR-HYBRID-14');
@@ -2584,7 +2675,8 @@ begin
     CheckEquals(0, Integer(R.Diagnostics.Count), 'same profile: ' + MetadataStatusText(R));
     RunCheck(SimplePdfX(TreeAndAF, GoodSpec, GoodStream, CheckXml, RawReplace(Good, '>EN 16931<', '>EN16931<')), R);
     Checker.CheckInvoiceFacts(R, FacturXFacts(epr_Extended, 'DE', 'DE'));
-    CheckEquals(0, Findings(R, 'BR-HYBRID-15', 'fx:ConformanceLevel'), 'a value outside the code list has its error already');
+    CheckEquals(0, Findings(R, 'BR-HYBRID-15', 'fx:ConformanceLevel'),
+      'a value outside the code list has its BR-HYBRID-07 finding already');
 
     { RDF variants: rdf:resource, the attribute form of the fx properties }
     CheckXmp(R, RawReplace(Good, '<pdfaSchema:namespaceURI>urn:factur-x:pdfa:CrossIndustryDocument:invoice:1p0#' +
@@ -2666,7 +2758,8 @@ begin
     CheckEquals(0, Integer(R.Diagnostics.Count), 'XRECHNUNG matches: ' + MetadataStatusText(R));
 
     { levels have their own status }
-    RunCheck(SimplePdf('/AF [4 0 R]', GoodSpec, GoodStream, CheckXml), R);
+    RunCheck(SimplePdf(TreeAndAF, '<< /Type /Filespec /F (factur-x.xml) /UF (factur-x.xml) /EF << /F 5 0 R >> ' +
+      '/AFRelationship /Unspecified >>', GoodStream, CheckXml), R);
     Check((R.Status[epl_Embedding] = eps_Failed) and (R.Status[epl_Metadata] = eps_Passed),
       'level 2 fails, level 3 passes: ' + MetadataStatusText(R));
     CheckXmp(R, RawReplace(Good, '>INVOICE</fx:', '>ORDER</fx:'), eps_Failed, 1, 'BR-HYBRID-06', 'Order-X',

@@ -160,7 +160,7 @@ type
     (see TLandrixEInvoiceDiagnostic.Path; often '') or the place in the PDF
     as the PDF checker writes it (e.g. /Root/Names/EmbeddedFiles/Names[1]/UF,
     XMP fx:Version); Line and Column 0 when unknown (KoSIT, reading, the
-    rule check and BR-HYBRID-12: in the invoice XML; LX-PDF-11: in the XMP
+    rule check and BR-HYBRID-16: in the invoice XML; LX-PDF-11: in the XMP
     packet). Terms, Expected, Found and Calculation: as in
     TLandrixEInvoiceDiagnostic (rule check), '' otherwise.
     DE: Ein Befund. RuleID: der KoSIT-Code (cvc-..., generic-error oder
@@ -174,7 +174,7 @@ type
     TLandrixEInvoiceDiagnostic.Path; oft '') oder der Ort im PDF, wie der
     PDF-Pruefer ihn schreibt (z. B. /Root/Names/EmbeddedFiles/Names[1]/UF,
     XMP fx:Version); Line und Column 0, wenn unbekannt (KoSIT, Lesen,
-    Regelpruefung und BR-HYBRID-12: in der Rechnungs-XML; LX-PDF-11: im
+    Regelpruefung und BR-HYBRID-16: in der Rechnungs-XML; LX-PDF-11: im
     XMP-Paket). Terms, Expected, Found und Calculation: wie in
     TLandrixEInvoiceDiagnostic (Regelpruefung), sonst ''. }
   TLandrixEInvoiceFinding = class(TObject)

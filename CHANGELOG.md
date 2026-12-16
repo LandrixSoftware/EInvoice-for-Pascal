@@ -66,6 +66,17 @@ Supported invoice standards are documented per release.
   the case.
 
 ### Changed
+- PDF checker: the severities of the hybrid rules follow Factur-X 1.10 (annex 4.g). BR-HYBRID-16 (new, error): no, a
+  second or an unreadable invoice XML (no embedded file stream, not decodable, empty, not well-formed), reported under
+  BR-HYBRID-12 before. BR-HYBRID-12 (the embedding method: name tree, `/AF`, `/Type`, `/F`, `/UF`, MIME type) is a
+  warning, no longer an error. BR-HYBRID-11 (`/AFRelationship`, also a missing one) and BR-HYBRID-14
+  (`fx:DocumentFileName` and the name in `/F`, no longer also `/UF`) are errors, no longer warnings; PDFs of older
+  ZUGFeRD packages with `/AFRelationship /Data` for BASIC, EN 16931 or EXTENDED between German parties now fail level 2.
+  With seller and buyer in Germany, BR-FX-DE-03 makes BR-HYBRID-03 to -09 and -14 warnings (before only -03), also when
+  the profile of the invoice is not known.
+- PDF checker: a complementary UBL or EDIFACT representation (`factur-xubl.xml`, `factur-xedifact.edi`,
+  Factur-X 1.10 chapter 6.4) is no longer taken for a second invoice, nor by
+  `TLandrixEInvoicePdfExtractor.FindInvoiceIndex` for the invoice, unless it holds a CII invoice.
 - Factur-X 1.10 rules: BR-CO-25 is a warning from BASIC WL to EXTENDED; BR-50 and BR-61 also apply when the account
   is missing (payment means 30 or 58); BR-CO-09 accepts the prefix SS and no longer AN (EL stays); the IGIC rate may
   be 0 (BR-IG-05 to -07); the VAT breakdown tolerance of BR-xx-08 is symmetric (a difference of 1.00 fails both

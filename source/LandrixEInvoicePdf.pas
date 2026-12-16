@@ -205,11 +205,15 @@ type
     { The invoice in AList: first an invoice with a specified file name
       (factur-x.xml, zugferd-invoice.xml, xrechnung.xml, order-x.xml,
       cii.xml), else the first invoice by root element; -1 if none. The file
-      name alone is not enough.
+      name alone is not enough. A complementary representation
+      (factur-xubl.xml, factur-xedifact.edi; Factur-X 1.10, 6.4) is not
+      taken unless it holds a CII invoice.
       DE: Die Rechnung in AList: zuerst eine Rechnung mit spezifiziertem
       Dateinamen (factur-x.xml, zugferd-invoice.xml, xrechnung.xml,
       order-x.xml, cii.xml), sonst die erste Rechnung nach Wurzelelement;
-      -1, wenn keine. Der Dateiname allein genuegt nicht. }
+      -1, wenn keine. Der Dateiname allein genuegt nicht. Eine ergaenzende
+      Darstellung (factur-xubl.xml, factur-xedifact.edi; Factur-X 1.10,
+      6.4) wird nicht genommen, ausser sie enthaelt eine CII-Rechnung. }
     class function FindInvoiceIndex(AList: TLandrixEInvoicePdfAttachmentList): TLandrixEInvoiceListIndex;
     { True if the data starts with %PDF-. Only the start counts: an XML
       invoice that contains %PDF- somewhere is no PDF. IsPdfStream keeps the
@@ -288,6 +292,16 @@ begin
   N := AsciiLowerTrim(AName);
   Result := (N = 'factur-x.xml') or (N = 'zugferd-invoice.xml') or (N = 'xrechnung.xml') or
     (N = 'order-x.xml') or (N = 'cii.xml');
+end;
+
+{ The names of a complementary representation (Factur-X 1.10, 6.4), without
+  case and, as the PDF checker compares them, without trimming. }
+function IsComplementaryName(const AName: TLandrixEInvoiceString): Boolean;
+var
+  N: TLandrixEInvoiceString;
+begin
+  N := AsciiLowerTrim(AName);
+  Result := (Length(N) = Length(AName)) and ((N = 'factur-xubl.xml') or (N = 'factur-xedifact.edi'));
 end;
 
 { Root elements of a CII or UBL invoice (CrossIndustryDocument: ZUGFeRD 1).
@@ -657,7 +671,8 @@ begin
         Result := I;
         Exit;
       end;
-      if Fallback < 0 then
+      if (Fallback < 0) and not (IsComplementaryName(AList[I].FileName) and
+         (AList[I].RootElement <> 'CrossIndustryInvoice') and (AList[I].RootElement <> 'CrossIndustryDocument')) then
         Fallback := I;
     end;
   Result := Fallback;

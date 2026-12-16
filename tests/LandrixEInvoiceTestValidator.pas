@@ -1771,15 +1771,15 @@ begin
     ValidateBytes(DV, XRechnungPdf(False, False), R);
     CheckGoldenReport(ReportUtf8(R, 'invoice.pdf'), 'pdf-no-xmp.xml');
     CheckGoldenReport(HtmlUtf8(R, 'invoice.pdf', eln_German), 'pdf-no-xmp.html');
-    { an embedded invoice that is not well-formed: BR-HYBRID-12 counts its
+    { an embedded invoice that is not well-formed: BR-HYBRID-16 counts its
       line in the invoice }
     ValidateBytes(DV, BuildHybridPdf('xrechnung.xml', '<a>'#10'<b></a>', TLandrixEInvoiceTargets.XRechnung('3.0',
       esy_CII), True), R);
     Xml := ReportUtf8(R, '');
-    Check(Pos(TLandrixXmlUtf8('rule="BR-HYBRID-12" severity="error" line="2" column="') +
+    Check(Pos(TLandrixXmlUtf8('rule="BR-HYBRID-16" severity="error" line="2" column="') +
       IntUtf8(R[0].Column) + TLandrixXmlUtf8('" positionIn="invoice"'), Xml) > 0,
-      'BR-HYBRID-12 line in the invoice: ' + Findings(R));
-    CheckValidationReport(R, 'BR-HYBRID-12');
+      'BR-HYBRID-16 line in the invoice: ' + Findings(R));
+    CheckValidationReport(R, 'BR-HYBRID-16');
     { damaged XMP: LX-PDF-11 counts its line in the XMP packet }
     S := BytesStream(XRechnungPdf(True, True));
     try

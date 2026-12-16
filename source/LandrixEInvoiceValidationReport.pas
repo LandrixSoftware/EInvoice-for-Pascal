@@ -277,9 +277,9 @@ begin
       if F.Column > 0 then
         W.Attribute('column', IntToStr(F.Column));
       { level 3 counts in the XMP packet, everything else in the invoice
-        XML (also BR-HYBRID-12 of level 2)
+        XML (also BR-HYBRID-16 of level 2)
         DE: Ebene 3 zaehlt im XMP-Paket, alles andere in der
-        Rechnungs-XML (auch BR-HYBRID-12 der Ebene 2) }
+        Rechnungs-XML (auch BR-HYBRID-16 der Ebene 2) }
       if F.Part = evp_PdfMetadata then
         W.AttributeUtf8('positionIn', 'xmp')
       else
