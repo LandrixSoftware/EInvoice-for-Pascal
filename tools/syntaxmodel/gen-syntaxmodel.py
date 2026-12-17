@@ -2411,8 +2411,12 @@ CODES_HEAD = """{
   type code 130, 50 or 916, @listID, the VAT total in the invoice or VAT
   accounting currency) are evaluated as there, and as there a VAT total in
   a currency that is both is judged by the invoice currency rule only (the
-  first matching rule of a pattern fires). The other FX-SCH-A asserts
-  (cardinality, required attributes) are not part of this unit.
+  first matching rule of a pattern fires). BR-FXEXT-27 (EXTENDED) takes
+  the code list of a product characteristic's type code from its @listID
+  (FACTUR-X, UNTDID 6313, 6063, 7143 or 7405; without it FACTUR-X or 6313)
+  and judges the value as normalize-space() gives it: no inner white space,
+  an empty value fails. The cardinality asserts are in
+  LandrixEInvoiceCIICardinalityRules.
 
   DE: Die Codepruefungen des Factur-X-Schematrons (FX-SCH-A-..., %(rules)d
   Asserts der Profile MINIMUM bis EXTENDED, jede Kennung gehoert zu einem
@@ -2424,8 +2428,12 @@ CODES_HEAD = """{
   916, @listID, der Steuerbetrag in Rechnungs- oder Steuerwaehrung) werden
   wie dort ausgewertet, und wie dort zaehlt fuer einen Steuerbetrag in einer
   Waehrung, die beides ist, nur die Regel der Rechnungswaehrung (es feuert
-  die erste passende Regel eines Patterns). Die uebrigen FX-SCH-A-Asserts (Kardinalitaet,
-  Pflichtattribute) gehoeren nicht zu dieser Unit. }
+  die erste passende Regel eines Patterns). BR-FXEXT-27 (EXTENDED) nimmt
+  die Codeliste des Typcodes eines Produktmerkmals aus seinem @listID
+  (FACTUR-X, UNTDID 6313, 6063, 7143 oder 7405; ohne ihn FACTUR-X oder
+  6313) und beurteilt den Wert, wie normalize-space() ihn liefert: kein
+  innerer Leerraum, ein leerer Wert scheitert. Die Kardinalitaets-Asserts
+  stehen in LandrixEInvoiceCIICardinalityRules. }
 
 { API: internal. May change in any release; use the facade LandrixEInvoice
   or the stable units instead.
@@ -2456,14 +2464,15 @@ uses
 function LandrixEInvoiceCheckCIICodes(AInvoice: TLandrixCIIInvoice; AProfile: TLandrixEInvoiceProfile;
   ADiagnostics: TLandrixEInvoiceDiagnostics): Integer;
 
-{ Checks the one code assert ARuleID (e.g. 'FX-SCH-A-000555'). True if it
-  holds or belongs to another profile than AProfile; otherwise False and
-  its violations in ADiagnostics (nil: discarded). An unknown identifier
-  raises ELandrixEInvoiceError.
-  DE: Prueft den einen Code-Assert ARuleID (z. B. 'FX-SCH-A-000555'). True,
-  wenn er erfuellt ist oder zu einem anderen Profil als AProfile gehoert;
-  sonst False und seine Verstoesse in ADiagnostics (nil: verworfen). Eine
-  unbekannte Kennung loest ELandrixEInvoiceError aus. }
+{ Checks the one code assert ARuleID (e.g. 'FX-SCH-A-000555' or
+  'BR-FXEXT-27'). True if it holds or belongs to another profile than
+  AProfile; otherwise False and its violations in ADiagnostics (nil:
+  discarded). An unknown identifier raises ELandrixEInvoiceError.
+  DE: Prueft den einen Code-Assert ARuleID (z. B. 'FX-SCH-A-000555' oder
+  'BR-FXEXT-27'). True, wenn er erfuellt ist oder zu einem anderen Profil
+  als AProfile gehoert; sonst False und seine Verstoesse in ADiagnostics
+  (nil: verworfen). Eine unbekannte Kennung loest ELandrixEInvoiceError
+  aus. }
 function LandrixEInvoiceCheckCIICodeRule(AInvoice: TLandrixCIIInvoice; AProfile: TLandrixEInvoiceProfile;
   const ARuleID: TLandrixEInvoiceString; ADiagnostics: TLandrixEInvoiceDiagnostics): Boolean;
 
@@ -2494,6 +2503,22 @@ type
   TCodeList = record
     First: Integer;
     Count: Integer;
+  end;
+
+  { a rule that takes the code list from @listID (BR-FXEXT-27): the code
+    must be in the list of one of Choices[First..Last] whose ListID is the
+    attribute ('': no attribute) }
+  TListIDRule = record
+    ID: string;
+    Profiles: set of TLandrixEInvoiceProfile;
+    Key: string;
+    First: Integer;
+    Last: Integer;
+  end;
+
+  TListIDChoice = record
+    ListID: string;
+    List: Integer;
   end;
 
 """
@@ -2574,6 +2599,19 @@ begin
   Result := False;
 end;
 
+{ white space inside a value normalize-space() has trimmed (blank, tab, CR,
+  LF) }
+function HasXmlSpace(const S: TLandrixEInvoiceString): Boolean;
+var
+  I: Integer;
+begin
+  Result := True;
+  for I := 1 to Length(S) do
+    if (S[I] = ' ') or (S[I] = #9) or (S[I] = #10) or (S[I] = #13) then
+      Exit;
+  Result := False;
+end;
+
 type
   TCIICodeChecker = class(TObject)
   private
@@ -2590,6 +2628,7 @@ type
     FTaxCurrency: TLandrixEInvoiceString;
     function Holds(AConditions: TCodeConditions; const AValue, AListID: TLandrixEInvoiceString): Boolean;
     procedure Value(const AKey, AValue, AListID: TLandrixEInvoiceString);
+    procedure ListIDValue(const AKey, AValue, AListID: TLandrixEInvoiceString);
 """
 
 CODES_TAIL = """
@@ -2630,7 +2669,13 @@ begin
   while (I <= High(Rules)) and (TLandrixEInvoiceString(Rules[I].ID) <> ARuleID) do
     Inc(I);
   if I > High(Rules) then
-    raise ELandrixEInvoiceError.Create('LandrixEInvoiceCheckCIICodeRule: unknown rule ' + string(ARuleID));
+  begin
+    I := Low(ListIDRules);
+    while (I <= High(ListIDRules)) and (TLandrixEInvoiceString(ListIDRules[I].ID) <> ARuleID) do
+      Inc(I);
+    if I > High(ListIDRules) then
+      raise ELandrixEInvoiceError.Create('LandrixEInvoiceCheckCIICodeRule: unknown rule ' + string(ARuleID));
+  end;
   Result := RunChecker(AInvoice, AProfile, ARuleID, ADiagnostics) = 0;
 end;
 
@@ -2649,6 +2694,7 @@ def gen_code_rules(m, data):
         fail("cii-codes.json: unexpected profile list %s" % order)
     rules = data["rules"]
     lists = data["lists"]
+    listid_rules = data.get("listid_rules", [])
     keys = []
     for i, r in enumerate(rules):
         if not keys or keys[-1][0] != r[2]:
@@ -2661,6 +2707,13 @@ def gen_code_rules(m, data):
         if codes != sorted(set(codes)):
             fail("cii-codes.json: list not sorted")
     rule_keys = set(k[0] for k in keys)
+    listid_keys = set()
+    for rid, profiles, key, choices in listid_rules:
+        if any(pr not in PROFILE_ENUM for pr in profiles) or not choices:
+            fail("cii-codes.json: %s: unexpected profiles or choices" % rid)
+        if any(li < 0 or li >= len(lists) for _, li in choices):
+            fail("cii-codes.json: %s: unknown list" % rid)
+        listid_keys.add(key)
 
     # every path of every class (the model has no recursion; guarded anyway)
     root = m.roots[0]
@@ -2694,7 +2747,10 @@ def gen_code_rules(m, data):
         return out
 
     def wanted(n, suffix):
-        return any(p + suffix in rule_keys for p in class_paths.get(n, ()))
+        return any(p + suffix in rule_keys or p + suffix in listid_keys for p in class_paths.get(n, ()))
+
+    def wanted_listid(n, suffix):
+        return any(p + suffix in listid_keys for p in class_paths.get(n, ()))
 
     # slots: the classes of the elements that carry an ancestor condition
     slot_classes = {}
@@ -2764,6 +2820,21 @@ def gen_code_rules(m, data):
         first += len(codes)
     w("  );")
     w("")
+    choices = []
+    w("  ListIDRules: array[0..%d] of TListIDRule = (" % (len(listid_rules) - 1))
+    for i, (rid, profiles, key, cs) in enumerate(listid_rules):
+        w("    (ID: %s; Profiles: [%s];" % (pascal_literal(rid), ", ".join(PROFILE_ENUM[pr] for pr in profiles)))
+        w("     Key: %s;" % pascal_literal(key))
+        w("     First: %d; Last: %d)%s" % (len(choices), len(choices) + len(cs) - 1,
+                                         "," if i < len(listid_rules) - 1 else ""))
+        choices += cs
+    w("  );")
+    w("")
+    w("  Choices: array[0..%d] of TListIDChoice = (" % (len(choices) - 1))
+    for i, (listid, li) in enumerate(choices):
+        w("    (ListID: %s; List: %d)%s" % (pascal_literal(listid), li, "," if i < len(choices) - 1 else ""))
+    w("  );")
+    w("")
     w("  Codes: array[0..%d] of string = (" % (first - 1))
     flat = [c for codes in lists for c in codes]
     line = "   "
@@ -2824,6 +2895,53 @@ begin
     end;
   end;
 end;
+
+{ BR-FXEXT-27: the value as normalize-space() gives it must have no inner
+  white space and be in the list @listID names (without @listID: FACTUR-X
+  or UNTDID 6313); an empty value fails
+  DE: BR-FXEXT-27: der Wert, wie normalize-space() ihn liefert, darf keinen
+  inneren Leerraum haben und muss in der Liste stehen, die @listID nennt
+  (ohne @listID: FACTUR-X oder UNTDID 6313); ein leerer Wert scheitert }
+procedure TCIICodeChecker.ListIDValue(const AKey, AValue, AListID: TLandrixEInvoiceString);
+var
+  I, J: Integer;
+  Code: TLandrixEInvoiceString;
+  Ok: Boolean;
+  Item: TLandrixEInvoiceDiagnostic;
+  Text: TLandrixEInvoiceString;
+begin
+  Code := LandrixEInvoiceTrimXml(AValue);
+  for I := Low(ListIDRules) to High(ListIDRules) do
+  begin
+    if (TLandrixEInvoiceString(ListIDRules[I].Key) <> AKey) or not (FProfile in ListIDRules[I].Profiles) or
+       ((FRuleID <> '') and (TLandrixEInvoiceString(ListIDRules[I].ID) <> FRuleID)) then
+      Continue;
+    Ok := False;
+    if not HasXmlSpace(Code) then
+      for J := ListIDRules[I].First to ListIDRules[I].Last do
+        if (TLandrixEInvoiceString(Choices[J].ListID) = AListID) and Listed(Choices[J].List, Code) then
+        begin
+          Ok := True;
+          Break;
+        end;
+    if Ok then
+      Continue;
+    Inc(FCount);
+    if FDiagnostics <> nil then
+    begin
+      if HasXmlSpace(Code) then
+        Text := '''' + AValue + ''' contains white space'
+      else if AListID = '' then
+        Text := '''' + AValue + ''' without @listID is neither a FACTUR-X nor an UNTDID 6313 code'
+      else
+        Text := '''' + AValue + ''' is not a code of the list @listID ''' + AListID + ''' names';
+      Item := FDiagnostics.AddDiagnostic(edk_RuleViolation, AKey, 0, 0, 0, Text + ' (Factur-X ' +
+        TLandrixEInvoiceString(ProfileName(FProfile)) + ')');
+      Item.Severity := eds_Error;
+      Item.RuleID := TLandrixEInvoiceString(ListIDRules[I].ID);
+    end;
+  end;
+end;
 """)
     for n in m.classes():
         if n not in needed:
@@ -2865,6 +2983,16 @@ end;
             body = []
             for suffix, field in checks:
                 key = "APath + %s" % pascal_literal(suffix)
+                if field is None and wanted_listid(n, suffix):
+                    # the element as the writer writes it: a value or an attribute
+                    if k != "record" or "ListID" not in fields:
+                        fail("cii-codes.json: %s has no @listID" % suffix)
+                    empty = " and ".join(["LandrixEInvoiceIsBlank(%s.Value)" % ref] +
+                                         ["(%s.%s = '')" % (ref, f) for f in fields])
+                    body.append(("if not (%s) then" % empty,
+                                 "ListIDValue(%s, %s.Value, %s.ListID);" % (key, ref, ref)))
+                    if not any(p + suffix in rule_keys for p in class_paths.get(n, ())):
+                        continue
                 if k == "string":
                     body.append(("if not LandrixEInvoiceIsBlank(%s) then" % ref,
                                  "Value(%s, %s, '');" % (key, ref)))
@@ -2908,7 +3036,17 @@ end;
             w("  %s := Saved%s;" % (field, field[1:]))
         w("end;")
         w("")
-    missing = [k for k in rule_keys if not any(
+    # a '//' context (parent/child): no other model path may end with it
+    for rid, profiles, key, cs in listid_rules:
+        parent, child = key.rsplit("/", 1)
+        if path_type.get(parent) is None:
+            fail("cii-codes.json: %s: %s is no class path" % (rid, parent))
+        last = "/" + parent.rsplit("/", 1)[1]
+        for cp, ct in path_type.items():
+            if cp != parent and cp.endswith(last) and \
+                    any(m.qname(c) == child for c in m.types[ct]["children"]):
+                fail("cii-codes.json: %s: %s/%s matches the context too" % (rid, cp, child))
+    missing = [k for k in rule_keys | listid_keys if not any(
         p + s == k for (n, s) in generated for p in class_paths.get(n, ()))]
     if missing:
         fail("cii-codes.json: no model value for %s" % ", ".join(sorted(missing)[:5]))

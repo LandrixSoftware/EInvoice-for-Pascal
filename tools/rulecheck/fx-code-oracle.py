@@ -4,8 +4,8 @@ local CII example files (tests/data/local/cii and cii-invalid, git-ignored:
 the CII examples of the XRechnung-for-Delphi and ZUGFeRD-for-Delphi test data,
 which the maintainers keep locally; without them the oracle has no documents) are validated with the KoSIT validator and the ZUGFeRD 2.6
 configuration and read and checked with CIICodeProbe. For every document
-whose scenario is a Factur-X 1.10 profile, the FX-SCH-A code asserts of
-that profile (tools/syntaxmodel/cii-codes.json) must agree: 'missed' means
+whose scenario is a Factur-X 1.10 profile, the FX-SCH-A code asserts and
+BR-FXEXT-27 of that profile (tools/syntaxmodel/cii-codes.json) must agree: 'missed' means
 KoSIT reports the assert and the library does not, 'extra' the other way
 round. Documents of another scenario, documents KoSIT rejects on schema
 level (no schematron result) and documents the probe cannot read are
@@ -16,8 +16,12 @@ document is therefore also mutated twice: every value a code assert of
 any profile checks (except BT-24, which selects the scenario) is replaced
 by 'X9X' (mutation x; not @currencyID: two VAT totals in the invoice
 currency X9X make the KoSIT schematron report nothing at all) or written
-in lower case (mutation l); the mutants are compared the same way (in
-build/fx-code-oracle/mutants/).
+in lower case (mutation l). No example has a type code on a product
+characteristic (BR-FXEXT-27), so mutation tNN gives every product
+characteristic of an EXTENDED document case NN of TYPE_CODES (codes of each
+list with and without a matching @listID, white space, lower case, an empty
+value, an unknown @listID); each case goes to two documents. The mutants are
+compared the same way (in build/fx-code-oracle/mutants/).
 
 Known differences are listed in tools/rulecheck/fx-code-exceptions.txt
 ('file<TAB>missed ID' or 'file<TAB>extra ID', each with a reason; '*' in
@@ -177,6 +181,41 @@ def mutate(source, target, keys, kind):
     return True
 
 
+# BR-FXEXT-27 cases: (@listID or None, type code)
+TYPE_CODES = [
+    (None, "COLOR_TEXT"), (None, "AAA"), ("FACTUR-X", "COLOR_TEXT"), ("6313", "AAA"), ("6063", "1"),
+    ("7143", "BJ"), ("7405", "CA"), (None, " AAA\n"), (None, "X9X"), ("FACTUR-X", "AAA"),
+    ("6313", "COLOR_TEXT"), ("6063", "AAA"), ("7143", "CA"), ("7405", "BJ"), (None, "aaa"), (None, "AA A"),
+    ("6063", ""), ("9999", "AAA"),
+]
+CHARACTERISTIC = "{urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100}" \
+    "ApplicableProductCharacteristic"
+TYPE_CODE = "{urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100}TypeCode"
+
+
+def mutate_type_code(source, target, listid, value):
+    """Writes source with the type code (first child) of every product
+    characteristic set; False if it has none."""
+    ET.register_namespace("rsm", "urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100")
+    for uri, prefix in PREFIXES.items():
+        ET.register_namespace(prefix, uri)
+    tree = ET.parse(source)
+    found = 0
+    for el in tree.getroot().iter(CHARACTERISTIC):
+        if len(el) and el[0].tag == TYPE_CODE:
+            el.remove(el[0])
+        code = ET.Element(TYPE_CODE)
+        code.text = value
+        if listid is not None:
+            code.set("listID", listid)
+        el.insert(0, code)
+        found += 1
+    if not found:
+        return False
+    tree.write(target, encoding="utf-8", xml_declaration=True)
+    return True
+
+
 def compare(kosit, ours, profile_of, exceptions):
     findings = []
     hits = set()
@@ -186,7 +225,7 @@ def compare(kosit, ours, profile_of, exceptions):
             continue
         compared += 1
         profile, k_ids = kosit[name]
-        o_ids = set(i for i in ours[name] if profile_of.get(i) == profile)
+        o_ids = set(i for i in ours[name] if profile in profile_of.get(i, ()))
         hits |= k_ids
         for rid in sorted(k_ids ^ o_ids):
             finding = ("missed " if rid in k_ids else "extra ") + rid
@@ -221,8 +260,11 @@ def main():
         sys.exit("no test documents in %s" % ", ".join(args.folders))
     if not os.path.isfile(args.probe):
         sys.exit("probe not found: %s (build it, see --help)" % args.probe)
-    rules = json.load(open(CODES, encoding="utf-8"))["rules"]
-    profile_of = dict((r[1], r[0]) for r in rules)
+    data = json.load(open(CODES, encoding="utf-8"))
+    rules = data["rules"]
+    profile_of = dict((r[1], [r[0]]) for r in rules)
+    for r in data["listid_rules"]:
+        profile_of[r[0]] = r[1]
     # BT-24 selects the KoSIT scenario; it stays unchanged
     keys = set(r[2] for r in rules if not r[2].endswith("/ram:GuidelineSpecifiedDocumentContextParameter/ram:ID"))
     mutants_dir = os.path.join(OUT, "mutants")
@@ -246,6 +288,15 @@ def main():
                 target = os.path.join(mutants_dir, name[:-4] + "-" + kind + ".xml")
                 if mutate(by_name[name], target, keys, kind):
                     mutant_files.append(target)
+        extended = [n for n in sorted(kosit) if n in ours and kosit[n][0] == "EXTENDED" and
+                    CHARACTERISTIC.split("}")[1] in open(by_name[n], encoding="utf-8", errors="replace").read()]
+        if not extended and sorted(args.folders) == sorted(FOLDERS):
+            sys.exit("no EXTENDED document with a product characteristic")
+        for i, (listid, value) in enumerate(TYPE_CODES):
+            for name in sorted(set([extended[i % len(extended)], extended[(i + len(extended) // 2) % len(extended)]])):
+                target = os.path.join(mutants_dir, name[:-4] + "-t%02d.xml" % i)
+                if mutate_type_code(by_name[name], target, listid, value):
+                    mutant_files.append(target)
         validate(oracle.find_java(args.java), mutant_files, mutant_reports)
     mutant_files = sorted(glob.glob(os.path.join(mutants_dir, "*.xml")))
     m_kosit, m_skipped = kosit_verdicts(mutant_files, mutant_reports, set(profile_of))
@@ -259,6 +310,11 @@ def main():
                  (compared, m_compared, OUT))
     print("%d documents and %d mutants compared, %d code asserts; KoSIT reports %d of them at least once" %
           (compared, m_compared, len(profile_of), len(hits | m_hits)))
+    # BR-FXEXT-27 only has the type code mutants: some must be compared
+    typed = [n for n in m_kosit if n in m_ours and re.search(r"-t\d\d\.xml$", n)]
+    print("%d type code mutants compared" % len(typed))
+    if not typed and sorted(args.folders) == sorted(FOLDERS):
+        sys.exit("no type code mutant compared (run without --keep after a change of TYPE_CODES)")
     for s in skipped + ["mutant " + s for s in m_skipped]:
         print("  skipped: " + s)
     for u in unread + ["mutant " + u for u in m_unread]:

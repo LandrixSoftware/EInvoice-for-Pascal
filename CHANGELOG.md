@@ -31,6 +31,11 @@ Supported invoice standards are documented per release.
   already judges by 3.1.0 (for example a Greek VAT identifier with EL or an 0088 address that is no GLN is rejected).
 
 ### Added
+- BR-FXEXT-27 of Factur-X 1.10 (EXTENDED) on the CII syntax model: the type code of a product characteristic must be
+  a code of the list its `@listID` names (FACTUR-X, UNTDID 6313, 6063, 7143 or 7405; without `@listID` FACTUR-X or
+  6313), judged as `normalize-space()` gives it (no inner white space). Extracted from the schematron with the code
+  asserts (`tools/syntaxmodel/cii-codes.json`, `LandrixEInvoiceCIICodeRules`); `LandrixEInvoiceCheckCIICodeRule` takes
+  the identifier. `tools/rulecheck/fx-code-oracle.py` adds type code mutants for it.
 - Factur-X 1.10 cardinality asserts on the CII syntax model, generated from the schematron of the five profiles like
   the code asserts (`tools/syntaxmodel/cii-cards.json`, internal unit `LandrixEInvoiceCIICardinalityRules`): the 557
   FX-SCH-A asserts that require at most, exactly or at least n occurrences of a child or an attribute, and

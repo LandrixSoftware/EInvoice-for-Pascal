@@ -272,6 +272,72 @@ begin
   end;
 end;
 
+{ BR-FXEXT-27 (EXTENDED): the type code of a product characteristic is
+  judged by the list its @listID names, without @listID by FACTUR-X or
+  UNTDID 6313; white space at the ends does not count, inside it fails, an
+  empty value with @listID fails; an unknown @listID also fails
+  FX-SCH-A-002413. }
+procedure TestListID;
+const
+  Path = '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/' +
+    'ram:SpecifiedTradeProduct/ram:ApplicableProductCharacteristic/ram:TypeCode';
+var
+  CII: TLandrixCIIInvoice;
+  D: TLandrixEInvoiceDiagnostics;
+  Characteristic: TLandrixCIIProductCharacteristic;
+
+  function Judge(const AValue, AListID: string): string;
+  begin
+    Characteristic.TypeCode.Value := TLandrixEInvoiceString(AValue);
+    Characteristic.TypeCode.ListID := TLandrixEInvoiceString(AListID);
+    Result := Codes(CII, epr_Extended, D);
+  end;
+
+begin
+  D := TLandrixEInvoiceDiagnostics.Create;
+  CII := MappedCII(epr_Extended);
+  try
+    Characteristic := CII.SupplyChainTradeTransaction.IncludedSupplyChainTradeLineItem[0].SpecifiedTradeProduct.
+      ApplicableProductCharacteristic.Add;
+    Characteristic.Description := 'Colour';
+    Characteristic.Value := 'red';
+    CheckEqualsStr('', Judge('COLOR_TEXT', ''), 'FACTUR-X code without @listID');
+    CheckEqualsStr('', Judge('AAA', ''), 'UNTDID 6313 code without @listID');
+    CheckEqualsStr('', Judge('COLOR_TEXT', 'FACTUR-X'), 'FACTUR-X code');
+    CheckEqualsStr('', Judge('AAA', '6313'), 'UNTDID 6313 code');
+    CheckEqualsStr('', Judge('1', '6063'), 'UNTDID 6063 code');
+    CheckEqualsStr('', Judge('BJ', '7143'), 'UNTDID 7143 code');
+    CheckEqualsStr('', Judge('CA', '7405'), 'UNTDID 7405 code');
+    CheckEqualsStr('', Judge(' AAA'#10, ''), 'white space at the ends');
+    CheckEqualsStr('BR-FXEXT-27', Judge('X9X', ''), 'no list has it');
+    CheckEqualsInvoiceStr(Path, D[0].Path, 'path');
+    Check(D[0].Severity = eds_Error, 'error');
+    Check(Pos('without @listID', string(D[0].Message)) > 0, 'message: ' + string(D[0].Message));
+    CheckEqualsStr('BR-FXEXT-27', Judge('AAA', 'FACTUR-X'), 'a 6313 code is no FACTUR-X code');
+    CheckEqualsStr('BR-FXEXT-27', Judge('COLOR_TEXT', '6313'), 'a FACTUR-X code is no 6313 code');
+    CheckEqualsStr('BR-FXEXT-27', Judge('AAA', '6063'), 'not in 6063');
+    CheckEqualsStr('BR-FXEXT-27', Judge('CA', '7143'), 'a 7405 code is no 7143 code');
+    CheckEqualsStr('BR-FXEXT-27', Judge('BJ', '7405'), 'a 7143 code is no 7405 code');
+    Check(Pos('''7405''', string(D[0].Message)) > 0, 'list in the message: ' + string(D[0].Message));
+    CheckEqualsStr('BR-FXEXT-27', Judge('aaa', ''), 'case sensitive');
+    CheckEqualsStr('BR-FXEXT-27', Judge('AA A', ''), 'white space inside');
+    Check(Pos('white space', string(D[0].Message)) > 0, 'message: ' + string(D[0].Message));
+    CheckEqualsStr('BR-FXEXT-27', Judge('', '6063'), 'empty value with @listID');
+    CheckEqualsStr('BR-FXEXT-27 FX-SCH-A-002413', Judge('AAA', '9999'), 'unknown @listID');
+    CheckEqualsStr('', Judge('', ''), 'no type code');
+    Judge('X9X', '');
+    { EN16931 reports only BT-24 of EXTENDED (FX-SCH-A-000556) }
+    CheckEqualsStr('FX-SCH-A-000556', Codes(CII, epr_EN16931, D), 'EXTENDED only');
+    D.Clear;
+    Check(not LandrixEInvoiceCheckCIICodeRule(CII, epr_Extended, 'BR-FXEXT-27', D), 'rule violated');
+    CheckEqualsStr('BR-FXEXT-27', RulesOf(D), 'only this rule');
+    Check(LandrixEInvoiceCheckCIICodeRule(CII, epr_EN16931, 'BR-FXEXT-27', nil), 'other profile');
+  finally
+    CII.Free;
+    D.Free;
+  end;
+end;
+
 { LandrixEInvoiceCheckCII and the facade (Check of a CII model or of an
   invoice for Factur-X) report the violations; eio_NoRuleCheck leaves them
   out. }
@@ -314,6 +380,7 @@ begin
   RegisterTest('CIICodeRules.Values', TestValues);
   RegisterTest('CIICodeRules.Conditions', TestConditions);
   RegisterTest('CIICodeRules.Rule', TestRule);
+  RegisterTest('CIICodeRules.ListID', TestListID);
   RegisterTest('CIICodeRules.Integration', TestIntegration);
 end;
 

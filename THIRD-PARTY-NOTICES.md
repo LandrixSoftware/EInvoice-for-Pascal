@@ -78,7 +78,8 @@ The table itself is not part of this repository.
 `tools/syntaxmodel/cii-codes.json` and the unit generated from it
 (`source/LandrixEInvoiceCIICodeRules.pas`) contain the code checks of the Factur-X 1.10.0
 schematron of the five profiles (assert identifiers FX-SCH-A-..., their context paths and the
-code lists of the code data bases `FACTUR-X_<profile>_codedb.xml`);
+code lists of the code data bases `FACTUR-X_<profile>_codedb.xml`, and the code lists of
+BR-FXEXT-27 from the schematron itself);
 `tools/syntaxmodel/cii-cards.json` and the unit generated from it
 (`source/LandrixEInvoiceCIICardinalityRules.pas`) contain its cardinality checks (assert
 identifiers, context paths, conditions and limits). They are extracted by

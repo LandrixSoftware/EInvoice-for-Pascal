@@ -34,8 +34,12 @@
   type code 130, 50 or 916, @listID, the VAT total in the invoice or VAT
   accounting currency) are evaluated as there, and as there a VAT total in
   a currency that is both is judged by the invoice currency rule only (the
-  first matching rule of a pattern fires). The other FX-SCH-A asserts
-  (cardinality, required attributes) are not part of this unit.
+  first matching rule of a pattern fires). BR-FXEXT-27 (EXTENDED) takes
+  the code list of a product characteristic's type code from its @listID
+  (FACTUR-X, UNTDID 6313, 6063, 7143 or 7405; without it FACTUR-X or 6313)
+  and judges the value as normalize-space() gives it: no inner white space,
+  an empty value fails. The cardinality asserts are in
+  LandrixEInvoiceCIICardinalityRules.
 
   DE: Die Codepruefungen des Factur-X-Schematrons (FX-SCH-A-..., 375
   Asserts der Profile MINIMUM bis EXTENDED, jede Kennung gehoert zu einem
@@ -47,8 +51,12 @@
   916, @listID, der Steuerbetrag in Rechnungs- oder Steuerwaehrung) werden
   wie dort ausgewertet, und wie dort zaehlt fuer einen Steuerbetrag in einer
   Waehrung, die beides ist, nur die Regel der Rechnungswaehrung (es feuert
-  die erste passende Regel eines Patterns). Die uebrigen FX-SCH-A-Asserts (Kardinalitaet,
-  Pflichtattribute) gehoeren nicht zu dieser Unit. }
+  die erste passende Regel eines Patterns). BR-FXEXT-27 (EXTENDED) nimmt
+  die Codeliste des Typcodes eines Produktmerkmals aus seinem @listID
+  (FACTUR-X, UNTDID 6313, 6063, 7143 oder 7405; ohne ihn FACTUR-X oder
+  6313) und beurteilt den Wert, wie normalize-space() ihn liefert: kein
+  innerer Leerraum, ein leerer Wert scheitert. Die Kardinalitaets-Asserts
+  stehen in LandrixEInvoiceCIICardinalityRules. }
 
 { API: internal. May change in any release; use the facade LandrixEInvoice
   or the stable units instead.
@@ -79,14 +87,15 @@ uses
 function LandrixEInvoiceCheckCIICodes(AInvoice: TLandrixCIIInvoice; AProfile: TLandrixEInvoiceProfile;
   ADiagnostics: TLandrixEInvoiceDiagnostics): Integer;
 
-{ Checks the one code assert ARuleID (e.g. 'FX-SCH-A-000555'). True if it
-  holds or belongs to another profile than AProfile; otherwise False and
-  its violations in ADiagnostics (nil: discarded). An unknown identifier
-  raises ELandrixEInvoiceError.
-  DE: Prueft den einen Code-Assert ARuleID (z. B. 'FX-SCH-A-000555'). True,
-  wenn er erfuellt ist oder zu einem anderen Profil als AProfile gehoert;
-  sonst False und seine Verstoesse in ADiagnostics (nil: verworfen). Eine
-  unbekannte Kennung loest ELandrixEInvoiceError aus. }
+{ Checks the one code assert ARuleID (e.g. 'FX-SCH-A-000555' or
+  'BR-FXEXT-27'). True if it holds or belongs to another profile than
+  AProfile; otherwise False and its violations in ADiagnostics (nil:
+  discarded). An unknown identifier raises ELandrixEInvoiceError.
+  DE: Prueft den einen Code-Assert ARuleID (z. B. 'FX-SCH-A-000555' oder
+  'BR-FXEXT-27'). True, wenn er erfuellt ist oder zu einem anderen Profil
+  als AProfile gehoert; sonst False und seine Verstoesse in ADiagnostics
+  (nil: verworfen). Eine unbekannte Kennung loest ELandrixEInvoiceError
+  aus. }
 function LandrixEInvoiceCheckCIICodeRule(AInvoice: TLandrixCIIInvoice; AProfile: TLandrixEInvoiceProfile;
   const ARuleID: TLandrixEInvoiceString; ADiagnostics: TLandrixEInvoiceDiagnostics): Boolean;
 
@@ -118,6 +127,22 @@ type
   TCodeList = record
     First: Integer;
     Count: Integer;
+  end;
+
+  { a rule that takes the code list from @listID (BR-FXEXT-27): the code
+    must be in the list of one of Choices[First..Last] whose ListID is the
+    attribute ('': no attribute) }
+  TListIDRule = record
+    ID: string;
+    Profiles: set of TLandrixEInvoiceProfile;
+    Key: string;
+    First: Integer;
+    Last: Integer;
+  end;
+
+  TListIDChoice = record
+    ListID: string;
+    List: Integer;
   end;
 const
   Rules: array[0..374] of TCodeRule = (
@@ -905,7 +930,7 @@ const
      First: 373; Last: 374)
   );
 
-  Lists: array[0..42] of TCodeList = (
+  Lists: array[0..46] of TCodeList = (
     (First: 0; Count: 1),
     (First: 1; Count: 62),
     (First: 63; Count: 2),
@@ -948,10 +973,30 @@ const
     (First: 6626; Count: 119),
     (First: 6745; Count: 3),
     (First: 6748; Count: 2),
-    (First: 6750; Count: 5)
+    (First: 6750; Count: 5),
+    (First: 6755; Count: 23),
+    (First: 6778; Count: 292),
+    (First: 7070; Count: 534),
+    (First: 7604; Count: 99)
   );
 
-  Codes: array[0..6754] of string = (
+  ListIDRules: array[0..0] of TListIDRule = (
+    (ID: 'BR-FXEXT-27'; Profiles: [epr_Extended];
+     Key: '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedTradeProduct/ram:ApplicableProductCharacteristic/ram:TypeCode';
+     First: 0; Last: 6)
+  );
+
+  Choices: array[0..6] of TListIDChoice = (
+    (ListID: ''; List: 43),
+    (ListID: 'FACTUR-X'; List: 43),
+    (ListID: ''; List: 44),
+    (ListID: '6313'; List: 44),
+    (ListID: '6063'; List: 45),
+    (ListID: '7143'; List: 26),
+    (ListID: '7405'; List: 46)
+  );
+
+  Codes: array[0..7702] of string = (
     '102', '102', '130', '202', '203', '204', '211', '218', '219', '261', '262', '295', '296', '308', '325',
     '326', '331', '380', '381', '382', '383', '384', '385', '386', '387', '388', '389', '390', '393', '394',
     '395', '396', '420', '456', '457', '458', '471', '472', '473', '500', '501', '502', '503', '527', '532',
@@ -1420,7 +1465,70 @@ const
     '6', '60', '61', '62', '63', '64', '65', '66', '67', '68', '69', '7', '70', '71', '72', '73', '74', '75',
     '76', '77', '78', '79', '8', '80', '81', '82', '83', '84', '85', '86', '87', '88', '89', '9', '90', '91',
     '92', '93', '94', '95', '96', '97', '98', '99', 'DETAIL', 'GROUP', 'INFORMATION', 'AAK', 'AAL', '6063',
-    '6313', '7143', '7405', 'FACTUR-X'
+    '6313', '7143', '7405', 'FACTUR-X', 'BEST_BEFORE_DATE', 'COLOR_TEXT', 'COMMISSION', 'DEPOSIT_SYSTEM',
+    'DEPOSIT_TYPE', 'ENERGY_CLASS', 'EXPIRATION_DATE', 'FEE', 'KIND_OF_ARTICLE', 'MATERIAL', 'METER_LOCATION',
+    'METER_NUMBER', 'ORGANIC_CONTROL_BODY', 'PACKAGING_MATERIAL', 'PACKAGING_TYPE', 'PROMOTIONAL_VARIANT',
+    'SEAL_NUMBER', 'SIZE_CODE', 'SIZE_TEXT', 'TRADING_UNIT', 'WASTE_CODE', 'WASTE_FRACTION', 'WEEE_NUMBER',
+    'A', 'AAA', 'AAB', 'AAC', 'AAD', 'AAF', 'AAG', 'AAH', 'AAI', 'AAJ', 'AAK', 'AAM', 'AAN', 'AAO', 'AAP',
+    'AAQ', 'AAR', 'AAS', 'AAT', 'AAU', 'AAV', 'AAW', 'AAX', 'AAY', 'AAZ', 'ABA', 'ABB', 'ABC', 'ABD', 'ABE',
+    'ABF', 'ABG', 'ABH', 'ABI', 'ABJ', 'ABK', 'ABL', 'ABM', 'ABN', 'ABO', 'ABP', 'ABS', 'ABT', 'ABX', 'ABY',
+    'ABZ', 'ACA', 'ACE', 'ACG', 'ACN', 'ACP', 'ACS', 'ACV', 'ACW', 'ACX', 'ADR', 'ADS', 'ADT', 'ADU', 'ADV',
+    'ADW', 'ADX', 'ADY', 'ADZ', 'AEA', 'AEB', 'AEC', 'AED', 'AEE', 'AEF', 'AEG', 'AEH', 'AEI', 'AEJ', 'AEK',
+    'AEL', 'AEM', 'AEN', 'AEO', 'AEP', 'AEQ', 'AER', 'AES', 'AET', 'AEU', 'AEV', 'AEW', 'AEX', 'AEY', 'AEZ',
+    'AF', 'AFA', 'AFB', 'AFC', 'AFD', 'AFE', 'AFF', 'AFG', 'AFH', 'AFI', 'AFJ', 'AFK', 'AFL', 'AFM', 'AFN',
+    'AFO', 'AFP', 'AFQ', 'AFR', 'AFS', 'AFT', 'AFU', 'AFV', 'AFW', 'AFX', 'B', 'BL', 'BMY', 'BMZ', 'BNA',
+    'BNB', 'BNC', 'BND', 'BNE', 'BNF', 'BNG', 'BNH', 'BNI', 'BNJ', 'BNK', 'BNL', 'BNM', 'BNN', 'BNO', 'BNP',
+    'BNQ', 'BNR', 'BNS', 'BNT', 'BNU', 'BNV', 'BNW', 'BNX', 'BNY', 'BNZ', 'BR', 'BRA', 'BRB', 'BRC', 'BRD',
+    'BRE', 'BRF', 'BRG', 'BRH', 'BRI', 'BRJ', 'BRK', 'BRL', 'BRM', 'BRN', 'BRO', 'BRP', 'BRQ', 'BRR', 'BRS',
+    'BRT', 'BRU', 'BRV', 'BS', 'BSW', 'BSX', 'BSY', 'BSZ', 'BTA', 'BTB', 'BTC', 'BTD', 'BTE', 'BTF', 'BTG',
+    'BTH', 'BTI', 'BTJ', 'BTK', 'BTL', 'BTM', 'BW', 'CHN', 'CHO', 'CM', 'CT', 'CV', 'CZ', 'D', 'DI', 'DL',
+    'DN', 'DP', 'DR', 'DS', 'DW', 'E', 'EA', 'F', 'FI', 'FL', 'FN', 'FV', 'GG', 'GW', 'HF', 'HM', 'HT', 'IB',
+    'ID', 'L', 'LM', 'LN', 'LND', 'M', 'MO', 'MW', 'N', 'OD', 'PRS', 'PTN', 'RA', 'RF', 'RJ', 'RMW', 'RP',
+    'RUN', 'RY', 'SQ', 'T', 'TC', 'TH', 'TN', 'TT', 'VGM', 'VH', 'VW', 'WA', 'WD', 'WM', 'WU', 'XH', 'XQ',
+    'XZ', 'YS', 'ZAL', 'ZAS', 'ZB', 'ZBI', 'ZC', 'ZCA', 'ZCB', 'ZCE', 'ZCL', 'ZCO', 'ZCR', 'ZCU', 'ZFE',
+    'ZFS', 'ZGE', 'ZH', 'ZK', 'ZMG', 'ZMN', 'ZMO', 'ZN', 'ZNA', 'ZNB', 'ZNI', 'ZO', 'ZP', 'ZPB', 'ZS', 'ZSB',
+    'ZSE', 'ZSI', 'ZSL', 'ZSN', 'ZTA', 'ZTE', 'ZTI', 'ZV', 'ZW', 'ZWA', 'ZZN', 'ZZR', 'ZZZ', '1', '10', '100',
+    '101', '102', '103', '104', '105', '106', '107', '108', '109', '11', '110', '111', '112', '113', '114',
+    '115', '116', '117', '118', '119', '12', '120', '121', '122', '123', '124', '125', '126', '127', '128',
+    '129', '13', '130', '131', '132', '133', '134', '135', '136', '137', '138', '139', '14', '140', '141',
+    '142', '143', '144', '145', '146', '147', '148', '149', '15', '150', '151', '152', '153', '154', '155',
+    '156', '157', '158', '159', '16', '160', '161', '162', '163', '164', '165', '166', '167', '168', '169',
+    '17', '170', '171', '172', '173', '174', '175', '176', '177', '178', '179', '18', '180', '181', '182',
+    '183', '184', '185', '186', '187', '188', '189', '19', '190', '191', '192', '193', '194', '195', '196',
+    '197', '199', '2', '20', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '21',
+    '210', '211', '212', '213', '214', '215', '216', '217', '218', '219', '22', '220', '221', '222', '223',
+    '224', '225', '226', '227', '228', '229', '23', '230', '231', '232', '233', '234', '235', '236', '237',
+    '238', '239', '24', '240', '241', '242', '243', '244', '245', '246', '247', '248', '249', '25', '250',
+    '251', '252', '253', '254', '255', '256', '257', '258', '259', '26', '260', '261', '262', '263', '264',
+    '265', '266', '267', '268', '269', '27', '270', '271', '272', '273', '274', '275', '276', '277', '278',
+    '279', '28', '280', '281', '282', '283', '284', '285', '286', '287', '288', '289', '29', '290', '291',
+    '292', '293', '294', '295', '296', '297', '298', '299', '3', '30', '300', '301', '302', '303', '304',
+    '305', '306', '307', '308', '309', '31', '310', '311', '312', '313', '314', '315', '316', '317', '318',
+    '319', '32', '320', '321', '322', '323', '324', '325', '326', '327', '328', '329', '33', '330', '331',
+    '332', '333', '334', '335', '336', '337', '338', '339', '34', '340', '341', '342', '343', '344', '345',
+    '346', '347', '348', '349', '35', '350', '351', '352', '353', '354', '355', '356', '357', '358', '359',
+    '36', '360', '361', '362', '363', '364', '365', '366', '367', '368', '369', '37', '370', '371', '372',
+    '373', '374', '375', '376', '377', '378', '379', '38', '380', '381', '382', '383', '384', '385', '386',
+    '387', '388', '389', '39', '390', '391', '392', '393', '394', '395', '396', '397', '398', '399', '4',
+    '40', '400', '401', '402', '403', '404', '405', '406', '407', '408', '409', '41', '410', '411', '412',
+    '413', '414', '415', '416', '417', '418', '419', '42', '420', '421', '422', '423', '424', '425', '426',
+    '427', '428', '429', '43', '430', '431', '432', '433', '434', '435', '436', '437', '438', '439', '44',
+    '440', '441', '442', '443', '444', '445', '446', '447', '448', '449', '45', '450', '451', '452', '453',
+    '454', '455', '456', '457', '458', '459', '46', '460', '461', '462', '463', '464', '465', '466', '467',
+    '468', '469', '47', '470', '471', '472', '473', '474', '475', '476', '477', '478', '479', '48', '480',
+    '481', '482', '483', '484', '485', '486', '487', '488', '489', '49', '490', '491', '492', '493', '494',
+    '495', '496', '497', '498', '499', '5', '50', '500', '501', '502', '503', '504', '505', '506', '507',
+    '508', '509', '51', '510', '511', '512', '513', '514', '515', '516', '517', '518', '519', '52', '520',
+    '521', '522', '523', '524', '525', '526', '527', '528', '529', '53', '530', '531', '532', '533', '534',
+    '54', '55', '56', '57', '58', '59', '6', '60', '61', '62', '63', '64', '65', '66', '67', '68', '69', '7',
+    '70', '71', '72', '73', '74', '75', '76', '77', '78', '79', '8', '80', '81', '82', '83', '84', '85', '86',
+    '87', '88', '89', '9', '90', '91', '92', '93', '94', '95', '96', '97', '98', '99', 'ZZZ', 'AA', 'AB',
+    'AC', 'AD', 'AE', 'AF', 'AG', 'AH', 'AI', 'AJ', 'AK', 'AL', 'AM', 'AN', 'AO', 'AP', 'AQ', 'AR', 'AS',
+    'AT', 'AU', 'AV', 'AW', 'AX', 'AY', 'AZ', 'BA', 'BB', 'BC', 'BD', 'BE', 'BF', 'BG', 'BH', 'BI', 'BK',
+    'BL', 'BM', 'BN', 'BO', 'BP', 'BQ', 'BR', 'BS', 'BT', 'BU', 'BV', 'BW', 'BX', 'BY', 'BZ', 'CA', 'CB',
+    'CC', 'CD', 'CE', 'CF', 'CG', 'CH', 'CI', 'CJ', 'CK', 'CL', 'CM', 'CN', 'CO', 'CP', 'CQ', 'CR', 'CS',
+    'CT', 'CU', 'CV', 'CW', 'CX', 'CY', 'CZ', 'DA', 'DB', 'DC', 'DD', 'EE', 'EF', 'EG', 'EH', 'EI', 'EM',
+    'IL', 'ML', 'PN', 'SC', 'VV', 'VW', 'VX', 'VY', 'VZ', 'WA', 'WB', 'ZZZ'
   );
 
 function ProfileName(AProfile: TLandrixEInvoiceProfile): string;
@@ -1498,6 +1606,19 @@ begin
   Result := False;
 end;
 
+{ white space inside a value normalize-space() has trimmed (blank, tab, CR,
+  LF) }
+function HasXmlSpace(const S: TLandrixEInvoiceString): Boolean;
+var
+  I: Integer;
+begin
+  Result := True;
+  for I := 1 to Length(S) do
+    if (S[I] = ' ') or (S[I] = #9) or (S[I] = #10) or (S[I] = #13) then
+      Exit;
+  Result := False;
+end;
+
 type
   TCIICodeChecker = class(TObject)
   private
@@ -1514,6 +1635,7 @@ type
     FTaxCurrency: TLandrixEInvoiceString;
     function Holds(AConditions: TCodeConditions; const AValue, AListID: TLandrixEInvoiceString): Boolean;
     procedure Value(const AKey, AValue, AListID: TLandrixEInvoiceString);
+    procedure ListIDValue(const AKey, AValue, AListID: TLandrixEInvoiceString);
     procedure CheckAdvancePayment(AObject: TLandrixCIIAdvancePayment; const APath: TLandrixEInvoiceString);
     procedure CheckDocumentContextParameter(AObject: TLandrixCIIDocumentContextParameter; const APath: TLandrixEInvoiceString);
     procedure CheckDocumentLineDocument(AObject: TLandrixCIIDocumentLineDocument; const APath: TLandrixEInvoiceString);
@@ -1600,6 +1722,53 @@ begin
         ''' is not in the code list of Factur-X ' + TLandrixEInvoiceString(ProfileName(FProfile)));
       Item.Severity := eds_Error;
       Item.RuleID := TLandrixEInvoiceString(Rules[I].ID);
+    end;
+  end;
+end;
+
+{ BR-FXEXT-27: the value as normalize-space() gives it must have no inner
+  white space and be in the list @listID names (without @listID: FACTUR-X
+  or UNTDID 6313); an empty value fails
+  DE: BR-FXEXT-27: der Wert, wie normalize-space() ihn liefert, darf keinen
+  inneren Leerraum haben und muss in der Liste stehen, die @listID nennt
+  (ohne @listID: FACTUR-X oder UNTDID 6313); ein leerer Wert scheitert }
+procedure TCIICodeChecker.ListIDValue(const AKey, AValue, AListID: TLandrixEInvoiceString);
+var
+  I, J: Integer;
+  Code: TLandrixEInvoiceString;
+  Ok: Boolean;
+  Item: TLandrixEInvoiceDiagnostic;
+  Text: TLandrixEInvoiceString;
+begin
+  Code := LandrixEInvoiceTrimXml(AValue);
+  for I := Low(ListIDRules) to High(ListIDRules) do
+  begin
+    if (TLandrixEInvoiceString(ListIDRules[I].Key) <> AKey) or not (FProfile in ListIDRules[I].Profiles) or
+       ((FRuleID <> '') and (TLandrixEInvoiceString(ListIDRules[I].ID) <> FRuleID)) then
+      Continue;
+    Ok := False;
+    if not HasXmlSpace(Code) then
+      for J := ListIDRules[I].First to ListIDRules[I].Last do
+        if (TLandrixEInvoiceString(Choices[J].ListID) = AListID) and Listed(Choices[J].List, Code) then
+        begin
+          Ok := True;
+          Break;
+        end;
+    if Ok then
+      Continue;
+    Inc(FCount);
+    if FDiagnostics <> nil then
+    begin
+      if HasXmlSpace(Code) then
+        Text := '''' + AValue + ''' contains white space'
+      else if AListID = '' then
+        Text := '''' + AValue + ''' without @listID is neither a FACTUR-X nor an UNTDID 6313 code'
+      else
+        Text := '''' + AValue + ''' is not a code of the list @listID ''' + AListID + ''' names';
+      Item := FDiagnostics.AddDiagnostic(edk_RuleViolation, AKey, 0, 0, 0, Text + ' (Factur-X ' +
+        TLandrixEInvoiceString(ProfileName(FProfile)) + ')');
+      Item.Severity := eds_Error;
+      Item.RuleID := TLandrixEInvoiceString(ListIDRules[I].ID);
     end;
   end;
 end;
@@ -1864,6 +2033,8 @@ end;
 
 procedure TCIICodeChecker.CheckProductCharacteristic(AObject: TLandrixCIIProductCharacteristic; const APath: TLandrixEInvoiceString);
 begin
+  if not (LandrixEInvoiceIsBlank(AObject.TypeCode.Value) and (AObject.TypeCode.ListID = '') and (AObject.TypeCode.ListVersionID = '')) then
+    ListIDValue(APath + '/ram:TypeCode', AObject.TypeCode.Value, AObject.TypeCode.ListID);
   if AObject.TypeCode.ListID <> '' then
     Value(APath + '/ram:TypeCode/@listID', AObject.TypeCode.ListID, '');
 end;
@@ -2184,7 +2355,13 @@ begin
   while (I <= High(Rules)) and (TLandrixEInvoiceString(Rules[I].ID) <> ARuleID) do
     Inc(I);
   if I > High(Rules) then
-    raise ELandrixEInvoiceError.Create('LandrixEInvoiceCheckCIICodeRule: unknown rule ' + string(ARuleID));
+  begin
+    I := Low(ListIDRules);
+    while (I <= High(ListIDRules)) and (TLandrixEInvoiceString(ListIDRules[I].ID) <> ARuleID) do
+      Inc(I);
+    if I > High(ListIDRules) then
+      raise ELandrixEInvoiceError.Create('LandrixEInvoiceCheckCIICodeRule: unknown rule ' + string(ARuleID));
+  end;
   Result := RunChecker(AInvoice, AProfile, ARuleID, ADiagnostics) = 0;
 end;
 

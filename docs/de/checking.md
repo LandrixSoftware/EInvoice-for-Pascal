@@ -32,7 +32,7 @@ Fehler, bei denen `SaveTo*` verweigern würde. Überladungen gibt es für die dr
   eigenen Regelstand (BR-IG-..., BR-IP-..., BR-FXEXT-IG-01,
   BR-FXEXT-IP-01; BR-CO-25 ab BASIC WL als Warnung; BR-50 und BR-61 auch ganz ohne Konto).
   `CheckRule` mit einer Kennung eines anderen Regelstands liefert True (gilt nicht).
-- Für Factur-X die Codeprüfungen des Factur-X-Schematrons (FX-SCH-A-...) auf dem
+- Für Factur-X die Codeprüfungen des Factur-X-Schematrons (FX-SCH-A-..., BR-FXEXT-27) auf dem
   CII-Syntaxmodell, wie es geschrieben wird, auch für ein CII-Modell, das Sie `Check` oder
   `SaveTo*` direkt übergeben, und ebenso seine Kardinalitätsprüfungen (FX-SCH-A-..., BR-FXEXT-13
   und BR-FXEXT-14).
@@ -111,6 +111,15 @@ Zuschlags (Kennzeichen `false` oder `true`), das Schema, der MIME-Code, die Art 
 Datumsformat eines Referenzdokuments mit Art 130, 50 oder 916, die Währung eines Steuerbetrags,
 die der Rechnungs- oder Steuerwährung entspricht (eine Währung, die beides ist, zählt nur für die
 Rechnungswährung, weil das Schematron die erste passende Regel anwendet).
+BR-FXEXT-27 (EXTENDED) nimmt die Liste für den Typcode eines Produktmerkmals aus seinem
+`@listID`: FACTUR-X, UNTDID 6313, 6063, 7143 oder 7405; ohne `@listID` ein FACTUR-X- oder
+6313-Code. Wie das Schematron übergeht sie Leerraum an beiden Enden; Leerraum im Wert und ein
+leerer Wert (ein Element, das nur wegen seiner Attribute geschrieben wird) scheitern. Ein
+unbekannter `@listID` verletzt zusätzlich FX-SCH-A-002413. Das CII-Modell unterscheidet ein leeres
+Attribut oder Element nicht von einem fehlenden: in einem gelesenen Dokument zählt ein leeres
+`listID=""` als kein `@listID`, und ein leeres `<ram:TypeCode/>` ohne Attribute wird nicht geprüft
+(der Writer schreibt beides nicht). Die Abbildung aus
+`TLandrixInvoice` schreibt keinen solchen Typcode.
 (Die interne Unit `LandrixEInvoiceCIICodeRules` hält die Tabelle; ihr
 `LandrixEInvoiceCheckCIICodeRule` prüft eine einzelne Kennung.)
 

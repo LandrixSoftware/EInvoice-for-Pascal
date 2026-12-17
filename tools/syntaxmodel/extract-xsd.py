@@ -17,6 +17,9 @@ CII codes: the code checks of the Factur-X schematron of the five profiles
 code list, written to cii-codes.json. Only the context predicates listed in
 CODE_CONDITIONS are supported, and an assert that uses the codedb in any other
 form stops the extraction.
+BR-FXEXT-27, which takes the code list from @listID (lists written out in its
+test), goes to listid_rules of the same file; a test of another form stops the
+extraction.
 
 UBL: only the children named in the positive list ubl-positive.json are
 kept (type -> child elements); order, cardinality and types come from the
@@ -518,6 +521,56 @@ def exclusive(a, b):
     return False
 
 
+# business rules of the Factur-X schematron that check a code against the list
+# its @listID names, with their relative context and the one CII path it selects
+# (gen-syntaxmodel.py checks that the model has no other)
+LISTID_BUSINESS = {
+    "BR-FXEXT-27": ("//ram:ApplicableProductCharacteristic/ram:TypeCode",
+                    CII_ROOT + "/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/"
+                    "ram:SpecifiedTradeProduct/ram:ApplicableProductCharacteristic/ram:TypeCode"),
+}
+
+
+def parse_listid_test(stem, aid, test):
+    """[[listID ('' = none), codes]] of a test "not(contains(normalize-space(.),
+    ' ')) and ((cond and contains(' codes ', concat(' ', normalize-space(.),
+    ' '))) or ...)" where cond is "(not(@listID) or @listID = 'X')" or
+    "@listID = 'X'"; anything else stops the extraction."""
+    # the lists before white space is collapsed: codes separated by single blanks
+    for raw in re.findall(r"contains\('([^']*)'", test):
+        if raw != " " and not re.fullmatch(r" [^\s]+( [^\s]+)* ", raw):
+            fail("%s: %s: a list is not single-spaced" % (stem, aid))
+    t = re.sub(r"\s+", " ", test).strip()
+    head = "not(contains(normalize-space(.), ' ')) and ( "
+    if not t.startswith(head) or not t.endswith(" )"):
+        fail("%s: unsupported test of %s" % (stem, aid))
+    body = t[len(head):-2]
+    alt_re = re.compile(r"\((\(not\(@listID\) or @listID = '([\w-]+)'\)|@listID = '([\w-]+)') and "
+                        r"contains\(' ([^']*) ', concat\(' ', normalize-space\(\.\), ' '\)\)\)")
+    choices = []
+    pos = 0
+    while True:
+        mm = alt_re.match(body, pos)
+        if not mm:
+            fail("%s: unsupported alternative in %s at %d" % (stem, aid, pos))
+        listid = mm.group(2) or mm.group(3)
+        codes = mm.group(4).split(" ")
+        if any(not c for c in codes) or " ".join(codes) != mm.group(4):
+            fail("%s: %s: the list of %s is not single-spaced" % (stem, aid, listid))
+        if any(any(ord(ch) > 126 or ord(ch) < 33 for ch in c) for c in codes):
+            fail("%s: %s: a code of %s outside printable ASCII" % (stem, aid, listid))
+        if mm.group(2):
+            choices.append(["", sorted(set(codes))])
+        choices.append([listid, sorted(set(codes))])
+        pos = mm.end()
+        if pos == len(body):
+            break
+        if not body.startswith(" or ", pos):
+            fail("%s: unsupported test of %s at %d" % (stem, aid, pos))
+        pos += 4
+    return choices
+
+
 def extract_codes(files, entry):
     """{profiles, lists, rules}: rules [profile, assert id, key, [[condition,
     element path]], list index] sorted by key, profile and id; the key is the
@@ -532,6 +585,7 @@ def extract_codes(files, entry):
     lists = []
     list_index = {}
     rules = []
+    listid_rules = {}
     test_re = re.compile(r"string-length\(\$(\w+)\)=0 or document\('([^']+)'\)/codedb/cl\[@id=(\d+)\]"
                          r"/enumeration\[@value=\$(\w+)\]")
     known = dict(CODE_CONDITIONS)
@@ -553,6 +607,24 @@ def extract_codes(files, entry):
                 lets = dict((l.get("name"), l.get("value")) for l in rule.findall(SCH + "let"))
                 for a in rule.findall(SCH + "assert"):
                     test = a.get("test")
+                    if a.get("id") in LISTID_BUSINESS:
+                        aid = a.get("id")
+                        if context != LISTID_BUSINESS[aid][0]:
+                            fail("%s: assert %s has the context %s" % (stem, aid, context))
+                        if pattern.findall(SCH + "rule")[0] is not rule:
+                            fail("%s: assert %s is not in the first rule of its pattern" % (stem, aid))
+                        if a.get("flag") != "fatal":
+                            fail("%s: assert %s has flag %s" % (stem, aid, a.get("flag")))
+                        # the lists get their index after those of the code asserts
+                        row = [aid, [profile], LISTID_BUSINESS[aid][1], parse_listid_test(stem, aid, test)]
+                        prev = listid_rules.get(aid)
+                        if prev is None:
+                            listid_rules[aid] = row
+                        elif prev[2:] != row[2:]:
+                            fail("assert %s differs between profiles" % aid)
+                        else:
+                            prev[1].append(profile)
+                        continue
                     if "codedb" not in test:
                         continue
                     mm = test_re.fullmatch(test)
@@ -599,7 +671,17 @@ def extract_codes(files, entry):
     ids = [r[1] for r in rules]
     if len(ids) != len(set(ids)):
         fail("an assert id occurs twice")
-    return {"source": entry["title"], "profiles": order, "lists": lists, "rules": rules}
+    if sorted(listid_rules) != sorted(LISTID_BUSINESS):
+        fail("not found: %s" % ", ".join(sorted(set(LISTID_BUSINESS) - set(listid_rules))))
+    for row in listid_rules.values():
+        for choice in row[3]:
+            t = tuple(choice[1])
+            if t not in list_index:
+                list_index[t] = len(lists)
+                lists.append(choice[1])
+            choice[1] = list_index[t]
+    return {"source": entry["title"], "profiles": order, "lists": lists, "rules": rules,
+            "listid_rules": [listid_rules[k] for k in sorted(listid_rules)]}
 
 
 # context and count predicates of the cardinality asserts -> condition name

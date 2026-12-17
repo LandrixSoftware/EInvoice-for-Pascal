@@ -64,7 +64,7 @@ would write. Each family is compared with an official reference:
 |---|---|---|
 | all EN 16931 targets | BR-01 to BR-65 (except those the writers always meet, see [Checking](docs/checking.md)), BR-CO-..., the VAT category rules BR-S-... to BR-AG-... (Factur-X 1.10 and Peppol BIS 3.1.0: BR-IG-..., BR-IP-...) | KoSIT XRechnung test suite |
 | XRechnung 3.0 | BR-DE-..., BR-DEX-09, the code lists BR-CL-01 to BR-CL-26 (with the extension BR-DEX-01, BR-DEX-04 to BR-DEX-08), the PEPPOL-EN16931 rules of its schematron | KoSIT XRechnung test suite |
-| ZUGFeRD 2.6 / Factur-X 1.10 | the EN 16931 rules per profile, BR-FXEXT-... (EXTENDED), the 375 code asserts and the 557 cardinality asserts FX-SCH-A-...; BR-FX-02 and BR-FX-07 of the specification (no schematron) | KoSIT validator on the ZUGFeRD examples and mutants (the two specification rules: tests only) |
+| ZUGFeRD 2.6 / Factur-X 1.10 | the EN 16931 rules per profile, BR-FXEXT-... (EXTENDED), the 375 code asserts and the 557 cardinality asserts FX-SCH-A-..., BR-FXEXT-27 (code list by `@listID`); BR-FX-02 and BR-FX-07 of the specification (no schematron) | KoSIT validator on the ZUGFeRD examples and mutants (the two specification rules: tests only) |
 | Peppol BIS 3.1.0 | the whole Peppol schematron: PEPPOL-EN16931-..., PEPPOL-COMMON-... (identifier check digits), the national rules of DE, DK, GR, IS, IT, NL, NO, SE and SK | OpenPEPPOL unit tests |
 
 In all about 380 rule identifiers and the 932 Factur-X code and cardinality asserts. The check does not replace

@@ -30,7 +30,7 @@ Errors := TLandrixEInvoice.Check(Invoice, Target, [], Diagnostics);
   prefix EL of Greece, so an EL VAT identifier violates it there), Factur-X 1.10 its own rule set (BR-IG-..., BR-IP-..., BR-FXEXT-IG-01,
   BR-FXEXT-IP-01; BR-CO-25 a warning from BASIC WL on; BR-50 and BR-61 also without any account).
   `CheckRule` with an identifier of another rule set returns True (does not apply).
-- For Factur-X, the code checks of the Factur-X Schematron (FX-SCH-A-...) on the CII syntax
+- For Factur-X, the code checks of the Factur-X Schematron (FX-SCH-A-..., BR-FXEXT-27) on the CII syntax
   model as it is written, also for a CII model you pass to `Check` or `SaveTo*` directly, and
   its cardinality checks (FX-SCH-A-..., BR-FXEXT-13 and BR-FXEXT-14) the same way.
 - Everything the mapping reports: content the target or its Factur-X profile cannot hold
@@ -103,6 +103,14 @@ of an allowance or a charge (charge indicator `false` or `true`), the scheme, MI
 code or date format of a referenced document with type code 130, 50 or 916, the currency of a
 VAT total that equals the invoice or VAT accounting currency (a currency that is both counts for
 the invoice currency only, because the Schematron fires the first matching rule).
+BR-FXEXT-27 (EXTENDED) takes the list for the type code of a product characteristic from its
+`@listID`: FACTUR-X, UNTDID 6313, 6063, 7143 or 7405; without `@listID` a FACTUR-X or 6313 code.
+As the Schematron does, it ignores white space at both ends; white space inside the value and an
+empty value (an element written only for its attributes) fail. An unknown `@listID` also fails
+FX-SCH-A-002413. The CII model does not tell an empty attribute or element from a missing one: in
+a document read, an empty `listID=""` counts as no `@listID` and an empty `<ram:TypeCode/>` without
+attributes is not checked (the writer writes neither).
+The mapping from `TLandrixInvoice` writes no such type code.
 (The internal unit `LandrixEInvoiceCIICodeRules` holds the table; its
 `LandrixEInvoiceCheckCIICodeRule` checks a single identifier.)
 
