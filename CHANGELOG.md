@@ -16,7 +16,7 @@ Supported invoice standards are documented per release.
   older releases are still read.
 - The CII syntax model is generated from the Factur-X 1.10 EXTENDED schema:
   `TLandrixCIILineTradeAgreement.GrossPriceProductTradePrice` and `NetPriceProductTradePrice` are lists
-  (`TLandrixCIITradePriceList`, at most 3 each, not checked) with the new `TLandrixCIITradePrice.TypeCode` (BT-X-617,
+  (`TLandrixCIITradePriceList`, at most 3 each, see the cardinality asserts) with the new `TLandrixCIITradePrice.TypeCode` (BT-X-617,
   BT-X-618); `TLandrixCIILineTradeSettlement.InvoiceReferencedDocument` is a list; new are
   `TLandrixCIILineTradeAgreement.EffectiveNetProductTradePrice` and `TLandrixCIITradeTax.GrandTotalAmount`. The
   mapping to `TLandrixInvoice` takes the price without type code and reports typed prices as not mapped.
@@ -31,6 +31,18 @@ Supported invoice standards are documented per release.
   already judges by 3.1.0 (for example a Greek VAT identifier with EL or an 0088 address that is no GLN is rejected).
 
 ### Added
+- Factur-X 1.10 cardinality asserts on the CII syntax model, generated from the schematron of the five profiles like
+  the code asserts (`tools/syntaxmodel/cii-cards.json`, internal unit `LandrixEInvoiceCIICardinalityRules`): the 557
+  FX-SCH-A asserts that require at most, exactly or at least n occurrences of a child or an attribute, and
+  BR-FXEXT-13 and BR-FXEXT-14 (EXTENDED: at most one gross and one net price without type code). 396 of them can
+  fail on the model (the others concern elements it holds once at most, that their own context condition
+  requires or that are the only child of an optional object) and are checked with the conditions of the
+  schematron (allowance or charge, document type code, VAT identifier scheme, VAT total currency), counting what the
+  CII writer writes. Writing, `Check`, `LandrixEInvoiceCheckCII` and reading with `eio_CheckOnRead` run them (not
+  with `eio_NoRuleCheck`). An upper bound is an `edk_RuleViolation`; a missing element or attribute the writer
+  already reports (`edk_MissingElement`, from the Factur-X field table) gets the identifier in `RuleID` instead of a
+  second entry, the others are rule violations of their own. Oracle: `tools/rulecheck/fx-card-oracle.py` (KoSIT on
+  the CII examples and on mutants within the schema of each profile; `CIICodeProbe -cards`).
 - PDF checker: BR-HYBRID-19 and BR-HYBRID-20 of Factur-X 1.10 on the other embedded files. BR-HYBRID-19: a format
   not in chapter 6.4 (PDF, TXT, GIF, TIFF, JPG, CSV, XML, JSON, XLS, XLSX, ODS), taken from the content, is a warning
   (PNG images, for example, also in the official ZUGFeRD 2.6 examples); a missing MIME type, or one that contradicts
@@ -78,6 +90,8 @@ Supported invoice standards are documented per release.
   the case.
 
 ### Changed
+- `TLandrixEInvoiceDiagnostic.RuleID` is also set on an `edk_MissingElement` of the CII writer when a Factur-X
+  cardinality assert requires the element (e.g. FX-SCH-A-000030 for a buyer without name), after the rule check ran.
 - PDF checker: the severities of the hybrid rules follow Factur-X 1.10 (annex 4.g). BR-HYBRID-16 (new, error): no, a
   second or an unreadable invoice XML (no embedded file stream, not decodable, empty, not well-formed), reported under
   BR-HYBRID-12 before. BR-HYBRID-12 (the embedding method: name tree, `/AF`, `/Type`, `/F`, `/UF`, MIME type) is a

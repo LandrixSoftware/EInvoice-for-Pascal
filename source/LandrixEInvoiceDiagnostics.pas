@@ -149,10 +149,13 @@ type
     { English message. DE: Meldungstext (englisch). }
     Message: TLandrixEInvoiceString;
     { Identifier of the violated rule (edk_RuleViolation, e.g. BR-DE-15 or
-      LX-CC-04); '' for the other kinds. Rule identifiers are stable.
+      LX-CC-04; also an edk_MissingElement of the CII writer when a
+      Factur-X cardinality assert requires the element, e.g.
+      FX-SCH-A-000019); '' otherwise. Rule identifiers are stable.
       DE: Kennung der verletzten Regel (edk_RuleViolation, z. B. BR-DE-15
-      oder LX-CC-04); '' bei den anderen Arten. Regelkennungen sind
-      stabil. }
+      oder LX-CC-04; auch ein edk_MissingElement des CII-Writers, wenn ein
+      Factur-X-Kardinalitaets-Assert das Element verlangt, z. B.
+      FX-SCH-A-000019); sonst ''. Regelkennungen sind stabil. }
     RuleID: TLandrixEInvoiceString;
     { Rule check and calculation of the invoice model: the business terms
       the entry is about, e.g. 'BT-106, BT-131'; '' otherwise.

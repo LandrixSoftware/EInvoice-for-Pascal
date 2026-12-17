@@ -199,11 +199,15 @@ function LandrixEInvoiceCheckRule(AInvoice: TLandrixInvoice; const ASpec: TLandr
   Factur-X profile does not allow is an error (edk_NotAllowed,
   LandrixEInvoiceCheckCIIProfile; the model is not changed), and so is a
   code the code asserts of the Factur-X profile reject (edk_RuleViolation
-  with the FX-SCH-A identifier, LandrixEInvoiceCheckCIICodes). Adds these
-  and the writer's diagnostics (edk_MissingElement and others) to
-  ADiagnostics (nil: discarded) and returns the number with severity
-  eds_Error. A parent that exists only through such content can also
-  report its required children. ASpec must not be a UBL specification
+  with the FX-SCH-A identifier, LandrixEInvoiceCheckCIICodes) and a child
+  that occurs more often than the cardinality asserts allow
+  (LandrixEInvoiceCheckCIICardinality; a missing element the writer
+  reports gets the identifier of the assert that requires it, one the
+  writer does not report is an edk_RuleViolation). Adds these and the
+  writer's diagnostics (edk_MissingElement and others) to ADiagnostics
+  (nil: discarded) and returns the number with severity eds_Error. A
+  parent that exists only through such content can also report its
+  required children. ASpec must not be a UBL specification
   (ELandrixEInvoiceError).
   DE: Prueft den Pflichtinhalt eines CII-Syntaxmodells so, wie der
   CII-Writer es beim Schreiben von ACII fuer ASpec tut: was das Schema
@@ -214,9 +218,13 @@ function LandrixEInvoiceCheckRule(AInvoice: TLandrixInvoice; const ASpec: TLandr
   LandrixEInvoiceCheckCIIProfile; das Modell wird nicht geaendert), ebenso
   ein Code, den die Code-Asserts des Factur-X-Profils ablehnen
   (edk_RuleViolation mit der FX-SCH-A-Kennung,
-  LandrixEInvoiceCheckCIICodes). Fuegt diese und die Meldungen des
-  Writers (edk_MissingElement und andere) an ADiagnostics an (nil:
-  verworfen) und liefert die Anzahl mit Schwere
+  LandrixEInvoiceCheckCIICodes), und ein Kindelement, das oefter vorkommt,
+  als die Kardinalitaets-Asserts erlauben
+  (LandrixEInvoiceCheckCIICardinality; ein fehlendes Element, das der
+  Writer meldet, erhaelt die Kennung des Asserts, der es verlangt, eines,
+  das der Writer nicht meldet, ist ein edk_RuleViolation). Fuegt diese und
+  die Meldungen des Writers (edk_MissingElement und andere) an
+  ADiagnostics an (nil: verworfen) und liefert die Anzahl mit Schwere
   eds_Error. Ein Elternelement, das nur durch solchen Inhalt existiert,
   kann zusaetzlich seine Pflichtkinder melden. ASpec darf keine
   UBL-Spezifikation sein (ELandrixEInvoiceError). }
@@ -252,6 +260,7 @@ uses
   LandrixEInvoiceCIIWriter,
   LandrixEInvoiceCIIProfiles,
   LandrixEInvoiceCIICodeRules,
+  LandrixEInvoiceCIICardinalityRules,
   LandrixEInvoiceIdentifiers,
   LandrixEInvoiceCheckPeppol,
   LandrixEInvoiceSubLines,
@@ -5470,6 +5479,7 @@ var
   W: TLandrixXmlWriter;
   D, Own: TLandrixEInvoiceDiagnostics;
   I, Start: TLandrixEInvoiceListIndex;
+  WriterStart: TLandrixEInvoiceListIndex;
 begin
   if ((AKind = smk_CII) and (ASpec.Target.Syntax = esy_UBL)) or
      ((AKind <> smk_CII) and (ASpec.Target.Syntax = esy_CII)) then
@@ -5490,7 +5500,9 @@ begin
         begin
           LandrixEInvoiceCheckCIIProfile(TLandrixCIIInvoice(AModel), ASpec.Target.Profile, D);
           LandrixEInvoiceCheckCIICodes(TLandrixCIIInvoice(AModel), ASpec.Target.Profile, D);
+          WriterStart := D.Count;
           LandrixEInvoiceWriteCII(TLandrixCIIInvoice(AModel), W, D, ASpec.Target.Profile);
+          LandrixEInvoiceCheckCIICardinality(TLandrixCIIInvoice(AModel), ASpec.Target.Profile, D, WriterStart);
         end;
       smk_UBLInvoice:
         LandrixEInvoiceWriteUBLInvoice(TLandrixUBLInvoice(AModel), W, D);

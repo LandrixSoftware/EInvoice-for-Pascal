@@ -31,7 +31,8 @@ Errors := TLandrixEInvoice.Check(Invoice, Target, [], Diagnostics);
   BR-FXEXT-IP-01; BR-CO-25 a warning from BASIC WL on; BR-50 and BR-61 also without any account).
   `CheckRule` with an identifier of another rule set returns True (does not apply).
 - For Factur-X, the code checks of the Factur-X Schematron (FX-SCH-A-...) on the CII syntax
-  model as it is written, also for a CII model you pass to `Check` or `SaveTo*` directly.
+  model as it is written, also for a CII model you pass to `Check` or `SaveTo*` directly, and
+  its cardinality checks (FX-SCH-A-..., BR-FXEXT-13 and BR-FXEXT-14) the same way.
 - Everything the mapping reports: content the target or its Factur-X profile cannot hold
   (`edk_NotAllowed`), required content that is missing (`edk_MissingElement`), values that
   cannot be converted.
@@ -47,9 +48,8 @@ them on the file itself.
 The rule check predicts what the KoSIT validator would report for the written document. It
 does not replace the validator: schema and Schematron checks of the official configuration
 remain the reference, and the library runs them too, without Java
-([Validating](validation.md)). Not checked yet, among others: the other FX-SCH-A rules of the Factur-X
-Schematron (cardinality, required attributes); the decimal rules BR-DEC except BR-DEC-15, which the
-written document always meets (the writers write amounts with two decimals) but a document
+([Validating](validation.md)). Not checked yet, among others: the decimal rules BR-DEC except
+BR-DEC-15, which the written document always meets (the writers write amounts with two decimals) but a document
 as read may break, so the validator judges them there. The format rules
 BR-DE-17, BR-DE-19, BR-DE-20 (IBAN check sum), BR-DE-27, BR-DE-28 and BR-51 are checked; all of
 them are warnings except BR-51 in CII.
@@ -105,6 +105,26 @@ VAT total that equals the invoice or VAT accounting currency (a currency that is
 the invoice currency only, because the Schematron fires the first matching rule).
 (The internal unit `LandrixEInvoiceCIICodeRules` holds the table; its
 `LandrixEInvoiceCheckCIICodeRule` checks a single identifier.)
+
+The Factur-X cardinality checks (at most, exactly or at least n occurrences of a child, a
+required attribute; BR-FXEXT-13 and BR-FXEXT-14: at most one gross and one net price without
+type code in EXTENDED) count what the CII writer writes: a text that is not blank, a value
+element with content or an attribute, an object that is not empty, every list entry. An identifier belongs to
+every profile whose Schematron has it. 163 of the 559 can never fail on the syntax model, because
+it holds the element once at most, the context condition requires it or it is the only child of
+an optional object, which is written only with it; the other 396 are checked, with the conditions of the
+Schematron (allowance or charge, document type code, VAT identifier scheme VA or FC, a VAT total
+in the invoice or VAT accounting currency). An upper bound is an `edk_RuleViolation` such as
+`occurs 2 times with ram:ID/@schemeID 'VA'; Factur-X EN16931 allows at most 1`. A missing element
+or attribute is usually reported by the writer already (`edk_MissingElement`, from the Factur-X
+field table): the writer's entry for that element then gets the identifier of the assert in
+`RuleID`, so the check adds no second entry for it (the mapping from `TLandrixInvoice` may still
+report the source field of its own). Where the writer reports nothing (four lower bounds the field table
+does not have, e.g. FX-SCH-A-000408 in MINIMUM, and reading with `eio_CheckOnRead`), the lower
+bound is an `edk_RuleViolation` of its own. Several upper bounds of BASIC and EN 16931 repeat
+what the schema of the profile already forbids (two net prices, for example), so the validator
+reports a schema error there instead. (The internal unit `LandrixEInvoiceCIICardinalityRules`
+holds the table; `LandrixEInvoiceCheckCIICardinalityRule` checks a single identifier.)
 
 The rules judge the invoice as it would be written. A VAT rate the invoice does not set is 0
 and is written as 0; lines, allowances and charges of category O are written without rate.

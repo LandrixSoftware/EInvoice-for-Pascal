@@ -1,5 +1,5 @@
 {
- "source": "Factur-X 1.10.0 schematron code checks (FX-SCH-A-... against the codedb) of the five profiles, from validator-configuration-zugferd 2.6 (Apache-2.0)",
+ "source": "Factur-X 1.10.0 schematron code and cardinality checks (FX-SCH-A-...) of the five profiles, from validator-configuration-zugferd 2.6 (Apache-2.0)",
  "profiles": [
   "MINIMUM",
   "BASIC WL",

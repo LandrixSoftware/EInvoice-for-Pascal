@@ -419,6 +419,7 @@ uses
   LandrixEInvoiceSubLines,
   LandrixEInvoiceCIIProfiles,
   LandrixEInvoiceCIICodeRules,
+  LandrixEInvoiceCIICardinalityRules,
   LandrixEInvoiceCIIReader,
   LandrixEInvoiceCIIWriter,
   LandrixEInvoiceUBLReader,
@@ -607,6 +608,7 @@ var
   UBLCreditNote: TLandrixUBLCreditNote;
   Owned: TObject;
   Flat: TLandrixInvoice;
+  Start: TLandrixEInvoiceListIndex;
 begin
   Owned := nil;
   Flat := nil;
@@ -637,7 +639,15 @@ begin
             { the Factur-X code asserts judge the mapped CII model }
             if not (eio_NoRuleCheck in AOptions) then
               LandrixEInvoiceCheckCIICodes(CII, ASpec.Target.Profile, ADiagnostics);
+            Start := ADiagnostics.Count;
             LandrixEInvoiceWriteCII(CII, W, ADiagnostics, ASpec.Target.Profile);
+            { the Factur-X cardinality asserts after the writer: a missing
+              element it reported gets the assert identifier
+              DE: die Factur-X-Kardinalitaets-Asserts nach dem Writer: ein
+              fehlendes Element, das er gemeldet hat, erhaelt die Kennung
+              des Asserts }
+            if not (eio_NoRuleCheck in AOptions) then
+              LandrixEInvoiceCheckCIICardinality(CII, ASpec.Target.Profile, ADiagnostics, Start);
           end
           else if LandrixEInvoiceUBLRootFor(Invoice, ASpec) = eur_CreditNote then
           begin
@@ -663,7 +673,10 @@ begin
           LandrixEInvoiceCheckCIIProfile(CII, ASpec.Target.Profile, ADiagnostics);
           if not (eio_NoRuleCheck in AOptions) then
             LandrixEInvoiceCheckCIICodes(CII, ASpec.Target.Profile, ADiagnostics);
+          Start := ADiagnostics.Count;
           LandrixEInvoiceWriteCII(CII, W, ADiagnostics, ASpec.Target.Profile);
+          if not (eio_NoRuleCheck in AOptions) then
+            LandrixEInvoiceCheckCIICardinality(CII, ASpec.Target.Profile, ADiagnostics, Start);
         end;
       mk_UBLInvoice:
         begin
@@ -871,10 +884,16 @@ begin
   else if eio_CheckOnRead in AOptions then
   begin
     LandrixEInvoiceCheckInvoice(ADocument.FInvoice, ADocument.FInfo.Spec, D);
-    { the Factur-X code asserts, as writing runs them
-      DE: die Factur-X-Code-Asserts, wie beim Schreiben }
+    { the Factur-X code and cardinality asserts, as writing runs them
+      (without a writer run, a missing element is a rule violation)
+      DE: die Factur-X-Code- und Kardinalitaets-Asserts, wie beim
+      Schreiben (ohne Writer-Lauf ist ein fehlendes Element ein
+      Regelverstoss) }
     if ADocument.FCII <> nil then
+    begin
       LandrixEInvoiceCheckCIICodes(ADocument.FCII, ADocument.FInfo.Spec.Target.Profile, D);
+      LandrixEInvoiceCheckCIICardinality(ADocument.FCII, ADocument.FInfo.Spec.Target.Profile, D, D.Count);
+    end;
   end;
   if eio_InvoiceOnly in AOptions then
     ADocument.FreeSyntaxModel;

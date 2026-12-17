@@ -15,7 +15,7 @@
     "output": "cii.json"
   },
   "cii-codes": {
-    "title": "Factur-X 1.10.0 schematron code checks (FX-SCH-A-... against the codedb) of the five profiles, from validator-configuration-zugferd 2.6 (Apache-2.0)",
+    "title": "Factur-X 1.10.0 schematron code and cardinality checks (FX-SCH-A-...) of the five profiles, from validator-configuration-zugferd 2.6 (Apache-2.0)",
     "url": "https://github.com/LandrixSoftware/validator-configuration-zugferd/releases/download/validation-configuration-zugferd-2.6/validation-configuration-zugferd-2.6-2027-01-04.zip",
     "zip_sha256": "6bfc1cf378930b9a03d4592c5140fe35a878a96fc92704c5f62cb230f0178e44",
     "folder": "Schema/factur-x-1.10/",
@@ -38,7 +38,8 @@
       "4_Factur-X_1.10.0_EXTENDED/FACTUR-X_EXTENDED.sch": "6cdc760c824258e3e2e5591438d0ac1b68697cc91450e008594baa5403e93b82",
       "4_Factur-X_1.10.0_EXTENDED/FACTUR-X_EXTENDED_codedb.xml": "72f7acfccbf484b0f3efc1f884384309250e975fec2312a921d07299a904288a"
     },
-    "output": "cii-codes.json"
+    "output": "cii-codes.json",
+    "cards_output": "cii-cards.json"
   },
   "ubl": {
     "title": "UBL 2.1 Invoice and CreditNote schema, from the KoSIT validator configuration XRechnung 3.0.2",

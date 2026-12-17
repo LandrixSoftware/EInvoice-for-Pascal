@@ -1174,11 +1174,11 @@ type
     { ram:AdditionalReferencedDocument, repeated (created on first access).
       DE: ram:AdditionalReferencedDocument, wiederholbar (beim ersten Zugriff angelegt). }
     property AdditionalReferencedDocument: TLandrixCIIReferencedDocumentList read GetAdditionalReferencedDocument;
-    { ram:GrossPriceProductTradePrice, repeated, at most 3, not checked (created on first access).
-      DE: ram:GrossPriceProductTradePrice, wiederholbar, hoechstens 3, nicht geprueft (beim ersten Zugriff angelegt). }
+    { ram:GrossPriceProductTradePrice, repeated, at most 3, not checked by the writer (created on first access).
+      DE: ram:GrossPriceProductTradePrice, wiederholbar, hoechstens 3, vom Writer nicht geprueft (beim ersten Zugriff angelegt). }
     property GrossPriceProductTradePrice: TLandrixCIITradePriceList read GetGrossPriceProductTradePrice;
-    { ram:NetPriceProductTradePrice, repeated, at most 3, not checked (created on first access).
-      DE: ram:NetPriceProductTradePrice, wiederholbar, hoechstens 3, nicht geprueft (beim ersten Zugriff angelegt). }
+    { ram:NetPriceProductTradePrice, repeated, at most 3, not checked by the writer (created on first access).
+      DE: ram:NetPriceProductTradePrice, wiederholbar, hoechstens 3, vom Writer nicht geprueft (beim ersten Zugriff angelegt). }
     property NetPriceProductTradePrice: TLandrixCIITradePriceList read GetNetPriceProductTradePrice;
     { ram:ItemSellerTradeParty, optional (created on first access).
       DE: ram:ItemSellerTradeParty, optional (beim ersten Zugriff angelegt). }
@@ -2092,8 +2092,8 @@ type
     { ram:URIUniversalCommunication, optional (created on first access).
       DE: ram:URIUniversalCommunication, optional (beim ersten Zugriff angelegt). }
     property URIUniversalCommunication: TLandrixCIIUniversalCommunication read GetURIUniversalCommunication;
-    { ram:SpecifiedTaxRegistration, repeated, at most 2, not checked (created on first access).
-      DE: ram:SpecifiedTaxRegistration, wiederholbar, hoechstens 2, nicht geprueft (beim ersten Zugriff angelegt). }
+    { ram:SpecifiedTaxRegistration, repeated, at most 2, not checked by the writer (created on first access).
+      DE: ram:SpecifiedTaxRegistration, wiederholbar, hoechstens 2, vom Writer nicht geprueft (beim ersten Zugriff angelegt). }
     property SpecifiedTaxRegistration: TLandrixCIITaxRegistrationList read GetSpecifiedTaxRegistration;
   end;
 
@@ -2438,8 +2438,8 @@ type
       'ram:Name') in Schema-Reihenfolge an AList an; dient dazu, Inhalt
       zu melden, den eine Abbildung nicht uebernimmt. }
     procedure ListFilledChildren(AList: TLandrixEInvoiceStringList);
-    { ram:TaxTotalAmount, repeated, at most 2, not checked (created on first access).
-      DE: ram:TaxTotalAmount, wiederholbar, hoechstens 2, nicht geprueft (beim ersten Zugriff angelegt). }
+    { ram:TaxTotalAmount, repeated, at most 2, not checked by the writer (created on first access).
+      DE: ram:TaxTotalAmount, wiederholbar, hoechstens 2, vom Writer nicht geprueft (beim ersten Zugriff angelegt). }
     property TaxTotalAmount: TLandrixCIIAmountList read GetTaxTotalAmount;
   end;
 
@@ -2479,8 +2479,8 @@ type
       'ram:Name') in Schema-Reihenfolge an AList an; dient dazu, Inhalt
       zu melden, den eine Abbildung nicht uebernimmt. }
     procedure ListFilledChildren(AList: TLandrixEInvoiceStringList);
-    { ram:TaxTotalAmount, repeated, at most 2, not checked (created on first access).
-      DE: ram:TaxTotalAmount, wiederholbar, hoechstens 2, nicht geprueft (beim ersten Zugriff angelegt). }
+    { ram:TaxTotalAmount, repeated, at most 2, not checked by the writer (created on first access).
+      DE: ram:TaxTotalAmount, wiederholbar, hoechstens 2, vom Writer nicht geprueft (beim ersten Zugriff angelegt). }
     property TaxTotalAmount: TLandrixCIIAmountList read GetTaxTotalAmount;
   end;
 

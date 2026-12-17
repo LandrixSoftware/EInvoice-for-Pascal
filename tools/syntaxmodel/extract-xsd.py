@@ -602,6 +602,137 @@ def extract_codes(files, entry):
     return {"source": entry["title"], "profiles": order, "lists": lists, "rules": rules}
 
 
+# context and count predicates of the cardinality asserts -> condition name
+# (gen-syntaxmodel.py knows the same names); the code conditions are reused
+CARD_CONDITIONS = {
+    '[ram:ChargeIndicator/udt:Indicator="false"]': "Allowance",
+    '[ram:ChargeIndicator/udt:Indicator="true"]': "Charge",
+    '[ram:TypeCode="130"]': "Document130",
+    '[ram:TypeCode="50"]': "Document50",
+    '[ram:TypeCode="916"]': "Document916",
+    '[ram:ID/@schemeID="VA"]': "SchemeVA",
+    '[ram:ID/@schemeID="FC"]': "SchemeFC",
+    '[@currencyID=../../ram:InvoiceCurrencyCode]': "InvoiceCurrency",
+    '[@currencyID=../../ram:TaxCurrencyCode]': "TaxCurrency",
+    '[@currencyID=' + HEADER_SETTLEMENT + 'ram:InvoiceCurrencyCode]': "InvoiceCurrency",
+    '[@currencyID=' + HEADER_SETTLEMENT + 'ram:TaxCurrencyCode]': "TaxCurrency",
+}
+# predicates of rules without cardinality asserts that share a pattern with them
+CARD_OTHER_CONDITIONS = {
+    '[ not(ram:ChargeIndicator/udt:Indicator="false") and  not(ram:ChargeIndicator/udt:Indicator="true")]':
+        "OtherIndicator",
+    '[ not(ram:ID/@schemeID="VA") and  not(ram:ID/@schemeID="FC")]': "OtherScheme",
+    '[ not(ram:TypeCode="916") and  not(ram:TypeCode="50") and  not(ram:TypeCode="130")]': "OtherDocument",
+}
+CARD_EXCLUSIVE = EXCLUSIVE + [{"Allowance", "Charge", "OtherIndicator"},
+                              {"Document130", "Document50", "Document916", "OtherDocument"},
+                              {"SchemeVA", "SchemeFC", "OtherScheme"}]
+CARD_TESTS = {"<=": "max", "le": "max", "=": "exact", ">=": "min"}
+# predicates only on the counted child
+CARD_CHILD_CONDITIONS = {'[not(ram:TypeCode)]': "NoTypeCode"}
+# the business rules of the Factur-X schematron that are cardinality asserts,
+# with their relative context and the one CII path it selects (gen-syntaxmodel.py
+# checks that the model has no other)
+CARD_BUSINESS = {
+    "BR-FXEXT-13": ("//ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeAgreement",
+                    CII_ROOT + "/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/"
+                    "ram:SpecifiedLineTradeAgreement"),
+    "BR-FXEXT-14": ("//ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeAgreement",
+                    CII_ROOT + "/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/"
+                    "ram:SpecifiedLineTradeAgreement"),
+}
+
+
+def card_exclusive(a, b):
+    """True if no node meets both condition lists."""
+    for na, pa in a:
+        for nb, pb in b:
+            if pa == pb and na != nb and any(na in g and nb in g for g in CARD_EXCLUSIVE):
+                return True
+    return False
+
+
+def extract_cards(files, entry):
+    """{profiles, rules}: the cardinality asserts of the Factur-X schematron
+    (FX-SCH-A-... with count(child)<=n, =n, >=n or a required attribute)
+    and the business rules of CARD_BUSINESS.
+    rules [assert id, [profiles], context, [[condition, element path]],
+    kind, child, child condition, n] sorted by context, child and id; the
+    context is the CII path without predicates, the child a qualified name
+    or '@' and an attribute name, the child condition the name of the
+    predicate on the counted child (None without one); an identifier that
+    occurs in several profiles has the same content in each. As for the
+    code asserts, a rule shadowed by an earlier rule of its pattern stops
+    the extraction unless their conditions exclude each other."""
+    known = dict(CARD_CONDITIONS)
+    known.update(CARD_OTHER_CONDITIONS)
+    test_re = re.compile(r"count\((ram:\w+|udt:\w+|qdt:\w+)(\[[^\]]*\])?\)\s*(<=|=|>=| le )\s*(\d+)")
+    by_id = {}
+    order = list(entry["profiles"])
+    for profile, stem in entry["profiles"].items():
+        sch = ET.fromstring(files[stem + ".sch"])
+        for pattern in sch.iter(SCH + "pattern"):
+            earlier = []
+            for rule in pattern.findall(SCH + "rule"):
+                context = rule.get("context")
+                if context.startswith("/"):
+                    path, conditions = parse_context(context, known)
+                else:
+                    path, conditions = context, []
+                for a in rule.findall(SCH + "assert"):
+                    aid = a.get("id") or ""
+                    apath = path
+                    test = re.sub(r"\s+", " ", a.get("test")).strip()
+                    if aid in CARD_BUSINESS:
+                        if context != CARD_BUSINESS[aid][0]:
+                            fail("%s: assert %s has the context %s" % (stem, aid, context))
+                        apath = CARD_BUSINESS[aid][1]
+                    elif not aid.startswith("FX-SCH-A-") or "codedb" in test:
+                        continue
+                    if a.get("flag") != "fatal":
+                        fail("%s: cardinality assert %s has flag %s" % (stem, aid, a.get("flag")))
+                    mm = test_re.fullmatch(test)
+                    if mm:
+                        kind, child, n = CARD_TESTS[mm.group(3).strip()], mm.group(1), int(mm.group(4))
+                        child_cond = None
+                        if mm.group(2):
+                            child_cond = CARD_CONDITIONS.get(mm.group(2), CARD_CHILD_CONDITIONS.get(mm.group(2)))
+                            if child_cond is None:
+                                fail("%s: unsupported predicate in assert %s" % (stem, aid))
+                            # ../../ reaches the header settlement only from the header summation
+                            if "../.." in mm.group(2) and \
+                                    apath != HEADER_SETTLEMENT + "ram:SpecifiedTradeSettlementHeaderMonetarySummation":
+                                fail("%s: assert %s compares with ../.. below %s" % (stem, aid, apath))
+                    elif re.fullmatch(r"@\w+", test):
+                        kind, child, child_cond, n = "attr", test, None, 1
+                    else:
+                        fail("%s: unsupported assert %s: %s" % (stem, aid, test))
+                    if not apath.startswith(CII_ROOT + "/") or re.search(r"[^\w:/.-]", apath):
+                        fail("%s: unsupported context %s" % (stem, context))
+                    if any(c[0] not in CARD_CONDITIONS.values() for c in conditions):
+                        fail("%s: unsupported predicate in %s" % (stem, context))
+                    for e_path, e_conditions in earlier:
+                        if not e_path.startswith(CII_ROOT + "/") and \
+                                ("/" + apath).endswith("/" + e_path.lstrip("/")):
+                            fail("%s: assert %s may be shadowed by the rule %s" % (stem, aid, e_path))
+                        if e_path == apath and not card_exclusive(e_conditions, conditions):
+                            fail("%s: assert %s is shadowed by the rule %s" % (stem, aid, e_path))
+                    row = [aid, None, apath, sorted([list(c) for c in conditions]), kind, child, child_cond, n]
+                    prev = by_id.get(aid)
+                    if prev is None:
+                        row[1] = [profile]
+                        by_id[aid] = row
+                    elif prev[2:] != row[2:]:
+                        fail("assert %s differs between profiles" % aid)
+                    else:
+                        prev[1].append(profile)
+                earlier.append((path, conditions))
+    rules = sorted(by_id.values(), key=lambda r: (r[2], r[5], r[0]))
+    for r in rules:
+        r[1].sort(key=order.index)
+    return {"source": entry["title"], "profiles": order, "rules": rules}
+
+
 def load_positive(entry):
     return json.load(io.open(os.path.join(HERE, entry["positive_list"]), encoding="utf-8"))
 
@@ -620,7 +751,8 @@ def write_or_check(entry, data, check):
     if "types" in data:
         print("extract-xsd: wrote %s (%d types)" % (out, len(data["types"])))
     else:
-        print("extract-xsd: wrote %s (%d rules, %d lists)" % (out, len(data["rules"]), len(data["lists"])))
+        print("extract-xsd: wrote %s (%d rules%s)" % (out, len(data["rules"]),
+                                                      ", %d lists" % len(data["lists"]) if "lists" in data else ""))
     return 0
 
 
@@ -646,7 +778,10 @@ def main(argv):
     cii_entry = manifest["cii"]
     result = write_or_check(cii_entry, Schema(load_files(cii_entry), cii_entry["main"]).describe(), check)
     codes_entry = manifest["cii-codes"]
-    result = write_or_check(codes_entry, extract_codes(load_files(codes_entry), codes_entry), check) or result
+    codes_files = load_files(codes_entry)
+    result = write_or_check(codes_entry, extract_codes(codes_files, codes_entry), check) or result
+    cards_entry = dict(codes_entry, output=codes_entry["cards_output"])
+    result = write_or_check(cards_entry, extract_cards(codes_files, codes_entry), check) or result
     return write_or_check(ubl_entry, ubl.describe(), check) or result
 
 

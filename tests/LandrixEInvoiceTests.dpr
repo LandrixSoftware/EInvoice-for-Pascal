@@ -45,6 +45,7 @@ uses
   LandrixEInvoiceTestCII,
   LandrixEInvoiceTestCIIProfiles,
   LandrixEInvoiceTestCIICodeRules,
+  LandrixEInvoiceTestCIICardinalityRules,
   LandrixEInvoiceTestUBL,
   LandrixEInvoiceTestScenarioRun,
   LandrixEInvoiceTestMapCII,
@@ -88,6 +89,7 @@ begin
   LandrixEInvoiceTestCII.Register;
   LandrixEInvoiceTestCIIProfiles.Register;
   LandrixEInvoiceTestCIICodeRules.Register;
+  LandrixEInvoiceTestCIICardinalityRules.Register;
   LandrixEInvoiceTestUBL.Register;
   LandrixEInvoiceTestScenarioRun.Register;
   LandrixEInvoiceTestMapCII.Register;

@@ -34,7 +34,8 @@ Fehler, bei denen `SaveTo*` verweigern würde. Überladungen gibt es für die dr
   `CheckRule` mit einer Kennung eines anderen Regelstands liefert True (gilt nicht).
 - Für Factur-X die Codeprüfungen des Factur-X-Schematrons (FX-SCH-A-...) auf dem
   CII-Syntaxmodell, wie es geschrieben wird, auch für ein CII-Modell, das Sie `Check` oder
-  `SaveTo*` direkt übergeben.
+  `SaveTo*` direkt übergeben, und ebenso seine Kardinalitätsprüfungen (FX-SCH-A-..., BR-FXEXT-13
+  und BR-FXEXT-14).
 - Alles, was die Abbildung meldet: Inhalt, den das Ziel oder sein Factur-X-Profil nicht
   aufnehmen kann (`edk_NotAllowed`), fehlender Pflichtinhalt (`edk_MissingElement`), Werte,
   die sich nicht umwandeln lassen.
@@ -51,9 +52,8 @@ Validator sie an der Datei selbst.
 Die Regelprüfung sagt voraus, was der KoSIT-Validator für das geschriebene Dokument melden
 würde. Sie ersetzt den Validator nicht: Schema- und Schematron-Prüfung der offiziellen
 Konfiguration bleiben der Maßstab, und die Bibliothek führt sie ebenfalls aus, ohne Java
-([Validieren](validation.md)). Noch nicht geprüft werden unter anderem die übrigen
-FX-SCH-A-Regeln des Factur-X-Schematrons (Kardinalität, Pflichtattribute); die Stellenregeln BR-DEC außer
-BR-DEC-15, die das geschriebene Dokument immer einhält (die Writer schreiben Beträge mit zwei
+([Validieren](validation.md)). Noch nicht geprüft werden unter anderem die Stellenregeln
+BR-DEC außer BR-DEC-15, die das geschriebene Dokument immer einhält (die Writer schreiben Beträge mit zwei
 Nachkommastellen), ein gelesenes Dokument aber verletzen kann; dort urteilt der Validator. Die Formatregeln
 BR-DE-17, BR-DE-19, BR-DE-20 (IBAN-Prüfsumme), BR-DE-27, BR-DE-28 und BR-51 werden geprüft; bis
 auf BR-51 in CII sind alle Warnungen.
@@ -113,6 +113,27 @@ die der Rechnungs- oder Steuerwährung entspricht (eine Währung, die beides ist
 Rechnungswährung, weil das Schematron die erste passende Regel anwendet).
 (Die interne Unit `LandrixEInvoiceCIICodeRules` hält die Tabelle; ihr
 `LandrixEInvoiceCheckCIICodeRule` prüft eine einzelne Kennung.)
+
+Die Factur-X-Kardinalitätsprüfungen (höchstens, genau oder mindestens n Vorkommen eines
+Kindelements, ein Pflichtattribut; BR-FXEXT-13 und BR-FXEXT-14: höchstens ein Brutto- und ein
+Nettopreis ohne Typcode in EXTENDED) zählen, was der CII-Writer schreibt: einen Text, der nicht
+leer ist, einen Wert mit Inhalt oder Attribut, ein Objekt, das nicht leer ist, jeden
+Listeneintrag. Eine Kennung gehört zu jedem Profil, dessen Schematron sie enthält. 163 der 559
+können am Syntaxmodell nie scheitern, weil es das Element höchstens einmal hält, die
+Kontextbedingung es voraussetzt oder es das einzige Kind eines optionalen Objekts ist, das nur mit
+ihm geschrieben wird; die übrigen 396 werden geprüft, mit den Bedingungen des Schematrons (Nachlass oder Zuschlag, Dokumentart,
+Steuernummernschema VA oder FC, ein Steuerbetrag in Rechnungs- oder Steuerwährung). Eine
+Obergrenze ist ein `edk_RuleViolation` wie `occurs 2 times with ram:ID/@schemeID 'VA'; Factur-X
+EN16931 allows at most 1`. Ein fehlendes Element oder Attribut meldet meist schon der Writer
+(`edk_MissingElement`, aus der Factur-X-Feldtabelle): der Eintrag des Writers für dieses Element
+erhält dann die Kennung des Asserts in `RuleID`, die Prüfung fügt dafür keinen zweiten Eintrag an
+(die Abbildung aus `TLandrixInvoice` kann das Quellfeld noch selbst melden). Wo der Writer nichts meldet
+(vier Untergrenzen, die die Feldtabelle nicht kennt, etwa FX-SCH-A-000408 in MINIMUM, und beim
+Lesen mit `eio_CheckOnRead`), ist die Untergrenze ein eigenes `edk_RuleViolation`. Mehrere
+Obergrenzen von BASIC und EN 16931 wiederholen, was schon das Schema des Profils verbietet (zum
+Beispiel zwei Nettopreise); der Validator meldet dort stattdessen einen Schemafehler. (Die
+interne Unit `LandrixEInvoiceCIICardinalityRules` hält die Tabelle;
+`LandrixEInvoiceCheckCIICardinalityRule` prüft eine einzelne Kennung.)
 
 Die Regeln beurteilen die Rechnung so, wie sie geschrieben würde. Ein Steuersatz, den die
 Rechnung nicht setzt, ist 0 und wird als 0 geschrieben; Positionen, Nachlässe und Zuschläge
