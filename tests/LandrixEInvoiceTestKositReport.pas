@@ -23,6 +23,9 @@
   an instance of the KoSIT test suite; it is skipped without the
   visualization (addons/kosit/install-kosit.ps1 or
   addons/java-tools/install-tools.ps1) or without tests/data/local/kosit/.
+  Kosit.VisualizationFilter feeds the output filter hand-written pages
+  through the test stylesheet viz-filter/xrechnung-html.xsl (not KoSIT
+  material), independent of the installed visualization.
   The comparison with the KoSIT validator and Saxon is the job of
   tools/kosit/kosit-oracle.py (--report-input, --report). }
 
@@ -402,6 +405,135 @@ begin
   Result.Position := 0;
 end;
 
+{ The page in lower case (ASCII letters only), byte for byte. }
+function LowerPage(const AText: TLandrixXmlUtf8): AnsiString;
+var
+  I: Integer;
+begin
+  Result := '';
+  SetLength(Result, Length(AText));
+  for I := 1 to Length(AText) do
+    if (AText[I] >= 'A') and (AText[I] <= 'Z') then
+      Result[I] := AnsiChar(Ord(AText[I]) + 32)
+    else
+      Result[I] := AnsiChar(AText[I]);
+end;
+
+{ True if every onclick="..." of the page (the name in any case) is
+  'return false', show(this) or exactly downloadData('...') with an argument free of
+  quotes, backslashes and '&', and ADownloads of them are downloadData
+  calls. }
+function OnClicksSafe(const AText: TLandrixXmlUtf8; ADownloads: Integer): Boolean;
+const
+  Attr = 'onclick="';
+  Head = 'downloadData(''';
+var
+  L: AnsiString;
+  Value: TLandrixXmlUtf8;
+  I, J, K, Downloads: Integer;
+begin
+  Result := False;
+  L := LowerPage(AText);
+  Downloads := 0;
+  I := 1;
+  while I + Length(Attr) <= Length(L) do
+  begin
+    if Copy(L, I, Length(Attr)) <> Attr then
+    begin
+      Inc(I);
+      Continue;
+    end;
+    J := I + Length(Attr);
+    K := J;
+    while (K <= Length(L)) and (L[K] <> '"') do
+      Inc(K);
+    if K > Length(L) then
+      Exit;
+    Value := Copy(AText, J, K - J);
+    if (Value <> 'return false') and (Value <> 'show(this)') and (Value <> 'show(this);') then
+    begin
+      if (Copy(Value, 1, Length(Head)) <> Head) or (Copy(Value, Length(Value) - 1, 2) <> ''')') or
+        (Length(Value) < Length(Head) + 2) then
+        Exit;
+      for J := Length(Head) + 1 to Length(Value) - 2 do
+        if (Value[J] = '''') or (Value[J] = '\') or (Value[J] = '&') then
+          Exit;
+      Inc(Downloads);
+    end;
+    I := K + 1;
+  end;
+  Result := Downloads = ADownloads;
+end;
+
+{ The test stylesheet in tests/data/validator/viz-filter copies the content
+  of /page: the filter sees exactly the page ABody gives. }
+function FilteredPage(AViz: TLandrixEInvoiceKositVisualizer; const ABody: TLandrixXmlUtf8): TLandrixXmlUtf8;
+var
+  Xr, S: TMemoryStream;
+  X: TLandrixXmlUtf8;
+begin
+  X := '<?xml version="1.0" encoding="UTF-8"?><page>' + ABody + '</page>';
+  Xr := TMemoryStream.Create;
+  S := TMemoryStream.Create;
+  try
+    Xr.WriteBuffer(PAnsiChar(X)^, Length(X));
+    Xr.Position := 0;
+    AViz.WriteHtmlFromXr(Xr, S);
+    Result := StreamText(S);
+  finally
+    S.Free;
+    Xr.Free;
+  end;
+end;
+
+{ The output filter on pages a KoSIT stylesheet could write if it passed
+  values of the sender into a link or a download handler. }
+procedure TestVisualizationFilter;
+var
+  Viz: TLandrixEInvoiceKositVisualizer;
+  Page: TLandrixXmlUtf8;
+begin
+  Viz := TLandrixEInvoiceKositVisualizer.Create;
+  try
+    Viz.Folder := DataDir + 'viz-filter';
+    Page := FilteredPage(Viz, '<a id="a" href="javascript:alert(1)">x</a>');
+    Check(Contains(Page, 'id="a" href="#"'), 'javascript: link');
+    Page := FilteredPage(Viz, '<a id="a" href="JavaScript:alert(1)">x</a>');
+    Check(Contains(Page, 'id="a" href="#"'), 'JavaScript: link');
+    Page := FilteredPage(Viz, '<a id="a" href="java&#10;script:alert(1)">x</a>');
+    Check(Contains(Page, 'id="a" href="#"'), 'scheme with a line break');
+    Page := FilteredPage(Viz, '<a id="a" href="ht&#10;tps://example.org/">x</a>');
+    Check(not Contains(Page, 'id="a" href="#"') and Contains(Page, 'example.org'),
+      'https with a line break kept');
+    Page := FilteredPage(Viz, '<a id="a" href="data:text/html,x">x</a>');
+    Check(Contains(Page, 'id="a" href="#"'), 'data: link');
+    Page := FilteredPage(Viz, '<a id="a" href="https://example.org/a?b=c">x</a>');
+    Check(Contains(Page, 'href="https://example.org/a?b=c"'), 'https link kept');
+    Page := FilteredPage(Viz, '<a id="a" href="#download-x">x</a>');
+    Check(Contains(Page, 'href="#download-x"'), 'fragment kept');
+    Page := FilteredPage(Viz, '<a id="a" href="#d" onClick="downloadData(''x'', ''y'', ''z'')">x</a>');
+    Check(Contains(Page, 'onClick="return false"'), 'three arguments');
+    Page := FilteredPage(Viz, '<a id="a" href="#d" onClick="downloadData(''x'');alert(1)">x</a>');
+    Check(Contains(Page, 'onClick="return false"'), 'code after the call');
+    Page := FilteredPage(Viz, '<a id="a" href="#d" onClick="downloadData(''x\'')">x</a>');
+    Check(Contains(Page, 'onClick="return false"'), 'backslash in the argument');
+    Page := FilteredPage(Viz, '<a id="a" href="#d" onClick="downloadData(''download-x'')">x</a>');
+    Check(Contains(Page, 'onClick="downloadData(''download-x'')"'), 'download handler kept');
+    Check(OnClicksSafe(Page, 1), 'download handler counted');
+    Page := FilteredPage(Viz, '<div onclick="show(this)">x</div>');
+    Check(Contains(Page, 'onclick="show(this)"'), 'other handler kept');
+    { an apostrophe in a text node does not hide the attribute after it }
+    Page := FilteredPage(Viz, '<p>it''s href=''x</p><a id="a" href="javascript:alert(1)">x</a>');
+    Check(Contains(Page, 'id="a" href="#"'), 'link after a text node');
+    { a comment is copied unchanged }
+    Page := FilteredPage(Viz, '<!-- <a href="javascript:c"> --><a id="a" href="javascript:alert(1)">x</a>');
+    Check(Contains(Page, '<!-- <a href="javascript:c"> -->'), 'comment kept');
+    Check(Contains(Page, 'id="a" href="#"'), 'link after a comment');
+  finally
+    Viz.Free;
+  end;
+end;
+
 procedure TestVisualization;
 var
   Viz: TLandrixEInvoiceKositVisualizer;
@@ -452,8 +584,7 @@ begin
       Viz.WriteHtml(Crafted, S);
       Text := StreamText(S);
       Check(not Contains(Text, 'href="javascript:'), 'no javascript: link');
-      Check(not Contains(Text, ''', ''x'');alert(1)'), 'no script in onClick');
-      Check(Contains(Text, 'return false'), 'onClick neutralized');
+      Check(OnClicksSafe(Text, 1), 'no script in onClick');
     finally
       Crafted.Free;
     end;
@@ -465,8 +596,7 @@ begin
       Viz.WriteHtml(Crafted, S);
       Text := StreamText(S);
       Check(not Contains(Text, 'href="javascript:'), 'text node: no javascript: link');
-      { the stylesheet turns spaces of the reference into '-' }
-      Check(not Contains(Text, 'downloadData(''x'',-alert(1)'), 'text node: no script in onClick');
+      Check(OnClicksSafe(Text, 1), 'text node: no script in onClick');
     finally
       Crafted.Free;
     end;
@@ -478,6 +608,7 @@ begin
       Check(Contains(Text, 'href="https://example.org/a"'), 'https link kept');
       Check(Contains(Text, 'downloadData('''), 'download link kept');
       Check(not Contains(Text, 'return false'), 'nothing neutralized');
+      Check(OnClicksSafe(Text, 1), 'the download link is safe');
     finally
       Crafted.Free;
     end;
@@ -506,6 +637,7 @@ begin
   RegisterTest('Kosit.Report', TestReport);
   RegisterTest('Kosit.ReportValidation', TestReportValidation);
   RegisterTest('Kosit.Visualization', TestVisualization);
+  RegisterTest('Kosit.VisualizationFilter', TestVisualizationFilter);
 end;
 
 end.

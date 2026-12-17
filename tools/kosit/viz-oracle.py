@@ -2,7 +2,8 @@
 """Oracle for LandrixEInvoiceKositVisualization: runs the KoSIT XRechnung
 visualization on a set of invoices twice, with the XSLT engine of LandrixXML
 (XsltProbe visualize) and with Saxon (the one inside the KoSIT validator),
-and compares the results byte for byte: the XR form (cii-xr.xsl,
+and compares the results byte for byte (identifiers from generate-id()
+numbered in order of occurrence, see number_generated_ids): the XR form (cii-xr.xsl,
 ubl-invoice-xr.xsl, ubl-creditnote-xr.xsl) and the HTML page
 (xrechnung-html.xsl), in German and English.
 
@@ -111,7 +112,27 @@ def first_difference(a, b):
     return n
 
 
-def compare(expected, actual, label, problems):
+def number_generated_ids(data):
+    """The stylesheet names download targets with generate-id(), whose
+    values XSLT leaves to the processor: each distinct 'download-<id>' that is
+    the whole value of an id attribute, a fragment link or the argument of a
+    downloadData handler is numbered in the
+    order it first occurs, so the engines compare equal when the same
+    elements share an identifier. File names and other text stay as they
+    are."""
+    seen = {}
+
+    def number(m):
+        n = seen.setdefault(m.group(2), len(seen) + 1)
+        return m.group(1) + b"download-#%d" % n
+
+    # the whole value of an id or href attribute, or the argument of the
+    # onClick handler; not data-original-ref-id or text
+    return re.sub(rb"((?<![\w-])id=\"|(?<![\w-])href=\"#|(?<![\w-])onClick=\"downloadData\(')"
+                  rb"(download-[A-Za-z0-9]+)(?=[\"'])", number, data)
+
+
+def compare(expected, actual, label, problems, html=False):
     if not os.path.isfile(expected):
         problems.append("%s: Saxon wrote no %s" % (label, os.path.basename(expected)))
         return False
@@ -120,6 +141,9 @@ def compare(expected, actual, label, problems):
         return False
     a = open(expected, "rb").read()
     b = open(actual, "rb").read()
+    if html:
+        a = number_generated_ids(a)
+        b = number_generated_ids(b)
     if a == b:
         return True
     i = first_difference(a, b)
@@ -235,7 +259,7 @@ def main():
                                label + " XR", problems)
             if not saxon_fails:
                 same_html += compare(os.path.join(html, n + ".html"), os.path.join(out, n + ".html"),
-                                     label + " HTML", problems)
+                                     label + " HTML", problems, html=True)
         print("%s: %d invoices, XR identical %d, HTML identical %d, both engines fail %d"
               % (lang, len(names), same_xr, same_html, len(both_failed)))
         for line in both_failed:

@@ -48,7 +48,7 @@ from its publisher, verifies its SHA-256 (pinned in
 | `rules/en16931-ubl.xml`, `en16931-cii.xml`, `xrechnung-ubl.xml`, `xrechnung-cii.xml` | the EN 16931 and XRechnung Schematron, compiled by LandrixXML (copied from the submodule or downloaded from the LandrixXML release) | `xrechnung` |
 | `rules/CEN-EN16931-UBL.sch`, `PEPPOL-EN16931-UBL.sch` | the Schematron of Peppol BIS Billing 3.1.0 (OpenPEPPOL, December 2026; EN 16931 rules 1.3.17 and the Peppol rules), compiled by the library when it loads them | `bis` |
 | `rules/NOTICE.md` | sources and licences of the four LandrixXML rule files (the notice of the LandrixXML folder they come from; its other sections do not apply here) | `xrechnung` |
-| `xrechnung-visualization/` | the KoSIT XRechnung visualization, release 2026-01-31; its `xsl/` folder is used ([Showing the invoice](#showing-the-invoice)) | `visualization` |
+| `xrechnung-visualization/` | the KoSIT XRechnung visualization, release 2026-12-03; its `xsl/` folder is used ([Showing the invoice](#showing-the-invoice)) | `visualization` |
 
 Why rule files: the KoSIT configurations contain the Schematron as XSLT, which the validation does
 not run (the XSLT engine serves the KoSIT report and the visualization only). Each XSLT step of a configuration is mapped to a rule file with the same rules (see
@@ -340,13 +340,16 @@ model with every field and works without files. A PDF of the invoice is not prod
 visualization makes it with Apache FOP).
 
 The visualization page is active content: it carries JavaScript (opening an attachment) and links
-whose targets come from the invoice. Two values of the stylesheet would let the sender of an
-invoice run script in the page, so the visualizer filters its output: a link to the external
-document (BT-124) with a scheme other than `http`, `https`, `mailto` or `ftp` becomes `#`, and an
-attachment link whose reference, MIME code or file name would break out of the JavaScript string
-does nothing. A regular invoice keeps the page unchanged. Show the page in a browser or web view
-anyway as content from outside: in a sandbox or with a Content Security Policy, not in the origin
-of your own application. The rendering above writes no script at all.
+whose targets come from the invoice. The stylesheet of the pinned release (2026-12-03) links the
+external document (BT-124) only for `http` and `https` and passes only a generated identifier to
+the script; MIME code and file name of an attachment are plain attributes. The visualizer also
+filters its output as a second line of defence: a link with a scheme other than `http`, `https`,
+`mailto` or `ftp` becomes `#`, and an attachment link whose script call is not exactly
+`downloadData('...')` with a plain argument does nothing (with the stylesheet of an older release,
+which passes reference, MIME code and file name to the script, the attachment links therefore do
+nothing: install the pinned release). A regular invoice keeps the page unchanged. Show the page in
+a browser or web view anyway as content from outside: in a sandbox or with a Content Security
+Policy, not in the origin of your own application. The rendering above writes no script at all.
 
 ## What to ship
 

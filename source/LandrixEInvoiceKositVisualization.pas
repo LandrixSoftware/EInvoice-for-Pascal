@@ -291,14 +291,15 @@ begin
       Result[I] := AnsiChar(Ord(Result[I]) + 32);
 end;
 
-{ The KoSIT stylesheet copies invoice values into active content: BT-124
-  (external document location) into an href, and the attachment's
-  reference, MIME code and file name into the arguments of an onClick
-  JavaScript call, where an apostrophe ends the string literal. The values
-  come from the sender of the invoice, so the page would run their script.
-  The output is filtered: an href with a scheme other than http, https,
-  mailto or ftp becomes '#', a downloadData onClick that is not exactly
-  downloadData('...', '...', '...') with plain arguments becomes
+{ The page holds active content built from invoice values: BT-124
+  (external document location) in an href, and the download of an
+  attachment in an onClick JavaScript call. The values come from the sender
+  of the invoice, so a stylesheet that copies them there unchecked would
+  let the page run their script. The output is filtered as a second line of
+  defence: an href with a scheme other than http, https, mailto or ftp
+  becomes '#', a downloadData onClick that is not exactly
+  downloadData('...') with a plain argument (the form of the pinned
+  stylesheet, which passes only a generated identifier) becomes
   'return false'. A well-formed invoice keeps the page unchanged. }
 
 function DecodeAttr(const AValue: AnsiString): AnsiString;
@@ -386,39 +387,30 @@ begin
     end;
 end;
 
-{ Exactly downloadData('a', 'b', 'c') with arguments free of quotes,
-  backslashes and control characters. }
+{ Exactly downloadData('a') with an argument free of quotes, backslashes
+  and control characters. }
 function IsSafeOnClick(const AValue: AnsiString): Boolean;
 const
   Head = 'downloadData(';
 var
-  P, K: Integer;
+  P: Integer;
 begin
   Result := False;
   if Copy(AValue, 1, Length(Head)) <> Head then
     Exit;
   P := Length(Head) + 1;
-  for K := 1 to 3 do
+  if (P > Length(AValue)) or (AValue[P] <> '''') then
+    Exit;
+  Inc(P);
+  while (P <= Length(AValue)) and (AValue[P] <> '''') do
   begin
-    if K > 1 then
-    begin
-      if Copy(AValue, P, 2) <> ', ' then
-        Exit;
-      Inc(P, 2);
-    end;
-    if (P > Length(AValue)) or (AValue[P] <> '''') then
-      Exit;
-    Inc(P);
-    while (P <= Length(AValue)) and (AValue[P] <> '''') do
-    begin
-      if (AValue[P] = '\') or (AValue[P] = '"') or (Ord(AValue[P]) < 32) then
-        Exit;
-      Inc(P);
-    end;
-    if P > Length(AValue) then
+    if (AValue[P] = '\') or (AValue[P] = '"') or (Ord(AValue[P]) < 32) then
       Exit;
     Inc(P);
   end;
+  if P > Length(AValue) then
+    Exit;
+  Inc(P);
   Result := (P = Length(AValue)) and (AValue[P] = ')');
 end;
 

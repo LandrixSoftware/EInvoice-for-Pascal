@@ -18,7 +18,7 @@
     zugferd    ZUGFeRD 2.6 / Factur-X 1.10 configuration (2027-01-04);
                it ships its own Schematron sources
     visualization
-               KoSIT XRechnung visualization (2026-01-31) for
+               KoSIT XRechnung visualization (2026-12-03) for
                LandrixEInvoiceKositVisualization; its xsl/ folder is used
 
   Without -Modules all four are installed. The target folder then holds

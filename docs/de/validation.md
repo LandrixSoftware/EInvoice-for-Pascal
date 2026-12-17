@@ -49,7 +49,7 @@ beim Herausgeber, prüft ihre SHA-256 (festgeschrieben in
 | `rules/en16931-ubl.xml`, `en16931-cii.xml`, `xrechnung-ubl.xml`, `xrechnung-cii.xml` | die Schematron von EN 16931 und XRechnung, von LandrixXML übersetzt (aus dem Submodul kopiert oder vom LandrixXML-Release geladen) | `xrechnung` |
 | `rules/CEN-EN16931-UBL.sch`, `PEPPOL-EN16931-UBL.sch` | die Schematron von Peppol BIS Billing 3.1.0 (OpenPEPPOL, Dezember 2026; EN-16931-Regeln 1.3.17 und die Peppol-Regeln), von der Bibliothek beim Laden übersetzt | `bis` |
 | `rules/NOTICE.md` | Herkunft und Lizenzen der vier LandrixXML-Regeldateien (der Hinweis des LandrixXML-Ordners, aus dem sie kommen; seine übrigen Abschnitte gelten hier nicht) | `xrechnung` |
-| `xrechnung-visualization/` | die KoSIT-XRechnung-Visualisierung, Stand 2026-01-31; benutzt wird ihr Ordner `xsl/` ([Die Rechnung anzeigen](#die-rechnung-anzeigen)) | `visualization` |
+| `xrechnung-visualization/` | die KoSIT-XRechnung-Visualisierung, Stand 2026-12-03; benutzt wird ihr Ordner `xsl/` ([Die Rechnung anzeigen](#die-rechnung-anzeigen)) | `visualization` |
 
 Warum Regeldateien: Die KoSIT-Konfigurationen enthalten die Schematron als XSLT, das die
 Validierung nicht ausführt (die XSLT-Maschine dient nur dem KoSIT-Prüfbericht und der
@@ -351,14 +351,17 @@ Modell mit jedem Feld und braucht keine Dateien. Ein PDF der Rechnung entsteht n
 Visualisierung erzeugt es mit Apache FOP).
 
 Die Seite der Visualisierung ist aktiver Inhalt: Sie enthält JavaScript (zum Öffnen eines Anhangs)
-und Links, deren Ziele aus der Rechnung stammen. Über zwei Werte des Stylesheets könnte der
-Absender einer Rechnung Skript in der Seite ausführen; deshalb filtert der Visualizer seine
-Ausgabe: Ein Link auf das externe Dokument (BT-124) mit einem anderen Schema als `http`, `https`,
-`mailto` oder `ftp` wird zu `#`, und ein Anhang-Link, dessen Referenz, MIME-Code oder Dateiname aus
-der JavaScript-Zeichenkette ausbrechen würde, bewirkt nichts. Bei einer regulären Rechnung bleibt
-die Seite unverändert. Zeigen Sie die Seite trotzdem in einem Browser oder Web-View als fremden
-Inhalt an: in einer Sandbox oder mit einer Content Security Policy, nicht im Origin der eigenen
-Anwendung. Die Darstellung oben schreibt überhaupt kein Skript.
+und Links, deren Ziele aus der Rechnung stammen. Das Stylesheet des festgelegten Stands
+(2026-12-03) verlinkt das externe Dokument (BT-124) nur bei `http` und `https` und übergibt dem
+Skript nur eine erzeugte Kennung; MIME-Code und Dateiname eines Anhangs stehen in einfachen
+Attributen. Der Visualizer filtert seine Ausgabe zusätzlich: Ein Link mit einem anderen Schema als
+`http`, `https`, `mailto` oder `ftp` wird zu `#`, und ein Anhang-Link, dessen Skriptaufruf nicht
+genau `downloadData('...')` mit einem einfachen Argument ist, bewirkt nichts (mit dem Stylesheet
+eines älteren Stands, das Referenz, MIME-Code und Dateiname an das Skript übergibt, bewirken die
+Anhang-Links daher nichts: den festgelegten Stand installieren). Bei einer regulären Rechnung
+bleibt die Seite unverändert. Zeigen Sie die Seite trotzdem in einem Browser oder Web-View als
+fremden Inhalt an: in einer Sandbox oder mit einer Content Security Policy, nicht im Origin der
+eigenen Anwendung. Die Darstellung oben schreibt überhaupt kein Skript.
 
 ## Was ausgeliefert werden muss
 

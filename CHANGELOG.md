@@ -164,6 +164,18 @@ Supported invoice standards are documented per release.
   PDF oracle and the Mustang oracle give the same results. The Temurin runtime stays at 21.0.12.1: 21.0.13 has no
   Windows ARM64 build.
 
+### Security
+- KoSIT XRechnung visualization 2026-12-03 instead of 2026-01-31 (`addons/kosit/kosit.json`, `install-kosit.ps1`,
+  `addons/java-tools/tools.json`): the new stylesheet links the external document (BT-124) only for `http` and
+  `https` and no longer copies the reference, MIME code and file name of an attachment (BT-125) into the JavaScript
+  of the page. The output filter of `LandrixEInvoiceKositVisualization` now accepts only that form
+  (`downloadData('...')` with one plain argument); with a stylesheet of an older release the attachment links do
+  nothing. Run `install-kosit.ps1` again. `viz-oracle.py` numbers the identifiers of `generate-id()` in the
+  attachment links of the HTML page in order of occurrence (XSLT leaves their values to the processor) and finds no
+  difference on the 103 documents, among them the two new test files of the release for script in BT-124 and
+  BT-125. The new stylesheet no longer lets crafted values reach the filter, so the new test
+  `Kosit.VisualizationFilter` feeds it hand-written pages through a test stylesheet of its own.
+
 ## Releases
 
 - [0.9.0-beta.3](docs/changelog/0.9.0-beta.3.md) - 2026-12-15
