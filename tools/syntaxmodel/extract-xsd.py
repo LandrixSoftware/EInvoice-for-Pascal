@@ -21,6 +21,13 @@ BR-FXEXT-27, which takes the code list from @listID (lists written out in its
 test), goes to listid_rules of the same file; a test of another form stops the
 extraction.
 
+CII cardinality: the count and required attribute asserts of the same Factur-X
+schematron (FX-SCH-A-..., BR-FXEXT-13/-14) and the CII-SR count asserts of the
+Factur-X and of the EN 16931 CII schematron (CEN validation artefacts 1.3.16,
+entry cen-cii of the manifest), written to cii-cards.json; CARD_SR_REWRITE
+turns two CII-SR asserts of another form into counts, CARD_SR_SKIP names those
+that compare values; any other test stops the extraction.
+
 UBL: only the children named in the positive list ubl-positive.json are
 kept (type -> child elements); order, cardinality and types come from the
 XSD. cbc elements are folded into their unqualified data type (udt); the
@@ -710,8 +717,16 @@ CARD_EXCLUSIVE = EXCLUSIVE + [{"Allowance", "Charge", "OtherIndicator"},
                               {"Document130", "Document50", "Document916", "OtherDocument"},
                               {"SchemeVA", "SchemeFC", "OtherScheme"}]
 CARD_TESTS = {"<=": "max", "le": "max", "=": "exact", ">=": "min"}
-# predicates only on the counted child
-CARD_CHILD_CONDITIONS = {'[not(ram:TypeCode)]': "NoTypeCode"}
+# predicates only on the counted child (the first step of a counted path);
+# the type code of a referenced document as written (=) or with white space
+# collapsed (normalize-space)
+CARD_CHILD_CONDITIONS = {
+    '[not(ram:TypeCode)]': "NoTypeCode",
+    "[ram:TypeCode='50']": "Document50",
+    "[ram:TypeCode='130']": "Document130",
+    "[normalize-space(ram:TypeCode) = '130']": "NormDocument130",
+    "[normalize-space(ram:TypeCode) = '916']": "NormDocument916",
+}
 # the business rules of the Factur-X schematron that are cardinality asserts,
 # with their relative context and the one CII path it selects (gen-syntaxmodel.py
 # checks that the model has no other)
@@ -722,6 +737,37 @@ CARD_BUSINESS = {
     "BR-FXEXT-14": ("//ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeAgreement",
                     CII_ROOT + "/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/"
                     "ram:SpecifiedLineTradeAgreement"),
+}
+# CII-SR count asserts of another form, rewritten to a count below a context:
+# id -> (test, context relative to the rule context or '//...', count test)
+CARD_SR_REWRITE = {
+    # "no country of origin or one identifier in it": at most and at least one
+    # identifier in every country of origin
+    "CII-SR-090": ("not (ram:OriginTradeCountry) or (count(ram:OriginTradeCountry/ram:ID) =1)",
+                   "ram:OriginTradeCountry", "count(ram:ID) = 1"),
+    # from the root: every header settlement (gen-syntaxmodel.py expands
+    # '//' to the paths of the model)
+    "CII-SR-469": ("count(//ram:ApplicableHeaderTradeSettlement/ram:PaymentReference) <= 1",
+                   "//ram:ApplicableHeaderTradeSettlement", "count(ram:PaymentReference) <= 1"),
+}
+# CII-SR asserts with count() that are no cardinality check, with the reason
+CARD_SR_SKIP = {
+    "CII-SR-462": "compares the values of every VAT due date type code (distinct-values)",
+    "CII-SR-467": "compares the payment means type codes; BR rule table (LandrixEInvoiceCheck)",
+    "CII-SR-468": "compares the payment means texts; BR rule table (LandrixEInvoiceCheck)",
+    "CII-SR-470": "a payment means of type 30 or 58 without an account: a value rule",
+}
+CEN = "CEN"
+# the severity the XRechnung CII scenarios of the KoSIT XRechnung configuration
+# 3.0.2 (standard, extension, CVD) give CII-SR asserts instead of their flag
+# (customLevel); fx-card-oracle.py compares it with the levels in the KoSIT
+# reports
+CEN_XRECHNUNG_LEVELS = {
+    "CII-SR-452": "error",
+    "CII-SR-453": "error",
+    "CII-SR-454": "error",
+    "CII-SR-475": "information",
+    "CII-SR-476": "information",
 }
 
 
@@ -734,85 +780,143 @@ def card_exclusive(a, b):
     return False
 
 
-def extract_cards(files, entry):
+def card_overlap(e, a):
+    """True if the contexts e and a (absolute, '//...' or relative) can
+    select the same node, predicates ignored; a relative context matches
+    like '//' before it."""
+    # predicates are dropped: the check may only report more overlaps
+    e, a = re.sub(r"\[[^\]]*\]", "", e), re.sub(r"\[[^\]]*\]", "", a)
+    e = e if e.startswith("/") else "//" + e
+    a = a if a.startswith("/") else "//" + a
+    er, ar = e.startswith("//"), a.startswith("//")
+    es, as_ = e[1:] if er else e, a[1:] if ar else a
+    if er and ar:
+        return es.endswith(as_) or as_.endswith(es)
+    if er:
+        return as_.endswith(es)
+    if ar:
+        return es.endswith(as_)
+    return e == a
+
+
+def card_rows(sch, stem, label, by_id, sr_only):
+    """Adds the cardinality asserts of one schematron to by_id (see
+    extract_cards); sr_only: only the CII-SR asserts."""
+    known = dict(CARD_CONDITIONS)
+    known.update(CARD_OTHER_CONDITIONS)
+    step = r"(?:ram|udt|qdt):\w+"
+    test_re = re.compile(r"(\(\s*)?count\((%s)(\[[^\]]*\])?(/%s)?\)\s*(<=|=|>=| le )\s*(\d+)(?(1)\s*\))" % (step, step))
+    for pattern in sch.iter(SCH + "pattern"):
+        earlier = []
+        for rule in pattern.findall(SCH + "rule"):
+            context = rule.get("context")
+            if context.startswith("/"):
+                path, conditions = parse_context(context, known)
+            else:
+                path, conditions = context, []
+            for a in rule.findall(SCH + "assert"):
+                aid = a.get("id") or ""
+                apath = path
+                test = re.sub(r"\s+", " ", a.get("test")).strip()
+                severity = a.get("flag")
+                if aid.startswith("CII-SR-"):
+                    # a rewritten assert must keep its test in every source
+                    # (checked before the count filter, so it cannot vanish)
+                    if aid in CARD_SR_REWRITE:
+                        old, sub, test = CARD_SR_REWRITE[aid]
+                        if re.sub(r"\s+", " ", a.get("test")).strip() != old:
+                            fail("%s: assert %s has another test" % (stem, aid))
+                        apath = sub if sub.startswith("//") else path + "/" + sub
+                    elif "count(" not in test or aid in CARD_SR_SKIP:
+                        continue
+                    if severity not in ("fatal", "warning"):
+                        fail("%s: assert %s has flag %s" % (stem, aid, severity))
+                elif sr_only:
+                    continue
+                elif aid in CARD_BUSINESS:
+                    if context != CARD_BUSINESS[aid][0]:
+                        fail("%s: assert %s has the context %s" % (stem, aid, context))
+                    apath = CARD_BUSINESS[aid][1]
+                elif not aid.startswith("FX-SCH-A-") or "codedb" in test:
+                    continue
+                if not aid.startswith("CII-SR-") and severity != "fatal":
+                    fail("%s: cardinality assert %s has flag %s" % (stem, aid, severity))
+                mm = test_re.fullmatch(test)
+                if mm:
+                    kind, n = CARD_TESTS[mm.group(5).strip()], int(mm.group(6))
+                    child = mm.group(2) + (mm.group(4) or "")
+                    child_cond = None
+                    if mm.group(3):
+                        child_cond = CARD_CONDITIONS.get(mm.group(3), CARD_CHILD_CONDITIONS.get(mm.group(3)))
+                        if child_cond is None:
+                            fail("%s: unsupported predicate in assert %s" % (stem, aid))
+                        # ../../ reaches the header settlement only from the header summation
+                        if "../.." in mm.group(3) and \
+                                apath != HEADER_SETTLEMENT + "ram:SpecifiedTradeSettlementHeaderMonetarySummation":
+                            fail("%s: assert %s compares with ../.. below %s" % (stem, aid, apath))
+                    if mm.group(4) and not aid.startswith("CII-SR-"):
+                        fail("%s: assert %s counts a path" % (stem, aid))
+                elif re.fullmatch(r"@\w+", test) and not aid.startswith("CII-SR-"):
+                    kind, child, child_cond, n = "attr", test, None, 1
+                else:
+                    fail("%s: unsupported assert %s: %s" % (stem, aid, test))
+                if not (apath.startswith(CII_ROOT + "/") or apath.startswith("//")) or \
+                        re.search(r"[^\w:/.-]", apath):
+                    fail("%s: unsupported context %s" % (stem, context))
+                if any(c[0] not in CARD_CONDITIONS.values() for c in conditions):
+                    fail("%s: unsupported predicate in %s" % (stem, context))
+                if apath.startswith("//") and conditions:
+                    fail("%s: assert %s: a '//' context with a predicate" % (stem, aid))
+                for e_path, e_conditions in earlier:
+                    if card_overlap(e_path, path) and \
+                            (e_path != path or not card_exclusive(e_conditions, conditions)):
+                        fail("%s: assert %s may be shadowed by the rule %s" % (stem, aid, e_path))
+                row = [aid, None, apath, sorted([list(c) for c in conditions]), kind, child, child_cond, n,
+                       severity]
+                prev = by_id.get(aid)
+                if prev is None:
+                    row[1] = [label]
+                    by_id[aid] = row
+                elif prev[2:] != row[2:]:
+                    fail("assert %s differs between %s and %s" % (aid, prev[1][0], label))
+                else:
+                    prev[1].append(label)
+            earlier.append((path, conditions))
+
+
+def extract_cards(files, entry, cen_files, cen_entry):
     """{profiles, rules}: the cardinality asserts of the Factur-X schematron
-    (FX-SCH-A-... with count(child)<=n, =n, >=n or a required attribute)
-    and the business rules of CARD_BUSINESS.
+    (FX-SCH-A-... with count(child)<=n, =n, >=n or a required attribute),
+    the business rules of CARD_BUSINESS and the CII-SR count asserts of
+    the Factur-X and of the CEN schematron (label CEN; also in Factur-X
+    with the same content).
     rules [assert id, [profiles], context, [[condition, element path]],
-    kind, child, child condition, n] sorted by context, child and id; the
-    context is the CII path without predicates, the child a qualified name
-    or '@' and an attribute name, the child condition the name of the
-    predicate on the counted child (None without one); an identifier that
+    kind, child, child condition, n, flag] sorted by context, child and id;
+    the context is the CII path without predicates ('//' and a path: every
+    node of the model it selects), the child a qualified name, a path of
+    two (CII-SR only) or '@' and an attribute name, the child condition the
+    name of the predicate on the counted child or the first step of its
+    path (None without one), the flag fatal or warning (cen_levels: the
+    severity XRechnung gives some CII-SR asserts instead); an identifier that
     occurs in several profiles has the same content in each. As for the
     code asserts, a rule shadowed by an earlier rule of its pattern stops
     the extraction unless their conditions exclude each other."""
-    known = dict(CARD_CONDITIONS)
-    known.update(CARD_OTHER_CONDITIONS)
-    test_re = re.compile(r"count\((ram:\w+|udt:\w+|qdt:\w+)(\[[^\]]*\])?\)\s*(<=|=|>=| le )\s*(\d+)")
     by_id = {}
     order = list(entry["profiles"])
     for profile, stem in entry["profiles"].items():
-        sch = ET.fromstring(files[stem + ".sch"])
-        for pattern in sch.iter(SCH + "pattern"):
-            earlier = []
-            for rule in pattern.findall(SCH + "rule"):
-                context = rule.get("context")
-                if context.startswith("/"):
-                    path, conditions = parse_context(context, known)
-                else:
-                    path, conditions = context, []
-                for a in rule.findall(SCH + "assert"):
-                    aid = a.get("id") or ""
-                    apath = path
-                    test = re.sub(r"\s+", " ", a.get("test")).strip()
-                    if aid in CARD_BUSINESS:
-                        if context != CARD_BUSINESS[aid][0]:
-                            fail("%s: assert %s has the context %s" % (stem, aid, context))
-                        apath = CARD_BUSINESS[aid][1]
-                    elif not aid.startswith("FX-SCH-A-") or "codedb" in test:
-                        continue
-                    if a.get("flag") != "fatal":
-                        fail("%s: cardinality assert %s has flag %s" % (stem, aid, a.get("flag")))
-                    mm = test_re.fullmatch(test)
-                    if mm:
-                        kind, child, n = CARD_TESTS[mm.group(3).strip()], mm.group(1), int(mm.group(4))
-                        child_cond = None
-                        if mm.group(2):
-                            child_cond = CARD_CONDITIONS.get(mm.group(2), CARD_CHILD_CONDITIONS.get(mm.group(2)))
-                            if child_cond is None:
-                                fail("%s: unsupported predicate in assert %s" % (stem, aid))
-                            # ../../ reaches the header settlement only from the header summation
-                            if "../.." in mm.group(2) and \
-                                    apath != HEADER_SETTLEMENT + "ram:SpecifiedTradeSettlementHeaderMonetarySummation":
-                                fail("%s: assert %s compares with ../.. below %s" % (stem, aid, apath))
-                    elif re.fullmatch(r"@\w+", test):
-                        kind, child, child_cond, n = "attr", test, None, 1
-                    else:
-                        fail("%s: unsupported assert %s: %s" % (stem, aid, test))
-                    if not apath.startswith(CII_ROOT + "/") or re.search(r"[^\w:/.-]", apath):
-                        fail("%s: unsupported context %s" % (stem, context))
-                    if any(c[0] not in CARD_CONDITIONS.values() for c in conditions):
-                        fail("%s: unsupported predicate in %s" % (stem, context))
-                    for e_path, e_conditions in earlier:
-                        if not e_path.startswith(CII_ROOT + "/") and \
-                                ("/" + apath).endswith("/" + e_path.lstrip("/")):
-                            fail("%s: assert %s may be shadowed by the rule %s" % (stem, aid, e_path))
-                        if e_path == apath and not card_exclusive(e_conditions, conditions):
-                            fail("%s: assert %s is shadowed by the rule %s" % (stem, aid, e_path))
-                    row = [aid, None, apath, sorted([list(c) for c in conditions]), kind, child, child_cond, n]
-                    prev = by_id.get(aid)
-                    if prev is None:
-                        row[1] = [profile]
-                        by_id[aid] = row
-                    elif prev[2:] != row[2:]:
-                        fail("assert %s differs between profiles" % aid)
-                    else:
-                        prev[1].append(profile)
-                earlier.append((path, conditions))
+        card_rows(ET.fromstring(files[stem + ".sch"]), stem, profile, by_id, False)
+    card_rows(ET.fromstring(cen_files[cen_entry["schematron"]]), cen_entry["schematron"], CEN, by_id, True)
+    missing = sorted(set(CARD_SR_REWRITE) - set(by_id))
+    if missing:
+        fail("not found: %s" % ", ".join(missing))
     rules = sorted(by_id.values(), key=lambda r: (r[2], r[5], r[0]))
     for r in rules:
-        r[1].sort(key=order.index)
-    return {"source": entry["title"], "profiles": order, "rules": rules}
+        r[1].sort(key=(order + [CEN]).index)
+    unknown = sorted(set(CEN_XRECHNUNG_LEVELS) - set(r[0] for r in rules if CEN in r[1]))
+    if unknown:
+        fail("CEN_XRECHNUNG_LEVELS: no CEN rule %s" % ", ".join(unknown))
+    return {"source": entry["title"] + "; " + cen_entry["title"], "profiles": order, "rules": rules,
+            "cen_levels": dict(sorted(CEN_XRECHNUNG_LEVELS.items()))}
 
 
 def load_positive(entry):
@@ -863,7 +967,9 @@ def main(argv):
     codes_files = load_files(codes_entry)
     result = write_or_check(codes_entry, extract_codes(codes_files, codes_entry), check) or result
     cards_entry = dict(codes_entry, output=codes_entry["cards_output"])
-    result = write_or_check(cards_entry, extract_cards(codes_files, codes_entry), check) or result
+    cen_entry = manifest["cen-cii"]
+    result = write_or_check(cards_entry, extract_cards(codes_files, codes_entry, load_files(cen_entry), cen_entry),
+                            check) or result
     return write_or_check(ubl_entry, ubl.describe(), check) or result
 
 

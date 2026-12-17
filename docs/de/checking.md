@@ -35,7 +35,8 @@ Fehler, bei denen `SaveTo*` verweigern würde. Überladungen gibt es für die dr
 - Für Factur-X die Codeprüfungen des Factur-X-Schematrons (FX-SCH-A-..., BR-FXEXT-27) auf dem
   CII-Syntaxmodell, wie es geschrieben wird, auch für ein CII-Modell, das Sie `Check` oder
   `SaveTo*` direkt übergeben, und ebenso seine Kardinalitätsprüfungen (FX-SCH-A-..., BR-FXEXT-13
-  und BR-FXEXT-14).
+  und BR-FXEXT-14). Für XRechnung CII ebenso die Zählregeln unter den CII-Syntaxregeln von
+  EN 16931 (CII-SR-...).
 - Alles, was die Abbildung meldet: Inhalt, den das Ziel oder sein Factur-X-Profil nicht
   aufnehmen kann (`edk_NotAllowed`), fehlender Pflichtinhalt (`edk_MissingElement`), Werte,
   die sich nicht umwandeln lassen.
@@ -143,6 +144,38 @@ Obergrenzen von BASIC und EN 16931 wiederholen, was schon das Schema des Profils
 Beispiel zwei Nettopreise); der Validator meldet dort stattdessen einen Schemafehler. (Die
 interne Unit `LandrixEInvoiceCIICardinalityRules` hält die Tabelle;
 `LandrixEInvoiceCheckCIICardinalityRule` prüft eine einzelne Kennung.)
+
+Für XRechnung CII (Regelstand CEN 1.3.16) enthält dieselbe Tabelle die Zählregeln unter den
+CII-Syntaxregeln des EN-16931-Schematrons: seine 52 `count()`-Asserts außer CII-SR-462, CII-SR-467,
+CII-SR-468 und CII-SR-470, die Werte vergleichen (CII-SR-467 und CII-SR-468 sind Regeln der
+Regelprüfung oben). 19 der 48 können am Syntaxmodell scheitern: höchstens ein Kontakt des Verkäufers
+und des Käufers (CII-SR-455, CII-SR-456), eine Zahlungsbedingung und eine Beschreibung in allen
+zusammen (CII-SR-452, CII-SR-453), ein Steuerzeitpunkt in allen Steueraufschlüsselungen zusammen
+(CII-SR-461), eine Ausschreibung (Typcode 50, CII-SR-457) und ein Rechnungsobjekt (130, CII-SR-458)
+unter den referenzierten Dokumenten im Kopf, ein Rechnungsobjekt je Position (CII-SR-474), ein Name
+und ein angehängtes Objekt in allen Dokumenten der Art 916 zusammen (CII-SR-475, CII-SR-476: eine
+Rechnung mit zwei Anhängen, die beide eine Beschreibung oder eine Datei haben, wird als Information
+gemeldet), genau ein Typcode des Dokuments (CII-SR-014), eine Spezifikationskennung (CII-SR-010), ein
+Nettopreisbetrag (CII-SR-439, CII-SR-441), genau ein Steuerelement (`ram:ApplicableTradeTax`) je
+Position (CII-SR-454), Beschreibung und Wert je Produkteigenschaft (CII-SR-069, CII-SR-072) und
+höchstens eine Bemerkung je Position (CII-SR-039, CII-SR-040). Die übrigen betreffen Elemente, die das
+Modell höchstens einmal hält oder nicht kennt. Wie im Schematron vergleichen CII-SR-457 und CII-SR-458
+den Typcode wie geschrieben, CII-SR-474 bis CII-SR-476 mit zusammengefasstem Leerraum. Die Schwere ist
+die, die die XRechnung-Konfiguration der KoSIT den Regeln gibt: fatale sind Fehler, ebenso CII-SR-452,
+CII-SR-453 und CII-SR-454, die das Schematron als Warnung kennzeichnet; CII-SR-475 und CII-SR-476 sind
+Informationen (`eds_Info`), die übrigen Warnungen `eds_Warning`. In den Factur-X-Profilen behalten die
+Regeln die Schwere des Schematrons. Nur ein Fehler übernimmt den Eintrag des Writers, nie eine Regel,
+die über einen Pfad aus zwei Elementen zählt. Eine Positionsvereinbarung oder ein anderer Kontext, den
+der Writer nicht schreibt (weil er leer ist), wird nicht geprüft, denn das Schematron hat dort keinen
+Kontext. Die Factur-X-Schematrons enthalten sechs der Regeln (CII-SR-469, CII-SR-472 bis CII-SR-476),
+die dort je Profil gelten (CII-SR-474 bis CII-SR-476 können am Modell scheitern). Die übrigen 430
+CII-SR-Asserts des EN-16931-Schematrons werden hier nicht geprüft: 428 Warnungen, davon 424
+`not(...)`-Asserts (421, dass ein Element nicht vorkommen soll, CII-SR-186 zu einem Attribut,
+CII-SR-465 und CII-SR-466, dass die Kontakte des Verkäufers oder des Käufers nicht einen Personen- und
+einen Abteilungsnamen haben sollen, auch nicht in verschiedenen Kontakten; die XRechnung-Konfiguration
+macht diese beiden zu Fehlern), und die fatalen CII-SR-046 (eine globale Kennung braucht eine
+Schema-Kennung) und CII-SR-463 (ein Nachlass oder Zuschlag braucht seinen Indikator). Der Validator
+meldet sie.
 
 Die Regeln beurteilen die Rechnung so, wie sie geschrieben würde. Ein Steuersatz, den die
 Rechnung nicht setzt, ist 0 und wird als 0 geschrieben; Positionen, Nachlässe und Zuschläge

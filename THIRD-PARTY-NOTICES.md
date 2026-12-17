@@ -90,6 +90,18 @@ See [LICENSES/Apache-2.0.txt](LICENSES/Apache-2.0.txt). The schematron and
 code data base files themselves are not part of this repository; their checksums are in
 `tools/syntaxmodel/manifest.json`.
 
+## EN 16931 CII validation artefacts
+
+`tools/syntaxmodel/cii-cards.json` and the unit generated from it
+(`source/LandrixEInvoiceCIICardinalityRules.pas`) also contain the count rules among the CII syntax
+rules of EN 16931 (assert identifiers CII-SR-..., context paths, counted elements, limits and
+severity), as the EN 16931 CII validation artefacts 1.3.16 of CEN/TC 434 implement them
+(https://github.com/ConnectingEurope/eInvoicing-EN16931, release validation-1.3.16, file
+`schematron/preprocessed/EN16931-CII-validation-preprocessed.sch`), published under the European
+Union Public Licence (EUPL) version 1.2. They are extracted by `tools/syntaxmodel/extract-xsd.py`;
+the messages are the library's own. The artefacts themselves are not part of this repository;
+their checksums are in `tools/syntaxmodel/manifest.json`.
+
 ## OASIS UBL 2.1 schema and EN 16931 UBL rules
 
 `tools/syntaxmodel/ubl.json` and the units generated from it (`source/LandrixEInvoiceUBL.pas`,

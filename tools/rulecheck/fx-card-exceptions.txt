@@ -1,0 +1,3 @@
+# Known differences of tools/rulecheck/fx-card-oracle.py: 'file<TAB>missed ID', 'file<TAB>extra ID',
+# 'file<TAB>count ID k/o' or 'file<TAB>level ID k/o', each with a reason in a comment above it; '*' in the file
+# name stands for any text. An unused line is an error.

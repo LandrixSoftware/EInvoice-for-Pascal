@@ -48,6 +48,22 @@ Supported invoice standards are documented per release.
   already reports (`edk_MissingElement`, from the Factur-X field table) gets the identifier in `RuleID` instead of a
   second entry, the others are rule violations of their own. Oracle: `tools/rulecheck/fx-card-oracle.py` (KoSIT on
   the CII examples and on mutants within the schema of each profile; `CIICodeProbe -cards`).
+- XRechnung CII: the count rules among the CII syntax rules of EN 16931 (CII-SR-..., CEN validation artefacts 1.3.16,
+  rule set `ers_CEN1316`) on the CII syntax model, in the same table and unit as the Factur-X cardinality asserts
+  (source pinned in `tools/syntaxmodel/manifest.json`, entry `cen-cii`). 48 rules: the 52 `count()` asserts without
+  CII-SR-462, -467, -468 and -470, which compare values (CII-SR-467 and -468 stay in the rule table). 19 of them can
+  fail on the model, among them at most one contact of the seller and of the buyer (CII-SR-455, -456), one payment
+  terms element with one description (CII-SR-452, -453), one tax point date (CII-SR-461), exactly one net
+  price amount per line (CII-SR-439) and exactly one VAT element per line (CII-SR-454); some count over a path of two
+  elements, some select referenced documents by their type code as written or with white space collapsed
+  (CII-SR-457, -458, -474 to -476). The severity is the one the XRechnung configuration of KoSIT gives them:
+  CII-SR-452 to -454, warnings of the schematron, are errors, CII-SR-475 and -476 information (`eds_Info`), the other
+  warnings `eds_Warning`; in the Factur-X profiles the schematron's flags apply. Only an error takes the writer's entry
+  over. The Factur-X profile schematrons contain six of them (CII-SR-469, -472 to -476), which apply there per profile;
+  CII-SR-474 to -476 can fail on the model.
+  This closes the gap for a CII syntax model you fill yourself and save as XRechnung (for example two payment terms
+  elements). `LandrixEInvoiceCheckCIICardinality` and `LandrixEInvoiceCheckCIICardinalityRule` (internal) take the
+  specification instead of the profile. `fx-card-oracle.py` adds a pass with the KoSIT XRechnung configuration.
 - PDF checker: BR-HYBRID-19 and BR-HYBRID-20 of Factur-X 1.10 on the other embedded files. BR-HYBRID-19: a format
   not in chapter 6.4 (PDF, TXT, GIF, TIFF, JPG, CSV, XML, JSON, XLS, XLSX, ODS), taken from the content, is a warning
   (PNG images, for example, also in the official ZUGFeRD 2.6 examples); a missing MIME type, or one that contradicts

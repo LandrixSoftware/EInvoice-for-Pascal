@@ -1,5 +1,5 @@
 {
- "source": "Factur-X 1.10.0 schematron code and cardinality checks (FX-SCH-A-...) of the five profiles, from validator-configuration-zugferd 2.6 (Apache-2.0)",
+ "source": "Factur-X 1.10.0 schematron code and cardinality checks (FX-SCH-A-...) of the five profiles, from validator-configuration-zugferd 2.6 (Apache-2.0); EN 16931 CII validation artefacts 1.3.16 of CEN/TC 434: the CII-SR count asserts of the preprocessed schematron (EUPL-1.2)",
  "profiles": [
   "MINIMUM",
   "BASIC WL",
@@ -8,6 +8,83 @@
   "EXTENDED"
  ],
  "rules": [
+  [
+   "CII-SR-469",
+   [
+    "BASIC WL",
+    "BASIC",
+    "EN16931",
+    "EXTENDED",
+    "CEN"
+   ],
+   "//ram:ApplicableHeaderTradeSettlement",
+   [],
+   "max",
+   "ram:PaymentReference",
+   null,
+   1,
+   "fatal"
+  ],
+  [
+   "CII-SR-440",
+   [
+    "CEN"
+   ],
+   "//ram:GrossPriceProductTradePrice/ram:AppliedTradeAllowanceCharge",
+   [],
+   "max",
+   "ram:ActualAmount",
+   null,
+   1,
+   "fatal"
+  ],
+  [
+   "CII-SR-473",
+   [
+    "BASIC WL",
+    "BASIC",
+    "EN16931",
+    "EXTENDED",
+    "CEN"
+   ],
+   "//ram:SpecifiedTradeAllowanceCharge",
+   [],
+   "max",
+   "ram:ActualAmount",
+   null,
+   1,
+   "fatal"
+  ],
+  [
+   "CII-SR-472",
+   [
+    "BASIC WL",
+    "BASIC",
+    "EN16931",
+    "EXTENDED",
+    "CEN"
+   ],
+   "//ram:SpecifiedTradeAllowanceCharge",
+   [],
+   "max",
+   "ram:CategoryTradeTax",
+   null,
+   1,
+   "fatal"
+  ],
+  [
+   "CII-SR-471",
+   [
+    "CEN"
+   ],
+   "//ram:SpecifiedTradeAllowanceCharge",
+   [],
+   "max",
+   "ram:RateApplicablePercent",
+   null,
+   1,
+   "fatal"
+  ],
   [
    "FX-SCH-A-000019",
    [
@@ -22,7 +99,8 @@
    "exact",
    "ram:ID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000315",
@@ -34,7 +112,8 @@
    "max",
    "ram:LanguageID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000630",
@@ -46,7 +125,21 @@
    "max",
    "ram:Name",
    null,
-   1
+   1,
+   "fatal"
+  ],
+  [
+   "CII-SR-014",
+   [
+    "CEN"
+   ],
+   "/rsm:CrossIndustryInvoice/rsm:ExchangedDocument",
+   [],
+   "exact",
+   "ram:TypeCode",
+   null,
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000020",
@@ -62,7 +155,8 @@
    "exact",
    "ram:TypeCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000316",
@@ -74,7 +168,8 @@
    "exact",
    "ram:CompleteDateTime",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000631",
@@ -86,7 +181,21 @@
    "attr",
    "@format",
    null,
-   1
+   1,
+   "fatal"
+  ],
+  [
+   "CII-SR-030",
+   [
+    "CEN"
+   ],
+   "/rsm:CrossIndustryInvoice/rsm:ExchangedDocument/ram:IncludedNote",
+   [],
+   "max",
+   "ram:Content",
+   null,
+   1,
+   "warning"
   ],
   [
    "FX-SCH-A-000160",
@@ -100,7 +209,8 @@
    "exact",
    "ram:Content",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000317",
@@ -112,7 +222,8 @@
    "max",
    "ram:Content",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000161",
@@ -127,7 +238,8 @@
    "max",
    "ram:SubjectCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000021",
@@ -143,7 +255,21 @@
    "attr",
    "@format",
    null,
-   1
+   1,
+   "fatal"
+  ],
+  [
+   "CII-SR-003",
+   [
+    "CEN"
+   ],
+   "/rsm:CrossIndustryInvoice/rsm:ExchangedDocumentContext",
+   [],
+   "max",
+   "ram:BusinessProcessSpecifiedDocumentContextParameter",
+   null,
+   1,
+   "warning"
   ],
   [
    "FX-SCH-A-000024",
@@ -159,7 +285,21 @@
    "max",
    "ram:BusinessProcessSpecifiedDocumentContextParameter",
    null,
-   1
+   1,
+   "fatal"
+  ],
+  [
+   "CII-SR-009",
+   [
+    "CEN"
+   ],
+   "/rsm:CrossIndustryInvoice/rsm:ExchangedDocumentContext",
+   [],
+   "exact",
+   "ram:GuidelineSpecifiedDocumentContextParameter",
+   null,
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000025",
@@ -175,7 +315,21 @@
    "exact",
    "ram:GuidelineSpecifiedDocumentContextParameter",
    null,
-   1
+   1,
+   "fatal"
+  ],
+  [
+   "CII-SR-010",
+   [
+    "CEN"
+   ],
+   "/rsm:CrossIndustryInvoice/rsm:ExchangedDocumentContext",
+   [],
+   "exact",
+   "ram:GuidelineSpecifiedDocumentContextParameter/ram:ID",
+   null,
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000406",
@@ -191,7 +345,8 @@
    "exact",
    "ram:ID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000407",
@@ -207,7 +362,8 @@
    "exact",
    "ram:ID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-002401",
@@ -223,7 +379,8 @@
    "exact",
    "ram:ApplicableHeaderTradeSettlement",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000265",
@@ -237,7 +394,64 @@
    "min",
    "ram:IncludedSupplyChainTradeLineItem",
    null,
-   1
+   1,
+   "fatal"
+  ],
+  [
+   "CII-SR-457",
+   [
+    "CEN"
+   ],
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement",
+   [],
+   "max",
+   "ram:AdditionalReferencedDocument",
+   "Document50",
+   1,
+   "warning"
+  ],
+  [
+   "CII-SR-458",
+   [
+    "CEN"
+   ],
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement",
+   [],
+   "max",
+   "ram:AdditionalReferencedDocument",
+   "Document130",
+   1,
+   "warning"
+  ],
+  [
+   "CII-SR-476",
+   [
+    "EN16931",
+    "EXTENDED",
+    "CEN"
+   ],
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement",
+   [],
+   "max",
+   "ram:AdditionalReferencedDocument/ram:AttachmentBinaryObject",
+   "NormDocument916",
+   1,
+   "warning"
+  ],
+  [
+   "CII-SR-475",
+   [
+    "EN16931",
+    "EXTENDED",
+    "CEN"
+   ],
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement",
+   [],
+   "max",
+   "ram:AdditionalReferencedDocument/ram:Name",
+   "NormDocument916",
+   1,
+   "warning"
   ],
   [
    "FX-SCH-A-000028",
@@ -253,7 +467,34 @@
    "exact",
    "ram:BuyerTradeParty",
    null,
-   1
+   1,
+   "fatal"
+  ],
+  [
+   "CII-SR-456",
+   [
+    "CEN"
+   ],
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement",
+   [],
+   "max",
+   "ram:BuyerTradeParty/ram:DefinedTradeContact",
+   null,
+   1,
+   "fatal"
+  ],
+  [
+   "CII-SR-460",
+   [
+    "CEN"
+   ],
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement",
+   [],
+   "max",
+   "ram:BuyerTradeParty/ram:URIUniversalCommunication",
+   null,
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000027",
@@ -269,7 +510,34 @@
    "exact",
    "ram:SellerTradeParty",
    null,
-   1
+   1,
+   "fatal"
+  ],
+  [
+   "CII-SR-455",
+   [
+    "CEN"
+   ],
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement",
+   [],
+   "max",
+   "ram:SellerTradeParty/ram:DefinedTradeContact",
+   null,
+   1,
+   "fatal"
+  ],
+  [
+   "CII-SR-459",
+   [
+    "CEN"
+   ],
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement",
+   [],
+   "max",
+   "ram:SellerTradeParty/ram:URIUniversalCommunication",
+   null,
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000284",
@@ -287,7 +555,8 @@
    "max",
    "ram:AttachmentBinaryObject",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000557",
@@ -305,7 +574,8 @@
    "exact",
    "ram:IssuerAssignedID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000560",
@@ -323,7 +593,8 @@
    "exact",
    "ram:IssuerAssignedID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000563",
@@ -341,7 +612,8 @@
    "exact",
    "ram:IssuerAssignedID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000283",
@@ -359,7 +631,8 @@
    "max",
    "ram:Name",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000558",
@@ -377,7 +650,8 @@
    "exact",
    "ram:TypeCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000561",
@@ -395,7 +669,8 @@
    "exact",
    "ram:TypeCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000564",
@@ -413,7 +688,8 @@
    "exact",
    "ram:TypeCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000286",
@@ -431,7 +707,8 @@
    "attr",
    "@filename",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000285",
@@ -449,7 +726,8 @@
    "attr",
    "@mimeCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000637",
@@ -466,7 +744,8 @@
    "attr",
    "@format",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000641",
@@ -483,7 +762,8 @@
    "attr",
    "@format",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000645",
@@ -500,7 +780,8 @@
    "attr",
    "@format",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000319",
@@ -512,7 +793,8 @@
    "exact",
    "ram:DeliveryTypeCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000649",
@@ -524,7 +806,8 @@
    "max",
    "ram:ID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000650",
@@ -536,7 +819,8 @@
    "exact",
    "ram:Name",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000321",
@@ -548,7 +832,8 @@
    "max",
    "ram:RoleCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000652",
@@ -560,7 +845,8 @@
    "max",
    "ram:SpecifiedTaxRegistration",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000651",
@@ -572,7 +858,8 @@
    "max",
    "ram:URIUniversalCommunication",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000653",
@@ -584,7 +871,8 @@
    "exact",
    "ram:URIID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000654",
@@ -596,7 +884,8 @@
    "exact",
    "ram:CompleteNumber",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000655",
@@ -608,7 +897,8 @@
    "exact",
    "ram:CompleteNumber",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000656",
@@ -620,7 +910,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000658",
@@ -632,7 +923,8 @@
    "exact",
    "ram:CountryID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000659",
@@ -644,7 +936,8 @@
    "max",
    "ram:CountrySubDivisionName",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000662",
@@ -656,7 +949,8 @@
    "exact",
    "ram:CountryID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000663",
@@ -668,7 +962,8 @@
    "max",
    "ram:CountrySubDivisionName",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000665",
@@ -680,7 +975,8 @@
    "exact",
    "ram:ID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000666",
@@ -692,7 +988,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000667",
@@ -704,7 +1001,8 @@
    "exact",
    "ram:URIID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000668",
@@ -716,7 +1014,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000029",
@@ -732,7 +1031,8 @@
    "exact",
    "ram:IssuerAssignedID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000670",
@@ -744,7 +1044,8 @@
    "attr",
    "@format",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000672",
@@ -756,7 +1057,8 @@
    "max",
    "ram:ID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000673",
@@ -768,7 +1070,8 @@
    "exact",
    "ram:Name",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000674",
@@ -780,7 +1083,8 @@
    "max",
    "ram:RoleCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000676",
@@ -792,7 +1096,8 @@
    "exact",
    "ram:SpecifiedTaxRegistration",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000675",
@@ -804,7 +1109,8 @@
    "max",
    "ram:URIUniversalCommunication",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000677",
@@ -816,7 +1122,8 @@
    "exact",
    "ram:URIID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000678",
@@ -828,7 +1135,8 @@
    "exact",
    "ram:CompleteNumber",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000679",
@@ -840,7 +1148,8 @@
    "exact",
    "ram:CompleteNumber",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000680",
@@ -852,7 +1161,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000682",
@@ -864,7 +1174,8 @@
    "exact",
    "ram:CountryID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000683",
@@ -876,7 +1187,8 @@
    "max",
    "ram:CountrySubDivisionName",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000686",
@@ -888,7 +1200,8 @@
    "exact",
    "ram:CountryID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000687",
@@ -900,7 +1213,8 @@
    "max",
    "ram:CountrySubDivisionName",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000689",
@@ -912,7 +1226,8 @@
    "exact",
    "ram:ID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000690",
@@ -924,7 +1239,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000691",
@@ -936,7 +1252,8 @@
    "exact",
    "ram:URIID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000692",
@@ -948,7 +1265,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000288",
@@ -960,7 +1278,8 @@
    "max",
    "ram:DefinedTradeContact",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000695",
@@ -972,7 +1291,8 @@
    "max",
    "ram:Description",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000164",
@@ -986,7 +1306,8 @@
    "max",
    "ram:GlobalID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000163",
@@ -1001,7 +1322,8 @@
    "max",
    "ram:ID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000030",
@@ -1017,7 +1339,8 @@
    "exact",
    "ram:Name",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000419",
@@ -1032,7 +1355,8 @@
    "exact",
    "ram:PostalTradeAddress",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000694",
@@ -1044,7 +1368,8 @@
    "max",
    "ram:RoleCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000166",
@@ -1059,7 +1384,8 @@
    "max",
    "ram:SpecifiedTaxRegistration",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000165",
@@ -1074,7 +1400,8 @@
    "max",
    "ram:URIUniversalCommunication",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000566",
@@ -1087,7 +1414,8 @@
    "exact",
    "ram:URIID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000696",
@@ -1099,7 +1427,8 @@
    "exact",
    "ram:CompleteNumber",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000289",
@@ -1112,7 +1441,8 @@
    "exact",
    "ram:CompleteNumber",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000420",
@@ -1127,7 +1457,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000422",
@@ -1142,7 +1473,8 @@
    "exact",
    "ram:CountryID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000167",
@@ -1157,7 +1489,8 @@
    "max",
    "ram:CountrySubDivisionName",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000408",
@@ -1169,7 +1502,8 @@
    "exact",
    "ram:ID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000700",
@@ -1181,7 +1515,8 @@
    "exact",
    "ram:CountryID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000701",
@@ -1193,7 +1528,8 @@
    "max",
    "ram:CountrySubDivisionName",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000425",
@@ -1208,7 +1544,8 @@
    "exact",
    "ram:ID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000426",
@@ -1223,7 +1560,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000168",
@@ -1238,7 +1576,8 @@
    "exact",
    "ram:URIID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000428",
@@ -1253,7 +1592,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000430",
@@ -1268,7 +1608,8 @@
    "exact",
    "ram:IssuerAssignedID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000705",
@@ -1280,7 +1621,8 @@
    "attr",
    "@format",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000708",
@@ -1292,7 +1634,8 @@
    "max",
    "ram:ID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000709",
@@ -1304,7 +1647,8 @@
    "exact",
    "ram:Name",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000710",
@@ -1316,7 +1660,8 @@
    "max",
    "ram:RoleCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000712",
@@ -1328,7 +1673,8 @@
    "max",
    "ram:SpecifiedTaxRegistration",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000711",
@@ -1340,7 +1686,8 @@
    "max",
    "ram:URIUniversalCommunication",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000713",
@@ -1352,7 +1699,8 @@
    "exact",
    "ram:URIID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000714",
@@ -1364,7 +1712,8 @@
    "exact",
    "ram:CompleteNumber",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000715",
@@ -1376,7 +1725,8 @@
    "exact",
    "ram:CompleteNumber",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000716",
@@ -1388,7 +1738,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000718",
@@ -1400,7 +1751,8 @@
    "exact",
    "ram:CountryID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000719",
@@ -1412,7 +1764,8 @@
    "max",
    "ram:CountrySubDivisionName",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000722",
@@ -1424,7 +1777,8 @@
    "exact",
    "ram:CountryID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000723",
@@ -1436,7 +1790,8 @@
    "max",
    "ram:CountrySubDivisionName",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000725",
@@ -1448,7 +1803,8 @@
    "exact",
    "ram:ID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000726",
@@ -1460,7 +1816,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000727",
@@ -1472,7 +1829,8 @@
    "exact",
    "ram:URIID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000728",
@@ -1484,7 +1842,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000730",
@@ -1496,7 +1855,8 @@
    "exact",
    "ram:IssuerAssignedID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000731",
@@ -1508,7 +1868,8 @@
    "attr",
    "@format",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000733",
@@ -1520,7 +1881,8 @@
    "max",
    "ram:ID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000734",
@@ -1532,7 +1894,8 @@
    "exact",
    "ram:Name",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000735",
@@ -1544,7 +1907,8 @@
    "max",
    "ram:RoleCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000737",
@@ -1556,7 +1920,8 @@
    "max",
    "ram:SpecifiedTaxRegistration",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000736",
@@ -1568,7 +1933,8 @@
    "max",
    "ram:URIUniversalCommunication",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000738",
@@ -1580,7 +1946,8 @@
    "exact",
    "ram:URIID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000739",
@@ -1592,7 +1959,8 @@
    "exact",
    "ram:CompleteNumber",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000740",
@@ -1604,7 +1972,8 @@
    "exact",
    "ram:CompleteNumber",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000741",
@@ -1616,7 +1985,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000743",
@@ -1628,7 +1998,8 @@
    "exact",
    "ram:CountryID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000744",
@@ -1640,7 +2011,8 @@
    "max",
    "ram:CountrySubDivisionName",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000747",
@@ -1652,7 +2024,8 @@
    "exact",
    "ram:CountryID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000748",
@@ -1664,7 +2037,8 @@
    "max",
    "ram:CountrySubDivisionName",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000750",
@@ -1676,7 +2050,8 @@
    "exact",
    "ram:ID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000751",
@@ -1688,7 +2063,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000752",
@@ -1700,7 +2076,8 @@
    "exact",
    "ram:URIID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000753",
@@ -1712,7 +2089,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000572",
@@ -1725,7 +2103,8 @@
    "exact",
    "ram:IssuerAssignedID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000755",
@@ -1737,7 +2116,8 @@
    "attr",
    "@format",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000757",
@@ -1749,7 +2129,8 @@
    "max",
    "ram:ID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000431",
@@ -1764,7 +2145,8 @@
    "exact",
    "ram:Name",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000432",
@@ -1779,7 +2161,8 @@
    "exact",
    "ram:PostalTradeAddress",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000758",
@@ -1791,7 +2174,8 @@
    "max",
    "ram:RoleCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000169",
@@ -1806,7 +2190,8 @@
    "exact",
    "ram:SpecifiedTaxRegistration",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000759",
@@ -1818,7 +2203,8 @@
    "max",
    "ram:URIUniversalCommunication",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000760",
@@ -1830,7 +2216,8 @@
    "exact",
    "ram:URIID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000761",
@@ -1842,7 +2229,8 @@
    "exact",
    "ram:CompleteNumber",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000762",
@@ -1854,7 +2242,8 @@
    "exact",
    "ram:CompleteNumber",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000763",
@@ -1866,7 +2255,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000433",
@@ -1881,7 +2271,8 @@
    "exact",
    "ram:CountryID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000434",
@@ -1896,7 +2287,8 @@
    "max",
    "ram:CountrySubDivisionName",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000767",
@@ -1908,7 +2300,8 @@
    "exact",
    "ram:CountryID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000768",
@@ -1920,7 +2313,8 @@
    "max",
    "ram:CountrySubDivisionName",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000436",
@@ -1935,7 +2329,8 @@
    "exact",
    "ram:ID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000437",
@@ -1950,7 +2345,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000771",
@@ -1962,7 +2358,8 @@
    "exact",
    "ram:URIID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000772",
@@ -1974,7 +2371,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000576",
@@ -1986,7 +2384,8 @@
    "max",
    "ram:DefinedTradeContact",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000575",
@@ -1999,7 +2398,8 @@
    "max",
    "ram:Description",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000409",
@@ -2015,7 +2415,8 @@
    "exact",
    "ram:Name",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000032",
@@ -2031,7 +2432,8 @@
    "exact",
    "ram:PostalTradeAddress",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000774",
@@ -2043,7 +2445,8 @@
    "max",
    "ram:RoleCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000033",
@@ -2059,7 +2462,8 @@
    "max",
    "ram:SpecifiedTaxRegistration",
    "SchemeVA",
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000034",
@@ -2075,7 +2479,8 @@
    "max",
    "ram:SpecifiedTaxRegistration",
    "SchemeFC",
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000439",
@@ -2090,7 +2495,8 @@
    "max",
    "ram:URIUniversalCommunication",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000577",
@@ -2103,7 +2509,8 @@
    "exact",
    "ram:URIID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000775",
@@ -2115,7 +2522,8 @@
    "exact",
    "ram:CompleteNumber",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000578",
@@ -2128,7 +2536,8 @@
    "exact",
    "ram:CompleteNumber",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000440",
@@ -2143,7 +2552,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000035",
@@ -2159,7 +2569,8 @@
    "exact",
    "ram:CountryID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000442",
@@ -2174,7 +2585,8 @@
    "max",
    "ram:CountrySubDivisionName",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000779",
@@ -2186,7 +2598,8 @@
    "exact",
    "ram:CountryID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000780",
@@ -2198,7 +2611,8 @@
    "max",
    "ram:CountrySubDivisionName",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000411",
@@ -2219,7 +2633,8 @@
    "exact",
    "ram:ID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000412",
@@ -2240,7 +2655,8 @@
    "exact",
    "ram:ID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000037",
@@ -2261,7 +2677,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000413",
@@ -2282,7 +2699,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000445",
@@ -2297,7 +2715,8 @@
    "exact",
    "ram:URIID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000446",
@@ -2312,7 +2731,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000783",
@@ -2324,7 +2744,8 @@
    "exact",
    "ram:IssuerAssignedID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000784",
@@ -2336,7 +2757,8 @@
    "attr",
    "@format",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000171",
@@ -2351,7 +2773,8 @@
    "exact",
    "ram:OccurrenceDateTime",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000448",
@@ -2366,7 +2789,8 @@
    "attr",
    "@format",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000787",
@@ -2378,7 +2802,8 @@
    "exact",
    "ram:IssuerAssignedID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000788",
@@ -2390,7 +2815,8 @@
    "attr",
    "@format",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000450",
@@ -2405,7 +2831,8 @@
    "exact",
    "ram:IssuerAssignedID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000790",
@@ -2417,7 +2844,8 @@
    "attr",
    "@format",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000584",
@@ -2430,7 +2858,8 @@
    "exact",
    "ram:IssuerAssignedID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000792",
@@ -2442,7 +2871,8 @@
    "attr",
    "@format",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000322",
@@ -2454,7 +2884,8 @@
    "exact",
    "ram:ModeCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000794",
@@ -2466,7 +2897,8 @@
    "max",
    "ram:ID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000795",
@@ -2478,7 +2910,8 @@
    "max",
    "ram:RoleCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000797",
@@ -2490,7 +2923,8 @@
    "max",
    "ram:SpecifiedTaxRegistration",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000796",
@@ -2502,7 +2936,8 @@
    "max",
    "ram:URIUniversalCommunication",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000798",
@@ -2514,7 +2949,8 @@
    "exact",
    "ram:URIID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000799",
@@ -2526,7 +2962,8 @@
    "exact",
    "ram:CompleteNumber",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000800",
@@ -2538,7 +2975,8 @@
    "exact",
    "ram:CompleteNumber",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000801",
@@ -2550,7 +2988,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000803",
@@ -2562,7 +3001,8 @@
    "exact",
    "ram:CountryID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000804",
@@ -2574,7 +3014,8 @@
    "max",
    "ram:CountrySubDivisionName",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000807",
@@ -2586,7 +3027,8 @@
    "exact",
    "ram:CountryID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000808",
@@ -2598,7 +3040,8 @@
    "max",
    "ram:CountrySubDivisionName",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000810",
@@ -2610,7 +3053,8 @@
    "exact",
    "ram:ID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000811",
@@ -2622,7 +3066,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000812",
@@ -2634,7 +3079,8 @@
    "exact",
    "ram:URIID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000813",
@@ -2646,7 +3092,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000452",
@@ -2660,7 +3107,8 @@
    "max",
    "ram:GlobalID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000451",
@@ -2675,7 +3123,8 @@
    "max",
    "ram:ID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000815",
@@ -2687,7 +3136,8 @@
    "max",
    "ram:RoleCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000817",
@@ -2699,7 +3149,8 @@
    "max",
    "ram:SpecifiedTaxRegistration",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000816",
@@ -2711,7 +3162,8 @@
    "max",
    "ram:URIUniversalCommunication",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000818",
@@ -2723,7 +3175,8 @@
    "exact",
    "ram:URIID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000819",
@@ -2735,7 +3188,8 @@
    "exact",
    "ram:CompleteNumber",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000820",
@@ -2747,7 +3201,8 @@
    "exact",
    "ram:CompleteNumber",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000453",
@@ -2762,7 +3217,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000455",
@@ -2777,7 +3233,8 @@
    "exact",
    "ram:CountryID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000456",
@@ -2792,7 +3249,8 @@
    "max",
    "ram:CountrySubDivisionName",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000824",
@@ -2804,7 +3262,8 @@
    "exact",
    "ram:CountryID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000825",
@@ -2816,7 +3275,8 @@
    "max",
    "ram:CountrySubDivisionName",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000827",
@@ -2828,7 +3288,8 @@
    "exact",
    "ram:ID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000828",
@@ -2840,7 +3301,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000829",
@@ -2852,7 +3314,8 @@
    "exact",
    "ram:URIID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000830",
@@ -2864,7 +3327,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000832",
@@ -2876,7 +3340,8 @@
    "max",
    "ram:ID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000833",
@@ -2888,7 +3353,8 @@
    "max",
    "ram:RoleCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000835",
@@ -2900,7 +3366,8 @@
    "max",
    "ram:SpecifiedTaxRegistration",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000834",
@@ -2912,7 +3379,8 @@
    "max",
    "ram:URIUniversalCommunication",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000836",
@@ -2924,7 +3392,8 @@
    "exact",
    "ram:URIID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000837",
@@ -2936,7 +3405,8 @@
    "exact",
    "ram:CompleteNumber",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000838",
@@ -2948,7 +3418,8 @@
    "exact",
    "ram:CompleteNumber",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000839",
@@ -2960,7 +3431,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000841",
@@ -2972,7 +3444,8 @@
    "exact",
    "ram:CountryID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000842",
@@ -2984,7 +3457,8 @@
    "max",
    "ram:CountrySubDivisionName",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000845",
@@ -2996,7 +3470,8 @@
    "exact",
    "ram:CountryID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000846",
@@ -3008,7 +3483,8 @@
    "max",
    "ram:CountrySubDivisionName",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000848",
@@ -3020,7 +3496,8 @@
    "exact",
    "ram:ID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000849",
@@ -3032,7 +3509,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000850",
@@ -3044,7 +3522,8 @@
    "exact",
    "ram:URIID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000851",
@@ -3056,7 +3535,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000173",
@@ -3071,7 +3551,21 @@
    "min",
    "ram:ApplicableTradeTax",
    null,
-   1
+   1,
+   "fatal"
+  ],
+  [
+   "CII-SR-461",
+   [
+    "CEN"
+   ],
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement",
+   [],
+   "max",
+   "ram:ApplicableTradeTax/ram:TaxPointDate",
+   null,
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000038",
@@ -3087,7 +3581,8 @@
    "exact",
    "ram:InvoiceCurrencyCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000172",
@@ -3102,7 +3597,8 @@
    "max",
    "ram:PaymentReference",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000175",
@@ -3116,7 +3612,21 @@
    "max",
    "ram:ReceivableSpecifiedTradeAccountingAccount",
    null,
-   1
+   1,
+   "fatal"
+  ],
+  [
+   "CII-SR-452",
+   [
+    "CEN"
+   ],
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement",
+   [],
+   "max",
+   "ram:SpecifiedTradePaymentTerms",
+   null,
+   1,
+   "warning"
   ],
   [
    "FX-SCH-A-000174",
@@ -3130,7 +3640,21 @@
    "max",
    "ram:SpecifiedTradePaymentTerms",
    null,
-   1
+   1,
+   "fatal"
+  ],
+  [
+   "CII-SR-453",
+   [
+    "CEN"
+   ],
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement",
+   [],
+   "max",
+   "ram:SpecifiedTradePaymentTerms/ram:Description",
+   null,
+   1,
+   "warning"
   ],
   [
    "FX-SCH-A-000039",
@@ -3146,7 +3670,8 @@
    "exact",
    "ram:SpecifiedTradeSettlementHeaderMonetarySummation",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000324",
@@ -3158,7 +3683,8 @@
    "max",
    "ram:AllowanceChargeBasisAmount",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000177",
@@ -3173,7 +3699,8 @@
    "exact",
    "ram:BasisAmount",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000176",
@@ -3188,7 +3715,8 @@
    "exact",
    "ram:CalculatedAmount",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000178",
@@ -3203,7 +3731,8 @@
    "exact",
    "ram:CategoryCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-002424",
@@ -3215,7 +3744,8 @@
    "max",
    "ram:GrandTotalAmount",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000323",
@@ -3227,7 +3757,8 @@
    "max",
    "ram:LineTotalBasisAmount",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000458",
@@ -3242,7 +3773,8 @@
    "exact",
    "ram:TypeCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000590",
@@ -3255,7 +3787,8 @@
    "attr",
    "@format",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000858",
@@ -3267,7 +3800,8 @@
    "max",
    "ram:Description",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000460",
@@ -3282,7 +3816,8 @@
    "attr",
    "@format",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000462",
@@ -3297,7 +3832,8 @@
    "attr",
    "@format",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000415",
@@ -3312,7 +3848,8 @@
    "exact",
    "ram:IssuerAssignedID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000465",
@@ -3327,7 +3864,8 @@
    "attr",
    "@format",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000864",
@@ -3339,7 +3877,8 @@
    "max",
    "ram:ID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000865",
@@ -3351,7 +3890,8 @@
    "exact",
    "ram:Name",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000866",
@@ -3363,7 +3903,8 @@
    "max",
    "ram:RoleCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000868",
@@ -3375,7 +3916,8 @@
    "max",
    "ram:SpecifiedTaxRegistration",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000867",
@@ -3387,7 +3929,8 @@
    "max",
    "ram:URIUniversalCommunication",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000869",
@@ -3399,7 +3942,8 @@
    "exact",
    "ram:URIID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000870",
@@ -3411,7 +3955,8 @@
    "exact",
    "ram:CompleteNumber",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000871",
@@ -3423,7 +3968,8 @@
    "exact",
    "ram:CompleteNumber",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000872",
@@ -3435,7 +3981,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000874",
@@ -3447,7 +3994,8 @@
    "exact",
    "ram:CountryID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000875",
@@ -3459,7 +4007,8 @@
    "max",
    "ram:CountrySubDivisionName",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000878",
@@ -3471,7 +4020,8 @@
    "exact",
    "ram:CountryID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000879",
@@ -3483,7 +4033,8 @@
    "max",
    "ram:CountrySubDivisionName",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000881",
@@ -3495,7 +4046,8 @@
    "exact",
    "ram:ID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000882",
@@ -3507,7 +4059,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000883",
@@ -3519,7 +4072,8 @@
    "exact",
    "ram:URIID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000884",
@@ -3531,7 +4085,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000886",
@@ -3543,7 +4098,8 @@
    "max",
    "ram:ID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000887",
@@ -3555,7 +4111,8 @@
    "exact",
    "ram:Name",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000888",
@@ -3567,7 +4124,8 @@
    "max",
    "ram:RoleCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000890",
@@ -3579,7 +4137,8 @@
    "max",
    "ram:SpecifiedTaxRegistration",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000889",
@@ -3591,7 +4150,8 @@
    "max",
    "ram:URIUniversalCommunication",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000891",
@@ -3603,7 +4163,8 @@
    "exact",
    "ram:URIID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000892",
@@ -3615,7 +4176,8 @@
    "exact",
    "ram:CompleteNumber",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000893",
@@ -3627,7 +4189,8 @@
    "exact",
    "ram:CompleteNumber",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000894",
@@ -3639,7 +4202,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000896",
@@ -3651,7 +4215,8 @@
    "exact",
    "ram:CountryID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000897",
@@ -3663,7 +4228,8 @@
    "max",
    "ram:CountrySubDivisionName",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000900",
@@ -3675,7 +4241,8 @@
    "exact",
    "ram:CountryID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000901",
@@ -3687,7 +4254,8 @@
    "max",
    "ram:CountrySubDivisionName",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000903",
@@ -3699,7 +4267,8 @@
    "exact",
    "ram:ID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000904",
@@ -3711,7 +4280,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000905",
@@ -3723,7 +4293,8 @@
    "exact",
    "ram:URIID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000906",
@@ -3735,7 +4306,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000468",
@@ -3749,7 +4321,8 @@
    "max",
    "ram:GlobalID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000467",
@@ -3764,7 +4337,8 @@
    "max",
    "ram:ID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000469",
@@ -3779,7 +4353,8 @@
    "exact",
    "ram:Name",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000908",
@@ -3791,7 +4366,8 @@
    "max",
    "ram:RoleCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000910",
@@ -3803,7 +4379,8 @@
    "max",
    "ram:SpecifiedTaxRegistration",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000909",
@@ -3815,7 +4392,8 @@
    "max",
    "ram:URIUniversalCommunication",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000911",
@@ -3827,7 +4405,8 @@
    "exact",
    "ram:URIID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000912",
@@ -3839,7 +4418,8 @@
    "exact",
    "ram:CompleteNumber",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000913",
@@ -3851,7 +4431,8 @@
    "exact",
    "ram:CompleteNumber",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000470",
@@ -3866,7 +4447,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000915",
@@ -3878,7 +4460,8 @@
    "exact",
    "ram:CountryID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000916",
@@ -3890,7 +4473,8 @@
    "max",
    "ram:CountrySubDivisionName",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000919",
@@ -3902,7 +4486,8 @@
    "exact",
    "ram:CountryID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000920",
@@ -3914,7 +4499,8 @@
    "max",
    "ram:CountrySubDivisionName",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000922",
@@ -3926,7 +4512,8 @@
    "exact",
    "ram:ID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000923",
@@ -3938,7 +4525,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000924",
@@ -3950,7 +4538,8 @@
    "exact",
    "ram:URIID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000925",
@@ -3962,7 +4551,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000927",
@@ -3974,7 +4564,8 @@
    "max",
    "ram:ID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000928",
@@ -3986,7 +4577,8 @@
    "exact",
    "ram:Name",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000929",
@@ -3998,7 +4590,8 @@
    "max",
    "ram:RoleCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000931",
@@ -4010,7 +4603,8 @@
    "max",
    "ram:SpecifiedTaxRegistration",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000930",
@@ -4022,7 +4616,8 @@
    "max",
    "ram:URIUniversalCommunication",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000932",
@@ -4034,7 +4629,8 @@
    "exact",
    "ram:URIID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000933",
@@ -4046,7 +4642,8 @@
    "exact",
    "ram:CompleteNumber",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000934",
@@ -4058,7 +4655,8 @@
    "exact",
    "ram:CompleteNumber",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000935",
@@ -4070,7 +4668,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000937",
@@ -4082,7 +4681,8 @@
    "exact",
    "ram:CountryID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000938",
@@ -4094,7 +4694,8 @@
    "max",
    "ram:CountrySubDivisionName",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000941",
@@ -4106,7 +4707,8 @@
    "exact",
    "ram:CountryID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000942",
@@ -4118,7 +4720,8 @@
    "max",
    "ram:CountrySubDivisionName",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000944",
@@ -4130,7 +4733,8 @@
    "exact",
    "ram:ID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000945",
@@ -4142,7 +4746,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000946",
@@ -4154,7 +4759,8 @@
    "exact",
    "ram:URIID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000947",
@@ -4166,7 +4772,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000325",
@@ -4178,7 +4785,8 @@
    "min",
    "ram:IncludedTradeTax",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000326",
@@ -4190,7 +4798,8 @@
    "max",
    "ram:InvoiceSpecifiedReferencedDocument",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000950",
@@ -4202,7 +4811,8 @@
    "attr",
    "@format",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000952",
@@ -4214,7 +4824,8 @@
    "exact",
    "ram:CalculatedAmount",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000954",
@@ -4226,7 +4837,8 @@
    "exact",
    "ram:CategoryCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000953",
@@ -4238,7 +4850,8 @@
    "exact",
    "ram:TypeCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000958",
@@ -4250,7 +4863,8 @@
    "exact",
    "ram:IssuerAssignedID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000959",
@@ -4262,7 +4876,8 @@
    "attr",
    "@format",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000962",
@@ -4274,7 +4889,8 @@
    "exact",
    "ram:ActualAmount",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000383",
@@ -4286,7 +4902,8 @@
    "exact",
    "ram:Reason",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000327",
@@ -4298,7 +4915,8 @@
    "exact",
    "ram:AppliedAmount",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000328",
@@ -4310,7 +4928,8 @@
    "min",
    "ram:AppliedTradeTax",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000963",
@@ -4322,7 +4941,8 @@
    "exact",
    "ram:Description",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000965",
@@ -4334,7 +4954,8 @@
    "exact",
    "ram:CategoryCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-002427",
@@ -4346,7 +4967,8 @@
    "max",
    "ram:GrandTotalAmount",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000329",
@@ -4358,7 +4980,8 @@
    "exact",
    "ram:RateApplicablePercent",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000964",
@@ -4370,7 +4993,8 @@
    "exact",
    "ram:TypeCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000184",
@@ -4390,7 +5014,8 @@
    "exact",
    "ram:ActualAmount",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000478",
@@ -4410,7 +5035,8 @@
    "exact",
    "ram:ActualAmount",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000185",
@@ -4430,7 +5056,8 @@
    "exact",
    "ram:CategoryTradeTax",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000479",
@@ -4450,7 +5077,8 @@
    "exact",
    "ram:CategoryTradeTax",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000183",
@@ -4470,7 +5098,8 @@
    "exact",
    "ram:ChargeIndicator",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000477",
@@ -4490,7 +5119,8 @@
    "exact",
    "ram:ChargeIndicator",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000474",
@@ -4510,7 +5140,8 @@
    "exact",
    "ram:CategoryCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000481",
@@ -4530,7 +5161,8 @@
    "exact",
    "ram:CategoryCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-002429",
@@ -4547,7 +5179,8 @@
    "max",
    "ram:GrandTotalAmount",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-002431",
@@ -4564,7 +5197,8 @@
    "max",
    "ram:GrandTotalAmount",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000473",
@@ -4584,7 +5218,8 @@
    "exact",
    "ram:TypeCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000480",
@@ -4604,7 +5239,8 @@
    "exact",
    "ram:TypeCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000187",
@@ -4619,7 +5255,8 @@
    "max",
    "ram:Description",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000188",
@@ -4634,7 +5271,8 @@
    "max",
    "ram:DirectDebitMandateID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000330",
@@ -4646,7 +5284,8 @@
    "max",
    "ram:PartialPaymentAmount",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000331",
@@ -4658,7 +5297,8 @@
    "max",
    "ram:PayeeTradeParty",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000979",
@@ -4670,7 +5310,8 @@
    "attr",
    "@format",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000981",
@@ -4682,7 +5323,8 @@
    "attr",
    "@format",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000277",
@@ -4694,7 +5336,8 @@
    "attr",
    "@unitCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000484",
@@ -4709,7 +5352,8 @@
    "attr",
    "@format",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000984",
@@ -4721,7 +5365,8 @@
    "max",
    "ram:ID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000985",
@@ -4733,7 +5378,8 @@
    "exact",
    "ram:Name",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000986",
@@ -4745,7 +5391,8 @@
    "max",
    "ram:RoleCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000988",
@@ -4757,7 +5404,8 @@
    "max",
    "ram:SpecifiedTaxRegistration",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000987",
@@ -4769,7 +5417,8 @@
    "max",
    "ram:URIUniversalCommunication",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000989",
@@ -4781,7 +5430,8 @@
    "exact",
    "ram:URIID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000990",
@@ -4793,7 +5443,8 @@
    "exact",
    "ram:CompleteNumber",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000991",
@@ -4805,7 +5456,8 @@
    "exact",
    "ram:CompleteNumber",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000992",
@@ -4817,7 +5469,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000994",
@@ -4829,7 +5482,8 @@
    "exact",
    "ram:CountryID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000995",
@@ -4841,7 +5495,8 @@
    "max",
    "ram:CountrySubDivisionName",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000998",
@@ -4853,7 +5508,8 @@
    "exact",
    "ram:CountryID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000999",
@@ -4865,7 +5521,8 @@
    "max",
    "ram:CountrySubDivisionName",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001001",
@@ -4877,7 +5534,8 @@
    "exact",
    "ram:ID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001002",
@@ -4889,7 +5547,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001003",
@@ -4901,7 +5560,8 @@
    "exact",
    "ram:URIID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001004",
@@ -4913,7 +5573,21 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
+  ],
+  [
+   "CII-SR-479",
+   [
+    "CEN"
+   ],
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeSettlementHeaderMonetarySummation",
+   [],
+   "max",
+   "ram:AllowanceTotalAmount",
+   null,
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000191",
@@ -4928,7 +5602,21 @@
    "max",
    "ram:AllowanceTotalAmount",
    null,
-   1
+   1,
+   "fatal"
+  ],
+  [
+   "CII-SR-478",
+   [
+    "CEN"
+   ],
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeSettlementHeaderMonetarySummation",
+   [],
+   "max",
+   "ram:ChargeTotalAmount",
+   null,
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000190",
@@ -4943,7 +5631,21 @@
    "max",
    "ram:ChargeTotalAmount",
    null,
-   1
+   1,
+   "fatal"
+  ],
+  [
+   "CII-SR-487",
+   [
+    "CEN"
+   ],
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeSettlementHeaderMonetarySummation",
+   [],
+   "max",
+   "ram:DuePayableAmount",
+   null,
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000044",
@@ -4959,7 +5661,21 @@
    "exact",
    "ram:DuePayableAmount",
    null,
-   1
+   1,
+   "fatal"
+  ],
+  [
+   "CII-SR-482",
+   [
+    "CEN"
+   ],
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeSettlementHeaderMonetarySummation",
+   [],
+   "max",
+   "ram:GrandTotalAmount",
+   null,
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000043",
@@ -4975,7 +5691,47 @@
    "exact",
    "ram:GrandTotalAmount",
    null,
-   1
+   1,
+   "fatal"
+  ],
+  [
+   "CII-SR-492",
+   [
+    "CEN"
+   ],
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeSettlementHeaderMonetarySummation",
+   [],
+   "max",
+   "ram:GrossLineTotalAmount",
+   null,
+   1,
+   "fatal"
+  ],
+  [
+   "CII-SR-483",
+   [
+    "CEN"
+   ],
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeSettlementHeaderMonetarySummation",
+   [],
+   "max",
+   "ram:InformationAmount",
+   null,
+   1,
+   "fatal"
+  ],
+  [
+   "CII-SR-477",
+   [
+    "CEN"
+   ],
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeSettlementHeaderMonetarySummation",
+   [],
+   "max",
+   "ram:LineTotalAmount",
+   null,
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000189",
@@ -4990,7 +5746,73 @@
    "exact",
    "ram:LineTotalAmount",
    null,
-   1
+   1,
+   "fatal"
+  ],
+  [
+   "CII-SR-494",
+   [
+    "CEN"
+   ],
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeSettlementHeaderMonetarySummation",
+   [],
+   "max",
+   "ram:NetIncludingTaxesLineTotalAmount",
+   null,
+   1,
+   "fatal"
+  ],
+  [
+   "CII-SR-493",
+   [
+    "CEN"
+   ],
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeSettlementHeaderMonetarySummation",
+   [],
+   "max",
+   "ram:NetLineTotalAmount",
+   null,
+   1,
+   "fatal"
+  ],
+  [
+   "CII-SR-490",
+   [
+    "CEN"
+   ],
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeSettlementHeaderMonetarySummation",
+   [],
+   "max",
+   "ram:ProductValueExcludingTobaccoTaxInformationAmount",
+   null,
+   1,
+   "fatal"
+  ],
+  [
+   "CII-SR-488",
+   [
+    "CEN"
+   ],
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeSettlementHeaderMonetarySummation",
+   [],
+   "max",
+   "ram:RetailValueExcludingTaxInformationAmount",
+   null,
+   1,
+   "fatal"
+  ],
+  [
+   "CII-SR-481",
+   [
+    "CEN"
+   ],
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeSettlementHeaderMonetarySummation",
+   [],
+   "max",
+   "ram:RoundingAmount",
+   null,
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000290",
@@ -5003,7 +5825,21 @@
    "max",
    "ram:RoundingAmount",
    null,
-   1
+   1,
+   "fatal"
+  ],
+  [
+   "CII-SR-480",
+   [
+    "CEN"
+   ],
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeSettlementHeaderMonetarySummation",
+   [],
+   "max",
+   "ram:TaxBasisTotalAmount",
+   null,
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000041",
@@ -5019,7 +5855,8 @@
    "exact",
    "ram:TaxBasisTotalAmount",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000042",
@@ -5035,7 +5872,8 @@
    "max",
    "ram:TaxTotalAmount",
    "InvoiceCurrency",
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000192",
@@ -5051,7 +5889,60 @@
    "max",
    "ram:TaxTotalAmount",
    "TaxCurrency",
-   1
+   1,
+   "fatal"
+  ],
+  [
+   "CII-SR-486",
+   [
+    "CEN"
+   ],
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeSettlementHeaderMonetarySummation",
+   [],
+   "max",
+   "ram:TotalAllowanceChargeAmount",
+   null,
+   1,
+   "fatal"
+  ],
+  [
+   "CII-SR-489",
+   [
+    "CEN"
+   ],
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeSettlementHeaderMonetarySummation",
+   [],
+   "max",
+   "ram:TotalDepositFeeInformationAmount",
+   null,
+   1,
+   "fatal"
+  ],
+  [
+   "CII-SR-485",
+   [
+    "CEN"
+   ],
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeSettlementHeaderMonetarySummation",
+   [],
+   "max",
+   "ram:TotalDiscountAmount",
+   null,
+   1,
+   "fatal"
+  ],
+  [
+   "CII-SR-484",
+   [
+    "CEN"
+   ],
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeSettlementHeaderMonetarySummation",
+   [],
+   "max",
+   "ram:TotalPrepaidAmount",
+   null,
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000193",
@@ -5066,7 +5957,21 @@
    "max",
    "ram:TotalPrepaidAmount",
    null,
-   1
+   1,
+   "fatal"
+  ],
+  [
+   "CII-SR-491",
+   [
+    "CEN"
+   ],
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeSettlementHeaderMonetarySummation",
+   [],
+   "max",
+   "ram:TotalRetailValueInformationAmount",
+   null,
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000291",
@@ -5079,7 +5984,8 @@
    "max",
    "ram:Information",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000194",
@@ -5094,7 +6000,8 @@
    "max",
    "ram:PayeePartyCreditorFinancialAccount",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000488",
@@ -5109,7 +6016,8 @@
    "exact",
    "ram:TypeCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000608",
@@ -5122,7 +6030,8 @@
    "exact",
    "ram:ID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000292",
@@ -5135,7 +6044,8 @@
    "exact",
    "ram:BICID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000195",
@@ -5150,7 +6060,8 @@
    "exact",
    "ram:IBANID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001009",
@@ -5162,7 +6073,8 @@
    "attr",
    "@format",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000266",
@@ -5176,7 +6088,8 @@
    "exact",
    "ram:AssociatedDocumentLineDocument",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000268",
@@ -5189,7 +6102,8 @@
    "exact",
    "ram:SpecifiedLineTradeAgreement",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000269",
@@ -5202,7 +6116,8 @@
    "exact",
    "ram:SpecifiedLineTradeDelivery",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-002402",
@@ -5215,7 +6130,8 @@
    "exact",
    "ram:SpecifiedLineTradeSettlement",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000267",
@@ -5229,7 +6145,21 @@
    "exact",
    "ram:SpecifiedTradeProduct",
    null,
-   1
+   1,
+   "fatal"
+  ],
+  [
+   "CII-SR-039",
+   [
+    "CEN"
+   ],
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:AssociatedDocumentLineDocument",
+   [],
+   "max",
+   "ram:IncludedNote",
+   null,
+   1,
+   "warning"
   ],
   [
    "FX-SCH-A-000271",
@@ -5242,7 +6172,21 @@
    "max",
    "ram:IncludedNote",
    null,
-   1
+   1,
+   "fatal"
+  ],
+  [
+   "CII-SR-040",
+   [
+    "CEN"
+   ],
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:AssociatedDocumentLineDocument",
+   [],
+   "max",
+   "ram:IncludedNote/ram:Content",
+   null,
+   1,
+   "warning"
   ],
   [
    "FX-SCH-A-000270",
@@ -5256,7 +6200,8 @@
    "exact",
    "ram:LineID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000529",
@@ -5269,7 +6214,8 @@
    "exact",
    "ram:Content",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001012",
@@ -5281,7 +6227,8 @@
    "max",
    "ram:Content",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001013",
@@ -5293,7 +6240,8 @@
    "max",
    "ram:SubjectCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-002408",
@@ -5305,7 +6253,8 @@
    "max",
    "ram:EffectiveNetProductTradePrice",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "BR-FXEXT-13",
@@ -5317,7 +6266,8 @@
    "max",
    "ram:GrossPriceProductTradePrice",
    "NoTypeCode",
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-002398",
@@ -5330,7 +6280,8 @@
    "max",
    "ram:GrossPriceProductTradePrice",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-002541",
@@ -5342,7 +6293,8 @@
    "max",
    "ram:GrossPriceProductTradePrice",
    null,
-   3
+   3,
+   "fatal"
   ],
   [
    "BR-FXEXT-14",
@@ -5354,7 +6306,8 @@
    "max",
    "ram:NetPriceProductTradePrice",
    "NoTypeCode",
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000272",
@@ -5367,7 +6320,8 @@
    "exact",
    "ram:NetPriceProductTradePrice",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-002542",
@@ -5379,7 +6333,34 @@
    "max",
    "ram:NetPriceProductTradePrice",
    null,
-   3
+   3,
+   "fatal"
+  ],
+  [
+   "CII-SR-439",
+   [
+    "CEN"
+   ],
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeAgreement",
+   [],
+   "exact",
+   "ram:NetPriceProductTradePrice/ram:ChargeAmount",
+   null,
+   1,
+   "fatal"
+  ],
+  [
+   "CII-SR-441",
+   [
+    "CEN"
+   ],
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeAgreement",
+   [],
+   "max",
+   "ram:NetPriceProductTradePrice/ram:ChargeAmount",
+   null,
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001018",
@@ -5391,7 +6372,8 @@
    "max",
    "ram:AttachmentBinaryObject",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001015",
@@ -5403,7 +6385,8 @@
    "exact",
    "ram:IssuerAssignedID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001017",
@@ -5415,7 +6398,8 @@
    "max",
    "ram:Name",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001016",
@@ -5427,7 +6411,8 @@
    "exact",
    "ram:TypeCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001021",
@@ -5439,7 +6424,8 @@
    "attr",
    "@filename",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001019",
@@ -5451,7 +6437,8 @@
    "attr",
    "@mimeCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001022",
@@ -5463,7 +6450,8 @@
    "attr",
    "@format",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001026",
@@ -5475,7 +6463,8 @@
    "exact",
    "ram:DeliveryTypeCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001029",
@@ -5487,7 +6476,8 @@
    "attr",
    "@format",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001031",
@@ -5499,7 +6489,8 @@
    "attr",
    "@format",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001336",
@@ -5511,7 +6502,8 @@
    "exact",
    "ram:ChargeAmount",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000274",
@@ -5524,7 +6516,8 @@
    "max",
    "ram:AppliedTradeAllowanceCharge",
    "Allowance",
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000273",
@@ -5538,7 +6531,8 @@
    "exact",
    "ram:ChargeAmount",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-002513",
@@ -5550,7 +6544,8 @@
    "max",
    "ram:IncludedTradeTax",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000531",
@@ -5569,7 +6564,8 @@
    "exact",
    "ram:ActualAmount",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001035",
@@ -5586,7 +6582,8 @@
    "exact",
    "ram:ActualAmount",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-002514",
@@ -5603,7 +6600,8 @@
    "max",
    "ram:CategoryTradeTax",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-002515",
@@ -5620,7 +6618,8 @@
    "max",
    "ram:CategoryTradeTax",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000530",
@@ -5639,7 +6638,8 @@
    "exact",
    "ram:ChargeIndicator",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001034",
@@ -5656,7 +6656,8 @@
    "exact",
    "ram:ChargeIndicator",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-002434",
@@ -5673,7 +6674,8 @@
    "exact",
    "ram:GrandTotalAmount",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-002448",
@@ -5690,7 +6692,8 @@
    "exact",
    "ram:GrandTotalAmount",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-002433",
@@ -5707,7 +6710,8 @@
    "exact",
    "ram:TypeCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-002447",
@@ -5724,7 +6728,8 @@
    "exact",
    "ram:TypeCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-002462",
@@ -5736,7 +6741,8 @@
    "exact",
    "ram:GrandTotalAmount",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-002461",
@@ -5748,7 +6754,8 @@
    "exact",
    "ram:TypeCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001039",
@@ -5760,7 +6767,8 @@
    "max",
    "ram:Description",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001038",
@@ -5772,7 +6780,8 @@
    "max",
    "ram:RoleCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001041",
@@ -5784,7 +6793,8 @@
    "max",
    "ram:SpecifiedTaxRegistration",
    "SchemeVA",
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001042",
@@ -5796,7 +6806,8 @@
    "max",
    "ram:SpecifiedTaxRegistration",
    "SchemeFC",
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001040",
@@ -5808,7 +6819,8 @@
    "max",
    "ram:URIUniversalCommunication",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001043",
@@ -5820,7 +6832,8 @@
    "exact",
    "ram:URIID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001044",
@@ -5832,7 +6845,8 @@
    "exact",
    "ram:CompleteNumber",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001045",
@@ -5844,7 +6858,8 @@
    "exact",
    "ram:CompleteNumber",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001046",
@@ -5856,7 +6871,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001048",
@@ -5868,7 +6884,8 @@
    "exact",
    "ram:CountryID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001049",
@@ -5880,7 +6897,8 @@
    "max",
    "ram:CountrySubDivisionName",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001052",
@@ -5897,7 +6915,8 @@
    "exact",
    "ram:ID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001054",
@@ -5914,7 +6933,8 @@
    "exact",
    "ram:ID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001053",
@@ -5931,7 +6951,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001055",
@@ -5948,7 +6969,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001056",
@@ -5960,7 +6982,8 @@
    "exact",
    "ram:URIID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001057",
@@ -5972,7 +6995,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000532",
@@ -5986,7 +7010,8 @@
    "exact",
    "ram:ChargeAmount",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000336",
@@ -5998,7 +7023,8 @@
    "max",
    "ram:IncludedTradeTax",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-002476",
@@ -6010,7 +7036,8 @@
    "max",
    "ram:CalculatedAmount",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-002477",
@@ -6022,7 +7049,8 @@
    "max",
    "ram:GrandTotalAmount",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001061",
@@ -6034,7 +7062,8 @@
    "exact",
    "ram:TypeCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001067",
@@ -6046,7 +7075,8 @@
    "attr",
    "@format",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001069",
@@ -6058,7 +7088,8 @@
    "attr",
    "@format",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001071",
@@ -6070,7 +7101,8 @@
    "attr",
    "@format",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000276",
@@ -6083,7 +7115,8 @@
    "exact",
    "ram:BilledQuantity",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001073",
@@ -6095,7 +7128,8 @@
    "exact",
    "ram:OccurrenceDateTime",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001074",
@@ -6107,7 +7141,8 @@
    "attr",
    "@format",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001077",
@@ -6119,7 +7154,8 @@
    "attr",
    "@unitCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001079",
@@ -6131,7 +7167,8 @@
    "attr",
    "@format",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001081",
@@ -6143,7 +7180,8 @@
    "attr",
    "@format",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001083",
@@ -6155,7 +7193,8 @@
    "attr",
    "@unitCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001085",
@@ -6167,7 +7206,8 @@
    "attr",
    "@unitCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001087",
@@ -6179,7 +7219,8 @@
    "attr",
    "@format",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001089",
@@ -6191,7 +7232,8 @@
    "max",
    "ram:ID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001090",
@@ -6203,7 +7245,8 @@
    "max",
    "ram:RoleCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001092",
@@ -6215,7 +7258,8 @@
    "max",
    "ram:SpecifiedTaxRegistration",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001091",
@@ -6227,7 +7271,8 @@
    "max",
    "ram:URIUniversalCommunication",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001093",
@@ -6239,7 +7284,8 @@
    "exact",
    "ram:URIID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001094",
@@ -6251,7 +7297,8 @@
    "exact",
    "ram:CompleteNumber",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001095",
@@ -6263,7 +7310,8 @@
    "exact",
    "ram:CompleteNumber",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001096",
@@ -6275,7 +7323,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001098",
@@ -6287,7 +7336,8 @@
    "exact",
    "ram:CountryID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001099",
@@ -6299,7 +7349,8 @@
    "max",
    "ram:CountrySubDivisionName",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001101",
@@ -6311,7 +7362,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001103",
@@ -6323,7 +7375,8 @@
    "exact",
    "ram:ID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001104",
@@ -6335,7 +7388,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001105",
@@ -6347,7 +7401,8 @@
    "exact",
    "ram:URIID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001106",
@@ -6359,7 +7414,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001108",
@@ -6371,7 +7427,8 @@
    "max",
    "ram:ID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001109",
@@ -6383,7 +7440,8 @@
    "max",
    "ram:RoleCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001111",
@@ -6395,7 +7453,8 @@
    "max",
    "ram:SpecifiedTaxRegistration",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001110",
@@ -6407,7 +7466,8 @@
    "max",
    "ram:URIUniversalCommunication",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001112",
@@ -6419,7 +7479,8 @@
    "exact",
    "ram:URIID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001113",
@@ -6431,7 +7492,8 @@
    "exact",
    "ram:CompleteNumber",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001114",
@@ -6443,7 +7505,8 @@
    "exact",
    "ram:CompleteNumber",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001115",
@@ -6455,7 +7518,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001117",
@@ -6467,7 +7531,8 @@
    "exact",
    "ram:CountryID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001118",
@@ -6479,7 +7544,8 @@
    "max",
    "ram:CountrySubDivisionName",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001121",
@@ -6491,7 +7557,8 @@
    "exact",
    "ram:ID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001122",
@@ -6503,7 +7570,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001123",
@@ -6515,7 +7583,8 @@
    "exact",
    "ram:URIID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001124",
@@ -6527,7 +7596,22 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
+  ],
+  [
+   "CII-SR-474",
+   [
+    "EN16931",
+    "CEN"
+   ],
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeSettlement",
+   [],
+   "max",
+   "ram:AdditionalReferencedDocument",
+   "NormDocument130",
+   1,
+   "warning"
   ],
   [
    "FX-SCH-A-000293",
@@ -6539,7 +7623,21 @@
    "max",
    "ram:AdditionalReferencedDocument",
    null,
-   1
+   1,
+   "fatal"
+  ],
+  [
+   "CII-SR-454",
+   [
+    "CEN"
+   ],
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeSettlement",
+   [],
+   "exact",
+   "ram:ApplicableTradeTax",
+   null,
+   1,
+   "warning"
   ],
   [
    "FX-SCH-A-000278",
@@ -6552,7 +7650,8 @@
    "exact",
    "ram:ApplicableTradeTax",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000614",
@@ -6564,7 +7663,8 @@
    "max",
    "ram:ReceivableSpecifiedTradeAccountingAccount",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000279",
@@ -6577,7 +7677,8 @@
    "exact",
    "ram:SpecifiedTradeSettlementLineMonetarySummation",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000615",
@@ -6590,7 +7691,8 @@
    "exact",
    "ram:IssuerAssignedID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000616",
@@ -6603,7 +7705,8 @@
    "exact",
    "ram:TypeCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000338",
@@ -6615,7 +7718,8 @@
    "max",
    "ram:CalculatedAmount",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000536",
@@ -6628,7 +7732,8 @@
    "exact",
    "ram:CategoryCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000535",
@@ -6641,7 +7746,8 @@
    "exact",
    "ram:TypeCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000539",
@@ -6655,7 +7761,8 @@
    "attr",
    "@format",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000541",
@@ -6669,7 +7776,8 @@
    "attr",
    "@format",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001134",
@@ -6681,7 +7789,8 @@
    "attr",
    "@format",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000544",
@@ -6700,7 +7809,8 @@
    "exact",
    "ram:ActualAmount",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000547",
@@ -6719,7 +7829,8 @@
    "exact",
    "ram:ActualAmount",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-002516",
@@ -6736,7 +7847,8 @@
    "max",
    "ram:CategoryTradeTax",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-002517",
@@ -6753,7 +7865,8 @@
    "max",
    "ram:CategoryTradeTax",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000543",
@@ -6772,7 +7885,8 @@
    "exact",
    "ram:ChargeIndicator",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000546",
@@ -6791,7 +7905,8 @@
    "exact",
    "ram:ChargeIndicator",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-002519",
@@ -6808,7 +7923,8 @@
    "exact",
    "ram:GrandTotalAmount",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-002520",
@@ -6825,7 +7941,8 @@
    "exact",
    "ram:GrandTotalAmount",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-002481",
@@ -6842,7 +7959,8 @@
    "exact",
    "ram:TypeCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-002495",
@@ -6859,7 +7977,8 @@
    "exact",
    "ram:TypeCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001141",
@@ -6871,7 +7990,8 @@
    "max",
    "ram:AllowanceTotalAmount",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001140",
@@ -6883,7 +8003,8 @@
    "max",
    "ram:ChargeTotalAmount",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000340",
@@ -6895,7 +8016,8 @@
    "max",
    "ram:GrandTotalAmount",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000382",
@@ -6907,7 +8029,8 @@
    "max",
    "ram:LineTotalAmount",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000549",
@@ -6920,7 +8043,8 @@
    "exact",
    "ram:LineTotalAmount",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000387",
@@ -6932,7 +8056,8 @@
    "max",
    "ram:TaxTotalAmount",
    "InvoiceCurrency",
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000388",
@@ -6944,7 +8069,8 @@
    "max",
    "ram:TaxTotalAmount",
    "TaxCurrency",
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000341",
@@ -6956,7 +8082,8 @@
    "max",
    "ram:TotalAllowanceChargeAmount",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000625",
@@ -6969,7 +8096,8 @@
    "max",
    "ram:Description",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000550",
@@ -6983,7 +8111,21 @@
    "exact",
    "ram:Name",
    null,
-   1
+   1,
+   "fatal"
+  ],
+  [
+   "CII-SR-069",
+   [
+    "CEN"
+   ],
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedTradeProduct/ram:ApplicableProductCharacteristic",
+   [],
+   "exact",
+   "ram:Description",
+   null,
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000294",
@@ -6995,7 +8137,8 @@
    "exact",
    "ram:Description",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001144",
@@ -7007,7 +8150,21 @@
    "max",
    "ram:Description",
    null,
-   1
+   1,
+   "fatal"
+  ],
+  [
+   "CII-SR-072",
+   [
+    "CEN"
+   ],
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedTradeProduct/ram:ApplicableProductCharacteristic",
+   [],
+   "exact",
+   "ram:Value",
+   null,
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000295",
@@ -7019,7 +8176,8 @@
    "exact",
    "ram:Value",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000384",
@@ -7031,7 +8189,8 @@
    "max",
    "ram:Value",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000342",
@@ -7043,7 +8202,8 @@
    "max",
    "ram:ClassName",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000296",
@@ -7056,7 +8216,8 @@
    "attr",
    "@listID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000551",
@@ -7070,7 +8231,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001149",
@@ -7082,7 +8244,8 @@
    "max",
    "ram:Description",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001147",
@@ -7094,7 +8257,8 @@
    "max",
    "ram:ID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000343",
@@ -7106,7 +8270,8 @@
    "max",
    "ram:IndustryAssignedID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001148",
@@ -7118,7 +8283,8 @@
    "exact",
    "ram:Name",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000344",
@@ -7130,7 +8296,8 @@
    "max",
    "ram:UnitQuantity",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001150",
@@ -7142,7 +8309,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001152",
@@ -7154,7 +8322,8 @@
    "attr",
    "@unitCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001155",
@@ -7166,7 +8335,8 @@
    "max",
    "ram:Description",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001154",
@@ -7178,7 +8348,8 @@
    "max",
    "ram:RoleCode",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-002509",
@@ -7190,7 +8361,8 @@
    "max",
    "ram:SpecifiedTaxRegistration",
    "SchemeVA",
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-002510",
@@ -7202,7 +8374,8 @@
    "max",
    "ram:SpecifiedTaxRegistration",
    "SchemeFC",
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001156",
@@ -7214,7 +8387,8 @@
    "max",
    "ram:URIUniversalCommunication",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001157",
@@ -7226,7 +8400,8 @@
    "exact",
    "ram:URIID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001158",
@@ -7238,7 +8413,8 @@
    "exact",
    "ram:CompleteNumber",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001159",
@@ -7250,7 +8426,8 @@
    "exact",
    "ram:CompleteNumber",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001160",
@@ -7262,7 +8439,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001162",
@@ -7274,7 +8452,8 @@
    "exact",
    "ram:CountryID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001163",
@@ -7286,7 +8465,8 @@
    "max",
    "ram:CountrySubDivisionName",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001166",
@@ -7303,7 +8483,8 @@
    "exact",
    "ram:ID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001168",
@@ -7320,7 +8501,8 @@
    "exact",
    "ram:ID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001167",
@@ -7337,7 +8519,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001169",
@@ -7354,7 +8537,8 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001170",
@@ -7366,7 +8550,8 @@
    "exact",
    "ram:URIID",
    null,
-   1
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-001171",
@@ -7378,7 +8563,21 @@
    "attr",
    "@schemeID",
    null,
-   1
+   1,
+   "fatal"
+  ],
+  [
+   "CII-SR-090",
+   [
+    "CEN"
+   ],
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedTradeProduct/ram:OriginTradeCountry",
+   [],
+   "exact",
+   "ram:ID",
+   null,
+   1,
+   "fatal"
   ],
   [
    "FX-SCH-A-000627",
@@ -7391,7 +8590,15 @@
    "exact",
    "ram:ID",
    null,
-   1
+   1,
+   "fatal"
   ]
- ]
+ ],
+ "cen_levels": {
+  "CII-SR-452": "error",
+  "CII-SR-453": "error",
+  "CII-SR-454": "error",
+  "CII-SR-475": "information",
+  "CII-SR-476": "information"
+ }
 }

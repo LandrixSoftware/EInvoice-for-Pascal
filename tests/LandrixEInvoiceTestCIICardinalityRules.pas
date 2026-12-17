@@ -12,11 +12,13 @@
   SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Landrix-Commercial
 }
 
-{ Tests for the generated Factur-X cardinality asserts
-  (LandrixEInvoiceCIICardinalityRules): a complete invoice passes every
-  profile; an upper bound is a rule violation of its own; a lower bound
-  gives the writer's missing element entry the assert identifier, and is a
-  rule violation where the writer reports nothing; the conditions of the
+{ Tests for the generated cardinality asserts
+  (LandrixEInvoiceCIICardinalityRules) of Factur-X and of EN 16931 CII
+  (CII-SR, for XRechnung CII): a complete invoice passes every profile; an
+  upper bound is a rule violation of its own; a lower bound gives the
+  writer's missing element entry the assert identifier, and is a rule
+  violation where the writer reports nothing; the severity follows the
+  rule set (XRechnung levels for EN 16931 CII); the conditions of the
   context (allowance or charge, document type code, VAT identifier scheme)
   and of the counted child (scheme, currency, allowance, price without type
   code) select the asserts as in the schematron; LandrixEInvoiceCheckCII,
@@ -61,6 +63,11 @@ begin
   Check(LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.FacturX('1.10', AProfile), Result), 'Factur-X spec');
 end;
 
+function XRechnung(ASyntax: TLandrixEInvoiceSyntax): TLandrixEInvoiceSpec;
+begin
+  Check(LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.XRechnung('3.0', ASyntax), Result), 'XRechnung spec');
+end;
+
 { the complete invoice of the check tests, mapped to the profile }
 function MappedCII(AProfile: TLandrixEInvoiceProfile): TLandrixCIIInvoice;
 var
@@ -87,21 +94,27 @@ begin
   Result := Trim(Result);
 end;
 
-{ the CII writer of AProfile, then the cardinality check (as
+{ the CII writer of ASpec, then the cardinality check (as
   LandrixEInvoiceCheckCII runs them); the rule identifiers }
-function Cards(ACII: TLandrixCIIInvoice; AProfile: TLandrixEInvoiceProfile; D: TLandrixEInvoiceDiagnostics): string;
+function CardsOf(ACII: TLandrixCIIInvoice; const ASpec: TLandrixEInvoiceSpec; D: TLandrixEInvoiceDiagnostics): string;
 var
   W: TLandrixXmlWriter;
 begin
   D.Clear;
   W := TLandrixXmlWriter.Create;
   try
-    LandrixEInvoiceWriteCII(ACII, W, D, AProfile);
+    LandrixEInvoiceWriteCII(ACII, W, D, ASpec.Target.Profile);
   finally
     W.Free;
   end;
-  LandrixEInvoiceCheckCIICardinality(ACII, AProfile, D, 0);
+  LandrixEInvoiceCheckCIICardinality(ACII, ASpec, D, 0);
   Result := RulesOf(D);
+end;
+
+{ the same for the Factur-X profile AProfile }
+function Cards(ACII: TLandrixCIIInvoice; AProfile: TLandrixEInvoiceProfile; D: TLandrixEInvoiceDiagnostics): string;
+begin
+  Result := CardsOf(ACII, FacturX(AProfile), D);
 end;
 
 { the only entry of D with the path APath }
@@ -136,9 +149,9 @@ begin
         CheckEqualsStr('', Cards(CII, FacturXProfiles[I], D), 'profile ' + IntToStr(I));
         CheckEquals(0, Integer(D.Count), 'profile ' + IntToStr(I) + ': ' + string(D.ToText));
         CII.SupplyChainTradeTransaction.ApplicableHeaderTradeAgreement.BuyerTradeParty.Name := '';
-        CheckEquals(0, LandrixEInvoiceCheckCIICardinality(CII, epr_None, nil, 0), 'no Factur-X profile');
-        CheckEquals(0, LandrixEInvoiceCheckCIICardinality(CII, epr_XRechnung, nil, 0), 'XRechnung');
-        CheckEquals(1, LandrixEInvoiceCheckCIICardinality(CII, FacturXProfiles[I], nil, 0), 'nil diagnostics');
+        CheckEquals(0, LandrixEInvoiceCheckCIICardinality(CII, XRechnung(esy_UBL), nil, 0), 'UBL');
+        CheckEquals(0, LandrixEInvoiceCheckCIICardinality(CII, XRechnung(esy_CII), nil, 0), 'XRechnung CII');
+        CheckEquals(1, LandrixEInvoiceCheckCIICardinality(CII, FacturX(FacturXProfiles[I]), nil, 0), 'nil diagnostics');
       finally
         CII.Free;
       end;
@@ -277,7 +290,7 @@ begin
     Check(Item.Severity = eds_Error, 'error');
     { without the writer's entry }
     D.Clear;
-    CheckEquals(1, LandrixEInvoiceCheckCIICardinality(CII, epr_EN16931, D, 0), 'count');
+    CheckEquals(1, LandrixEInvoiceCheckCIICardinality(CII, FacturX(epr_EN16931), D, 0), 'count');
     Item := EntryAt(D, Agreement + '/ram:BuyerTradeParty/ram:Name');
     Check(Item.Kind = edk_RuleViolation, 'a rule violation of its own');
     CheckEqualsStr('FX-SCH-A-000030', string(Item.RuleID), 'rule');
@@ -285,7 +298,7 @@ begin
     { the writer's entry before AWriterStart is not used }
     Cards(CII, epr_EN16931, D);
     D[0].RuleID := '';
-    CheckEquals(1, LandrixEInvoiceCheckCIICardinality(CII, epr_EN16931, D, D.Count), 'count again');
+    CheckEquals(1, LandrixEInvoiceCheckCIICardinality(CII, FacturX(epr_EN16931), D, D.Count), 'count again');
     CheckEquals(2, Integer(D.Count), 'a second entry: ' + string(D.ToText));
     CheckEqualsStr('', string(D[0].RuleID), 'the writer''s entry keeps no identifier');
     Check(D[1].Kind = edk_RuleViolation, 'a rule violation of its own');
@@ -299,7 +312,7 @@ begin
     Item := EntryAt(D, Agreement + '/ram:SellerTradeParty/ram:GlobalID/@schemeID');
     Check(Item.Kind = edk_MissingElement, 'the writer''s entry');
     D.Clear;
-    LandrixEInvoiceCheckCIICardinality(CII, epr_EN16931, D, 0);
+    LandrixEInvoiceCheckCIICardinality(CII, FacturX(epr_EN16931), D, 0);
     CheckEqualsStr('attribute missing; Factur-X EN16931 requires it', string(D[0].Message), 'attribute message');
     CII.SupplyChainTradeTransaction.ApplicableHeaderTradeAgreement.SellerTradeParty.GlobalID.Clear;
 
@@ -402,20 +415,214 @@ begin
   D := TLandrixEInvoiceDiagnostics.Create;
   CII := MappedCII(epr_EN16931);
   try
-    Check(LandrixEInvoiceCheckCIICardinalityRule(CII, epr_EN16931, 'FX-SCH-A-000576', nil), 'holds');
+    Check(LandrixEInvoiceCheckCIICardinalityRule(CII, FacturX(epr_EN16931), 'FX-SCH-A-000576', nil), 'holds');
     CII.SupplyChainTradeTransaction.ApplicableHeaderTradeAgreement.SellerTradeParty.DefinedTradeContact.Add.
       PersonName := 'Second';
     CII.SupplyChainTradeTransaction.ApplicableHeaderTradeAgreement.BuyerTradeParty.Name := '';
-    Check(not LandrixEInvoiceCheckCIICardinalityRule(CII, epr_EN16931, 'FX-SCH-A-000576', D), 'violated');
+    Check(not LandrixEInvoiceCheckCIICardinalityRule(CII, FacturX(epr_EN16931), 'FX-SCH-A-000576', D), 'violated');
     CheckEqualsStr('FX-SCH-A-000576', RulesOf(D), 'only this rule reported');
-    Check(LandrixEInvoiceCheckCIICardinalityRule(CII, epr_Extended, 'FX-SCH-A-000576', nil), 'other profile');
+    Check(LandrixEInvoiceCheckCIICardinalityRule(CII, FacturX(epr_Extended), 'FX-SCH-A-000576', nil), 'other profile');
     { asserts the model cannot break: the seller, the type code a type 130
       condition selects }
-    Check(LandrixEInvoiceCheckCIICardinalityRule(CII, epr_EN16931, 'FX-SCH-A-000027', nil), 'always met');
-    Check(LandrixEInvoiceCheckCIICardinalityRule(CII, epr_EN16931, 'FX-SCH-A-000558', nil), 'met by its condition');
+    Check(LandrixEInvoiceCheckCIICardinalityRule(CII, FacturX(epr_EN16931), 'FX-SCH-A-000027', nil), 'always met');
+    Check(LandrixEInvoiceCheckCIICardinalityRule(CII, FacturX(epr_EN16931), 'FX-SCH-A-000558', nil),
+      'met by its condition');
     try
-      LandrixEInvoiceCheckCIICardinalityRule(CII, epr_EN16931, 'FX-SCH-A-999999', nil);
+      LandrixEInvoiceCheckCIICardinalityRule(CII, FacturX(epr_EN16931), 'FX-SCH-A-999999', nil);
       FailNotRaised('ELandrixEInvoiceError for an unknown rule');
+    except
+      on ELandrixEInvoiceError do ;
+    end;
+  finally
+    CII.Free;
+    D.Free;
+  end;
+end;
+
+{ the complete invoice of the check tests, mapped to XRechnung CII }
+function MappedXRechnungCII: TLandrixCIIInvoice;
+var
+  Invoice: TLandrixInvoice;
+begin
+  Invoice := TLandrixInvoice.Create;
+  try
+    FillComplete(Invoice);
+    Result := LandrixEInvoiceInvoiceToCII(Invoice, XRechnung(esy_CII), nil);
+  finally
+    Invoice.Free;
+  end;
+end;
+
+{ the entries of D with the rule identifier ARuleID }
+function CountRule(D: TLandrixEInvoiceDiagnostics; const ARuleID: string): Integer;
+var
+  I: TLandrixEInvoiceListIndex;
+begin
+  Result := 0;
+  for I := 0 to D.Count - 1 do
+    if D[I].RuleID = TLandrixEInvoiceString(ARuleID) then
+      Inc(Result);
+end;
+
+{ XRechnung CII (rule set ers_CEN1316) checks the CII-SR count asserts of
+  EN 16931 with their severity, also over a path of two elements and with
+  the type code of a referenced document as written or with white space
+  collapsed; the Factur-X profiles check the CII-SR asserts of their own
+  schematron only. }
+procedure TestCEN;
+var
+  CII: TLandrixCIIInvoice;
+  D: TLandrixEInvoiceDiagnostics;
+  Item: TLandrixEInvoiceDiagnostic;
+  Doc: TLandrixCIIReferencedDocument;
+  Spec: TLandrixEInvoiceSpec;
+  Amount: TLandrixCIIAmount;
+  TaxDate: TLandrixCIIDate;
+  Tax: TLandrixCIITradeTax;
+begin
+  Spec := XRechnung(esy_CII);
+  D := TLandrixEInvoiceDiagnostics.Create;
+  CII := MappedXRechnungCII;
+  try
+    CheckEqualsStr('', CardsOf(CII, Spec, D), 'complete invoice: ' + string(D.ToText));
+
+    { an upper bound over a path: the seller's contacts }
+    CII.SupplyChainTradeTransaction.ApplicableHeaderTradeAgreement.SellerTradeParty.DefinedTradeContact.Add.
+      PersonName := 'Second';
+    CheckEqualsStr('CII-SR-455', CardsOf(CII, Spec, D), 'two seller contacts');
+    Item := EntryAt(D, Agreement + '/ram:SellerTradeParty/ram:DefinedTradeContact');
+    Check(Item.Kind = edk_RuleViolation, 'a rule violation');
+    Check(Item.Severity = eds_Error, 'fatal: error');
+    CheckEqualsStr('occurs 2 times; EN 16931 (CII) allows at most 1', string(Item.Message), 'message');
+    CII.SupplyChainTradeTransaction.ApplicableHeaderTradeAgreement.SellerTradeParty.DefinedTradeContact.Delete(1);
+
+    { warnings of the schematron the XRechnung configuration makes errors:
+      two payment terms, both with a description }
+    CII.SupplyChainTradeTransaction.ApplicableHeaderTradeSettlement.SpecifiedTradePaymentTerms.Clear;
+    CII.SupplyChainTradeTransaction.ApplicableHeaderTradeSettlement.SpecifiedTradePaymentTerms.Add.Description :=
+      'First';
+    CII.SupplyChainTradeTransaction.ApplicableHeaderTradeSettlement.SpecifiedTradePaymentTerms.Add.Description :=
+      'Second';
+    CheckEqualsStr('CII-SR-452 CII-SR-453', CardsOf(CII, Spec, D), 'two payment terms');
+    Item := EntryAt(D, Settlement + '/ram:SpecifiedTradePaymentTerms/ram:Description');
+    Check(Item.Severity = eds_Error, 'CII-SR-453 is an error in XRechnung');
+    CheckEqualsStr('occurs 2 times; EN 16931 (CII) allows at most 1', string(Item.Message), 'warning message');
+    CII.SupplyChainTradeTransaction.ApplicableHeaderTradeSettlement.SpecifiedTradePaymentTerms.Delete(1);
+    CheckEqualsStr('', CardsOf(CII, Spec, D), 'one payment term');
+
+    { a path whose second step occurs once in each entry: one tax point
+      date in all VAT breakdown entries together }
+    TaxDate.Value := '20261217';
+    TaxDate.Format := '102';
+    CII.SupplyChainTradeTransaction.ApplicableHeaderTradeSettlement.ApplicableTradeTax[0].TaxPointDate := TaxDate;
+    CheckEqualsStr('', CardsOf(CII, Spec, D), 'one tax point date');
+    Tax := CII.SupplyChainTradeTransaction.ApplicableHeaderTradeSettlement.ApplicableTradeTax.Add;
+    Tax.TaxPointDate := TaxDate;
+    CardsOf(CII, Spec, D);
+    CheckEquals(1, CountRule(D, 'CII-SR-461'), 'two tax point dates: ' + string(D.ToText));
+    CII.SupplyChainTradeTransaction.ApplicableHeaderTradeSettlement.ApplicableTradeTax.Delete(
+      CII.SupplyChainTradeTransaction.ApplicableHeaderTradeSettlement.ApplicableTradeTax.Count - 1);
+    TaxDate.Value := '';
+    TaxDate.Format := '';
+    CII.SupplyChainTradeTransaction.ApplicableHeaderTradeSettlement.ApplicableTradeTax[0].TaxPointDate := TaxDate;
+
+    { the type code: '50' as written (CII-SR-457), '916' with white space
+      collapsed (CII-SR-475) }
+    CII.SupplyChainTradeTransaction.ApplicableHeaderTradeAgreement.AdditionalReferencedDocument.Clear;
+    Doc := CII.SupplyChainTradeTransaction.ApplicableHeaderTradeAgreement.AdditionalReferencedDocument.Add;
+    Doc.IssuerAssignedID.Value := 'T1';
+    Doc.TypeCode := '50';
+    Doc := CII.SupplyChainTradeTransaction.ApplicableHeaderTradeAgreement.AdditionalReferencedDocument.Add;
+    Doc.IssuerAssignedID.Value := 'T2';
+    Doc.TypeCode := '50';
+    CheckEqualsStr('CII-SR-457', CardsOf(CII, Spec, D), 'two tenders');
+    CheckEqualsStr('occurs 2 times with ram:TypeCode ''50''; EN 16931 (CII) allows at most 1',
+      string(EntryAt(D, Agreement + '/ram:AdditionalReferencedDocument').Message), 'filter message');
+    Cards(CII, epr_EN16931, D);
+    CheckEquals(0, CountRule(D, 'CII-SR-457'), 'two tenders: not in Factur-X');
+    Doc.TypeCode := ' 50';
+    CheckEqualsStr('', CardsOf(CII, Spec, D), 'a type code with a blank is no tender');
+    CII.SupplyChainTradeTransaction.ApplicableHeaderTradeAgreement.AdditionalReferencedDocument.Clear;
+    Doc := CII.SupplyChainTradeTransaction.ApplicableHeaderTradeAgreement.AdditionalReferencedDocument.Add;
+    Doc.IssuerAssignedID.Value := 'A1';
+    Doc.TypeCode := '916';
+    Doc.Name := 'First';
+    Doc := CII.SupplyChainTradeTransaction.ApplicableHeaderTradeAgreement.AdditionalReferencedDocument.Add;
+    Doc.IssuerAssignedID.Value := 'A2';
+    Doc.TypeCode := ' 916 ';
+    Doc.Name := 'Second';
+    CheckEqualsStr('CII-SR-475', CardsOf(CII, Spec, D), 'two attachment descriptions');
+    Item := EntryAt(D, Agreement + '/ram:AdditionalReferencedDocument/ram:Name');
+    Check(Item.Severity = eds_Info, 'CII-SR-475 is an information in XRechnung');
+    { the Factur-X EN16931 schematron has CII-SR-475 as a warning, BASIC
+      does not have it }
+    Check(Pos('CII-SR-475', Cards(CII, epr_EN16931, D)) > 0, 'Factur-X EN16931: ' + string(D.ToText));
+    Check(EntryAt(D, Agreement + '/ram:AdditionalReferencedDocument/ram:Name').Severity = eds_Warning,
+      'CII-SR-475 is a warning in Factur-X');
+    Cards(CII, epr_Basic, D);
+    CheckEquals(0, CountRule(D, 'CII-SR-475'), 'not in Factur-X BASIC');
+    Doc.Name := '';
+    CheckEqualsStr('', CardsOf(CII, Spec, D), 'one attachment description');
+    CII.SupplyChainTradeTransaction.ApplicableHeaderTradeAgreement.AdditionalReferencedDocument.Clear;
+
+    { a lower bound over a path: no net price; its own entry (with a gross
+      price: an empty agreement is not written, the assert has no context) }
+    CII.SupplyChainTradeTransaction.IncludedSupplyChainTradeLineItem[0].SpecifiedLineTradeAgreement.
+      NetPriceProductTradePrice.Clear;
+    CardsOf(CII, Spec, D);
+    CheckEquals(0, CountRule(D, 'CII-SR-439'), 'no agreement: ' + string(D.ToText));
+    Amount.Value := '10.00';
+    Amount.CurrencyID := '';
+    CII.SupplyChainTradeTransaction.IncludedSupplyChainTradeLineItem[0].SpecifiedLineTradeAgreement.
+      GrossPriceProductTradePrice.Add.ChargeAmount := Amount;
+    CardsOf(CII, Spec, D);
+    CheckEquals(1, CountRule(D, 'CII-SR-439'), 'no net price: ' + string(D.ToText));
+    Item := EntryAt(D, LineAgreement + '/ram:NetPriceProductTradePrice/ram:ChargeAmount');
+    Check(Item.Kind = edk_RuleViolation, 'no writer entry taken over');
+    CheckEqualsStr('occurs 0 times; EN 16931 (CII) requires exactly 1', string(Item.Message), 'lower bound message');
+
+    { two net prices (D16B allows one, the model a list): exactly one and
+      at most one net price amount }
+    CII.SupplyChainTradeTransaction.IncludedSupplyChainTradeLineItem[0].SpecifiedLineTradeAgreement.
+      NetPriceProductTradePrice.Add.ChargeAmount := Amount;
+    CII.SupplyChainTradeTransaction.IncludedSupplyChainTradeLineItem[0].SpecifiedLineTradeAgreement.
+      NetPriceProductTradePrice.Add.ChargeAmount := Amount;
+    CheckEqualsStr('CII-SR-439 CII-SR-441', CardsOf(CII, Spec, D), 'two net prices: ' + string(D.ToText));
+  finally
+    CII.Free;
+  end;
+
+  CII := MappedXRechnungCII;
+  try
+    { a fatal lower bound on a child takes over the writer's entry }
+    CII.ExchangedDocument.TypeCode := '';
+    CheckEqualsStr('CII-SR-014', CardsOf(CII, Spec, D), 'no document type code: ' + string(D.ToText));
+    Item := EntryAt(D, '/rsm:CrossIndustryInvoice/rsm:ExchangedDocument/ram:TypeCode');
+    Check(Item.Kind = edk_MissingElement, 'the writer''s entry');
+    CII.ExchangedDocument.TypeCode := '380';
+
+    { a lower bound without a writer entry adds an entry of its own: no
+      line VAT (a warning of the schematron, an error in XRechnung) }
+    CII.SupplyChainTradeTransaction.IncludedSupplyChainTradeLineItem[0].SpecifiedLineTradeSettlement.
+      ApplicableTradeTax.Clear;
+    CardsOf(CII, Spec, D);
+    CheckEquals(1, CountRule(D, 'CII-SR-454'), 'no line VAT: ' + string(D.ToText));
+    Item := EntryAt(D, '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/' +
+      'ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeSettlement/ram:ApplicableTradeTax');
+    Check(Item.Severity = eds_Error, 'CII-SR-454 is an error in XRechnung');
+
+    { one rule: CII-SR asserts of EN 16931 belong to XRechnung CII; an
+      assert the model cannot break holds; a value rule is unknown here }
+    CII.SupplyChainTradeTransaction.ApplicableHeaderTradeAgreement.SellerTradeParty.DefinedTradeContact.Add.
+      PersonName := 'Second';
+    D.Clear;
+    Check(not LandrixEInvoiceCheckCIICardinalityRule(CII, Spec, 'CII-SR-455', D), 'violated');
+    CheckEqualsStr('CII-SR-455', RulesOf(D), 'only this rule');
+    Check(LandrixEInvoiceCheckCIICardinalityRule(CII, FacturX(epr_EN16931), 'CII-SR-455', nil), 'not in Factur-X');
+    Check(LandrixEInvoiceCheckCIICardinalityRule(CII, Spec, 'CII-SR-477', nil), 'always met');
+    try
+      LandrixEInvoiceCheckCIICardinalityRule(CII, Spec, 'CII-SR-467', nil);
+      FailNotRaised('ELandrixEInvoiceError for a value rule');
     except
       on ELandrixEInvoiceError do ;
     end;
@@ -485,6 +692,7 @@ begin
   RegisterTest('CIICardinalityRules.LowerBounds', TestLowerBounds);
   RegisterTest('CIICardinalityRules.Conditions', TestConditions);
   RegisterTest('CIICardinalityRules.Rule', TestRule);
+  RegisterTest('CIICardinalityRules.CEN', TestCEN);
   RegisterTest('CIICardinalityRules.Integration', TestIntegration);
 end;
 

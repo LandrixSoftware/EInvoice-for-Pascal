@@ -32,7 +32,8 @@ Errors := TLandrixEInvoice.Check(Invoice, Target, [], Diagnostics);
   `CheckRule` with an identifier of another rule set returns True (does not apply).
 - For Factur-X, the code checks of the Factur-X Schematron (FX-SCH-A-..., BR-FXEXT-27) on the CII syntax
   model as it is written, also for a CII model you pass to `Check` or `SaveTo*` directly, and
-  its cardinality checks (FX-SCH-A-..., BR-FXEXT-13 and BR-FXEXT-14) the same way.
+  its cardinality checks (FX-SCH-A-..., BR-FXEXT-13 and BR-FXEXT-14) the same way. For XRechnung
+  CII, the count rules among the CII syntax rules of EN 16931 (CII-SR-...) the same way.
 - Everything the mapping reports: content the target or its Factur-X profile cannot hold
   (`edk_NotAllowed`), required content that is missing (`edk_MissingElement`), values that
   cannot be converted.
@@ -133,6 +134,36 @@ bound is an `edk_RuleViolation` of its own. Several upper bounds of BASIC and EN
 what the schema of the profile already forbids (two net prices, for example), so the validator
 reports a schema error there instead. (The internal unit `LandrixEInvoiceCIICardinalityRules`
 holds the table; `LandrixEInvoiceCheckCIICardinalityRule` checks a single identifier.)
+
+For XRechnung CII (rule set CEN 1.3.16) the same table holds the count rules among the CII syntax
+rules of the EN 16931 Schematron: its 52 `count()` asserts except CII-SR-462, CII-SR-467, CII-SR-468
+and CII-SR-470, which compare values (CII-SR-467 and CII-SR-468 are rules of the rule check above). 19
+of the 48 can fail on the syntax model: at most one contact of the seller and of the buyer
+(CII-SR-455, CII-SR-456), one payment terms element and one description in all of them (CII-SR-452,
+CII-SR-453), one tax point date in all VAT breakdown entries together (CII-SR-461), one tender (type
+code 50, CII-SR-457) and one invoiced object (130, CII-SR-458) among the referenced documents of the
+header, one invoiced object per line (CII-SR-474), one name and one attached object in all the
+documents of type 916 together (CII-SR-475, CII-SR-476: an invoice with two attachments that both have
+a description or a file is reported as information), exactly one type code of the document
+(CII-SR-014), one specification identifier (CII-SR-010), one net price amount (CII-SR-439,
+CII-SR-441), exactly one VAT element (`ram:ApplicableTradeTax`) per line (CII-SR-454), a description
+and a value per product characteristic (CII-SR-069, CII-SR-072), and at most one note per line
+(CII-SR-039, CII-SR-040). The others concern elements the model holds once at most or does not have.
+As in the Schematron, CII-SR-457 and CII-SR-458 compare the type code as written, CII-SR-474 to
+CII-SR-476 with white space collapsed. The severity is the one the XRechnung configuration of KoSIT
+gives the rules: fatal ones are errors, and so are CII-SR-452, CII-SR-453 and CII-SR-454, which the
+Schematron flags as warnings; CII-SR-475 and CII-SR-476 are information (`eds_Info`), the other
+warnings `eds_Warning`. In the Factur-X profiles the rules keep the severity of the Schematron. Only
+an error takes the writer's entry over, and never a rule that counts over a path of two elements. A
+line agreement or other context the writer does not write (because it is empty) is not checked, as the
+Schematron has no context there. The Factur-X Schematrons contain six of the rules (CII-SR-469,
+CII-SR-472 to CII-SR-476), which apply there per profile (CII-SR-474 to CII-SR-476 can fail on the
+model). The other 430 CII-SR asserts of the EN 16931 Schematron are not checked here: 428 warnings,
+424 of them `not(...)` asserts (421 that an element should not be present, CII-SR-186 on an attribute,
+CII-SR-465 and CII-SR-466 that the contacts of the seller or of the buyer should not have a person
+name and a department name, even in different contacts; the XRechnung configuration makes these two
+errors), and the fatal CII-SR-046 (a global identifier needs a scheme identifier) and CII-SR-463 (an
+allowance or charge needs its indicator). The validator reports them.
 
 The rules judge the invoice as it would be written. A VAT rate the invoice does not set is 0
 and is written as 0; lines, allowances and charges of category O are written without rate.

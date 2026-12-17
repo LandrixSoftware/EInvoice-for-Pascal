@@ -77,23 +77,26 @@ PREFIXES = {
 }
 
 
-def validate(java, files, out):
+def validate(java, files, out, config=CONFIG):
+    """KoSIT reports of files in out (config: the folder of a KoSIT
+    configuration, default ZUGFeRD)."""
     jar = glob.glob(os.path.join(TOOLS, "validator", "validator-*-standalone.jar"))
-    if not jar or not os.path.isfile(os.path.join(CONFIG, "scenarios.xml")):
-        sys.exit("KoSIT validator or ZUGFeRD configuration missing: run addons/java-tools/install-tools.ps1")
+    if not jar or not os.path.isfile(os.path.join(config, "scenarios.xml")):
+        sys.exit("KoSIT validator or configuration %s missing: run addons/java-tools/install-tools.ps1" % config)
     os.makedirs(out, exist_ok=True)
     empty = os.path.join(out, "empty-input.txt")
     open(empty, "w").close()
     for i in range(0, len(files), 200):
         with open(empty) as stdin:
-            subprocess.run([java, "-jar", jar[0], "-r", CONFIG, "-s", os.path.join(CONFIG, "scenarios.xml"),
+            subprocess.run([java, "-jar", jar[0], "-r", config, "-s", os.path.join(config, "scenarios.xml"),
                             "-o", out] + files[i:i + 200], stdin=stdin, stdout=subprocess.DEVNULL,
                            stderr=subprocess.DEVNULL)
 
 
-def kosit_verdicts(files, out, ids):
-    """{file: (profile, set of code assert ids)} for documents of a Factur-X
-    scenario with a schematron result, and the list of the others."""
+def kosit_verdicts(files, out, ids, scenarios=SCENARIOS):
+    """{file: (profile, set of code assert ids)} for documents of a scenario
+    of scenarios (default the Factur-X ones) with a schematron result, and
+    the list of the others."""
     result = {}
     skipped = []
     for f in files:
@@ -108,7 +111,7 @@ def kosit_verdicts(files, out, ids):
             skipped.append(name + " (no report)")
             continue
         scenario = re.search(r"<rep:scenarioMatched>[\s\S]*?<s:name>([^<]*)</s:name>", text)
-        profile = SCENARIOS.get(scenario.group(1).strip()) if scenario else None
+        profile = scenarios.get(scenario.group(1).strip()) if scenario else None
         if profile is None:
             skipped.append(name + " (scenario %s)" % (scenario.group(1).strip() if scenario else "none"))
             continue

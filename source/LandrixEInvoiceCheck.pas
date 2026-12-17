@@ -200,10 +200,12 @@ function LandrixEInvoiceCheckRule(AInvoice: TLandrixInvoice; const ASpec: TLandr
   LandrixEInvoiceCheckCIIProfile; the model is not changed), and so is a
   code the code asserts of the Factur-X profile reject (edk_RuleViolation
   with the FX-SCH-A identifier, LandrixEInvoiceCheckCIICodes) and a child
-  that occurs more often than the cardinality asserts allow
-  (LandrixEInvoiceCheckCIICardinality; a missing element the writer
-  reports gets the identifier of the assert that requires it, one the
-  writer does not report is an edk_RuleViolation). Adds these and the
+  that occurs more often than the cardinality asserts of the Factur-X
+  profile or, for XRechnung CII, the CII-SR count asserts of EN 16931
+  allow (LandrixEInvoiceCheckCIICardinality; severities as the Factur-X
+  schematron or the XRechnung configuration set them; a missing element
+  the writer reports gets the identifier of the assert that requires it,
+  one the writer does not report is an edk_RuleViolation). Adds these and the
   writer's diagnostics (edk_MissingElement and others) to ADiagnostics
   (nil: discarded) and returns the number with severity eds_Error. A
   parent that exists only through such content can also report its
@@ -219,10 +221,13 @@ function LandrixEInvoiceCheckRule(AInvoice: TLandrixInvoice; const ASpec: TLandr
   ein Code, den die Code-Asserts des Factur-X-Profils ablehnen
   (edk_RuleViolation mit der FX-SCH-A-Kennung,
   LandrixEInvoiceCheckCIICodes), und ein Kindelement, das oefter vorkommt,
-  als die Kardinalitaets-Asserts erlauben
-  (LandrixEInvoiceCheckCIICardinality; ein fehlendes Element, das der
-  Writer meldet, erhaelt die Kennung des Asserts, der es verlangt, eines,
-  das der Writer nicht meldet, ist ein edk_RuleViolation). Fuegt diese und
+  als die Kardinalitaets-Asserts des Factur-X-Profils oder, fuer XRechnung
+  CII, die CII-SR-Zaehlregeln von EN 16931 erlauben
+  (LandrixEInvoiceCheckCIICardinality; Schweregrade so, wie das
+  Factur-X-Schematron oder die XRechnung-Konfiguration sie setzen; ein
+  fehlendes Element, das der Writer meldet, erhaelt die Kennung des
+  Asserts, der es verlangt, eines, das der Writer nicht meldet, ist ein
+  edk_RuleViolation). Fuegt diese und
   die Meldungen des Writers (edk_MissingElement und andere) an
   ADiagnostics an (nil: verworfen) und liefert die Anzahl mit Schwere
   eds_Error. Ein Elternelement, das nur durch solchen Inhalt existiert,
@@ -5502,7 +5507,7 @@ begin
           LandrixEInvoiceCheckCIICodes(TLandrixCIIInvoice(AModel), ASpec.Target.Profile, D);
           WriterStart := D.Count;
           LandrixEInvoiceWriteCII(TLandrixCIIInvoice(AModel), W, D, ASpec.Target.Profile);
-          LandrixEInvoiceCheckCIICardinality(TLandrixCIIInvoice(AModel), ASpec.Target.Profile, D, WriterStart);
+          LandrixEInvoiceCheckCIICardinality(TLandrixCIIInvoice(AModel), ASpec, D, WriterStart);
         end;
       smk_UBLInvoice:
         LandrixEInvoiceWriteUBLInvoice(TLandrixUBLInvoice(AModel), W, D);

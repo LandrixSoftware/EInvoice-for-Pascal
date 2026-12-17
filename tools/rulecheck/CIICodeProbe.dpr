@@ -21,13 +21,15 @@ program CIICodeProbe;
   exception (also for another root element), and the RuleID of every
   violation. Arguments are files or folders (every *.xml in it). Used by
   tools/rulecheck/fx-code-oracle.py.
-  With -cards (before the files): for each profile the CII writer and then
-  LandrixEInvoiceCheckCIICardinality, as LandrixEInvoiceCheckCII runs them;
-  prints "PROFILE:rule" for every diagnostic with a cardinality identifier
-  (the identifiers are shared by the profiles; PROFILE is MINIMUM, BASICWL,
-  BASIC, EN16931 or EXTENDED; once per diagnostic); an exception of the
-  writer or the check gives the status check-exception. Used by
-  tools/rulecheck/fx-card-oracle.py. }
+  With -cards (before the files): for each Factur-X profile and for
+  XRechnung CII (the CII-SR count asserts of EN 16931) the CII writer and
+  then LandrixEInvoiceCheckCIICardinality, as LandrixEInvoiceCheckCII runs
+  them; prints "PROFILE:rule:level" for every diagnostic with a
+  cardinality identifier (the identifiers are shared by the profiles;
+  PROFILE is MINIMUM, BASICWL, BASIC, EN16931, EXTENDED or CEN; level is
+  error, warning or information; once per diagnostic);
+  an exception of the writer or the check gives the status
+  check-exception. Used by tools/rulecheck/fx-card-oracle.py. }
 
 {$I LandrixEInvoice.inc}
 
@@ -43,6 +45,7 @@ uses
   LandrixXmlWriter,
   LandrixEInvoiceTypes,
   LandrixEInvoiceDiagnostics,
+  LandrixEInvoiceSpecs,
   LandrixEInvoiceCII,
   LandrixEInvoiceCIIReader,
   LandrixEInvoiceCIIWriter,
@@ -52,30 +55,56 @@ uses
 const
   Profiles: array[0..4] of TLandrixEInvoiceProfile = (epr_Minimum, epr_BasicWL, epr_Basic, epr_EN16931,
     epr_Extended);
-  ProfileTokens: array[0..4] of string = ('MINIMUM', 'BASICWL', 'BASIC', 'EN16931', 'EXTENDED');
+  ProfileTokens: array[0..5] of string = ('MINIMUM', 'BASICWL', 'BASIC', 'EN16931', 'EXTENDED', 'CEN');
 
 var
   Cards: Boolean;
 
-{ the cardinality identifiers of AInvoice in profile I, as "PROFILE:rule" }
+{ the CII specification of Factur-X profile I (0..4) or, for 5, of XRechnung
+  CII (rule set ers_CEN1316) }
+function SpecOf(I: Integer): TLandrixEInvoiceSpec;
+var
+  K: Integer;
+begin
+  for K := 0 to LandrixEInvoiceSpecCount - 1 do
+  begin
+    Result := LandrixEInvoiceSpec(K);
+    if Result.Target.Syntax <> esy_CII then
+      Continue;
+    if (I = 5) and (Result.RuleSet = ers_CEN1316) then
+      Exit;
+    if (I < 5) and (Result.RuleSet = ers_FacturX110) and (Result.Target.Profile = Profiles[I]) then
+      Exit;
+  end;
+  raise Exception.Create('no specification for ' + ProfileTokens[I]);
+end;
+
+const
+  LevelTokens: array[TLandrixEInvoiceDiagnosticSeverity] of string = ('information', 'warning', 'error');
+
+{ the cardinality identifiers of AInvoice in profile I, as
+  "PROFILE:rule:level" }
 function CardRules(CII: TLandrixCIIInvoice; I: Integer): string;
 var
   W: TLandrixXmlWriter;
   D: TLandrixEInvoiceDiagnostics;
   J: TLandrixEInvoiceListIndex;
   ID: string;
+  Spec: TLandrixEInvoiceSpec;
 begin
   Result := '';
+  Spec := SpecOf(I);
   D := TLandrixEInvoiceDiagnostics.Create;
   W := TLandrixXmlWriter.Create;
   try
-    LandrixEInvoiceWriteCII(CII, W, D, Profiles[I]);
-    LandrixEInvoiceCheckCIICardinality(CII, Profiles[I], D, 0);
+    LandrixEInvoiceWriteCII(CII, W, D, Spec.Target.Profile);
+    LandrixEInvoiceCheckCIICardinality(CII, Spec, D, 0);
     for J := 0 to D.Count - 1 do
     begin
       ID := string(D[J].RuleID);
-      if (Copy(ID, 1, 9) = 'FX-SCH-A-') or (ID = 'BR-FXEXT-13') or (ID = 'BR-FXEXT-14') then
-        Result := Result + ' ' + ProfileTokens[I] + ':' + ID;
+      if (Copy(ID, 1, 9) = 'FX-SCH-A-') or (Copy(ID, 1, 7) = 'CII-SR-') or (ID = 'BR-FXEXT-13') or
+         (ID = 'BR-FXEXT-14') then
+        Result := Result + ' ' + ProfileTokens[I] + ':' + ID + ':' + LevelTokens[D[J].Severity];
     end;
   finally
     W.Free;
@@ -119,7 +148,7 @@ begin
         if Cards then
           { an exception of the writer or the check is no unreadable input }
           try
-            for I := Low(Profiles) to High(Profiles) do
+            for I := Low(ProfileTokens) to High(ProfileTokens) do
               Rules := Rules + CardRules(CII, I);
           except
             on E: Exception do
