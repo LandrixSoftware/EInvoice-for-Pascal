@@ -25,8 +25,10 @@ CII cardinality: the count and required attribute asserts of the same Factur-X
 schematron (FX-SCH-A-..., BR-FXEXT-13/-14) and the CII-SR count asserts of the
 Factur-X and of the EN 16931 CII schematron (CEN validation artefacts 1.3.16,
 entry cen-cii of the manifest), written to cii-cards.json; CARD_SR_REWRITE
-turns two CII-SR asserts of another form into counts, CARD_SR_SKIP names those
-that compare values; any other test stops the extraction.
+turns CII-SR asserts of another form into counts (CII-SR-465/466, "not both a
+person and a department name", into the kind notboth: two paths of two steps,
+written child "A|B"), CARD_SR_SKIP names those that compare values; any other
+test stops the extraction.
 
 UBL: only the children named in the positive list ubl-positive.json are
 kept (type -> child elements); order, cardinality and types come from the
@@ -749,6 +751,15 @@ CARD_SR_REWRITE = {
     # '//' to the paths of the model)
     "CII-SR-469": ("count(//ram:ApplicableHeaderTradeSettlement/ram:PaymentReference) <= 1",
                    "//ram:ApplicableHeaderTradeSettlement", "count(ram:PaymentReference) <= 1"),
+    # "no person name and department name in the contacts of the seller (the
+    # buyer)": the same in the party (kind notboth: not both paths occur);
+    # without the party neither occurs
+    "CII-SR-465": ("not(ram:SellerTradeParty/ram:DefinedTradeContact/ram:PersonName and "
+                   "ram:SellerTradeParty/ram:DefinedTradeContact/ram:DepartmentName)", "ram:SellerTradeParty",
+                   "not(ram:DefinedTradeContact/ram:PersonName and ram:DefinedTradeContact/ram:DepartmentName)"),
+    "CII-SR-466": ("not(ram:BuyerTradeParty/ram:DefinedTradeContact/ram:PersonName and "
+                   "ram:BuyerTradeParty/ram:DefinedTradeContact/ram:DepartmentName)", "ram:BuyerTradeParty",
+                   "not(ram:DefinedTradeContact/ram:PersonName and ram:DefinedTradeContact/ram:DepartmentName)"),
 }
 # CII-SR asserts with count() that are no cardinality check, with the reason
 CARD_SR_SKIP = {
@@ -766,6 +777,8 @@ CEN_XRECHNUNG_LEVELS = {
     "CII-SR-452": "error",
     "CII-SR-453": "error",
     "CII-SR-454": "error",
+    "CII-SR-465": "error",
+    "CII-SR-466": "error",
     "CII-SR-475": "information",
     "CII-SR-476": "information",
 }
@@ -805,6 +818,7 @@ def card_rows(sch, stem, label, by_id, sr_only):
     known = dict(CARD_CONDITIONS)
     known.update(CARD_OTHER_CONDITIONS)
     step = r"(?:ram|udt|qdt):\w+"
+    notboth_re = re.compile(r"not\((%s)/(%s) and (%s)/(%s)\)" % (step, step, step, step))
     test_re = re.compile(r"(\(\s*)?count\((%s)(\[[^\]]*\])?(/%s)?\)\s*(<=|=|>=| le )\s*(\d+)(?(1)\s*\))" % (step, step))
     for pattern in sch.iter(SCH + "pattern"):
         earlier = []
@@ -842,7 +856,12 @@ def card_rows(sch, stem, label, by_id, sr_only):
                 if not aid.startswith("CII-SR-") and severity != "fatal":
                     fail("%s: cardinality assert %s has flag %s" % (stem, aid, severity))
                 mm = test_re.fullmatch(test)
-                if mm:
+                nb = notboth_re.fullmatch(test) if aid.startswith("CII-SR-") else None
+                if nb:
+                    if nb.group(1) != nb.group(3):
+                        fail("%s: assert %s pairs two paths of different first steps" % (stem, aid))
+                    kind, child, child_cond, n = "notboth", "%s/%s|%s/%s" % nb.groups(), None, 1
+                elif mm:
                     kind, n = CARD_TESTS[mm.group(5).strip()], int(mm.group(6))
                     child = mm.group(2) + (mm.group(4) or "")
                     child_cond = None
@@ -877,7 +896,10 @@ def card_rows(sch, stem, label, by_id, sr_only):
                 if prev is None:
                     row[1] = [label]
                     by_id[aid] = row
-                elif prev[2:] != row[2:]:
+                elif prev[2:8] != row[2:8] or (prev[8] != row[8] and not (
+                        label == CEN and aid in CEN_XRECHNUNG_LEVELS)):
+                    # another flag in CEN only where the XRechnung level
+                    # replaces it (the row keeps the Factur-X flag)
                     fail("assert %s differs between %s and %s" % (aid, prev[1][0], label))
                 else:
                     prev[1].append(label)

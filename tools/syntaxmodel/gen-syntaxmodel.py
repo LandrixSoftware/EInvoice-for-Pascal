@@ -3074,7 +3074,8 @@ CARD_SLOTS = {
     "SchemeVA": ("FScheme", "ID"),
     "SchemeFC": ("FScheme", "ID"),
 }
-CARD_KIND_ENUM = {"max": "kk_Max", "exact": "kk_Exact", "min": "kk_Min", "attr": "kk_Attribute"}
+CARD_KIND_ENUM = {"max": "kk_Max", "exact": "kk_Exact", "min": "kk_Min", "attr": "kk_Attribute",
+                  "notboth": "kk_NotBoth"}
 # predicate on the counted child (the first step of a counted path) -> Pascal
 # enum member
 CARD_FILTER_ENUM = {
@@ -3127,29 +3128,32 @@ CARDS_HEAD = """{
   The cardinality checks of the schematron on a CII syntax model as the
   writer writes it. Factur-X (rule set ers_FacturX110, per profile): the
   FX-SCH-A-... asserts (at most, exactly or at least n occurrences of a
-  child, a required attribute), BR-FXEXT-13/-14 (at most one gross and
-  one net price without type code) and the CII-SR count asserts the
-  profile schematron contains. EN 16931 CII (rule set ers_CEN1316, the
-  XRechnung CII target): the CII-SR count asserts of the CEN schematron
-  (also of a path of two elements, e.g. at most one contact of the
-  seller). Severity: Factur-X as the flag of the schematron (fatal:
-  eds_Error, warning: eds_Warning); EN 16931 CII as the XRechnung
-  configuration sets it (CII-SR-452, -453, -454 eds_Error, CII-SR-475,
-  -476 eds_Info, the others as flagged). Its CII-SR asserts that compare values (CII-SR-462, -467, -468, -470)
-  are not cardinality checks and not here. An element counts when the
-  writer writes it (a text that is not blank, a record with a value or an
+  child, a required attribute), BR-FXEXT-13/-14 (at most one gross and one
+  net price without type code) and the CII-SR count asserts the profile
+  schematron contains. EN 16931 CII (rule set ers_CEN1316, the XRechnung
+  CII target): the CII-SR count asserts of the CEN schematron (also of a
+  path of two elements, e.g. at most one contact of the seller) and
+  CII-SR-465/466 (not both a person name and a department name in the
+  contacts of the seller, of the buyer; also in the Factur-X profiles
+  whose schematron has them). Severity: Factur-X as the flag of the
+  schematron (fatal: eds_Error, warning: eds_Warning); EN 16931 CII as the
+  XRechnung configuration sets it (CII-SR-452, -453, -454, -465, -466
+  eds_Error, CII-SR-475, -476 eds_Info, the others as flagged). The CII-SR
+  asserts that compare values (CII-SR-462, -467, -468, -470) are not
+  cardinality checks and not here. An element counts when the writer
+  writes it (a text that is not blank, a record with a value or an
   attribute, an object that is not empty, every list entry; a required
   object always), an attribute when it is not empty. %(rules)d of the
   %(all)d asserts can fail on the model; the others always hold (an
   element the model holds once at most, a wrapper's inner element, an
   element its own context condition requires, the only child of an
-  optional object). The conditions of the schematron context (allowance
-  or charge, document type code 130, 50 or 916, VAT identifier scheme VA
-  or FC) and of the counted child (the same, VAT total in the invoice or
-  VAT accounting currency, price without type code, document type code
-  as written or with white space collapsed) are evaluated as there.
-  A missing element or attribute (a lower bound of an assert of severity
-  eds_Error on a child) is usually reported by the CII writer already
+  optional object). The conditions of the schematron context (allowance or
+  charge, document type code 130, 50 or 916, VAT identifier scheme VA or
+  FC) and of the counted child (the same, VAT total in the invoice or VAT
+  accounting currency, price without type code, document type code as
+  written or with white space collapsed) are evaluated as there. A missing
+  element or attribute (a lower bound of an assert of severity eds_Error
+  on a child) is usually reported by the CII writer already
   (edk_MissingElement): then that entry gets the assert identifier and no
   second entry is added.
 
@@ -3161,29 +3165,32 @@ CARDS_HEAD = """{
   und die CII-SR-Zaehlregeln, die das Profil-Schematron enthaelt. EN 16931
   CII (Regelwerk ers_CEN1316, das Ziel XRechnung CII): die
   CII-SR-Zaehlregeln des CEN-Schematrons (auch ueber einen Pfad aus zwei
-  Elementen, z. B. hoechstens ein Kontakt des Verkaeufers). Schwere:
-  Factur-X nach dem Kennzeichen des Schematrons (fatal: eds_Error,
-  warning: eds_Warning); EN 16931 CII so, wie die XRechnung-Konfiguration
-  sie setzt (CII-SR-452, -453, -454 eds_Error, CII-SR-475, -476 eds_Info,
-  die uebrigen nach Kennzeichen). Seine CII-SR-Asserts,
-  die Werte vergleichen (CII-SR-462, -467, -468, -470), sind keine
-  Kardinalitaetspruefungen und nicht hier. Ein Element zaehlt, wenn der
-  Writer es schreibt (ein Text, der nicht leer ist, ein Record mit Wert
-  oder Attribut, ein Objekt, das nicht leer ist, jeder Listeneintrag; ein
-  Pflichtobjekt immer), ein Attribut, wenn es nicht leer ist. %(rules)d
-  der %(all)d Asserts koennen am Modell scheitern; die uebrigen gelten
-  immer (ein Element, das das Modell hoechstens einmal haelt, das innere
-  Element eines Wrappers, ein Element, das seine eigene Kontextbedingung
-  voraussetzt, das einzige Kind eines optionalen Objekts). Die
-  Bedingungen des Schematron-Kontexts (Nachlass oder Zuschlag,
-  Dokumentart 130, 50 oder 916, Steuernummernschema VA oder FC) und des
-  gezaehlten Kindelements (dieselben, Steuerbetrag in Rechnungs- oder
-  Steuerwaehrung, Preis ohne Typcode, Dokumentart wie geschrieben oder mit
-  zusammengefasstem Leerraum) werden wie dort ausgewertet.
-  Ein fehlendes Element oder Attribut (eine Untergrenze eines Asserts der
-  Schwere eds_Error auf einem Kindelement) meldet meist schon der CII-Writer
-  (edk_MissingElement): dann bekommt dieser Eintrag die Kennung des
-  Asserts, ein zweiter Eintrag entfaellt. }
+  Elementen, z. B. hoechstens ein Kontakt des Verkaeufers) und
+  CII-SR-465/466 (nicht zugleich ein Personen- und ein Abteilungsname in
+  den Kontakten des Verkaeufers, des Kaeufers; auch in den
+  Factur-X-Profilen, deren Schematron sie hat). Schwere: Factur-X nach dem
+  Kennzeichen des Schematrons (fatal: eds_Error, warning: eds_Warning); EN
+  16931 CII so, wie die XRechnung-Konfiguration sie setzt (CII-SR-452,
+  -453, -454, -465, -466 eds_Error, CII-SR-475, -476 eds_Info, die
+  uebrigen nach Kennzeichen). Die CII-SR-Asserts, die Werte vergleichen
+  (CII-SR-462, -467, -468, -470), sind keine Kardinalitaetspruefungen und
+  nicht hier. Ein Element zaehlt, wenn der Writer es schreibt (ein Text,
+  der nicht leer ist, ein Record mit Wert oder Attribut, ein Objekt, das
+  nicht leer ist, jeder Listeneintrag; ein Pflichtobjekt immer), ein
+  Attribut, wenn es nicht leer ist. %(rules)d der %(all)d Asserts koennen
+  am Modell scheitern; die uebrigen gelten immer (ein Element, das das
+  Modell hoechstens einmal haelt, das innere Element eines Wrappers, ein
+  Element, das seine eigene Kontextbedingung voraussetzt, das einzige Kind
+  eines optionalen Objekts). Die Bedingungen des Schematron-Kontexts
+  (Nachlass oder Zuschlag, Dokumentart 130, 50 oder 916,
+  Steuernummernschema VA oder FC) und des gezaehlten Kindelements
+  (dieselben, Steuerbetrag in Rechnungs- oder Steuerwaehrung, Preis ohne
+  Typcode, Dokumentart wie geschrieben oder mit zusammengefasstem
+  Leerraum) werden wie dort ausgewertet. Ein fehlendes Element oder
+  Attribut (eine Untergrenze eines Asserts der Schwere eds_Error auf einem
+  Kindelement) meldet meist schon der CII-Writer (edk_MissingElement):
+  dann bekommt dieser Eintrag die Kennung des Asserts, ein zweiter Eintrag
+  entfaellt. }
 
 { API: internal. May change in any release; use the facade LandrixEInvoice
   or the stable units instead.
@@ -3205,33 +3212,33 @@ uses
 { Checks AInvoice against the cardinality asserts of ASpec: Factur-X 1.10
   (ASpec.RuleSet ers_FacturX110) of the profile ASpec.Target.Profile, or
   the CII-SR count asserts of EN 16931 CII (ers_CEN1316). A lower bound of
-  an assert of severity eds_Error on a child that fails sets the RuleID of the entry the
-  CII writer added for the same element: the entries of ADiagnostics from
-  index AWriterStart on that are an edk_MissingElement without RuleID are
-  matched per path in document order (the writer reports a missing child
-  for every element it writes, the check visits them in the same order);
-  without such an entry, and for every other violation, it adds an
-  edk_RuleViolation (severity as in the head of the unit; RuleID the assert identifier, path the CII path of the
-  element or attribute). Pass ADiagnostics.Count as AWriterStart when the
-  writer has not run. ADiagnostics nil: only counted. Returns the number
-  of violations; 0 for another syntax, rule set or profile.
+  an assert of severity eds_Error on a child that fails sets the RuleID of
+  the entry the CII writer added for the same element: the entries of
+  ADiagnostics from index AWriterStart on that are an edk_MissingElement
+  without RuleID are matched per path in document order (the writer
+  reports a missing child for every element it writes, the check visits
+  them in the same order); without such an entry, and for every other
+  violation, it adds an edk_RuleViolation (severity as in the head of the
+  unit; RuleID the assert identifier, path the CII path of the element or
+  attribute). Pass ADiagnostics.Count as AWriterStart when the writer has
+  not run. ADiagnostics nil: only counted. Returns the number of
+  violations; 0 for another syntax, rule set or profile.
   DE: Prueft AInvoice gegen die Kardinalitaets-Asserts von ASpec: Factur-X
   1.10 (ASpec.RuleSet ers_FacturX110) des Profils ASpec.Target.Profile
   oder die CII-SR-Zaehlregeln von EN 16931 CII (ers_CEN1316). Eine
   verletzte Untergrenze eines Asserts der Schwere eds_Error auf einem
-  Kindelement setzt
-  die RuleID des Eintrags, den der CII-Writer fuer dasselbe Element
-  angefuegt hat: die Eintraege von ADiagnostics ab Index AWriterStart, die
-  ein edk_MissingElement ohne RuleID sind, werden je Pfad in
-  Dokumentreihenfolge zugeordnet (der Writer meldet ein fehlendes Kind fuer
-  jedes Element, das er schreibt, die Pruefung besucht sie in derselben
-  Reihenfolge); ohne einen solchen Eintrag, und fuer jeden anderen
-  Verstoss, fuegt sie ein edk_RuleViolation an (Schwere wie im Kopf
-  der Unit; RuleID die Kennung des
-  Asserts, Pfad der CII-Pfad des Elements oder Attributs). Ohne
-  Writer-Lauf ADiagnostics.Count als AWriterStart uebergeben. ADiagnostics
-  nil: nur gezaehlt. Liefert die Anzahl der Verstoesse; 0 fuer eine andere
-  Syntax, ein anderes Regelwerk oder Profil. }
+  Kindelement setzt die RuleID des Eintrags, den der CII-Writer fuer
+  dasselbe Element angefuegt hat: die Eintraege von ADiagnostics ab Index
+  AWriterStart, die ein edk_MissingElement ohne RuleID sind, werden je
+  Pfad in Dokumentreihenfolge zugeordnet (der Writer meldet ein fehlendes
+  Kind fuer jedes Element, das er schreibt, die Pruefung besucht sie in
+  derselben Reihenfolge); ohne einen solchen Eintrag, und fuer jeden
+  anderen Verstoss, fuegt sie ein edk_RuleViolation an (Schwere wie im
+  Kopf der Unit; RuleID die Kennung des Asserts, Pfad der CII-Pfad des
+  Elements oder Attributs). Ohne Writer-Lauf ADiagnostics.Count als
+  AWriterStart uebergeben. ADiagnostics nil: nur gezaehlt. Liefert die
+  Anzahl der Verstoesse; 0 fuer eine andere Syntax, ein anderes Regelwerk
+  oder Profil. }
 function LandrixEInvoiceCheckCIICardinality(AInvoice: TLandrixCIIInvoice; const ASpec: TLandrixEInvoiceSpec;
   ADiagnostics: TLandrixEInvoiceDiagnostics; AWriterStart: TLandrixEInvoiceListIndex): Integer;
 
@@ -3258,7 +3265,7 @@ uses
 type
   TCardCondition = (%(conditions)s);
   TCardConditions = set of TCardCondition;
-  TCardKind = (kk_Max, kk_Exact, kk_Min, kk_Attribute);
+  TCardKind = (kk_Max, kk_Exact, kk_Min, kk_Attribute, kk_NotBoth);
   TCardFilter = (%(filters)s);
   TProfileSet = set of TLandrixEInvoiceProfile;
 
@@ -3393,7 +3400,7 @@ type
     procedure SortMissing(ALow, AHigh: TLandrixEInvoiceListIndex; var ATemp: array of TLandrixEInvoiceListIndex);
     procedure CollectMissing;
     function TakeMissing(const APath: TLandrixEInvoiceString): TLandrixEInvoiceListIndex;
-    procedure Report(ARule: Integer; const APath: TLandrixEInvoiceString; ACount: TLandrixEInvoiceListIndex;
+    procedure Report(ARule: Integer; const APath, AChild: TLandrixEInvoiceString; ACount: TLandrixEInvoiceListIndex;
       var AMissing: TLandrixEInvoiceListIndex);
     procedure Counted(const AContext, AChild, AFilter: TLandrixEInvoiceString; ACount: TLandrixEInvoiceListIndex;
       ATake: Boolean);
@@ -3531,12 +3538,13 @@ end;
   takes it over instead of adding an entry of its own
   DE: AMissing: der Eintrag des Writers fuer dieses Element (-1: keiner);
   eine Untergrenze uebernimmt ihn, statt einen eigenen anzufuegen }
-procedure TCIICardChecker.Report(ARule: Integer; const APath: TLandrixEInvoiceString; ACount: TLandrixEInvoiceListIndex;
-  var AMissing: TLandrixEInvoiceListIndex);
+procedure TCIICardChecker.Report(ARule: Integer; const APath, AChild: TLandrixEInvoiceString;
+  ACount: TLandrixEInvoiceListIndex; var AMissing: TLandrixEInvoiceListIndex);
 var
   Item: TLandrixEInvoiceDiagnostic;
   Text, Source: TLandrixEInvoiceString;
   Severity: TLandrixEInvoiceDiagnosticSeverity;
+  P: Integer;
 begin
   Inc(FCount);
   if FDiagnostics = nil then
@@ -3561,6 +3569,12 @@ begin
     Source := 'Factur-X ' + TLandrixEInvoiceString(ProfileName(FProfile));
   if Rules[ARule].Kind = kk_Attribute then
     Text := 'attribute missing; ' + Source + ' requires it'
+  else if Rules[ARule].Kind = kk_NotBoth then
+  begin
+    P := Pos('|', AChild);
+    Text := Copy(AChild, 1, P - 1) + ' and ' + Copy(AChild, P + 1, Length(AChild)) + ' both occur; ' + Source +
+      ' allows only one of them';
+  end
   else
   begin
     Text := 'occurs ' + TLandrixEInvoiceString(IntToStr(ACount)) + ' times' +
@@ -3579,10 +3593,14 @@ begin
 end;
 
 { AChild: a child or a path of two (the key: context, blank, child and
-  filter); ATake: a child of AContext whose absence the writer reports
+  filter), for kk_NotBoth two paths of two with the same first step
+  ('A/B|A/C', ACount 1 when both occur, reported at A); ATake: a child of
+  AContext whose absence the writer reports
   DE: AChild: ein Kindelement oder ein Pfad aus zweien (der Schluessel:
-  Kontext, Leerzeichen, Kind und Filter); ATake: ein Kindelement von
-  AContext, dessen Fehlen der Writer meldet }
+  Kontext, Leerzeichen, Kind und Filter), fuer kk_NotBoth zwei Pfade aus
+  zweien mit demselben ersten Schritt ('A/B|A/C', ACount 1, wenn beide
+  vorkommen, gemeldet an A); ATake: ein Kindelement von AContext, dessen
+  Fehlen der Writer meldet }
 procedure TCIICardChecker.Counted(const AContext, AChild, AFilter: TLandrixEInvoiceString;
   ACount: TLandrixEInvoiceListIndex; ATake: Boolean);
 var
@@ -3590,7 +3608,10 @@ var
   Path: TLandrixEInvoiceString;
   Missing, NoEntry: TLandrixEInvoiceListIndex;
 begin
-  Path := AContext + '/' + AChild;
+  if Pos('|', AChild) > 0 then
+    Path := AContext + '/' + Copy(AChild, 1, Pos('/', AChild) - 1)
+  else
+    Path := AContext + '/' + AChild;
   K := FindKey(AContext + ' ' + AChild + AFilter);
   if K < 0 then
     Exit;
@@ -3611,10 +3632,12 @@ begin
        ((FRuleID <> '') and (TLandrixEInvoiceString(Rules[I].ID) <> FRuleID)) or
        not Holds(Rules[I].Conditions) then
       Continue;
-    if (Rules[I].Kind in [kk_Max, kk_Exact]) and (ACount > Rules[I].Limit) then
-      Report(I, Path, ACount, NoEntry)
+    if (Rules[I].Kind = kk_NotBoth) and (ACount > 0) then
+      Report(I, Path, AChild, ACount, NoEntry)
+    else if (Rules[I].Kind in [kk_Max, kk_Exact]) and (ACount > Rules[I].Limit) then
+      Report(I, Path, AChild, ACount, NoEntry)
     else if (Rules[I].Kind in [kk_Exact, kk_Min, kk_Attribute]) and (ACount < Rules[I].Limit) then
-      Report(I, Path, ACount, Missing);
+      Report(I, Path, AChild, ACount, Missing);
   end;
 end;
 """
@@ -3768,6 +3791,36 @@ def gen_card_rules(m, data):
             fail("cii-cards.json: %s is no CII-SR assert" % rid)
         if context0.startswith("//") and (conds or not rid.startswith("CII-SR-")):
             fail("cii-cards.json: %s: unsupported context %s" % (rid, context0))
+        if kind == "notboth":
+            # not both of two paths of two with the same first step (a list
+            # or single class): one count, 1 when both occur
+            pair = child.split("|")
+            ps = [x.split("/") for x in pair]
+            if not rid.startswith("CII-SR-") or len(pair) != 2 or [len(x) for x in ps] != [2, 2] or \
+                    ps[0][0] != ps[1][0] or filt is not None or conds:
+                fail("cii-cards.json: %s: unsupported pair %s" % (rid, child))
+            for context in expand(rid, context0):
+                t = path_type.get(context)
+                if t is None:
+                    fail("cii-cards.json: %s: context %s is no class" % (rid, context))
+                c = child_of(t, ps[0][0])
+                if c is None:
+                    met.append(rid)
+                    continue
+                if m.child_kind(c) != "class":
+                    fail("cii-cards.json: %s: %s is no class" % (rid, ps[0][0]))
+                ca, cb = child_of(c["type"], ps[0][1]), child_of(c["type"], ps[1][1])
+                if ca is None or cb is None:
+                    # one of them is never written: never both
+                    met.append(rid)
+                    continue
+                key = "%s %s" % (context, child)
+                item = (c["name"], ("pair", ca["name"], cb["name"]))
+                if key_items.setdefault(key, (t, item)) != (t, item):
+                    fail("cii-cards.json: %s: the key %s has two counts" % (rid, key))
+                rules.append([key, rid, profiles, [], kind, None, 1, [], context, flag])
+                emit.setdefault(t, set()).add(item)
+            continue
         steps = child.split("/")
         if len(steps) > 2 or (len(steps) == 2 and not rid.startswith("CII-SR-")):
             fail("cii-cards.json: %s counts the path %s" % (rid, child))
@@ -4028,6 +4081,7 @@ def gen_card_rules(m, data):
         lines = []
         loop = False
         counter = False
+        pair = False
         items = emit.get(n_, set())
         for c in m.types[n_]["children"]:
             k = m.child_kind(c)
@@ -4057,6 +4111,29 @@ def gen_card_rules(m, data):
                         lines.append("  if not AObject.%s.IsEmpty and %s then" % (pn, cond))
                         lines.append("    N := 1;")
                     lines.append("  Counted(APath, '%s', %s, N, True);" % (q, fl))
+                elif part[0] == "pair":
+                    # both second children in any of the first children
+                    _, name_a, name_b = part
+                    ca = [x for x in m.types[c["type"]]["children"] if x["name"] == name_a][0]
+                    cb = [x for x in m.types[c["type"]]["children"] if x["name"] == name_b][0]
+                    counter = True
+                    pair = True
+                    if many:
+                        loop = True
+                        ref = "AObject.%s[I]" % pn
+                        lines.append("  N := 0;")
+                        lines.append("  N2 := 0;")
+                        lines.append("  for I := 0 to AObject.%s.Count - 1 do" % pn)
+                        lines.append("  begin")
+                        lines.append("    Inc(N, %s);" % count_expr(c["type"], ca, ref))
+                        lines.append("    Inc(N2, %s);" % count_expr(c["type"], cb, ref))
+                        lines.append("  end;")
+                    else:
+                        ref = "AObject.%s" % pn
+                        lines.append("  N := %s;" % count_expr(c["type"], ca, ref))
+                        lines.append("  N2 := %s;" % count_expr(c["type"], cb, ref))
+                    lines.append("  Counted(APath, '%s/%s|%s/%s'," % (q, m.qname(ca), q, m.qname(cb)))
+                    lines.append("    '', Ord((N > 0) and (N2 > 0)), False);")
                 elif part[0] == "path":
                     # every second child in every first child (that meets the
                     # filter); the writer's entries are not taken
@@ -4121,6 +4198,8 @@ def gen_card_rules(m, data):
             decl.append("  I: TLandrixEInvoiceListIndex;")
         if counter:
             decl.append("  N: TLandrixEInvoiceListIndex;")
+        if pair:
+            decl.append("  N2: TLandrixEInvoiceListIndex;")
         for field in sorted(slots):
             decl.append("  Saved%s: TLandrixEInvoiceString;" % field[1:])
         if decl:

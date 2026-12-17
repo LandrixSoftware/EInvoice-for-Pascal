@@ -1282,6 +1282,22 @@
    "fatal"
   ],
   [
+   "CII-SR-466",
+   [
+    "BASIC WL",
+    "BASIC",
+    "EN16931",
+    "CEN"
+   ],
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:BuyerTradeParty",
+   [],
+   "notboth",
+   "ram:DefinedTradeContact/ram:PersonName|ram:DefinedTradeContact/ram:DepartmentName",
+   null,
+   1,
+   "fatal"
+  ],
+  [
    "FX-SCH-A-000695",
    [
     "EXTENDED"
@@ -2383,6 +2399,22 @@
    [],
    "max",
    "ram:DefinedTradeContact",
+   null,
+   1,
+   "fatal"
+  ],
+  [
+   "CII-SR-465",
+   [
+    "BASIC WL",
+    "BASIC",
+    "EN16931",
+    "CEN"
+   ],
+   "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:SellerTradeParty",
+   [],
+   "notboth",
+   "ram:DefinedTradeContact/ram:PersonName|ram:DefinedTradeContact/ram:DepartmentName",
    null,
    1,
    "fatal"
@@ -8598,6 +8630,8 @@
   "CII-SR-452": "error",
   "CII-SR-453": "error",
   "CII-SR-454": "error",
+  "CII-SR-465": "error",
+  "CII-SR-466": "error",
   "CII-SR-475": "information",
   "CII-SR-476": "information"
  }

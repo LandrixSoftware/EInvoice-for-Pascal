@@ -158,24 +158,27 @@ Rechnung mit zwei Anhängen, die beide eine Beschreibung oder eine Datei haben, 
 gemeldet), genau ein Typcode des Dokuments (CII-SR-014), eine Spezifikationskennung (CII-SR-010), ein
 Nettopreisbetrag (CII-SR-439, CII-SR-441), genau ein Steuerelement (`ram:ApplicableTradeTax`) je
 Position (CII-SR-454), Beschreibung und Wert je Produkteigenschaft (CII-SR-069, CII-SR-072) und
-höchstens eine Bemerkung je Position (CII-SR-039, CII-SR-040). Die übrigen betreffen Elemente, die das
-Modell höchstens einmal hält oder nicht kennt. Wie im Schematron vergleichen CII-SR-457 und CII-SR-458
-den Typcode wie geschrieben, CII-SR-474 bis CII-SR-476 mit zusammengefasstem Leerraum. Die Schwere ist
-die, die die XRechnung-Konfiguration der KoSIT den Regeln gibt: fatale sind Fehler, ebenso CII-SR-452,
-CII-SR-453 und CII-SR-454, die das Schematron als Warnung kennzeichnet; CII-SR-475 und CII-SR-476 sind
-Informationen (`eds_Info`), die übrigen Warnungen `eds_Warning`. In den Factur-X-Profilen behalten die
-Regeln die Schwere des Schematrons. Nur ein Fehler übernimmt den Eintrag des Writers, nie eine Regel,
-die über einen Pfad aus zwei Elementen zählt. Eine Positionsvereinbarung oder ein anderer Kontext, den
-der Writer nicht schreibt (weil er leer ist), wird nicht geprüft, denn das Schematron hat dort keinen
-Kontext. Die Factur-X-Schematrons enthalten sechs der Regeln (CII-SR-469, CII-SR-472 bis CII-SR-476),
-die dort je Profil gelten (CII-SR-474 bis CII-SR-476 können am Modell scheitern). Die übrigen 430
-CII-SR-Asserts des EN-16931-Schematrons werden hier nicht geprüft: 428 Warnungen, davon 424
-`not(...)`-Asserts (421, dass ein Element nicht vorkommen soll, CII-SR-186 zu einem Attribut,
-CII-SR-465 und CII-SR-466, dass die Kontakte des Verkäufers oder des Käufers nicht einen Personen- und
-einen Abteilungsnamen haben sollen, auch nicht in verschiedenen Kontakten; die XRechnung-Konfiguration
-macht diese beiden zu Fehlern), und die fatalen CII-SR-046 (eine globale Kennung braucht eine
-Schema-Kennung) und CII-SR-463 (ein Nachlass oder Zuschlag braucht seinen Indikator). Der Validator
-meldet sie.
+höchstens eine Bemerkung je Position (CII-SR-039, CII-SR-040). Sie enthält auch CII-SR-465 und
+CII-SR-466: Die Kontakte des Verkäufers (des Käufers) dürfen nicht einen Personen- und einen
+Abteilungsnamen haben, auch nicht in verschiedenen Kontakten (die Abbildung aus `TLandrixInvoice`
+schreibt die Abteilung nur ohne Personennamen, daher kann nur ein selbst befülltes oder aus XML
+gelesenes Syntaxmodell sie verletzen). Die übrigen betreffen Elemente, die das Modell höchstens einmal
+hält oder nicht kennt. Wie im Schematron vergleichen CII-SR-457 und CII-SR-458 den Typcode wie
+geschrieben, CII-SR-474 bis CII-SR-476 mit zusammengefasstem Leerraum. Die Schwere ist die, die die
+XRechnung-Konfiguration der KoSIT den Regeln gibt: fatale sind Fehler, ebenso CII-SR-452, CII-SR-453,
+CII-SR-454, CII-SR-465 und CII-SR-466, die das Schematron als Warnung kennzeichnet; CII-SR-475 und
+CII-SR-476 sind Informationen (`eds_Info`), die übrigen Warnungen `eds_Warning`. In den
+Factur-X-Profilen behalten die Regeln die Schwere des Schematrons. Nur ein Fehler übernimmt den
+Eintrag des Writers, nie eine Regel, die über einen Pfad aus zwei Elementen zählt. Eine
+Positionsvereinbarung oder ein anderer Kontext, den der Writer nicht schreibt (weil er leer ist), wird
+nicht geprüft, denn das Schematron hat dort keinen Kontext. Die Factur-X-Schematrons enthalten acht
+der Regeln (CII-SR-465, CII-SR-466, CII-SR-469, CII-SR-472 bis CII-SR-476), die dort je Profil gelten
+(CII-SR-465 und CII-SR-466 in BASIC WL, BASIC und EN16931 als Fehler; CII-SR-465, CII-SR-466 und
+CII-SR-474 bis CII-SR-476 können am Modell scheitern). Die übrigen 428 CII-SR-Asserts des
+EN-16931-Schematrons werden hier nicht geprüft: 426 Warnungen, davon 422 `not(...)`-Asserts (421, dass
+ein Element nicht vorkommen soll, CII-SR-186 zu einem Attribut), und die fatalen CII-SR-046 (eine
+globale Kennung braucht eine Schema-Kennung) und CII-SR-463 (ein Nachlass oder Zuschlag braucht seinen
+Indikator). Der Validator meldet sie.
 
 Die Regeln beurteilen die Rechnung so, wie sie geschrieben würde. Ein Steuersatz, den die
 Rechnung nicht setzt, ist 0 und wird als 0 geschrieben; Positionen, Nachlässe und Zuschläge

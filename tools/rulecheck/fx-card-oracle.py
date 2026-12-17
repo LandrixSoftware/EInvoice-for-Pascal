@@ -28,7 +28,7 @@ rejects on schema level (no schematron result) and documents the probe cannot
 read are listed, not compared.
 
 The examples are valid, so they hardly fail a cardinality assert. Each
-compared document is therefore also mutated three times, always within the
+compared document is therefore also mutated four times, always within the
 schema of its profile (the schema of the profile in the KoSIT ZUGFeRD
 configuration; CEN: the CII D16B schema of the XRechnung configuration). An
 element that schema allows once is never doubled, one it requires is never
@@ -39,7 +39,10 @@ two also its first step); mutation leaf removes every element a lower bound
 of the profile requires that contains no other such element, and every
 attribute an assert of the profile requires; mutation top removes every
 element a lower bound of the profile requires that is inside no other such
-element. No mutation leaves an element empty (the CII writer does not write
+element; mutation pair adds, in a contact of the seller or the buyer, the
+department name to a person name or the person name to a department name
+(CII-SR-465/466, where the profile's schema allows both). No mutation leaves
+an element empty (the CII writer does not write
 an empty element, the library judges the model as it is written). BT-24,
 which selects the scenario, is never removed or doubled, the VAT total of the
 header is never doubled (two in the invoice currency make the KoSIT
@@ -119,7 +122,7 @@ PROBE_PROFILES = {"MINIMUM": "MINIMUM", "BASICWL": "BASIC WL", "BASIC": "BASIC",
 GUIDELINE = "/rsm:CrossIndustryInvoice/rsm:ExchangedDocumentContext/ram:GuidelineSpecifiedDocumentContextParameter"
 HEADER_TAX_TOTAL = ("/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/"
                     "ram:SpecifiedTradeSettlementHeaderMonetarySummation/ram:TaxTotalAmount")
-MUTATIONS = ("dup", "leaf", "top")
+MUTATIONS = ("dup", "leaf", "top", "pair")
 
 
 XS = "{http://www.w3.org/2001/XMLSchema}"
@@ -213,11 +216,18 @@ def mutation_sets(rules, profile):
     """({path an upper bound of the profile counts that its schema lets
     repeat: the schema's maximum, -1 = unbounded}, paths a lower bound requires that the schema leaves optional,
     {element path: attributes an assert requires that the schema leaves
-    optional})."""
+    optional}, {element path: (first, second) child of a notboth assert
+    (CII-SR-465/466) the schema allows in it})."""
     schema = Schema(profile)
-    double, remove, attrs = {}, set(), {}
+    double, remove, attrs, pairs = {}, set(), {}, {}
     for rid, profiles, context, conds, kind, child, filt, n, flag in rules:
         if profile not in profiles or context.startswith("//"):
+            continue
+        if kind == "notboth":
+            a, b = [x.split("/") for x in child.split("|")]
+            base = context + "/" + a[0]
+            if schema.element(base + "/" + a[1]) is not None and schema.element(base + "/" + b[1]) is not None:
+                pairs[base] = (a[1], b[1])
             continue
         if kind == "attr":
             if schema.attribute_required(context, child[1:]) is False:
@@ -252,12 +262,12 @@ def mutation_sets(rules, profile):
             e = model.element(p)
             if e is not None and e[2] == 1:
                 del double[p]
-    return double, remove, attrs
+    return double, remove, attrs, pairs
 
 
 def mutate(source, target, kind, sets):
     """Writes source mutated; False if nothing changed."""
-    double, remove, attrs = sets
+    double, remove, attrs, pairs = sets
     ET.register_namespace("rsm", "urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100")
     for uri, prefix in codes.PREFIXES.items():
         ET.register_namespace(prefix, uri)
@@ -272,6 +282,21 @@ def mutate(source, target, kind, sets):
         return False
 
     def walk(el, path, inside):
+        if kind == "pair" and path in pairs:
+            # the first child without the second: the second after it, the
+            # second without the first: the first before it (the schema order)
+            names = [codes.qname(c.tag) for c in el]
+            first, second = pairs[path]
+            # a blank name is not written: no pair from it
+            if (first in names) != (second in names) and \
+                    (el[names.index(first if first in names else second)].text or "").strip(" \t\r\n"):
+                have = first if first in names else second
+                i = names.index(have)
+                other = copy.deepcopy(el[i])
+                other.tag = el[i].tag.rsplit("}", 1)[0] + "}" + (second if have == first else first).split(":")[1]
+                other.text = "Mutated"
+                el.insert(i + 1 if have == first else i, other)
+                changed[0] += 1
         if kind == "dup":
             firsts, counts = {}, {}
             for i, c in enumerate(list(el)):

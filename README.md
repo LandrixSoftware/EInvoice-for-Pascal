@@ -63,11 +63,11 @@ would write. Each family is compared with an official reference:
 | Target | Rules | Compared with |
 |---|---|---|
 | all EN 16931 targets | BR-01 to BR-65 (except those the writers always meet, see [Checking](docs/checking.md)), BR-CO-..., the VAT category rules BR-S-... to BR-AG-... (Factur-X 1.10 and Peppol BIS 3.1.0: BR-IG-..., BR-IP-...) | KoSIT XRechnung test suite |
-| XRechnung 3.0 | BR-DE-..., BR-DEX-09, the code lists BR-CL-01 to BR-CL-26 (with the extension BR-DEX-01, BR-DEX-04 to BR-DEX-08), the PEPPOL-EN16931 rules of its schematron; CII: the 48 count rules among the CII syntax rules CII-SR-... | KoSIT XRechnung test suite (CII-SR: KoSIT validator on the CII examples and mutants) |
-| ZUGFeRD 2.6 / Factur-X 1.10 | the EN 16931 rules per profile, BR-FXEXT-... (EXTENDED), the 375 code asserts and the 557 cardinality asserts FX-SCH-A-..., BR-FXEXT-27 (code list by `@listID`); BR-FX-02 and BR-FX-07 of the specification (no schematron) | KoSIT validator on the ZUGFeRD examples and mutants (the two specification rules: tests only) |
+| XRechnung 3.0 | BR-DE-..., BR-DEX-09, the code lists BR-CL-01 to BR-CL-26 (with the extension BR-DEX-01, BR-DEX-04 to BR-DEX-08), the PEPPOL-EN16931 rules of its schematron; CII: the 48 count rules among the CII syntax rules CII-SR-... and CII-SR-465/466 | KoSIT XRechnung test suite (CII-SR: KoSIT validator on the CII examples and mutants) |
+| ZUGFeRD 2.6 / Factur-X 1.10 | the EN 16931 rules per profile, BR-FXEXT-... (EXTENDED), the 375 code asserts and the 557 cardinality asserts FX-SCH-A-..., the CII-SR rules of its schematrons that the cardinality table holds (CII-SR-465, -466, -469, -472 to -476), BR-FXEXT-27 (code list by `@listID`); BR-FX-02 and BR-FX-07 of the specification (no schematron) | KoSIT validator on the ZUGFeRD examples and mutants (the two specification rules: tests only) |
 | Peppol BIS 3.1.0 | the whole Peppol schematron: PEPPOL-EN16931-..., PEPPOL-COMMON-... (identifier check digits), the national rules of DE, DK, GR, IS, IT, NL, NO, SE and SK | OpenPEPPOL unit tests |
 
-In all about 380 rule identifiers, the 932 Factur-X code and cardinality asserts and the 48 CII-SR count rules. The check does not replace
+In all about 380 rule identifiers, the 932 Factur-X code and cardinality asserts and 50 CII-SR rules. The check does not replace
 schema validation; see [Checking](docs/checking.md) for the details and the known limits.
 
 ## Documentation

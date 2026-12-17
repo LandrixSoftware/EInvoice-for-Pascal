@@ -148,22 +148,25 @@ a description or a file is reported as information), exactly one type code of th
 (CII-SR-014), one specification identifier (CII-SR-010), one net price amount (CII-SR-439,
 CII-SR-441), exactly one VAT element (`ram:ApplicableTradeTax`) per line (CII-SR-454), a description
 and a value per product characteristic (CII-SR-069, CII-SR-072), and at most one note per line
-(CII-SR-039, CII-SR-040). The others concern elements the model holds once at most or does not have.
-As in the Schematron, CII-SR-457 and CII-SR-458 compare the type code as written, CII-SR-474 to
-CII-SR-476 with white space collapsed. The severity is the one the XRechnung configuration of KoSIT
-gives the rules: fatal ones are errors, and so are CII-SR-452, CII-SR-453 and CII-SR-454, which the
-Schematron flags as warnings; CII-SR-475 and CII-SR-476 are information (`eds_Info`), the other
-warnings `eds_Warning`. In the Factur-X profiles the rules keep the severity of the Schematron. Only
-an error takes the writer's entry over, and never a rule that counts over a path of two elements. A
-line agreement or other context the writer does not write (because it is empty) is not checked, as the
-Schematron has no context there. The Factur-X Schematrons contain six of the rules (CII-SR-469,
-CII-SR-472 to CII-SR-476), which apply there per profile (CII-SR-474 to CII-SR-476 can fail on the
-model). The other 430 CII-SR asserts of the EN 16931 Schematron are not checked here: 428 warnings,
-424 of them `not(...)` asserts (421 that an element should not be present, CII-SR-186 on an attribute,
-CII-SR-465 and CII-SR-466 that the contacts of the seller or of the buyer should not have a person
-name and a department name, even in different contacts; the XRechnung configuration makes these two
-errors), and the fatal CII-SR-046 (a global identifier needs a scheme identifier) and CII-SR-463 (an
-allowance or charge needs its indicator). The validator reports them.
+(CII-SR-039, CII-SR-040). It also holds CII-SR-465 and CII-SR-466: the contacts of the seller (of the
+buyer) must not have a person name and a department name, even in different contacts (the mapping from
+`TLandrixInvoice` writes the department only without a person name, so only a syntax model you fill
+yourself or read from XML can break them). The others concern elements the model holds once at most or
+does not have. As in the Schematron, CII-SR-457 and CII-SR-458 compare the type code as written,
+CII-SR-474 to CII-SR-476 with white space collapsed. The severity is the one the XRechnung
+configuration of KoSIT gives the rules: fatal ones are errors, and so are CII-SR-452, CII-SR-453,
+CII-SR-454, CII-SR-465 and CII-SR-466, which the Schematron flags as warnings; CII-SR-475 and
+CII-SR-476 are information (`eds_Info`), the other warnings `eds_Warning`. In the Factur-X profiles
+the rules keep the severity of the Schematron. Only an error takes the writer's entry over, and never
+a rule that counts over a path of two elements. A line agreement or other context the writer does not
+write (because it is empty) is not checked, as the Schematron has no context there. The Factur-X
+Schematrons contain eight of the rules (CII-SR-465, CII-SR-466, CII-SR-469, CII-SR-472 to CII-SR-476),
+which apply there per profile (CII-SR-465 and CII-SR-466 in BASIC WL, BASIC and EN16931 as errors;
+CII-SR-465, CII-SR-466 and CII-SR-474 to CII-SR-476 can fail on the model). The other 428 CII-SR
+asserts of the EN 16931 Schematron are not checked here: 426 warnings, 422 of them `not(...)` asserts
+(421 that an element should not be present, CII-SR-186 on an attribute), and the fatal CII-SR-046 (a
+global identifier needs a scheme identifier) and CII-SR-463 (an allowance or charge needs its
+indicator). The validator reports them.
 
 The rules judge the invoice as it would be written. A VAT rate the invoice does not set is 0
 and is written as 0; lines, allowances and charges of category O are written without rate.

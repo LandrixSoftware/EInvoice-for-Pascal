@@ -64,6 +64,12 @@ Supported invoice standards are documented per release.
   This closes the gap for a CII syntax model you fill yourself and save as XRechnung (for example two payment terms
   elements). `LandrixEInvoiceCheckCIICardinality` and `LandrixEInvoiceCheckCIICardinalityRule` (internal) take the
   specification instead of the profile. `fx-card-oracle.py` adds a pass with the KoSIT XRechnung configuration.
+- CII-SR-465 and -466 (the contacts of the seller, of the buyer must not have a person name and a department name,
+  even in different contacts) on the CII syntax model, in the same table: for XRechnung CII as errors (the level the
+  XRechnung configuration of KoSIT gives them; a warning in the EN 16931 schematron), for Factur-X BASIC WL, BASIC
+  and EN16931 as errors (fatal in their schematrons). The mapping from `TLandrixInvoice` already wrote the department
+  only without a person name; a syntax model you fill yourself or read from XML is now checked too. `fx-card-oracle.py` gains the
+  mutation `pair`.
 - PDF checker: BR-HYBRID-19 and BR-HYBRID-20 of Factur-X 1.10 on the other embedded files. BR-HYBRID-19: a format
   not in chapter 6.4 (PDF, TXT, GIF, TIFF, JPG, CSV, XML, JSON, XLS, XLSX, ODS), taken from the content, is a warning
   (PNG images, for example, also in the official ZUGFeRD 2.6 examples); a missing MIME type, or one that contradicts

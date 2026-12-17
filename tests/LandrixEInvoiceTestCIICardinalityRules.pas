@@ -479,6 +479,8 @@ var
   Amount: TLandrixCIIAmount;
   TaxDate: TLandrixCIIDate;
   Tax: TLandrixCIITradeTax;
+  Party: TLandrixCIITradeParty;
+  Contact: TLandrixCIITradeContact;
 begin
   Spec := XRechnung(esy_CII);
   D := TLandrixEInvoiceDiagnostics.Create;
@@ -495,6 +497,38 @@ begin
     Check(Item.Severity = eds_Error, 'fatal: error');
     CheckEqualsStr('occurs 2 times; EN 16931 (CII) allows at most 1', string(Item.Message), 'message');
     CII.SupplyChainTradeTransaction.ApplicableHeaderTradeAgreement.SellerTradeParty.DefinedTradeContact.Delete(1);
+
+    { CII-SR-465/466: a person name and a department name in the contacts of
+      the seller (also in different contacts) or of the buyer; errors in
+      XRechnung and in Factur-X EN16931, not in EXTENDED }
+    Party := CII.SupplyChainTradeTransaction.ApplicableHeaderTradeAgreement.SellerTradeParty;
+    Party.DefinedTradeContact.Clear;
+    Party.DefinedTradeContact.Add.PersonName := 'Person';
+    CheckEqualsStr('', CardsOf(CII, Spec, D), 'a person name only');
+    Party.DefinedTradeContact.Add.DepartmentName := 'Sales';
+    { two contacts: also CII-SR-455 }
+    CheckEqualsStr('CII-SR-455 CII-SR-465', CardsOf(CII, Spec, D), 'person and department in two contacts');
+    Cards(CII, epr_EN16931, D);
+    CheckEquals(1, CountRule(D, 'CII-SR-465'), 'Factur-X EN16931: ' + string(D.ToText));
+    Cards(CII, epr_Extended, D);
+    CheckEquals(0, CountRule(D, 'CII-SR-465'), 'not in Factur-X EXTENDED');
+    Party.DefinedTradeContact.Delete(1);
+    Party.DefinedTradeContact[0].DepartmentName := ' ';
+    CheckEqualsStr('', CardsOf(CII, Spec, D), 'a blank department name is not written');
+    Party.DefinedTradeContact[0].DepartmentName := '';
+    Party := CII.SupplyChainTradeTransaction.ApplicableHeaderTradeAgreement.BuyerTradeParty;
+    Party.DefinedTradeContact.Clear;
+    Contact := Party.DefinedTradeContact.Add;
+    Contact.PersonName := 'Person';
+    Contact.DepartmentName := 'Purchasing';
+    CheckEqualsStr('CII-SR-466', CardsOf(CII, Spec, D), 'person and department of the buyer');
+    Item := EntryAt(D, Agreement + '/ram:BuyerTradeParty/ram:DefinedTradeContact');
+    Check(Item.Kind = edk_RuleViolation, 'CII-SR-466 is a rule violation');
+    Check(Item.Severity = eds_Error, 'CII-SR-466 is an error in XRechnung');
+    CheckEqualsStr('ram:DefinedTradeContact/ram:PersonName and ram:DefinedTradeContact/ram:DepartmentName ' +
+      'both occur; EN 16931 (CII) allows only one of them', string(Item.Message), 'pair message');
+    Contact.DepartmentName := '';
+    CheckEqualsStr('', CardsOf(CII, Spec, D), 'a person name of the buyer only');
 
     { warnings of the schematron the XRechnung configuration makes errors:
       two payment terms, both with a description }
