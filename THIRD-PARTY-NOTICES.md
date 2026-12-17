@@ -102,6 +102,19 @@ Union Public Licence (EUPL) version 1.2. They are extracted by `tools/syntaxmode
 the messages are the library's own. The artefacts themselves are not part of this repository;
 their checksums are in `tools/syntaxmodel/manifest.json`.
 
+What is taken over are facts of the standard: the rule identifiers of EN 16931, the element paths
+of the UN/CEFACT CII D16B syntax its CII binding uses (as the rule contexts name them, with the
+conditions some rules attach to them, such as a document type code), and how often an element may
+occur: at most or exactly n times, or not together with a second element. Each row keeps
+the severity flag of the artefacts; where a Factur-X schematron has the same rule, a merged row
+keeps the Factur-X flag, and the levels of the XRechnung configuration are a separate hand-written
+table in `tools/syntaxmodel/extract-xsd.py`. The generated data contains no text, schematron or
+XSLT code of the artefacts; the extraction script names a few assert expressions literally only
+to recognise them and replace them with its own form. The rows are selected and ordered by the
+library's own rules, and the library checks them with its own code. The project therefore treats
+the data as facts of the standard, not as a work under the EUPL, and names the artefacts here as
+their source.
+
 ## OASIS UBL 2.1 schema and EN 16931 UBL rules
 
 `tools/syntaxmodel/ubl.json` and the units generated from it (`source/LandrixEInvoiceUBL.pas`,
