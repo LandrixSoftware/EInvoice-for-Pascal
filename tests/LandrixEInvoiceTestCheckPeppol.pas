@@ -727,7 +727,7 @@ begin
   try
     repeat
       if (SR.Attr and faDirectory) = 0 then
-        DeleteFile(Dir + SR.Name);
+        DeleteTestFile(Dir + SR.Name);
     until FindNext(SR) <> 0;
   finally
     FindClose(SR);
