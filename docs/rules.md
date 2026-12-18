@@ -148,9 +148,11 @@ are; `found` shows the value with the characters masked as `<U+XXXX>`. The value
 Identifier fields are identifiers, codes, references, postal codes, telephone numbers, e-mail
 addresses and file names; text fields are names and free texts (also the remittance information,
 BT-83). ASCII identifiers: VAT identifiers (BT-31, BT-48, BT-63), country and currency codes, the
-GTIN (BT-157 with scheme 0160), the SEPA creditor identifier (BT-90), the payment service provider
-(BT-86), the mandate reference (BT-89) of a SEPA direct debit (59) and the account (BT-84, BT-91) of
-a SEPA payment (58, 59) or one that starts like an IBAN.
+item identifier (BT-157) with scheme 0160 (GTIN), 0088 or 0204, the SEPA creditor identifier (BT-90), the payment service provider
+(BT-86), the mandate reference (BT-89) of a SEPA direct debit (59), the account (BT-84, BT-91) of
+a SEPA payment (58, 59) or one that starts like an IBAN, and the identifiers of parties, the delivery
+location and the electronic addresses with scheme 0088 (GLN), 0160 (GTIN) or 0204 (Leitweg-ID); a
+global identifier without scheme (BT-29, BT-46) counts as GLN, as the writers write it.
 
 | Identifier | Severity | Finding | Since |
 |---|---|---|---|

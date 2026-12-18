@@ -123,6 +123,11 @@ Supported invoice standards are documented per release.
   the case.
 
 ### Changed
+- LX-ID-05 (advisory) takes the kind of an identifier from its scheme: the identifiers of parties, the delivery
+  location and the electronic addresses with scheme 0088 (GLN), 0160 (GTIN) or 0204 (Leitweg-ID), and a global
+  identifier without scheme (counted as GLN), are ASCII identifiers; a character outside ASCII there (e.g. a
+  fullwidth digit) gives a warning; so does an item identifier (BT-157) with scheme 0088 or 0204. Before, only the
+  GTIN of a line was judged by its scheme.
 - `TLandrixEInvoiceDiagnostic.RuleID` is also set on an `edk_MissingElement` of the CII writer when a Factur-X
   cardinality assert requires the element (e.g. FX-SCH-A-000030 for a buyer without name), after the rule check ran.
 - PDF checker: the severities of the hybrid rules follow Factur-X 1.10 (annex 4.g). BR-HYBRID-16 (new, error): no, a

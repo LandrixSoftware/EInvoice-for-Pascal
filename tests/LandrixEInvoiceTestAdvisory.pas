@@ -301,6 +301,42 @@ begin
     Pay.FinancialInstitutionBranch := With_('COBADEFF', [$00C9]);
     CheckEqualsStr('LX-ID-05:PaymentTypes[0].FinancialInstitutionBranch:BT-86:warning', Hints(Inv, D), 'BIC');
     Inv.PaymentTypes.Clear;
+    { the kind follows the scheme: a GLN (also a global identifier without
+      scheme), a Leitweg-ID and a GTIN are ASCII, another scheme is not }
+    Inv.AccountingSupplierParty.GlobalIdentifierSellerBuyer := With_('400638133393', [$FF11]);
+    CheckEqualsStr('LX-ID-05:AccountingSupplierParty.GlobalIdentifierSellerBuyer:BT-29-0:warning; ' +
+      'LX-ID-06:AccountingSupplierParty.GlobalIdentifierSellerBuyer:BT-29-0:warning', Hints(Inv, D),
+      'global identifier without scheme');
+    Inv.AccountingSupplierParty.GlobalIdentifierSellerBuyerSchemeID := 'XY';
+    CheckEqualsStr('', Hints(Inv, D), 'global identifier with another scheme');
+    Inv.AccountingSupplierParty.GlobalIdentifierSellerBuyerSchemeID := ' 0088 ';
+    CheckEqualsStr('LX-ID-05:AccountingSupplierParty.GlobalIdentifierSellerBuyer:BT-29-0:warning; ' +
+      'LX-ID-06:AccountingSupplierParty.GlobalIdentifierSellerBuyer:BT-29-0:warning', Hints(Inv, D),
+      'global identifier with scheme 0088');
+    Inv.AccountingSupplierParty.GlobalIdentifierSellerBuyer := '';
+    Inv.AccountingSupplierParty.GlobalIdentifierSellerBuyerSchemeID := '';
+    Inv.AccountingCustomerParty.ElectronicAddressSellerBuyerSchemeID := '0204';
+    Inv.AccountingCustomerParty.ElectronicAddressSellerBuyer := With_('04011000-1234512345-0', [$FF16]);
+    CheckEqualsStr('LX-ID-05:AccountingCustomerParty.ElectronicAddressSellerBuyer:BT-49:warning; ' +
+      'LX-ID-09:AccountingCustomerParty.ElectronicAddressSellerBuyer:BT-49:warning', Hints(Inv, D),
+      'Leitweg-ID as electronic address');
+    Inv.AccountingCustomerParty.ElectronicAddressSellerBuyerSchemeID := 'EM';
+    Inv.AccountingCustomerParty.ElectronicAddressSellerBuyer := With_('m', [$00FC]) + 'ller@example.de';
+    CheckEqualsStr('', Hints(Inv, D), 'e-mail address');
+    Inv.AccountingCustomerParty.ElectronicAddressSellerBuyer := '';
+    Inv.AccountingCustomerParty.ElectronicAddressSellerBuyerSchemeID := '';
+    Inv.DeliveryInformation.LocationIdentifierSchemeID := '0088';
+    Inv.DeliveryInformation.LocationIdentifier := With_('400638133393', [$FF11]);
+    CheckEqualsStr('LX-ID-05:DeliveryInformation.LocationIdentifier:BT-71:warning; ' +
+      'LX-ID-06:DeliveryInformation.LocationIdentifier:BT-71:warning', Hints(Inv, D), 'GLN of the location');
+    Inv.DeliveryInformation.LocationIdentifier := '';
+    Inv.DeliveryInformation.LocationIdentifierSchemeID := '';
+    Inv.PayeeParty.IdentifierSchemeID := '0088';
+    Inv.PayeeParty.Identifier := With_('400638133393', [$FF11]);
+    CheckEqualsStr('LX-ID-05:PayeeParty.Identifier:BT-60:warning; LX-ID-06:PayeeParty.Identifier:BT-60:warning',
+      Hints(Inv, D), 'GLN of the payee');
+    Inv.PayeeParty.Identifier := '';
+    Inv.PayeeParty.IdentifierSchemeID := '';
     { a sub line: the model path with both indexes, the terms of the line }
     Line := Inv.InvoiceLines.AddInvoiceLine;
     { a GTIN: ASCII, both fields with the same value checked once }
@@ -310,6 +346,10 @@ begin
     CheckEqualsStr('LX-ID-05:InvoiceLines[0].StandardItemIdentifier:BT-157:warning; ' +
       'LX-ID-07:InvoiceLines[0].StandardItemIdentifier:BT-157:warning', Hints(Inv, D), 'GTIN once');
     CheckEqualsInvoiceStr('400638133393<U+FF11>', D[1].Found, 'GTIN: fullwidth digit masked');
+    Line.StandardItemIdentifierSchemeID := ' 0160 ';
+    CheckEqualsStr('LX-ID-05:InvoiceLines[0].StandardItemIdentifier:BT-157:warning; ' +
+      'LX-ID-07:InvoiceLines[0].StandardItemIdentifier:BT-157:warning', Hints(Inv, D), 'GTIN once, scheme with blanks');
+    Line.StandardItemIdentifierSchemeID := '0160';
     Line.StandardItemIdentifier := '';
     Line.GlobalID_EAN_GTIN := '';
     Line.SubInvoiceLines.AddInvoiceLine;
@@ -378,7 +418,9 @@ begin
     Inv.AccountingSupplierParty.GlobalIdentifierSellerBuyer := '400000100000X';
     CheckEqualsStr('', HintsAs(Inv, D, est_PeppolBIS, True), 'GLN with a letter, R040 reported');
     Inv.AccountingSupplierParty.GlobalIdentifierSellerBuyer := With_('400000100000', [$D835, $DFCF]);
-    CheckEqualsStr('', HintsAs(Inv, D, est_PeppolBIS, True), 'GLN with a supplementary digit, R040 reported');
+    { R040 covers the GLN, LX-ID-05 still names the character }
+    CheckEqualsStr('LX-ID-05:AccountingSupplierParty.GlobalIdentifierSellerBuyer:BT-29-0:warning',
+      HintsAs(Inv, D, est_PeppolBIS, True), 'GLN with a supplementary digit, R040 reported');
     Inv.AccountingSupplierParty.GlobalIdentifierSellerBuyer := '00012345600013';
     CheckEqualsStr('', HintsAs(Inv, D, est_PeppolBIS, True), 'GLN of 14 digits with Peppol, R040 reported');
     CheckEqualsStr('LX-ID-06:AccountingSupplierParty.GlobalIdentifierSellerBuyer:BT-29-0:warning',

@@ -32,7 +32,9 @@
   an info there, except C1 control characters (a warning everywhere,
   usually a wrong character encoding). An identifier whose scheme is ASCII
   (VAT identifier, country and currency code, GTIN, BIC, SEPA creditor
-  identifier, the mandate reference of a SEPA direct debit, an IBAN) gets a
+  identifier, the mandate reference of a SEPA direct debit, an IBAN, an
+  identifier or electronic address with scheme 0088, 0160 or 0204, a global
+  identifier without scheme) gets a
   warning for any other character outside
   ASCII, e.g. a Cyrillic letter that looks like a Latin one. The value
   itself is never changed; the finding shows it with the characters masked
@@ -85,7 +87,9 @@
   falsche Zeichenkodierung). Eine Kennung, deren Schema ASCII ist
   (Umsatzsteuer-Identifikationsnummer, Laender- und Waehrungscode, GTIN, BIC,
   Glaeubiger-Identifikationsnummer, die Mandatsreferenz einer
-  SEPA-Lastschrift, eine IBAN), bekommt eine Warnung fuer
+  SEPA-Lastschrift, eine IBAN, eine Kennung oder elektronische Adresse mit
+  Schema 0088, 0160 oder 0204, eine globale Kennung ohne Schema), bekommt
+  eine Warnung fuer
   jedes andere Zeichen ausserhalb von ASCII, z. B. einen kyrillischen
   Buchstaben, der wie ein lateinischer aussieht. Der Wert selbst wird nie
   geaendert; der Befund zeigt ihn mit den Zeichen maskiert als <U+XXXX>.
@@ -571,6 +575,26 @@ begin
   Result := APath + '[' + IntToStr(AIndex) + ']';
 end;
 
+{ The kind of an identifier by its scheme: a GLN (0088), a GTIN (0160) and a
+  Leitweg-ID (0204) are ASCII (LX-ID-05), any other scheme is a general
+  identifier. ABlankIsGln: a blank scheme counts as 0088, as the writers
+  write the global identifier (BT-29, BT-46) without scheme.
+  DE: Die Art einer Kennung nach ihrem Schema: eine GLN (0088), eine GTIN
+  (0160) und eine Leitweg-ID (0204) sind ASCII (LX-ID-05), jedes andere
+  Schema ist eine allgemeine Kennung. ABlankIsGln: ein leeres Schema gilt
+  als 0088, wie die Writer die globale Kennung (BT-29, BT-46) ohne Schema
+  schreiben. }
+function SchemeKind(const AScheme: TLandrixEInvoiceString; ABlankIsGln: Boolean): TFieldKind;
+var
+  Scheme: TLandrixEInvoiceString;
+begin
+  Scheme := LandrixEInvoiceNormalizeSpace(AScheme);
+  if (Scheme = '0088') or (Scheme = '0160') or (Scheme = '0204') or (ABlankIsGln and (Scheme = '')) then
+    Result := fk_Ascii
+  else
+    Result := fk_Identifier;
+end;
+
 procedure WalkAddress(V: TFieldVisitor; A: TLandrixInvoiceAddress; const P: string);
 begin
   V.Visit(P + '.StreetName', A.StreetName, fk_Text);
@@ -591,11 +615,12 @@ procedure WalkAccountingParty(V: TFieldVisitor; A: TLandrixInvoiceAccountingPart
 begin
   V.Visit(P + '.Name', A.Name, fk_Text);
   V.Visit(P + '.RegistrationName', A.RegistrationName, fk_Text);
-  V.Visit(P + '.CompanyID', A.CompanyID, fk_Identifier);
+  V.Visit(P + '.CompanyID', A.CompanyID, SchemeKind(A.CompanyIDSchemeID, False));
   V.Visit(P + '.CompanyIDSchemeID', A.CompanyIDSchemeID, fk_Identifier);
   WalkAddress(V, A.Address, P + '.Address');
   V.Visit(P + '.IdentifierSellerBuyer', A.IdentifierSellerBuyer, fk_Identifier);
-  V.Visit(P + '.GlobalIdentifierSellerBuyer', A.GlobalIdentifierSellerBuyer, fk_Identifier);
+  V.Visit(P + '.GlobalIdentifierSellerBuyer', A.GlobalIdentifierSellerBuyer,
+    SchemeKind(A.GlobalIdentifierSellerBuyerSchemeID, True));
   V.Visit(P + '.GlobalIdentifierSellerBuyerSchemeID', A.GlobalIdentifierSellerBuyerSchemeID, fk_Identifier);
   V.Visit(P + '.BankAssignedCreditorIdentifier', A.BankAssignedCreditorIdentifier, fk_Ascii);
   V.Visit(P + '.VATCompanyID', A.VATCompanyID, fk_Ascii);
@@ -605,16 +630,17 @@ begin
   V.Visit(P + '.ContactTelephone', A.ContactTelephone, fk_Identifier);
   V.Visit(P + '.ContactElectronicMail', A.ContactElectronicMail, fk_Identifier);
   V.Visit(P + '.AdditionalLegalInformationSeller', A.AdditionalLegalInformationSeller, fk_Text);
-  V.Visit(P + '.ElectronicAddressSellerBuyer', A.ElectronicAddressSellerBuyer, fk_Identifier);
+  V.Visit(P + '.ElectronicAddressSellerBuyer', A.ElectronicAddressSellerBuyer,
+    SchemeKind(A.ElectronicAddressSellerBuyerSchemeID, False));
   V.Visit(P + '.ElectronicAddressSellerBuyerSchemeID', A.ElectronicAddressSellerBuyerSchemeID, fk_Identifier);
 end;
 
 procedure WalkParty(V: TFieldVisitor; A: TLandrixInvoiceParty; const P: string);
 begin
   V.Visit(P + '.Name', A.Name, fk_Text);
-  V.Visit(P + '.Identifier', A.Identifier, fk_Identifier);
+  V.Visit(P + '.Identifier', A.Identifier, SchemeKind(A.IdentifierSchemeID, False));
   V.Visit(P + '.IdentifierSchemeID', A.IdentifierSchemeID, fk_Identifier);
-  V.Visit(P + '.CompanyID', A.CompanyID, fk_Identifier);
+  V.Visit(P + '.CompanyID', A.CompanyID, SchemeKind(A.CompanyIDSchemeID, False));
   V.Visit(P + '.CompanyIDSchemeID', A.CompanyIDSchemeID, fk_Identifier);
   V.Visit(P + '.VATCompanyID', A.VATCompanyID, fk_Ascii);
   WalkAddress(V, A.Address, P + '.Address');
@@ -627,7 +653,7 @@ end;
 procedure WalkDelivery(V: TFieldVisitor; A: TLandrixInvoiceDeliveryInformation; const P: string);
 begin
   V.Visit(P + '.Name', A.Name, fk_Text);
-  V.Visit(P + '.LocationIdentifier', A.LocationIdentifier, fk_Identifier);
+  V.Visit(P + '.LocationIdentifier', A.LocationIdentifier, SchemeKind(A.LocationIdentifierSchemeID, False));
   V.Visit(P + '.LocationIdentifierSchemeID', A.LocationIdentifierSchemeID, fk_Identifier);
   WalkAddress(V, A.Address, P + '.Address');
   V.Visit(P + '.ContactName', A.ContactName, fk_Text);
@@ -669,11 +695,10 @@ begin
       same value, which is checked once
       DE: eine GTIN (Schema 0160) besteht aus Ziffern; die Leser fuellen
       beide Felder mit demselben Wert, der einmal geprueft wird }
-    if L.StandardItemIdentifierSchemeID = '0160' then
-      V.Visit(Q + '.StandardItemIdentifier', L.StandardItemIdentifier, fk_Ascii)
-    else
-      V.Visit(Q + '.StandardItemIdentifier', L.StandardItemIdentifier, fk_Identifier);
-    if (L.GlobalID_EAN_GTIN = L.StandardItemIdentifier) and (L.StandardItemIdentifierSchemeID = '0160') then
+    V.Visit(Q + '.StandardItemIdentifier', L.StandardItemIdentifier,
+      SchemeKind(L.StandardItemIdentifierSchemeID, False));
+    if (L.GlobalID_EAN_GTIN = L.StandardItemIdentifier) and
+       (LandrixEInvoiceNormalizeSpace(L.StandardItemIdentifierSchemeID) = '0160') then
       V.Visit(Q + '.GlobalID_EAN_GTIN', L.GlobalID_EAN_GTIN, fk_Same)
     else
       V.Visit(Q + '.GlobalID_EAN_GTIN', L.GlobalID_EAN_GTIN, fk_Ascii);

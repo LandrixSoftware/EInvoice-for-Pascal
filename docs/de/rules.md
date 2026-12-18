@@ -151,10 +151,12 @@ sind; `found` zeigt den Wert mit den Zeichen maskiert als `<U+XXXX>`. Der Wert w
 
 Kennungsfelder sind Kennungen, Codes, Verweise, Postleitzahlen, Telefonnummern, E-Mail-Adressen und
 Dateinamen; Textfelder sind Namen und Freitexte (auch der Verwendungszweck, BT-83). ASCII-Kennungen:
-Umsatzsteuer-Identifikationsnummern (BT-31, BT-48, BT-63), Länder- und Währungscodes, die GTIN
-(BT-157 mit Schema 0160), die Gläubiger-Identifikationsnummer (BT-90), der Zahlungsdienstleister
-(BT-86), die Mandatsreferenz (BT-89) einer SEPA-Lastschrift (59) und das Konto (BT-84, BT-91) einer
-SEPA-Zahlung (58, 59) oder eines, das wie eine IBAN beginnt.
+Umsatzsteuer-Identifikationsnummern (BT-31, BT-48, BT-63), Länder- und Währungscodes, die Artikelkennung
+(BT-157) mit Schema 0160 (GTIN), 0088 oder 0204, die Gläubiger-Identifikationsnummer (BT-90), der Zahlungsdienstleister
+(BT-86), die Mandatsreferenz (BT-89) einer SEPA-Lastschrift (59), das Konto (BT-84, BT-91) einer
+SEPA-Zahlung (58, 59) oder eines, das wie eine IBAN beginnt, und die Kennungen von Beteiligten, des
+Lieferorts und die elektronischen Adressen mit Schema 0088 (GLN), 0160 (GTIN) oder 0204 (Leitweg-ID);
+eine globale Kennung ohne Schema (BT-29, BT-46) gilt als GLN, wie die Writer sie schreiben.
 
 | Kennung | Schweregrad | Befund | Seit |
 |---|---|---|---|
