@@ -175,6 +175,10 @@ Supported invoice standards are documented per release.
   debited account (BT-91) for 49 and 59, the payee account (BG-17) for the other codes; another group is reported.
   A card next to a credit transfer (58) used to win over the account, so writing the invoice again put the card
   number where the IBAN belongs.
+- UBL reader: a mandate reference (BT-89) is read only from a direct debit (49, 59), as the writer writes it only
+  there; the mandate of another payment means is reported. Before, the mandate of a credit transfer listed before
+  the direct debit was kept and the direct debit's own mandate reported, so writing the invoice again put the wrong
+  reference on the direct debit.
 
 ### Security
 - KoSIT XRechnung visualization 2026-12-03 instead of 2026-01-31 (`addons/kosit/kosit.json`, `install-kosit.ps1`,

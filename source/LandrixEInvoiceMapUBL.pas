@@ -2605,7 +2605,16 @@ begin
         Rest(Path + '/cac:PayeeFinancialAccount', ['cbc:ID', 'cbc:Name', 'cac:FinancialInstitutionBranch']);
       end;
     end;
-    if not Source.PaymentMandate.IsEmpty then
+    { The mandate (BT-89) and the debited account (BT-91) belong to a direct
+      debit (49, 59): a mandate of another payment means is reported, so it
+      cannot take the place of the direct debit's mandate.
+      DE: Mandat (BT-89) und belastetes Konto (BT-91) gehoeren zu einer
+      Lastschrift (49, 59): das Mandat eines anderen Zahlungsmittels wird
+      gemeldet, damit es nicht an die Stelle des Mandats der Lastschrift
+      tritt. }
+    if not Source.PaymentMandate.IsEmpty and not IsDirectDebit(Payment) then
+      NotMapped(Path + '/cac:PaymentMandate', 'mandate without a direct debit')
+    else if not Source.PaymentMandate.IsEmpty then
     begin
       Text := IDValue(Source.PaymentMandate.ID, Path + '/cac:PaymentMandate/cbc:ID');
       if FInvoice.PaymentMandateID = '' then
@@ -2614,15 +2623,10 @@ begin
         NotMapped(Path + '/cac:PaymentMandate/cbc:ID', 'second mandate reference');
       if not Source.PaymentMandate.PayerFinancialAccount.IsEmpty then
       begin
-        if not IsDirectDebit(Payment) then
-          NotMapped(Path + '/cac:PaymentMandate/cac:PayerFinancialAccount', 'debited account without a direct debit')
-        else
-        begin
-          Payment.FinancialAccount := IDValue(Source.PaymentMandate.PayerFinancialAccount.ID,
-            Path + '/cac:PaymentMandate/cac:PayerFinancialAccount/cbc:ID');
-          Source.PaymentMandate.PayerFinancialAccount.ListFilledChildren(FFilled);
-          Rest(Path + '/cac:PaymentMandate/cac:PayerFinancialAccount', ['cbc:ID']);
-        end;
+        Payment.FinancialAccount := IDValue(Source.PaymentMandate.PayerFinancialAccount.ID,
+          Path + '/cac:PaymentMandate/cac:PayerFinancialAccount/cbc:ID');
+        Source.PaymentMandate.PayerFinancialAccount.ListFilledChildren(FFilled);
+        Rest(Path + '/cac:PaymentMandate/cac:PayerFinancialAccount', ['cbc:ID']);
       end;
       Source.PaymentMandate.ListFilledChildren(FFilled);
       Rest(Path + '/cac:PaymentMandate', ['cbc:ID', 'cac:PayerFinancialAccount']);

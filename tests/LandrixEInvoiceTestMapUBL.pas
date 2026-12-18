@@ -1304,7 +1304,7 @@ begin
     ReadBack;
     CheckEqualsInvoiceStr('DE21860000000086001055', Back.PaymentTypes[0].FinancialAccount, '58: payee account');
     CheckEquals(1, CountKind(D, edk_NotMapped, '/cac:CardAccount'), '58: card reported');
-    CheckEquals(1, CountKind(D, edk_NotMapped, '/cac:PayerFinancialAccount'), '58: debited account reported');
+    CheckEquals(1, CountKind(D, edk_NotMapped, '/cac:PaymentMandate'), '58: debited account reported');
     UBL.Free;
     UBL := nil;
 
@@ -1346,10 +1346,54 @@ begin
 
     Payment.PaymentMeansCode := ipmc_SEPACreditTransfer;
     UBL := LandrixEInvoiceInvoiceToUBLInvoice(Invoice, Spec, D);
+    UBL.PaymentMeans[0].PaymentMandate.ID.Value := 'M-58';
     UBL.PaymentMeans[0].PaymentMandate.PayerFinancialAccount.ID.Value := 'NO9876543210987';
     ReadBack;
     CheckEqualsInvoiceStr('', Back.PaymentTypes[0].FinancialAccount, '58 with a debited account only');
-    CheckEquals(1, CountKind(D, edk_NotMapped, '/cac:PayerFinancialAccount'), '58: debited account only reported');
+    CheckEqualsInvoiceStr('', Back.PaymentMandateID, '58: no mandate taken');
+    CheckEquals(1, CountKind(D, edk_NotMapped, '/cac:PaymentMandate'), '58: debited account only reported');
+  finally
+    UBL.Free;
+    Back.Free;
+    Invoice.Free;
+    D.Free;
+  end;
+end;
+
+{ A mandate belongs to a direct debit: the mandate of a credit transfer
+  before the direct debit is reported and does not replace the direct
+  debit's mandate. }
+procedure TestMandateOfDirectDebitOnly;
+var
+  Invoice, Back: TLandrixInvoice;
+  D: TLandrixEInvoiceDiagnostics;
+  Spec: TLandrixEInvoiceSpec;
+  Payment: TLandrixInvoicePaymentType;
+  UBL: TLandrixUBLInvoice;
+begin
+  D := TLandrixEInvoiceDiagnostics.Create;
+  Invoice := TLandrixInvoice.Create;
+  Back := TLandrixInvoice.Create;
+  UBL := nil;
+  try
+    Check(LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.PeppolBIS('3.0'), Spec), 'spec');
+    FillInvoice(Invoice);
+    Invoice.PaymentMandateID := 'M-REAL';
+    Payment := Invoice.PaymentTypes.AddPaymentType;
+    Payment.PaymentMeansCode := ipmc_SEPACreditTransfer;
+    Payment.FinancialAccount := 'DE21860000000086001055';
+    Payment := Invoice.PaymentTypes.AddPaymentType;
+    Payment.PaymentMeansCode := ipmc_SEPADirectDebit;
+    Payment.FinancialAccount := 'NO9876543210987';
+    UBL := LandrixEInvoiceInvoiceToUBLInvoice(Invoice, Spec, D);
+    UBL.PaymentMeans[0].PaymentMandate.ID.Value := 'M-WRONG';
+    D.Clear;
+    LandrixEInvoiceUBLInvoiceToInvoice(UBL, Back, D);
+    CheckEqualsInvoiceStr('M-REAL', Back.PaymentMandateID, 'mandate of the direct debit');
+    CheckEqualsInvoiceStr('DE21860000000086001055', Back.PaymentTypes[0].FinancialAccount, 'payee account');
+    CheckEqualsInvoiceStr('NO9876543210987', Back.PaymentTypes[1].FinancialAccount, 'debited account');
+    CheckEquals(1, CountKind(D, edk_NotMapped, '/cac:PaymentMandate'), 'other mandate reported');
+    CheckEquals(0, CountKind(D, edk_NotMapped, '/cbc:ID'), 'no second mandate reference');
   finally
     UBL.Free;
     Back.Free;
@@ -1614,6 +1658,7 @@ begin
   RegisterTest('MapUBL.DirectDebit49', TestDirectDebit49);
   RegisterTest('MapUBL.DirectDebitPayeeAccount', TestDirectDebitPayeeAccount);
   RegisterTest('MapUBL.PaymentGroupByCode', TestPaymentGroupByCode);
+  RegisterTest('MapUBL.MandateOfDirectDebitOnly', TestMandateOfDirectDebitOnly);
   RegisterTest('MapUBL.CreditorIdentifierPlace', TestCreditorIdentifierPlace);
   RegisterTest('MapUBL.Periods', TestPeriods);
   RegisterTest('MapUBL.BlankValues', TestBlankValues);
