@@ -57,6 +57,7 @@ uses
   Classes,
   LandrixXmlBase,
   LandrixEInvoiceTypes,
+  LandrixEInvoiceCodes,
   LandrixEInvoiceDiagnostics,
   LandrixEInvoiceSpecs,
   LandrixEInvoiceInvoice,
@@ -718,6 +719,9 @@ begin
     FillComplete(Invoice);
     if not AWithBuyerReference then
       Invoice.BuyerReference := '';
+    { MINIMUM and BASIC WL between German parties: 751 (BR-FX-DE-05) }
+    if ATarget.Profile in [epr_Minimum, epr_BasicWL] then
+      Invoice.InvoiceTypeCode := itc_751;
     Xml := TLandrixEInvoice.SaveToUtf8(Invoice, ATarget, [eio_WriteDespiteErrors]);
   finally
     Invoice.Free;

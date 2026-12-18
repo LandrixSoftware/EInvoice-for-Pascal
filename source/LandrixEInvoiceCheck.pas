@@ -46,9 +46,10 @@
   come from the group and the number, and each follows the schematron of
   its syntax, which differ in context and tolerance; BR-B-01, BR-B-02,
   BR-CO-03, BR-CO-04, BR-CO-09, BR-CO-18, BR-CO-21 to BR-CO-26 and
-  BR-FXEXT-CO-04 have rows. BR-FX-02, BR-FX-07 and BR-FX-DE-04 (Germany,
-  warning) are rules of the Factur-X 1.10 specification (annex, BASIC to
-  EXTENDED) that its schematron does not check (source FacturXSpecSource). The format rules
+  BR-FXEXT-CO-04 have rows. BR-FX-02, BR-FX-07, BR-FX-DE-04 (Germany,
+  warning; annex, BASIC to EXTENDED) and BR-FX-DE-05/-06 (Germany, warning;
+  type code 751, section 5.3.3) are rules of the Factur-X 1.10
+  specification that its schematron does not check (source FacturXSpecSource). The format rules
   BR-DE-17, BR-DE-19, BR-DE-20, BR-DE-27, BR-DE-28 (warnings) and BR-51
   (UBL warning, CII error) follow the KoSIT functions and patterns. The code list rules
   BR-CL-01 to BR-CL-26 apply to XRechnung and Peppol (the Factur-X
@@ -104,8 +105,9 @@
   folgt dem Schematron ihrer Syntax, die sich in Kontext und Toleranz
   unterscheiden; BR-B-01, BR-B-02, BR-CO-03, BR-CO-04, BR-CO-09, BR-CO-18,
   BR-CO-21 bis BR-CO-26 und BR-FXEXT-CO-04 haben Zeilen. BR-FX-02,
-  BR-FX-07 und BR-FX-DE-04 (Deutschland, Warnung) sind Regeln der
-  Factur-X-1.10-Spezifikation (Anhang, BASIC bis EXTENDED), die ihr
+  BR-FX-07, BR-FX-DE-04 (Deutschland, Warnung; Anhang, BASIC bis
+  EXTENDED) und BR-FX-DE-05/-06 (Deutschland, Warnung; Typcode 751,
+  Abschnitt 5.3.3) sind Regeln der Factur-X-1.10-Spezifikation, die ihr
   Schematron nicht prueft (Herkunft FacturXSpecSource). Die Formatregeln BR-DE-17, BR-DE-19, BR-DE-20,
   BR-DE-27, BR-DE-28 (Warnungen) und BR-51 (UBL Warnung, CII Fehler)
   folgen den Funktionen und Mustern der KoSIT.
@@ -333,7 +335,7 @@ type
     cr_BRCO10, cr_BRCO11, cr_BRCO12, cr_BRCO13, cr_BRCO14, cr_BRCO15, cr_BRCO16, cr_BRCO17, cr_BRCO18,
     cr_BRCO21, cr_BRCO22, cr_BRCO23, cr_BRCO24, cr_BRCO25, cr_BRCO26, cr_BRFXEXTCO04,
     cr_BRFXEXTCO10, cr_BRFXEXTCO11, cr_BRFXEXTCO12, cr_BRFXEXTCO13, cr_BRFXEXTCO15, cr_BRFXEXTCO16,
-    cr_BRFXEXTCO32, cr_BRFXEXT08, cr_BRFX02, cr_BRFX07, cr_BRFXDE04, cr_BRDEX09, cr_BRDEX14,
+    cr_BRFXEXTCO32, cr_BRFXEXT08, cr_BRFX02, cr_BRFX07, cr_BRFXDE04, cr_BRFXDE05, cr_BRFXDE06, cr_BRDEX09, cr_BRDEX14,
     cr_BRCL01, cr_BRCL03, cr_BRCL04, cr_BRCL05, cr_BRCL06, cr_BRCL07, cr_BRCL08, cr_BRCL10, cr_BRCL11,
     cr_BRCL13, cr_BRCL14, cr_BRCL15, cr_BRCL16, cr_BRCL17, cr_BRCL18, cr_BRCL19, cr_BRCL20,
     cr_BRCL21XR, cr_BRCL21BIS, cr_BRCL22, cr_BRCL23XR, cr_BRCL23BIS, cr_BRCL24, cr_BRCL25, cr_BRCL26,
@@ -1054,6 +1056,18 @@ const
      Message: 'with seller and buyer in Germany, every line of an invoice other than a prepayment invoice (386) ' +
        'should have the actual delivery date (BT-72), the invoicing period (BG-14) or a line period (BG-26), ' +
        'and without BT-72 at least the delivery country (BT-80)';
+     Source: FacturXSpecSource),
+    (ID: 'BR-FX-DE-05'; Standards: [est_FacturX]; Syntaxes: AllSyntaxes;
+     Profiles: [epr_Minimum, epr_BasicWL]; Severity: eds_Warning; Legacy: False;
+     Terms: 'BT-3, BT-40, BT-55';
+     Message: 'with seller and buyer in Germany, the invoice type code (BT-3) of MINIMUM and BASIC WL should be 751 ' +
+       '(invoice information for accounting purposes)';
+     Source: FacturXSpecSource),
+    (ID: 'BR-FX-DE-06'; Standards: [est_FacturX]; Syntaxes: AllSyntaxes;
+     Profiles: [epr_Basic, epr_EN16931, epr_Extended]; Severity: eds_Warning; Legacy: False;
+     Terms: 'BT-3, BT-40, BT-55';
+     Message: 'with seller and buyer in Germany, the invoice type code (BT-3) of BASIC, EN 16931 and EXTENDED ' +
+       'should not be 751 (invoice information for accounting purposes)';
      Source: FacturXSpecSource),
     (ID: 'BR-DEX-09'; Standards: [est_XRechnung]; Syntaxes: [esy_UBL];
      Profiles: AllProfiles; Severity: eds_Error; Legacy: False; Terms: 'BT-115, BT-DEX-002';
@@ -4877,6 +4891,44 @@ begin
   Result := LineWithoutDeliveryDate(AInvoice.InvoiceLines, SubLinesWritten(AInvoice, ASpec), 'InvoiceLines', ADetail);
 end;
 
+{ BR-FX-DE-05 and BR-FX-DE-06 (Factur-X 1.10 specification, section
+  5.3.3, Germany): with seller (BT-40) and buyer (BT-55) in Germany,
+  MINIMUM and BASIC WL use the type code 751 (invoice information for
+  accounting purposes), BASIC, EN 16931 and EXTENDED must not use it. The
+  specification gives no severity; like BR-FX-DE-03 and BR-FX-DE-04 they
+  are warnings with seller and buyer in Germany; a missing buyer country
+  counts as Germany, as MINIMUM does not carry it (BT-55 only from BASIC
+  WL). The profile decides which of the two rules applies (rows); the code
+  counts as written.
+  DE: BR-FX-DE-05 und BR-FX-DE-06 (Spezifikation Factur-X 1.10, Abschnitt
+  5.3.3, Deutschland): mit Verkaeufer (BT-40) und Kaeufer (BT-55) in
+  Deutschland verwenden MINIMUM und BASIC WL den Typcode 751
+  (Rechnungsinformation fuer Buchhaltungszwecke), BASIC, EN 16931 und
+  EXTENDED duerfen ihn nicht verwenden. Die Spezifikation nennt keine
+  Fehlerstufe; wie BR-FX-DE-03 und BR-FX-DE-04 sind sie Warnungen bei
+  Verkaeufer und Kaeufer in Deutschland; ein fehlendes Kaeuferland zaehlt
+  als Deutschland, weil MINIMUM es nicht enthaelt (BT-55 erst ab BASIC WL).
+  Das Profil entscheidet, welche der beiden Regeln gilt (Zeilen); der Code
+  zaehlt wie geschrieben. }
+function FXGermanTypeCodeViolated(AInvoice: TLandrixInvoice; AWant751: Boolean; var ADetail: TRuleDetail): Boolean;
+var
+  Is751: Boolean;
+begin
+  Result := False;
+  if (NormalizedSpace(AInvoice.AccountingSupplierParty.Address.CountryCode) <> 'DE') or
+     ((NormalizedSpace(AInvoice.AccountingCustomerParty.Address.CountryCode) <> 'DE') and
+      Present(AInvoice.AccountingCustomerParty.Address.CountryCode)) then
+    Exit;
+  Is751 := NormalizedSpace(WrittenCode(LandrixEInvoiceTypeCodeToStr(AInvoice.InvoiceTypeCode),
+    AInvoice.InvoiceTypeCodeOther)) = '751';
+  Result := Is751 <> AWant751;
+  if Result then
+    if Present(LandrixEInvoiceTypeCodeToStr(AInvoice.InvoiceTypeCode)) or (AInvoice.InvoiceTypeCodeOther = '') then
+      ADetail.Path := 'InvoiceTypeCode'
+    else
+      ADetail.Path := 'InvoiceTypeCodeOther';
+end;
+
 { Whether rule AIndex is violated; ADetail gets what the rule reports
   beside that (only where it is violated).
   DE: Ob die Regel AIndex verletzt ist; ADetail erhaelt, was die Regel
@@ -5127,6 +5179,8 @@ begin
       Result := PeppolLinesViolated(AIndex, AInvoice, ASpec, ADetail);
     cr_BRFXDE04:
       Result := FXDE04Violated(AInvoice, ASpec, ADetail);
+    cr_BRFXDE05, cr_BRFXDE06:
+      Result := FXGermanTypeCodeViolated(AInvoice, AIndex = cr_BRFXDE05, ADetail);
     cr_BRCO10, cr_BRCO11, cr_BRCO12, cr_BRCO13, cr_BRCO14, cr_BRCO15, cr_BRCO16, cr_BRCO17,
     cr_BRFXEXTCO10, cr_BRFXEXTCO11, cr_BRFXEXTCO12, cr_BRFXEXTCO13, cr_BRFXEXTCO15, cr_BRFXEXTCO16,
     cr_BRDEX09:

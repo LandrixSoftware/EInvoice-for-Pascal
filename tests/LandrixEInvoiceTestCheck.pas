@@ -544,6 +544,10 @@ begin
     Line.BaseQuantity := 1;
     Line.BaseQuantityUnitCodeOther := 'KGM';
   end
+  else if AID = 'BR-FX-DE-06' then
+    Invoice.InvoiceTypeCode := itc_751
+  else if AID = 'BR-FX-DE-05' then
+    Invoice.InvoiceTypeCode := itc_CommercialInvoice
   else if AID = 'BR-FX-DE-04' then
   begin
     Invoice.DeliveryInformation.ActualDeliveryDate := 0;
@@ -682,7 +686,7 @@ type
   end;
 
 const
-  RuleCases: array[0..165] of TRuleCase = (
+  RuleCases: array[0..167] of TRuleCase = (
     (ID: 'BR-02'; Target: tk_FXMinimum; NotApplicable: tk_None),
     (ID: 'BR-03'; Target: tk_XRUBL; NotApplicable: tk_None),
     (ID: 'BR-04'; Target: tk_XRCII; NotApplicable: tk_None),
@@ -843,6 +847,8 @@ const
     (ID: 'BR-FX-02'; Target: tk_FXExtended; NotApplicable: tk_XRCII),
     (ID: 'BR-FX-07'; Target: tk_FXEN16931; NotApplicable: tk_Peppol),
     (ID: 'BR-FX-DE-04'; Target: tk_FXEN16931; NotApplicable: tk_FXBasicWL),
+    (ID: 'BR-FX-DE-05'; Target: tk_FXMinimum; NotApplicable: tk_FXBasic),
+    (ID: 'BR-FX-DE-06'; Target: tk_FXEN16931; NotApplicable: tk_FXBasicWL),
     (ID: 'CII-SR-467'; Target: tk_XRCII; NotApplicable: tk_XRUBL),
     (ID: 'CII-SR-468'; Target: tk_FXEN16931; NotApplicable: tk_FXMinimum),
     (ID: 'UBL-SR-47'; Target: tk_Peppol; NotApplicable: tk_FXEN16931),
@@ -1027,6 +1033,12 @@ begin
     for K := tk_XRUBL to High(TTargetKind) do
     begin
       D.Clear;
+      { MINIMUM and BASIC WL with seller and buyer in Germany: 751
+        (BR-FX-DE-05) }
+      if K in [tk_FXMinimum, tk_FXBasicWL] then
+        Invoice.InvoiceTypeCode := itc_751
+      else
+        Invoice.InvoiceTypeCode := itc_CommercialInvoice;
       Errors := LandrixEInvoiceCheckInvoice(Invoice, SpecOf(K), D);
       CheckEquals(0, Errors, 'errors for target ' + IntToStr(Ord(K)) + ': ' + string(D.ToText));
       CheckEqualsStr('', string(D.ToText), 'diagnostics for target ' + IntToStr(Ord(K)));
@@ -1048,7 +1060,7 @@ const
   { BR-51 is a warning in UBL (Peppol: 3), PEPPOL-EN16931-R120, BR-CL-21 and
     BR-CL-23 in XRechnung (1 UBL, 2 CII), BR-CO-25 in Factur-X 1.10 }
   WarningRules = ' BR-DE-17 BR-DE-19 BR-DE-20 BR-DE-26 BR-DE-27 BR-DE-28 BR-51@3 PEPPOL-EN16931-R120@2 ' +
-    'BR-CL-21@1 BR-CL-23@2 BR-CO-25 BR-FXEXT-CO-32 BR-FX-DE-04 ';
+    'BR-CL-21@1 BR-CL-23@2 BR-CO-25 BR-FXEXT-CO-32 BR-FX-DE-04 BR-FX-DE-05 BR-FX-DE-06 ';
   InfoRules = ' BR-FX-07 ';
 var
   Invoice: TLandrixInvoice;
@@ -2754,6 +2766,61 @@ begin
   end;
 end;
 
+{ BR-FX-DE-05 and BR-FX-DE-06 (Factur-X 1.10 specification, Germany,
+  warning): with seller and buyer in Germany MINIMUM and BASIC WL use 751,
+  BASIC to EXTENDED do not; also as other text; a missing buyer country
+  counts as Germany (MINIMUM does not carry it); not for XRechnung or a
+  seller or buyer outside Germany. }
+procedure TestFacturXGermanTypeCode;
+var
+  Invoice: TLandrixInvoice;
+  D: TLandrixEInvoiceDiagnostics;
+begin
+  D := TLandrixEInvoiceDiagnostics.Create;
+  Invoice := TLandrixInvoice.Create;
+  try
+    FillComplete(Invoice);
+    Check(not LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_FXMinimum), 'BR-FX-DE-05', D), '380 in MINIMUM');
+    if D.Count = 1 then
+    begin
+      CheckEqualsInvoiceStr('InvoiceTypeCode', D[0].Path, 'path');
+      CheckEquals(Ord(eds_Warning), Ord(D[0].Severity), 'a warning');
+    end;
+    Check(not RuleHolds(Invoice, tk_FXBasicWL, 'BR-FX-DE-05'), '380 in BASIC WL');
+    Check(RuleHolds(Invoice, tk_FXBasic, 'BR-FX-DE-05'), 'BR-FX-DE-05 not in BASIC');
+    Check(RuleHolds(Invoice, tk_FXEN16931, 'BR-FX-DE-06'), '380 in EN 16931');
+    Invoice.InvoiceTypeCode := itc_751;
+    Check(RuleHolds(Invoice, tk_FXMinimum, 'BR-FX-DE-05'), '751 in MINIMUM');
+    Check(RuleHolds(Invoice, tk_FXBasicWL, 'BR-FX-DE-05'), '751 in BASIC WL');
+    Check(not RuleHolds(Invoice, tk_FXBasic, 'BR-FX-DE-06'), '751 in BASIC');
+    Check(not RuleHolds(Invoice, tk_FXExtended, 'BR-FX-DE-06'), '751 in EXTENDED');
+    Check(RuleHolds(Invoice, tk_FXMinimum, 'BR-FX-DE-06'), 'BR-FX-DE-06 not in MINIMUM');
+    Check(RuleHolds(Invoice, tk_XRCII, 'BR-FX-DE-06'), 'not in XRechnung');
+    Invoice.AccountingCustomerParty.Address.CountryCode := 'FR';
+    Check(RuleHolds(Invoice, tk_FXEN16931, 'BR-FX-DE-06'), 'not with a buyer in France');
+    Invoice.AccountingCustomerParty.Address.CountryCode := '';
+    Check(not RuleHolds(Invoice, tk_FXEN16931, 'BR-FX-DE-06'), 'a missing buyer country counts as Germany');
+    Invoice.InvoiceTypeCode := itc_CommercialInvoice;
+    Check(not RuleHolds(Invoice, tk_FXMinimum, 'BR-FX-DE-05'), 'MINIMUM without buyer country');
+    Invoice.AccountingSupplierParty.Address.CountryCode := 'FR';
+    Check(RuleHolds(Invoice, tk_FXMinimum, 'BR-FX-DE-05'), 'not with a seller in France');
+    Invoice.AccountingSupplierParty.Address.CountryCode := 'DE';
+    Invoice.InvoiceTypeCode := itc_751;
+    Invoice.AccountingCustomerParty.Address.CountryCode := ' DE ';
+    Check(not RuleHolds(Invoice, tk_FXEN16931, 'BR-FX-DE-06'), 'country with blanks');
+    Invoice.InvoiceTypeCode := itc_None;
+    Invoice.InvoiceTypeCodeOther := ' 751 ';
+    D.Clear;
+    Check(not LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_FXEN16931), 'BR-FX-DE-06', D), '751 as other text');
+    if D.Count = 1 then
+      CheckEqualsInvoiceStr('InvoiceTypeCodeOther', D[0].Path, 'path of the other text');
+    Check(RuleHolds(Invoice, tk_FXMinimum, 'BR-FX-DE-05'), '751 as other text in MINIMUM');
+  finally
+    Invoice.Free;
+    D.Free;
+  end;
+end;
+
 { BR-FX-01 and BR-FX-02 on the CII model (LandrixEInvoiceCheckCIIPrices):
   the applied gross and net price and the effective net price that are
   present (the effective one in EXTENDED) have all or none a base quantity,
@@ -3637,6 +3704,7 @@ begin
   RegisterTest('Check.DoubleCents', TestDoubleCents);
   RegisterTest('Check.FacturXBaseQuantity', TestFacturXBaseQuantity);
   RegisterTest('Check.FacturXDeliveryDate', TestFacturXDeliveryDate);
+  RegisterTest('Check.FacturXGermanTypeCode', TestFacturXGermanTypeCode);
   RegisterTest('Check.CIIPriceBases', TestCIIPriceBases);
   RegisterTest('Check.UnwritableNumbers', TestUnwritableNumbers);
   RegisterTest('Check.UnwritableDates', TestUnwritableDates);

@@ -22,7 +22,10 @@ Fehler, bei denen `SaveTo*` verweigern würde. Überladungen gibt es für die dr
   BR-FX-07, Information: eine Basismenge, durch die geteilt wird, ist größer als null;
   BR-FX-DE-04, eine Warnung bei Verkäufer und Käufer in Deutschland: jede Position einer Rechnung,
   die keine Anzahlungsrechnung 386 ist, hat das Lieferdatum BT-72, den Rechnungszeitraum BG-14
-  oder einen Positionszeitraum BG-26, und ohne BT-72 mindestens das Lieferland BT-80), die
+  oder einen Positionszeitraum BG-26, und ohne BT-72 mindestens das Lieferland BT-80; für alle
+  Profile, als Warnungen bei Verkäufer und Käufer in Deutschland, wobei ein fehlendes Käuferland
+  als Deutschland gilt, weil MINIMUM es nicht enthält: BR-FX-DE-05, MINIMUM und BASIC WL verwenden
+  den Typcode 751, und BR-FX-DE-06, BASIC bis EXTENDED verwenden ihn nicht), die
   Syntaxregeln zu mehreren Zahlungsanweisungen (CII-SR-467, CII-SR-468,
   UBL-SR-47, UBL-SR-54, UBL-SR-55; der UBL-Writer schreibt BT-82 einmal, UBL-SR-46 hält daher
   immer), BR-DEC-15 (CII), BR-TMP-2, BR-DEX-14 und die Codelisten der Extension (BR-DEX-01,
@@ -212,8 +215,8 @@ mit `.`; `Found` wie geschrieben, `Expected` wie die Regel ihn berechnet, unter 
 mehr Nachkommastellen), `Calculation` (wie der erwartete Wert zustande kam, englisch; der
 Wortlaut kann sich ändern) und
 `Path`, den Modellpfad der ersten falschen Stelle, z. B. `InvoiceLines[0].LineAmount` oder
-`TaxAmountSubtotals[1].TaxAmount` (Indizes ab 0). R041, R042, R110, R111, R121 und R130 setzen
-nur den Pfad. BR-CO-17 vergleicht Beträge ohne Vorzeichen, wie die offizielle Regel, und zeigt
+`TaxAmountSubtotals[1].TaxAmount` (Indizes ab 0). R041, R042, R110, R111, R121, R130 und
+BR-FX-DE-04 bis BR-FX-DE-06 setzen nur den Pfad. BR-CO-17 vergleicht Beträge ohne Vorzeichen, wie die offizielle Regel, und zeigt
 sie so (außer bei einem Satz, der auf 0 rundet: dann muss der Steuerbetrag selbst auf 0 runden). Eine Regel, die mehrere Stellen beurteilt, meldet die erste. Schreibt das Ziel
 Unterpositionen flach, entfällt ein Pfad in die Positionen, weil er nicht zu Ihrer Rechnung
 passen würde. Die übrigen Regeln lassen diese Felder vorerst leer. Lesen und Schreiben nutzen

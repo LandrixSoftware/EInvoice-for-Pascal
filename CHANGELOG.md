@@ -84,7 +84,10 @@ Supported invoice standards are documented per release.
   base quantity used as a divisor, in EXTENDED that of a line without status or with status DETAIL, is above zero),
   BR-FX-DE-04 (warning with seller and buyer in Germany: every line of an invoice other than a prepayment invoice 386
   has the delivery date BT-72, the invoicing period BG-14 or a line period BG-26, and without BT-72 at least the
-  delivery country BT-80), and on the CII syntax model BR-FX-01 (the applied gross and net price and the effective
+  delivery country BT-80), BR-FX-DE-05 and BR-FX-DE-06 (section 5.3.3, no severity given there; warnings with seller
+  and buyer in Germany, a missing buyer country counting as Germany since MINIMUM does not carry it: MINIMUM and
+  BASIC WL use the type code 751, BASIC to EXTENDED do not; the official examples
+  MINIMUM_Rechnung and BASIC-WL_Einfach use 380 and get the warning), and on the CII syntax model BR-FX-01 (the applied gross and net price and the effective
   net price of a line have all or none a base quantity, the same one) and the part of BR-FX-02 that compares their
   units (`LandrixEInvoiceCheckCIIPrices`, run with the Factur-X code asserts: writing or checking a CII model,
   reading with `eio_CheckOnRead`).

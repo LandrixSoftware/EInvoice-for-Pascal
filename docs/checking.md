@@ -21,7 +21,10 @@ Errors := TLandrixEInvoice.Check(Invoice, Target, [], Diagnostics);
   invoiced quantity BT-130; BR-FX-07, information: a base quantity used as a divisor is above zero;
   BR-FX-DE-04, a warning with seller and buyer in Germany: every line of an invoice other than a
   prepayment invoice 386 has the delivery date BT-72, the invoicing period BG-14 or a line period
-  BG-26, and without BT-72 at least the delivery country BT-80),
+  BG-26, and without BT-72 at least the delivery country BT-80; for all profiles, warnings with
+  seller and buyer in Germany, a missing buyer country counting as Germany as MINIMUM does not
+  carry it: BR-FX-DE-05, MINIMUM and BASIC WL use the type code 751, and BR-FX-DE-06, BASIC to
+  EXTENDED do not use it),
   the syntax rules on several payment instructions (CII-SR-467, CII-SR-468, UBL-SR-47, UBL-SR-54,
   UBL-SR-55; the UBL writer writes BT-82 once, so UBL-SR-46 always holds), BR-DEC-15 (CII),
   BR-TMP-2, BR-DEX-14 and the code lists of the extension (BR-DEX-01, BR-DEX-04 to BR-DEX-08)
@@ -198,8 +201,8 @@ PEPPOL-EN16931-R040, R046 and R120 set `Expected` and `Found` (decimal numbers w
 as written, `Expected` as the rule computes it, which can have more decimals), `Calculation`
 (how the expected value came about, in English; the wording may change) and
 `Path`, the model path of the first wrong place, e.g. `InvoiceLines[0].LineAmount` or
-`TaxAmountSubtotals[1].TaxAmount` (indexes from 0). R041, R042, R110, R111, R121 and R130 set
-the path only. BR-CO-17 compares magnitudes, as the official rule does, so it shows them (except
+`TaxAmountSubtotals[1].TaxAmount` (indexes from 0). R041, R042, R110, R111, R121, R130 and
+BR-FX-DE-04 to BR-FX-DE-06 set the path only. BR-CO-17 compares magnitudes, as the official rule does, so it shows them (except
 for a rate that rounds to 0, where the tax amount itself must round to 0). A rule
 that judges several places reports the first one. When the target writes
 sub lines flat, a path into the lines is left out, as it would not fit your invoice. The other
