@@ -1267,6 +1267,97 @@ begin
   end;
 end;
 
+{ Each payment group is read only for its codes: a card next to a credit
+  transfer (58), an account next to a card payment (48) and a debited
+  account next to a credit transfer are reported, the group of the code is
+  kept (a card number never becomes the IBAN). }
+procedure TestPaymentGroupByCode;
+var
+  Invoice, Back: TLandrixInvoice;
+  D: TLandrixEInvoiceDiagnostics;
+  Spec: TLandrixEInvoiceSpec;
+  Payment: TLandrixInvoicePaymentType;
+  UBL: TLandrixUBLInvoice;
+
+  procedure ReadBack;
+  begin
+    D.Clear;
+    Back.Clear;
+    LandrixEInvoiceUBLInvoiceToInvoice(UBL, Back, D);
+  end;
+
+begin
+  D := TLandrixEInvoiceDiagnostics.Create;
+  Invoice := TLandrixInvoice.Create;
+  Back := TLandrixInvoice.Create;
+  UBL := nil;
+  try
+    Check(LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.PeppolBIS('3.0'), Spec), 'spec');
+    FillInvoice(Invoice);
+    Payment := Invoice.PaymentTypes.AddPaymentType;
+    Payment.PaymentMeansCode := ipmc_SEPACreditTransfer;
+    Payment.FinancialAccount := 'DE21860000000086001055';
+    UBL := LandrixEInvoiceInvoiceToUBLInvoice(Invoice, Spec, D);
+    UBL.PaymentMeans[0].CardAccount.PrimaryAccountNumberID.Value := '4111111111111111';
+    UBL.PaymentMeans[0].CardAccount.NetworkID.Value := 'VISA';
+    UBL.PaymentMeans[0].PaymentMandate.PayerFinancialAccount.ID.Value := 'NO9876543210987';
+    ReadBack;
+    CheckEqualsInvoiceStr('DE21860000000086001055', Back.PaymentTypes[0].FinancialAccount, '58: payee account');
+    CheckEquals(1, CountKind(D, edk_NotMapped, '/cac:CardAccount'), '58: card reported');
+    CheckEquals(1, CountKind(D, edk_NotMapped, '/cac:PayerFinancialAccount'), '58: debited account reported');
+    UBL.Free;
+    UBL := nil;
+
+    Payment.PaymentMeansCode := ipmc_BankCard;
+    Payment.FinancialAccount := '4111111111111111';
+    Payment.FinancialAccountName := 'Holder';
+    UBL := LandrixEInvoiceInvoiceToUBLInvoice(Invoice, Spec, D);
+    UBL.PaymentMeans[0].PayeeFinancialAccount.ID.Value := 'DE21860000000086001055';
+    ReadBack;
+    CheckEqualsInvoiceStr('4111111111111111', Back.PaymentTypes[0].FinancialAccount, '48: card number');
+    CheckEqualsInvoiceStr('Holder', Back.PaymentTypes[0].FinancialAccountName, '48: card holder');
+    CheckEquals(1, CountKind(D, edk_NotMapped, '/cac:PayeeFinancialAccount'), '48: payee account reported');
+    UBL.Free;
+    UBL := nil;
+
+    Payment.PaymentMeansCode := ipmc_SEPADirectDebit;
+    Payment.FinancialAccount := 'NO9876543210987';
+    Payment.FinancialAccountName := '';
+    Invoice.PaymentMandateID := 'M-59';
+    UBL := LandrixEInvoiceInvoiceToUBLInvoice(Invoice, Spec, D);
+    UBL.PaymentMeans[0].CardAccount.PrimaryAccountNumberID.Value := '4111111111111111';
+    UBL.PaymentMeans[0].CardAccount.NetworkID.Value := 'VISA';
+    ReadBack;
+    CheckEqualsInvoiceStr('NO9876543210987', Back.PaymentTypes[0].FinancialAccount, '59: debited account');
+    CheckEquals(1, CountKind(D, edk_NotMapped, '/cac:CardAccount'), '59: card reported');
+    UBL.Free;
+    UBL := nil;
+
+    { only the group of another code: nothing is taken }
+    Payment.PaymentMeansCode := ipmc_BankCard;
+    Payment.FinancialAccount := '';
+    UBL := LandrixEInvoiceInvoiceToUBLInvoice(Invoice, Spec, D);
+    UBL.PaymentMeans[0].PayeeFinancialAccount.ID.Value := 'DE21860000000086001055';
+    ReadBack;
+    CheckEqualsInvoiceStr('', Back.PaymentTypes[0].FinancialAccount, '48 with an account only');
+    CheckEquals(1, CountKind(D, edk_NotMapped, '/cac:PayeeFinancialAccount'), '48: account only reported');
+    UBL.Free;
+    UBL := nil;
+
+    Payment.PaymentMeansCode := ipmc_SEPACreditTransfer;
+    UBL := LandrixEInvoiceInvoiceToUBLInvoice(Invoice, Spec, D);
+    UBL.PaymentMeans[0].PaymentMandate.PayerFinancialAccount.ID.Value := 'NO9876543210987';
+    ReadBack;
+    CheckEqualsInvoiceStr('', Back.PaymentTypes[0].FinancialAccount, '58 with a debited account only');
+    CheckEquals(1, CountKind(D, edk_NotMapped, '/cac:PayerFinancialAccount'), '58: debited account only reported');
+  finally
+    UBL.Free;
+    Back.Free;
+    Invoice.Free;
+    D.Free;
+  end;
+end;
+
 { Code 49 is a direct debit like 59 (PEPPOL-EN16931-R061): the mandate and
   the debited account go into cac:PaymentMandate. }
 procedure TestDirectDebit49;
@@ -1522,6 +1613,7 @@ begin
   RegisterTest('MapUBL.WrongSpec', TestWrongSpec);
   RegisterTest('MapUBL.DirectDebit49', TestDirectDebit49);
   RegisterTest('MapUBL.DirectDebitPayeeAccount', TestDirectDebitPayeeAccount);
+  RegisterTest('MapUBL.PaymentGroupByCode', TestPaymentGroupByCode);
   RegisterTest('MapUBL.CreditorIdentifierPlace', TestCreditorIdentifierPlace);
   RegisterTest('MapUBL.Periods', TestPeriods);
   RegisterTest('MapUBL.BlankValues', TestBlankValues);

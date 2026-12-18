@@ -2561,7 +2561,18 @@ begin
       else if Text <> FInvoice.PaymentID then
         NotMapped(Path + '/cbc:PaymentID', 'further remittance information ' + Text);
     end;
-    if not Source.CardAccount.IsEmpty then
+    { Each group is read only for the codes it belongs to, as in CII: the
+      card (BG-18) for 48, 54 and 55, the debited account (BT-91) for 49
+      and 59, the payee account (BG-17) for the other codes; another group
+      is reported, so a card number never becomes an IBAN.
+      DE: Jede Gruppe wird nur fuer ihre Codes gelesen, wie in CII: die
+      Karte (BG-18) fuer 48, 54 und 55, das belastete Konto (BT-91) fuer 49
+      und 59, das Konto des Zahlungsempfaengers (BG-17) fuer die uebrigen
+      Codes; eine andere Gruppe wird gemeldet, damit eine Kartennummer nie
+      zur IBAN wird. }
+    if not Source.CardAccount.IsEmpty and not IsCardPayment(Payment) then
+      NotMapped(Path + '/cac:CardAccount', 'card without a card payment')
+    else if not Source.CardAccount.IsEmpty then
     begin
       Payment.FinancialAccount := IDValue(Source.CardAccount.PrimaryAccountNumberID,
         Path + '/cac:CardAccount/cbc:PrimaryAccountNumberID');
@@ -2580,8 +2591,8 @@ begin
         gemeldet. }
       if IsDirectDebit(Payment) then
         NotMapped(Path + '/cac:PayeeFinancialAccount', 'credit transfer account with a direct debit')
-      else if Payment.FinancialAccount <> '' then
-        NotMapped(Path + '/cac:PayeeFinancialAccount', 'second account of one payment means')
+      else if IsCardPayment(Payment) then
+        NotMapped(Path + '/cac:PayeeFinancialAccount', 'credit transfer account with a card payment')
       else
       begin
         Payment.FinancialAccount := IDValue(Source.PayeeFinancialAccount.ID, Path + '/cac:PayeeFinancialAccount/cbc:ID');
@@ -2603,8 +2614,8 @@ begin
         NotMapped(Path + '/cac:PaymentMandate/cbc:ID', 'second mandate reference');
       if not Source.PaymentMandate.PayerFinancialAccount.IsEmpty then
       begin
-        if Payment.FinancialAccount <> '' then
-          NotMapped(Path + '/cac:PaymentMandate/cac:PayerFinancialAccount', 'second account of one payment means')
+        if not IsDirectDebit(Payment) then
+          NotMapped(Path + '/cac:PaymentMandate/cac:PayerFinancialAccount', 'debited account without a direct debit')
         else
         begin
           Payment.FinancialAccount := IDValue(Source.PaymentMandate.PayerFinancialAccount.ID,

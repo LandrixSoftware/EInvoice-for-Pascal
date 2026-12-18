@@ -164,6 +164,12 @@ Supported invoice standards are documented per release.
   PDF oracle and the Mustang oracle give the same results. The Temurin runtime stays at 21.0.12.1: 21.0.13 has no
   Windows ARM64 build.
 
+### Fixed
+- UBL reader: each payment group is read only for its codes, as in CII: the card (BG-18) for 48, 54 and 55, the
+  debited account (BT-91) for 49 and 59, the payee account (BG-17) for the other codes; another group is reported.
+  A card next to a credit transfer (58) used to win over the account, so writing the invoice again put the card
+  number where the IBAN belongs.
+
 ### Security
 - KoSIT XRechnung visualization 2026-12-03 instead of 2026-01-31 (`addons/kosit/kosit.json`, `install-kosit.ps1`,
   `addons/java-tools/tools.json`): the new stylesheet links the external document (BT-124) only for `http` and
