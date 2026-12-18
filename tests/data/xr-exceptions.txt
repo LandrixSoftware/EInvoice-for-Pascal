@@ -11,6 +11,9 @@ kosit-xr302_technical-cases_cius_01.01_comprehensive_test_uncefact-cii-30x.xml	l
 zugferd252_X01_01_600700800900_Dauermietrechnung_unbefristet_-ciiextended-25.xml	lost BG-16[1]/BG-17[1]/
 zugferd252_X01_02_600700801000_NK_Abrechnung_zur_Dauermietrechnung-ciiextended-25.xml	lost BG-16[1]/BG-17[1]/
 zugferd252_X01_03_7600700800900_Dauermietrechnung_KorrekturRE_-ciiextended-25.xml	lost BG-16[1]/BG-17[1]/
+zugferd26_X01_01_600700800900_Dauermietrechnung_unbefristet_-ciiextended-25.xml	lost BG-16[1]/BG-17[1]/
+zugferd26_X01_02_600700801000_NK_Abrechnung_zur_Dauermietrechnung-ciiextended-25.xml	lost BG-16[1]/BG-17[1]/
+zugferd26_X01_03_7600700800900_Dauermietrechnung_KorrekturRE_-ciiextended-25.xml	lost BG-16[1]/BG-17[1]/
 # The writer derives the due date of a cash discount level from its basis date and days
 # (Factur-X EXTENDED structured terms); the source states only the days.
 zugferd252_X04_01_Sammelrechnung_3_Bestellungen-ciiextended-25.xml	lost BT-9 =
@@ -19,19 +22,34 @@ zugferd252_X08_01_Herkunftsland_Zolltarif-Nummer__HS___UNSPSC__TST___eCl_ss__STQ
 zugferd252_X08_01_Herkunftsland_Zolltarif-Nummer__HS___UNSPSC__TST___eCl_ss__STQ-ciiextended-25.xml	added BT-9 =
 zugferd252_X11_01_Kostenrechnung-ciiextended-25.xml	added BT-9 =
 zugferd252_X19_01_Warenrechnung-ciiextended-25.xml	added BT-9 =
+zugferd26_X04_01_Sammelrechnung_3_Bestellungen-ciiextended-25.xml	lost BT-9 =
+zugferd26_X04_01_Sammelrechnung_3_Bestellungen-ciiextended-25.xml	added BT-9 =
+zugferd26_X08_01_Herkunftsland_Zolltarif-Nummer_HS_UNSPSC_TST_eCl_ss_STQ-ciiextended-25.xml	lost BT-9 =
+zugferd26_X08_01_Herkunftsland_Zolltarif-Nummer_HS_UNSPSC_TST_eCl_ss_STQ-ciiextended-25.xml	added BT-9 =
+zugferd26_X11_01_Kostenrechnung-ciiextended-25.xml	added BT-9 =
+zugferd26_X19_01_Warenrechnung-ciiextended-25.xml	added BT-9 =
+zugferd26_X22_01_Beispiel Zentralregulierung-ciiextended-25.xml	added BT-9 = 2028-01-14
 # Logistics service charges (BT-X-271 to 274) are read as document level charges (BG-21); the
 # stylesheet shows no logistics charge, so the charge appears as added.
 zugferd252_X11_01_Kostenrechnung-ciiextended-25.xml	added BG-21[1]/
 zugferd252_X19_01_Warenrechnung-ciiextended-25.xml	added BG-21[1]/
+zugferd26_X11_01_Kostenrechnung-ciiextended-25.xml	added BG-21[1]/
+zugferd26_X19_01_Warenrechnung-ciiextended-25.xml	added BG-21[1]/
 # Two payment terms without discount terms: the model holds one net term and up to three cash
 # discount levels; the second term is reported as not mapped.
 zugferd252_X07_01_Fremdwaehrung-ciiextended-25.xml	lost BT-20 =
 zugferd252_X07_01_Fremdwaehrung-ciiextended-25.xml	lost BT-9 =
 zugferd252_X07_01_Fremdwaehrung-ciiextended-25.xml	added BT-20 =
 zugferd252_X07_01_Fremdwaehrung-ciiextended-25.xml	added BT-9 =
+zugferd26_X07_01_Fremdwaehrung-ciiextended-25.xml	lost BT-20 =
+zugferd26_X07_01_Fremdwaehrung-ciiextended-25.xml	lost BT-9 =
+zugferd26_X07_01_Fremdwaehrung-ciiextended-25.xml	added BT-20 =
+zugferd26_X07_01_Fremdwaehrung-ciiextended-25.xml	added BT-9 =
 # Several discounts on the gross price (EXTENDED): the model holds one.
-zugferd252_X14_01_Rechnungskorrektur-ciiextended-25.xml	lost BG-25[2]/BG-29[1]/BT-147 =
-zugferd252_X19_01_Warenrechnung-ciiextended-25.xml	lost BG-25[3]/BG-29[1]/BT-147 =
+zugferd252_X14_01_Rechnungskorrektur-ciiextended-25.xml	lost BG-25[2]/BG-29[1]/BT-147 = 0.02
+zugferd252_X19_01_Warenrechnung-ciiextended-25.xml	lost BG-25[2]/BG-29[1]/BT-147 = 0.02
+zugferd26_X14_01_Rechnungskorrektur-ciiextended-25.xml	lost BG-25[2]/BG-29[1]/BT-147 = 0.02
+zugferd26_X19_01_Warenrechnung-ciiextended-25.xml	lost BG-25[2]/BG-29[1]/BT-147 = 0.02
 # The sources carry person name and department together (CII-SR-465, KoSIT rejects them); the
 # writer keeps the person name.
 zugferd252_XRECHNUNG_Einfach-cii-30x.xml	lost BG-4[1]/BG-6[1]/BT-41 =

@@ -169,6 +169,11 @@ Supported invoice standards are documented per release.
   payee's BIC (BT-86) also next to a direct debit, as the CII mapping has always read and written it (the comment
   called it the payer's BIC), and the seller and buyer identifier no longer promises to be written without a scheme
   for all time. `docs/reading.md` lists what the model does not hold.
+- `tools/testdata/xr-compare.py` counts a line net price (BT-146) of 0 as absent before it sorts the lines when the
+  source is Factur-X EXTENDED: its group lines may leave the price out (ZUGFeRD 2.6 example X03), the model holds 0;
+  the other profiles require the price, so a lost 0 stays a difference there. The exceptions in
+  `tests/data/xr-exceptions.txt` now cover the ZUGFeRD 2.6 examples, with the reasons of their 2.5.2 counterparts;
+  the new example X22 has the known derived due date.
 
 ### Fixed
 - UBL reader: each payment group is read only for its codes, as in CII: the card (BG-18) for 48, 54 and 55, the

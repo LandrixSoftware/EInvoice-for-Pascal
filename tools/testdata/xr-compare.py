@@ -17,7 +17,8 @@ prices, quantities and percentages by value (100 = 100.00), everything else
 exactly; repeated groups regardless of their order. The value 0 on one side
 only counts as absent for the optional amounts, prices and percentages in
 ZERO_EQUALS_ABSENT and quantity and price of sub lines, whose 0 the model
-cannot tell from "absent". A note '#CODE#text' (XRechnung
+cannot tell from "absent"; with a Factur-X EXTENDED source also the net price BT-146
+of any line (EXTENDED group lines may leave it out). A note '#CODE#text' (XRechnung
 UBL) counts as BT-21 CODE and BT-22 text; an added BT-13 'NA' is no
 difference (UBL needs it next to BT-14); a CII BT-8 (UNTDID 2475) counts as
 its UNTDID 2005 equivalent; a BG-24 that only repeats BT-18 (the UBL
@@ -70,6 +71,13 @@ def root_name(path):
         return elem.tag.split("}")[-1]
 
 
+def is_extended(path):
+    """True for a CII document of the Factur-X / ZUGFeRD EXTENDED profile (BT-24)."""
+    with open(path, "rb") as f:
+        m = re.search(rb"GuidelineSpecifiedDocumentContextParameter>\s*<ram:ID>([^<]*)<", f.read())
+    return bool(m) and m.group(1).strip().endswith(b":extended")
+
+
 def stylesheet(root):
     name = {"CrossIndustryInvoice": "cii-xr.xsl", "Invoice": "ubl-invoice-xr.xsl",
             "CreditNote": "ubl-creditnote-xr.xsl"}[root]
@@ -111,7 +119,8 @@ NUMERIC = set("BT-%d" % n for n in (92, 93, 94, 96, 99, 100, 101, 103, 106, 107,
 # BT-114; base amounts and percentages of allowances and charges (BT-93/94,
 # BT-100/101, BT-137/138, BT-142/143); gross price BT-148 and its discount
 # BT-147; the breakdown rate BT-119 (category O without rate); BT-129 and
-# BT-146 of sub lines (BG-DEX-01). The line rate BT-152 is not among them.
+# BT-146 of sub lines (BG-DEX-01). The line rate BT-152 is not among them. With an EXTENDED
+# source a line net price BT-146 of 0 is dropped before sorting (terms()).
 ZERO_EQUALS_ABSENT = ("BT-93", "BT-94", "BT-100", "BT-101", "BT-107", "BT-108", "BT-110", "BT-113", "BT-114",
                       "BT-119", "BT-137", "BT-138", "BT-142", "BT-143", "BT-147", "BT-148")
 SUB_LINE_ZERO = ("BT-129", "BT-146")
@@ -145,7 +154,7 @@ ONE_SYNTAX_ATTRS = {"BT-18@scheme_identifier", "BT-31@scheme_identifier", "BT-32
                     "BT-128@scheme_identifier"}
 
 
-def terms(path, cii, same_syntax=True):
+def terms(path, cii, same_syntax=True, extended=False):
     """Flattened XR document: ['BG-25[2]/BT-129 = 10', ...]. Repeated groups
     are numbered after sorting them by their content, so their order does not
     count (sub lines may come before or after their parent line)."""
@@ -154,6 +163,12 @@ def terms(path, cii, same_syntax=True):
         tid = elem.get("{%s}id" % XR) or elem.tag.split("}")[-1]
         if not len(elem):
             value = norm(tid, elem.text)
+            # with an EXTENDED source a net price of 0 counts as absent before
+            # the lines are sorted: EXTENDED lets group lines leave BT-146
+            # out, the model holds 0 and the writer always writes the price.
+            # Other profiles require the price, so a lost 0 stays a difference
+            if extended and tid == "BT-146" and value == "0":
+                return None
             # XR joins several payment terms with ';' in document order; their
             # order means nothing
             if tid in ("BT-9", "BT-20"):
@@ -166,6 +181,8 @@ def terms(path, cii, same_syntax=True):
         children = []
         for c in elem:
             item = canon(c)
+            if item is None:
+                continue
             # attributes of a value (scheme_identifier, mime_code, filename,
             # ...) carry business data too: kept with their value, as written
             if not len(c):
@@ -186,6 +203,8 @@ def terms(path, cii, same_syntax=True):
                 if ctid == "BT-22" and m:
                     children[k] = ("BT-22", m.group(2), ())
                     children.append(("BT-21", m.group(1), ()))
+        if not children:
+            return None   # a group left empty by the rule above
         return (tid, "", tuple(sorted(children)))
 
     out = []
@@ -275,8 +294,9 @@ def main():
         n = label
         src_cii = root_name(src) == "CrossIndustryInvoice"
         dst_cii = root_name(dst) == "CrossIndustryInvoice"
-        a = collections.Counter(terms(xr[src], src_cii, src_cii == dst_cii))
-        b = collections.Counter(terms(xr[dst], dst_cii, src_cii == dst_cii))
+        extended = src_cii and is_extended(src)
+        a = collections.Counter(terms(xr[src], src_cii, src_cii == dst_cii, extended))
+        b = collections.Counter(terms(xr[dst], dst_cii, src_cii == dst_cii, extended))
         # a value 0 on one side only is no difference: amounts and quantities of
         # the model do not tell "absent" from 0
         lost = ["lost " + x for x in sorted((a - b).elements()) if not zero_equals_absent(x)]
