@@ -142,12 +142,20 @@ foreach ($cfg in $Configurations) {
   $accepted = 0
   foreach ($f in $files) {
     $report = Join-Path $Out ([IO.Path]::GetFileNameWithoutExtension($f.Name) + '-report.xml')
-    if (-not (Test-Path $report)) {
+    if (-not (Test-Path -LiteralPath $report)) {
+      # the validator names the report after the file's URI: a space becomes %20;
+      # not when another input of the folder has that name (its report, not ours)
+      $escaped = [IO.Path]::GetFileNameWithoutExtension($f.Name) -replace ' ', '%20'
+      if (-not (Test-Path -LiteralPath (Join-Path $f.DirectoryName ($escaped + $f.Extension)))) {
+        $report = Join-Path $Out ($escaped + '-report.xml')
+      }
+    }
+    if (-not (Test-Path -LiteralPath $report)) {
       Write-Host "  no report: $($f.Name)" -ForegroundColor Red
       $failed++
       continue
     }
-    $text = Get-Content -Raw $report
+    $text = Get-Content -Raw -LiteralPath $report
     $custom = @{}
     if ($text -match '<rep:scenarioMatched>[\s\S]*?<s:name>([^<]*)</s:name>' -and $customLevels.ContainsKey($Matches[1].Trim())) {
       $custom = $customLevels[$Matches[1].Trim()]

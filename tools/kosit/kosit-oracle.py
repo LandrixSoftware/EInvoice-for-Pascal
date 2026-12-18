@@ -716,10 +716,14 @@ def main():
             if os.path.isdir(old):
                 shutil.rmtree(old)
         os.makedirs(copy)
+        # the reports are found by file name: white space runs become "_"
         for folder in ("cross", "cases", "sweep"):
             for pattern in patterns:
                 for f in glob.glob(os.path.join(REPO, "build", args.toolchain, folder, pattern)):
-                    shutil.copyfile(f, os.path.join(copy, folder + "_" + os.path.basename(f)))
+                    target = os.path.join(copy, folder + "_" + re.sub(r"\s+", "_", os.path.basename(f)))
+                    if os.path.exists(target):
+                        sys.exit("two outputs become %s" % target)
+                    shutil.copyfile(f, target)
         if glob.glob(os.path.join(copy, "*.xml")):
             with open(marker, "w", encoding="utf-8") as f:
                 f.write(args.toolchain)

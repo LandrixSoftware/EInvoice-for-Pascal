@@ -184,6 +184,9 @@ Supported invoice standards are documented per release.
   there; the mandate of another payment means is reported. Before, the mandate of a credit transfer listed before
   the direct debit was kept and the direct debit's own mandate reported, so writing the invoice again put the wrong
   reference on the direct debit.
+- `tools/validate.ps1` and `tools/kosit/kosit-oracle.py` find the KoSIT reports of files with spaces in their names
+  (the ZUGFeRD 2.6 examples and their outputs): the validator writes a space as `%20` in the report name, so these
+  files were counted as "no report".
 
 ### Security
 - KoSIT XRechnung visualization 2026-12-03 instead of 2026-01-31 (`addons/kosit/kosit.json`, `install-kosit.ps1`,
