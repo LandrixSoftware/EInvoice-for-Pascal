@@ -71,7 +71,7 @@ error rejects the PDF anyway.
 | LX-PDF-06 | warning | the invoice XML is not encoded in UTF-8 | 0.9.0-beta.1 |
 | LX-PDF-07 | error | another embedded file without `/AFRelationship` or not in the `/AF` of the catalog or of a page (ISO 19005-3, 6.8; `/AF` of annotations, form fields, structure elements and XObjects is not searched yet) | 0.9.0-beta.1 |
 | LX-PDF-08 | warning | a limit was reached; not everything was checked | 0.9.0-beta.1 |
-| LX-PDF-09 | warning | the MIME type of the invoice is `application/xml`, not `text/xml` (Factur-X 1.10 allows both) | 0.9.0-beta.1, retired in unreleased |
+| LX-PDF-09 | warning | the MIME type of the invoice is `application/xml`, not `text/xml` (Factur-X 1.10 allows both) | 0.9.0-beta.1, retired in 0.9.0-beta.4 |
 | LX-PDF-10 | error | the embedded invoice is UBL, not a CII invoice of a ZUGFeRD profile | 0.9.0-beta.1 |
 | LX-PDF-11 | error | the XMP metadata is missing, cannot be decoded, is not well-formed or has no `rdf:RDF` with `rdf:Description` | 0.9.0-beta.1 |
 | LX-PDF-12 | warning | the PDF/A check stopped before it was complete | 0.9.0-beta.3 |

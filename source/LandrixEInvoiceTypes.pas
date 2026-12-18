@@ -77,7 +77,7 @@ uses
 const
   { Library version (Semantic Versioning).
     DE: Version der Bibliothek (Semantic Versioning). }
-  LandrixEInvoiceVersion = '0.9.0-beta.3';
+  LandrixEInvoiceVersion = '0.9.0-beta.4';
 
 type
 {$IFDEF FPC}
