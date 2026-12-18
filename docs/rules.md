@@ -132,6 +132,11 @@ identifiers in `pdfEmbedding`, but:
   invoice. Under a complementary name only a CII invoice can be the primary invoice; a UBL invoice
   named so alone leaves the PDF without one (BR-HYBRID-16).
 
+BR-HYBRID-17, -18, -21 and -22 of Factur-X 1.10 are not checked: they need a human judgement (the
+PDF shows all invoice data, contradicts no attachment, is text-based, and every attachment can be
+told apart by its function; the official ZUGFeRD 2.6 examples attach files whose function only the
+file name tells).
+
 ## LX-ID: identifiers and characters (advisory)
 
 Hints of the advisory checks (family `eaf_Identifiers`, on by default): characters (LX-ID-01 to

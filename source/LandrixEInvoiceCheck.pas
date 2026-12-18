@@ -46,9 +46,9 @@
   come from the group and the number, and each follows the schematron of
   its syntax, which differ in context and tolerance; BR-B-01, BR-B-02,
   BR-CO-03, BR-CO-04, BR-CO-09, BR-CO-18, BR-CO-21 to BR-CO-26 and
-  BR-FXEXT-CO-04 have rows. BR-FX-02 and BR-FX-07 are rules of the
-  Factur-X 1.10 specification (annex, BASIC to EXTENDED) that its
-  schematron does not check (source FacturXSpecSource). The format rules
+  BR-FXEXT-CO-04 have rows. BR-FX-02, BR-FX-07 and BR-FX-DE-04 (Germany,
+  warning) are rules of the Factur-X 1.10 specification (annex, BASIC to
+  EXTENDED) that its schematron does not check (source FacturXSpecSource). The format rules
   BR-DE-17, BR-DE-19, BR-DE-20, BR-DE-27, BR-DE-28 (warnings) and BR-51
   (UBL warning, CII error) follow the KoSIT functions and patterns. The code list rules
   BR-CL-01 to BR-CL-26 apply to XRechnung and Peppol (the Factur-X
@@ -103,10 +103,10 @@
   keine Zeilen: ihre Kennungen ergeben sich aus Gruppe und Nummer, und jede
   folgt dem Schematron ihrer Syntax, die sich in Kontext und Toleranz
   unterscheiden; BR-B-01, BR-B-02, BR-CO-03, BR-CO-04, BR-CO-09, BR-CO-18,
-  BR-CO-21 bis BR-CO-26 und BR-FXEXT-CO-04 haben Zeilen. BR-FX-02 und
-  BR-FX-07 sind Regeln der Factur-X-1.10-Spezifikation (Anhang, BASIC bis
-  EXTENDED), die ihr Schematron nicht prueft (Herkunft
-  FacturXSpecSource). Die Formatregeln BR-DE-17, BR-DE-19, BR-DE-20,
+  BR-CO-21 bis BR-CO-26 und BR-FXEXT-CO-04 haben Zeilen. BR-FX-02,
+  BR-FX-07 und BR-FX-DE-04 (Deutschland, Warnung) sind Regeln der
+  Factur-X-1.10-Spezifikation (Anhang, BASIC bis EXTENDED), die ihr
+  Schematron nicht prueft (Herkunft FacturXSpecSource). Die Formatregeln BR-DE-17, BR-DE-19, BR-DE-20,
   BR-DE-27, BR-DE-28 (Warnungen) und BR-51 (UBL Warnung, CII Fehler)
   folgen den Funktionen und Mustern der KoSIT.
   Die Codelistenregeln BR-CL-01 bis BR-CL-26 gelten fuer XRechnung und
@@ -205,8 +205,9 @@ function LandrixEInvoiceCheckRule(AInvoice: TLandrixInvoice; const ASpec: TLandr
   allow (LandrixEInvoiceCheckCIICardinality; severities as the Factur-X
   schematron or the XRechnung configuration set them; a missing element
   the writer reports gets the identifier of the assert that requires it,
-  one the writer does not report is an edk_RuleViolation). Adds these and the
-  writer's diagnostics (edk_MissingElement and others) to ADiagnostics
+  one the writer does not report is an edk_RuleViolation), and base
+  quantities BR-FX-01 or BR-FX-02 reject (LandrixEInvoiceCheckCIIPrices).
+  Adds these and the writer's diagnostics (edk_MissingElement and others) to ADiagnostics
   (nil: discarded) and returns the number with severity eds_Error. A
   parent that exists only through such content can also report its
   required children. ASpec must not be a UBL specification
@@ -227,13 +228,48 @@ function LandrixEInvoiceCheckRule(AInvoice: TLandrixInvoice; const ASpec: TLandr
   Factur-X-Schematron oder die XRechnung-Konfiguration sie setzen; ein
   fehlendes Element, das der Writer meldet, erhaelt die Kennung des
   Asserts, der es verlangt, eines, das der Writer nicht meldet, ist ein
-  edk_RuleViolation). Fuegt diese und
+  edk_RuleViolation), und Basismengen, die BR-FX-01 oder BR-FX-02 ablehnen
+  (LandrixEInvoiceCheckCIIPrices). Fuegt diese und
   die Meldungen des Writers (edk_MissingElement und andere) an
   ADiagnostics an (nil: verworfen) und liefert die Anzahl mit Schwere
   eds_Error. Ein Elternelement, das nur durch solchen Inhalt existiert,
   kann zusaetzlich seine Pflichtkinder melden. ASpec darf keine
   UBL-Spezifikation sein (ELandrixEInvoiceError). }
 function LandrixEInvoiceCheckCII(ACII: TLandrixCIIInvoice; const ASpec: TLandrixEInvoiceSpec;
+  ADiagnostics: TLandrixEInvoiceDiagnostics): Integer;
+
+{ Checks the rules of the Factur-X 1.10 specification that only the CII
+  syntax model can break, for a Factur-X target from BASIC on: BR-FX-01 (the
+  applied gross and net price and, in EXTENDED, the effective net price of
+  a line have all or none a base quantity, and the same one, compared as
+  decimals) and the part of BR-FX-02
+  that compares their units. A missing unit differs from a given one; the
+  unit of the base quantity the invoice model holds is a row of
+  LandrixEInvoiceCheckInvoice. Adds one edk_RuleViolation (eds_Error, path
+  the CII path of the differing base quantity, the line identifier in the
+  message) per difference (quantity or unit of a price) to ADiagnostics (nil: discarded) and returns
+  their number. The facade runs it where it runs the Factur-X code asserts
+  on a CII model (writing a CII model, reading with eio_CheckOnRead,
+  LandrixEInvoiceCheckCII); the CII mapping writes one base quantity, so a
+  model mapped from an invoice never breaks it.
+  DE: Prueft die Regeln der Factur-X-1.10-Spezifikation, die nur das
+  CII-Syntaxmodell verletzen kann, fuer ein Factur-X-Ziel ab BASIC:
+  BR-FX-01 (angewandter Brutto- und Nettopreis und, in EXTENDED,
+  effektiver Nettopreis einer Position haben alle oder keiner eine
+  Basismenge, und dieselbe, als Dezimalzahlen verglichen) und
+  den Teil von BR-FX-02, der ihre Einheiten vergleicht. Eine fehlende
+  Einheit unterscheidet sich von einer angegebenen; die Einheit der
+  Basismenge, die das Rechnungsmodell haelt, ist eine Zeile von
+  LandrixEInvoiceCheckInvoice. Fuegt je abweichendem Preis ein
+  edk_RuleViolation (eds_Error, Pfad der CII-Pfad der abweichenden
+  Basismenge, die Positionskennung in der Meldung) je Abweichung (Menge
+  oder Einheit eines Preises) an ADiagnostics an
+  (nil: verworfen) und liefert ihre Anzahl. Die Fassade fuehrt sie dort
+  aus, wo sie die Factur-X-Code-Asserts an einem CII-Modell ausfuehrt
+  (Schreiben eines CII-Modells, Lesen mit eio_CheckOnRead,
+  LandrixEInvoiceCheckCII); die CII-Abbildung schreibt eine Basismenge, ein
+  aus einer Rechnung abgebildetes Modell verletzt sie also nie. }
+function LandrixEInvoiceCheckCIIPrices(ACII: TLandrixCIIInvoice; const ASpec: TLandrixEInvoiceSpec;
   ADiagnostics: TLandrixEInvoiceDiagnostics): Integer;
 
 { Checks the required content of a UBL invoice or credit note as the UBL
@@ -297,7 +333,7 @@ type
     cr_BRCO10, cr_BRCO11, cr_BRCO12, cr_BRCO13, cr_BRCO14, cr_BRCO15, cr_BRCO16, cr_BRCO17, cr_BRCO18,
     cr_BRCO21, cr_BRCO22, cr_BRCO23, cr_BRCO24, cr_BRCO25, cr_BRCO26, cr_BRFXEXTCO04,
     cr_BRFXEXTCO10, cr_BRFXEXTCO11, cr_BRFXEXTCO12, cr_BRFXEXTCO13, cr_BRFXEXTCO15, cr_BRFXEXTCO16,
-    cr_BRFXEXTCO32, cr_BRFXEXT08, cr_BRFX02, cr_BRFX07, cr_BRDEX09, cr_BRDEX14,
+    cr_BRFXEXTCO32, cr_BRFXEXT08, cr_BRFX02, cr_BRFX07, cr_BRFXDE04, cr_BRDEX09, cr_BRDEX14,
     cr_BRCL01, cr_BRCL03, cr_BRCL04, cr_BRCL05, cr_BRCL06, cr_BRCL07, cr_BRCL08, cr_BRCL10, cr_BRCL11,
     cr_BRCL13, cr_BRCL14, cr_BRCL15, cr_BRCL16, cr_BRCL17, cr_BRCL18, cr_BRCL19, cr_BRCL20,
     cr_BRCL21XR, cr_BRCL21BIS, cr_BRCL22, cr_BRCL23XR, cr_BRCL23BIS, cr_BRCL24, cr_BRCL25, cr_BRCL26,
@@ -1011,6 +1047,13 @@ const
     (ID: 'BR-FX-07'; Standards: [est_FacturX]; Syntaxes: AllSyntaxes;
      Profiles: [epr_Basic, epr_EN16931, epr_Extended]; Severity: eds_Info; Legacy: False; Terms: 'BT-149';
      Message: 'the item price base quantity (BT-149) shall be greater than zero';
+     Source: FacturXSpecSource),
+    (ID: 'BR-FX-DE-04'; Standards: [est_FacturX]; Syntaxes: AllSyntaxes;
+     Profiles: [epr_Basic, epr_EN16931, epr_Extended]; Severity: eds_Warning; Legacy: False;
+     Terms: 'BT-72, BG-14, BG-26, BT-80';
+     Message: 'with seller and buyer in Germany, every line of an invoice other than a prepayment invoice (386) ' +
+       'should have the actual delivery date (BT-72), the invoicing period (BG-14) or a line period (BG-26), ' +
+       'and without BT-72 at least the delivery country (BT-80)';
      Source: FacturXSpecSource),
     (ID: 'BR-DEX-09'; Standards: [est_XRechnung]; Syntaxes: [esy_UBL];
      Profiles: AllProfiles; Severity: eds_Error; Legacy: False; Terms: 'BT-115, BT-DEX-002';
@@ -4775,6 +4818,65 @@ begin
     not Forbidden(ASpec, LandrixEInvoiceRuleLineSubLines), Slack, 'InvoiceLines', ADetail);
 end;
 
+{ BR-FX-DE-04 (Factur-X 1.10 specification, Germany, warning): an invoice
+  other than a prepayment invoice (386) with seller (BT-40) and buyer
+  (BT-55) in Germany gives the delivery date for every line: the actual
+  delivery date (BT-72), the invoicing period (BG-14) or the line period
+  (BG-26); without BT-72 it gives at least the delivery country (BT-80).
+  Dates and periods count as written (a reversed period is left out), sub
+  lines where they are written nested.
+  DE: BR-FX-DE-04 (Spezifikation Factur-X 1.10, Deutschland, Warnung):
+  eine Rechnung, die keine Anzahlungsrechnung (386) ist, mit Verkaeufer
+  (BT-40) und Kaeufer (BT-55) in Deutschland gibt fuer jede Position das
+  Lieferdatum an: das tatsaechliche Lieferdatum (BT-72), den
+  Rechnungszeitraum (BG-14) oder den Positionszeitraum (BG-26); ohne BT-72
+  gibt sie mindestens das Lieferland (BT-80) an. Daten und Zeitraeume
+  zaehlen wie geschrieben (ein umgekehrter Zeitraum entfaellt),
+  Unterpositionen, wo sie verschachtelt geschrieben werden. }
+function LineWithoutDeliveryDate(ALines: TLandrixInvoiceLines; ASubLines: Boolean; const APath: TLandrixEInvoiceString;
+  var ADetail: TRuleDetail): Boolean;
+var
+  I: TLandrixEInvoiceListIndex;
+  Line: TLandrixEInvoiceString;
+begin
+  Result := True;
+  for I := 0 to ALines.Count - 1 do
+  begin
+    Line := APath + '[' + TLandrixEInvoiceString(IntToStr(I)) + ']';
+    if not PeriodWritten(ALines[I].InvoiceLinePeriodStartDate, ALines[I].InvoiceLinePeriodEndDate) then
+    begin
+      ADetail.Path := Line + '.InvoiceLinePeriodStartDate';
+      Exit;
+    end;
+    if ASubLines and LineWithoutDeliveryDate(ALines[I].SubInvoiceLines, True, Line + '.SubInvoiceLines', ADetail) then
+      Exit;
+  end;
+  Result := False;
+end;
+
+function FXDE04Violated(AInvoice: TLandrixInvoice; const ASpec: TLandrixEInvoiceSpec;
+  var ADetail: TRuleDetail): Boolean;
+var
+  Delivered: Boolean;
+begin
+  Result := False;
+  if (NormalizedSpace(AInvoice.AccountingSupplierParty.Address.CountryCode) <> 'DE') or
+     (NormalizedSpace(AInvoice.AccountingCustomerParty.Address.CountryCode) <> 'DE') or
+     (NormalizedSpace(WrittenCode(LandrixEInvoiceTypeCodeToStr(AInvoice.InvoiceTypeCode),
+       AInvoice.InvoiceTypeCodeOther)) = '386') then
+    Exit;
+  Delivered := AInvoice.DeliveryInformation.ActualDeliveryDate > 0;
+  if not Delivered and not Present(AInvoice.DeliveryInformation.Address.CountryCode) then
+  begin
+    Result := True;
+    ADetail.Path := 'DeliveryInformation.Address.CountryCode';
+    Exit;
+  end;
+  if Delivered or PeriodWritten(AInvoice.InvoicePeriodStartDate, AInvoice.InvoicePeriodEndDate) then
+    Exit;
+  Result := LineWithoutDeliveryDate(AInvoice.InvoiceLines, SubLinesWritten(AInvoice, ASpec), 'InvoiceLines', ADetail);
+end;
+
 { Whether rule AIndex is violated; ADetail gets what the rule reports
   beside that (only where it is violated).
   DE: Ob die Regel AIndex verletzt ist; ADetail erhaelt, was die Regel
@@ -5023,6 +5125,8 @@ begin
     cr_PeppolR046, cr_PeppolR110, cr_PeppolR111, cr_PeppolR120XR, cr_PeppolR120BIS, cr_PeppolR121, cr_PeppolR130,
     cr_BRFXEXTCO32, cr_BRFX02, cr_BRFX07:
       Result := PeppolLinesViolated(AIndex, AInvoice, ASpec, ADetail);
+    cr_BRFXDE04:
+      Result := FXDE04Violated(AInvoice, ASpec, ADetail);
     cr_BRCO10, cr_BRCO11, cr_BRCO12, cr_BRCO13, cr_BRCO14, cr_BRCO15, cr_BRCO16, cr_BRCO17,
     cr_BRFXEXTCO10, cr_BRFXEXTCO11, cr_BRFXEXTCO12, cr_BRFXEXTCO13, cr_BRFXEXTCO15, cr_BRFXEXTCO16,
     cr_BRDEX09:
@@ -5346,6 +5450,181 @@ begin
   end;
 end;
 
+{ --- Factur-X 1.10 specification rules on the CII syntax model -------------- }
+
+const
+  CIIAgreementPath = '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/' +
+    'ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeAgreement';
+
+type
+  { The price groups of a line that BR-FX-01 and BR-FX-02 compare.
+    DE: Die Preisgruppen einer Position, die BR-FX-01 und BR-FX-02
+    vergleichen. }
+  TCIIPriceGroup = (cpg_Gross, cpg_Net, cpg_Effective);
+
+const
+  CIIPriceGroupElement: array[TCIIPriceGroup] of string = ('ram:GrossPriceProductTradePrice',
+    'ram:NetPriceProductTradePrice', 'ram:EffectiveNetProductTradePrice');
+
+{ The applied price of a list: the first without type code (BT-X-617,
+  BT-X-618 mark the old and the new price of a price difference); nil if
+  there is none.
+  DE: Der angewandte Preis einer Liste: der erste ohne Typcode (BT-X-617,
+  BT-X-618 kennzeichnen alten und neuen Preis einer Preisdifferenz); nil,
+  wenn es keinen gibt. }
+function AppliedCIIPrice(AList: TLandrixCIITradePriceList): TLandrixCIITradePrice;
+var
+  I: TLandrixEInvoiceListIndex;
+begin
+  Result := nil;
+  for I := 0 to AList.Count - 1 do
+    if LandrixEInvoiceIsBlank(AList[I].TypeCode) then
+    begin
+      Result := AList[I];
+      Exit;
+    end;
+end;
+
+{ An xs:decimal without outer blanks: sign, digits, point, digits (at
+  least one digit). DE: Ein xs:decimal ohne aeussere Leerzeichen:
+  Vorzeichen, Ziffern, Punkt, Ziffern (mindestens eine Ziffer). }
+function IsDecimalText(const AText: TLandrixEInvoiceString): Boolean;
+var
+  I, Digits: Integer;
+  Point: Boolean;
+begin
+  Result := False;
+  Digits := 0;
+  Point := False;
+  for I := 1 to Length(AText) do
+    if (AText[I] >= '0') and (AText[I] <= '9') then
+      Inc(Digits)
+    else if (AText[I] = '.') and not Point then
+      Point := True
+    else if not (((AText[I] = '+') or (AText[I] = '-')) and (I = 1)) then
+      Exit;
+  Result := Digits > 0;
+end;
+
+{ Equal as decimals (exact), or as text if one is no decimal.
+  DE: Gleich als Dezimalzahlen (genau), oder als Text, wenn eine keine
+  Dezimalzahl ist. }
+function SameQuantity(const A, B: TLandrixEInvoiceString): Boolean;
+var
+  X, Y: TLandrixEInvoiceString;
+begin
+  X := NormalizedSpace(A);
+  Y := NormalizedSpace(B);
+  if IsDecimalText(X) and IsDecimalText(Y) then
+    Result := ExactCompare(ExactOf(X), ExactOf(Y)) = 0
+  else
+    Result := X = Y;
+end;
+
+{ One error with the message and path of a CII price rule.
+  DE: Ein Fehler mit Meldung und Pfad einer CII-Preisregel. }
+function AddCIIViolation(ADiagnostics: TLandrixEInvoiceDiagnostics; const AID, ATerms: string;
+  const AMessage, APath: TLandrixEInvoiceString): Integer;
+var
+  D: TLandrixEInvoiceDiagnostic;
+begin
+  Result := 1;
+  D := AddViolation(ADiagnostics, AID, ATerms, '', eds_Error);
+  if D = nil then
+    Exit;
+  D.Message := AMessage;
+  D.Path := APath;
+end;
+
+{ BR-FX-01 and BR-FX-02 for one line: the applied gross and net price and,
+  in EXTENDED (the only profile that has it), the effective net price that
+  are present have all or none a base quantity, all the same, and the same
+  unit (compared with the first unit given; a missing unit differs from a
+  given one, the finding names the missing one). The unit of the base
+  quantity the invoice model holds is checked there (BR-FX-02 row).
+  DE: BR-FX-01 und BR-FX-02 fuer eine Position: der angewandte Brutto- und
+  Nettopreis und, in EXTENDED (das ihn als einziges Profil hat), der
+  effektive Nettopreis, die vorhanden sind, haben alle oder keiner eine
+  Basismenge, alle dieselbe, und dieselbe Einheit (eine fehlende Einheit
+  unterscheidet sich von einer angegebenen, verglichen mit der ersten
+  angegebenen Einheit; der Befund nennt die fehlende). Die Einheit der
+  Basismenge, die das Rechnungsmodell haelt, wird dort geprueft (Zeile
+  BR-FX-02). }
+function CheckCIILinePrices(AItem: TLandrixCIISupplyChainTradeLineItem; AProfile: TLandrixEInvoiceProfile;
+  ADiagnostics: TLandrixEInvoiceDiagnostics): Integer;
+var
+  Prices: array[TCIIPriceGroup] of TLandrixCIITradePrice;
+  G, First, Other, UnitGroup: TCIIPriceGroup;
+  Agreement: TLandrixCIILineTradeAgreement;
+  Found, UnitFound: Boolean;
+  Line, RefUnit: TLandrixEInvoiceString;
+begin
+  Result := 0;
+  Agreement := AItem.SpecifiedLineTradeAgreement;
+  Prices[cpg_Gross] := AppliedCIIPrice(Agreement.GrossPriceProductTradePrice);
+  Prices[cpg_Net] := AppliedCIIPrice(Agreement.NetPriceProductTradePrice);
+  Prices[cpg_Effective] := nil;
+  if (AProfile = epr_Extended) and not Agreement.EffectiveNetProductTradePrice.IsEmpty then
+    Prices[cpg_Effective] := Agreement.EffectiveNetProductTradePrice;
+  First := cpg_Gross;
+  Found := False;
+  for G := Low(TCIIPriceGroup) to High(TCIIPriceGroup) do
+    if not Found and (Prices[G] <> nil) and not LandrixEInvoiceIsBlank(Prices[G].BasisQuantity.Value) then
+    begin
+      First := G;
+      Found := True;
+    end;
+  if not Found then
+    Exit;
+  Line := 'line ''' + AItem.AssociatedDocumentLineDocument.LineID.Value + ''': ';
+  for Other := Low(TCIIPriceGroup) to High(TCIIPriceGroup) do
+  begin
+    if (Other = First) or (Prices[Other] = nil) then
+      Continue;
+    if LandrixEInvoiceIsBlank(Prices[Other].BasisQuantity.Value) or
+       not SameQuantity(Prices[First].BasisQuantity.Value, Prices[Other].BasisQuantity.Value) then
+      Inc(Result, AddCIIViolation(ADiagnostics, 'BR-FX-01', 'BT-149, BT-X-624', Line + 'the base quantities ' +
+        'of the item gross price, the item net price and the effective net price shall be all missing or all ' +
+        'given and equal', TLandrixEInvoiceString(CIIAgreementPath + '/' + CIIPriceGroupElement[Other] +
+        '/ram:BasisQuantity')));
+  end;
+  { BR-FX-02: the units against the first one given
+    DE: BR-FX-02: die Einheiten gegen die erste angegebene }
+  UnitFound := False;
+  UnitGroup := cpg_Gross;
+  RefUnit := '';
+  for G := Low(TCIIPriceGroup) to High(TCIIPriceGroup) do
+    if not UnitFound and (Prices[G] <> nil) and not LandrixEInvoiceIsBlank(Prices[G].BasisQuantity.Value) and
+       (NormalizedSpace(Prices[G].BasisQuantity.UnitCode) <> '') then
+    begin
+      UnitGroup := G;
+      RefUnit := NormalizedSpace(Prices[G].BasisQuantity.UnitCode);
+      UnitFound := True;
+    end;
+  if not UnitFound then
+    Exit;
+  for G := Low(TCIIPriceGroup) to High(TCIIPriceGroup) do
+    if (G <> UnitGroup) and (Prices[G] <> nil) and not LandrixEInvoiceIsBlank(Prices[G].BasisQuantity.Value) and
+       (NormalizedSpace(Prices[G].BasisQuantity.UnitCode) <> RefUnit) then
+      Inc(Result, AddCIIViolation(ADiagnostics, 'BR-FX-02', 'BT-150, BT-X-624', Line + 'the base quantities ' +
+        'of the item gross price, the item net price and the effective net price shall have the same unit',
+        TLandrixEInvoiceString(CIIAgreementPath + '/' + CIIPriceGroupElement[G] + '/ram:BasisQuantity/@unitCode')));
+end;
+
+function LandrixEInvoiceCheckCIIPrices(ACII: TLandrixCIIInvoice; const ASpec: TLandrixEInvoiceSpec;
+  ADiagnostics: TLandrixEInvoiceDiagnostics): Integer;
+var
+  Items: TLandrixCIISupplyChainTradeLineItemList;
+  I: TLandrixEInvoiceListIndex;
+begin
+  Result := 0;
+  if (ASpec.Target.Standard <> est_FacturX) or not (ASpec.Target.Profile in [epr_Basic, epr_EN16931, epr_Extended]) then
+    Exit;
+  Items := ACII.SupplyChainTradeTransaction.IncludedSupplyChainTradeLineItem;
+  for I := 0 to Items.Count - 1 do
+    Inc(Result, CheckCIILinePrices(Items[I], ASpec.Target.Profile, ADiagnostics));
+end;
+
 { --- public -------------------------------------------------------------------- }
 
 function LandrixEInvoiceCheckInvoice(AInvoice: TLandrixInvoice; const ASpec: TLandrixEInvoiceSpec;
@@ -5505,6 +5784,7 @@ begin
         begin
           LandrixEInvoiceCheckCIIProfile(TLandrixCIIInvoice(AModel), ASpec.Target.Profile, D);
           LandrixEInvoiceCheckCIICodes(TLandrixCIIInvoice(AModel), ASpec.Target.Profile, D);
+          LandrixEInvoiceCheckCIIPrices(TLandrixCIIInvoice(AModel), ASpec, D);
           WriterStart := D.Count;
           LandrixEInvoiceWriteCII(TLandrixCIIInvoice(AModel), W, D, ASpec.Target.Profile);
           LandrixEInvoiceCheckCIICardinality(TLandrixCIIInvoice(AModel), ASpec, D, WriterStart);

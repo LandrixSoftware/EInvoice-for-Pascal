@@ -107,6 +107,7 @@ begin
   Invoice.InvoiceCurrencyCode := 'EUR';
   Invoice.InvoiceDueDate := EncodeDate(2026, 11, 19);
   Invoice.BuyerReference := 'LW-1';
+  Invoice.DeliveryInformation.ActualDeliveryDate := EncodeDate(2026, 10, 15);
   Party := Invoice.AccountingSupplierParty;
   Party.RegistrationName := 'Seller GmbH';
   Party.Name := 'Seller';
@@ -543,6 +544,11 @@ begin
     Line.BaseQuantity := 1;
     Line.BaseQuantityUnitCodeOther := 'KGM';
   end
+  else if AID = 'BR-FX-DE-04' then
+  begin
+    Invoice.DeliveryInformation.ActualDeliveryDate := 0;
+    Invoice.DeliveryInformation.Address.CountryCode := 'DE';
+  end
   else if (AID = 'BR-CO-10') or (AID = 'BR-FXEXT-CO-10') then
     Invoice.LineAmount := 99
   else if (AID = 'BR-CO-11') or (AID = 'BR-FXEXT-CO-11') then
@@ -676,7 +682,7 @@ type
   end;
 
 const
-  RuleCases: array[0..164] of TRuleCase = (
+  RuleCases: array[0..165] of TRuleCase = (
     (ID: 'BR-02'; Target: tk_FXMinimum; NotApplicable: tk_None),
     (ID: 'BR-03'; Target: tk_XRUBL; NotApplicable: tk_None),
     (ID: 'BR-04'; Target: tk_XRCII; NotApplicable: tk_None),
@@ -836,6 +842,7 @@ const
     (ID: 'BR-FX-02'; Target: tk_FXBasic; NotApplicable: tk_FXBasicWL),
     (ID: 'BR-FX-02'; Target: tk_FXExtended; NotApplicable: tk_XRCII),
     (ID: 'BR-FX-07'; Target: tk_FXEN16931; NotApplicable: tk_Peppol),
+    (ID: 'BR-FX-DE-04'; Target: tk_FXEN16931; NotApplicable: tk_FXBasicWL),
     (ID: 'CII-SR-467'; Target: tk_XRCII; NotApplicable: tk_XRUBL),
     (ID: 'CII-SR-468'; Target: tk_FXEN16931; NotApplicable: tk_FXMinimum),
     (ID: 'UBL-SR-47'; Target: tk_Peppol; NotApplicable: tk_FXEN16931),
@@ -1041,7 +1048,7 @@ const
   { BR-51 is a warning in UBL (Peppol: 3), PEPPOL-EN16931-R120, BR-CL-21 and
     BR-CL-23 in XRechnung (1 UBL, 2 CII), BR-CO-25 in Factur-X 1.10 }
   WarningRules = ' BR-DE-17 BR-DE-19 BR-DE-20 BR-DE-26 BR-DE-27 BR-DE-28 BR-51@3 PEPPOL-EN16931-R120@2 ' +
-    'BR-CL-21@1 BR-CL-23@2 BR-CO-25 BR-FXEXT-CO-32 ';
+    'BR-CL-21@1 BR-CL-23@2 BR-CO-25 BR-FXEXT-CO-32 BR-FX-DE-04 ';
   InfoRules = ' BR-FX-07 ';
 var
   Invoice: TLandrixInvoice;
@@ -2692,6 +2699,170 @@ begin
   end;
 end;
 
+{ BR-FX-DE-04 (Factur-X 1.10 specification, Germany, warning): every line
+  needs BT-72, BG-14 or a line period (BG-26), and without BT-72 the
+  delivery country (BT-80) is needed. Not for a prepayment invoice (386),
+  a buyer outside Germany or BASIC WL; a sub line counts where it is
+  written nested (EXTENDED). }
+procedure TestFacturXDeliveryDate;
+var
+  Invoice: TLandrixInvoice;
+  Sub: TLandrixInvoiceLine;
+  D: TLandrixEInvoiceDiagnostics;
+begin
+  D := TLandrixEInvoiceDiagnostics.Create;
+  Invoice := TLandrixInvoice.Create;
+  try
+    FillComplete(Invoice);
+    Check(RuleHolds(Invoice, tk_FXEN16931, 'BR-FX-DE-04'), 'actual delivery date');
+    Invoice.DeliveryInformation.ActualDeliveryDate := 0;
+    Check(not RuleHolds(Invoice, tk_FXEN16931, 'BR-FX-DE-04'), 'no BT-72 and no BT-80');
+    Invoice.DeliveryInformation.Address.CountryCode := 'DE';
+    Check(not LandrixEInvoiceCheckRule(Invoice, SpecOf(tk_FXEN16931), 'BR-FX-DE-04', D), 'line without date');
+    if D.Count = 1 then
+    begin
+      CheckEqualsInvoiceStr('InvoiceLines[0].InvoiceLinePeriodStartDate', D[0].Path, 'path of the line');
+      CheckEquals(Ord(eds_Warning), Ord(D[0].Severity), 'a warning');
+    end;
+    Check(RuleHolds(Invoice, tk_FXBasicWL, 'BR-FX-DE-04'), 'not in BASIC WL');
+    Check(RuleHolds(Invoice, tk_XRCII, 'BR-FX-DE-04'), 'not in XRechnung');
+    Invoice.InvoiceTypeCode := itc_PrepaymentInvoice;
+    Check(RuleHolds(Invoice, tk_FXEN16931, 'BR-FX-DE-04'), 'not for a prepayment invoice');
+    Invoice.InvoiceTypeCode := itc_CommercialInvoice;
+    Invoice.AccountingCustomerParty.Address.CountryCode := 'FR';
+    Check(RuleHolds(Invoice, tk_FXEN16931, 'BR-FX-DE-04'), 'not with a buyer in France');
+    Invoice.AccountingCustomerParty.Address.CountryCode := 'DE';
+    Invoice.InvoiceLines[0].InvoiceLinePeriodStartDate := EncodeDate(2026, 10, 1);
+    Check(RuleHolds(Invoice, tk_FXEN16931, 'BR-FX-DE-04'), 'line period');
+    Invoice.InvoiceLines[0].InvoiceLinePeriodEndDate := EncodeDate(2026, 9, 1);
+    Check(not RuleHolds(Invoice, tk_FXEN16931, 'BR-FX-DE-04'), 'a reversed line period is not written');
+    Invoice.InvoiceLines[0].InvoiceLinePeriodEndDate := EncodeDate(2026, 10, 31);
+    Sub := Invoice.InvoiceLines[0].SubInvoiceLines.AddInvoiceLine;
+    Sub.ID := '1.1';
+    Sub.Quantity := 1;
+    Sub.UnitCode := iuc_piece;
+    Check(not RuleHolds(Invoice, tk_FXExtended, 'BR-FX-DE-04'), 'sub line without date');
+    Invoice.InvoicePeriodEndDate := EncodeDate(2026, 10, 31);
+    Check(RuleHolds(Invoice, tk_FXExtended, 'BR-FX-DE-04'), 'invoicing period');
+    Invoice.InvoicePeriodEndDate := 0;
+    Invoice.DeliveryInformation.Address.CountryCode := '';
+    Invoice.DeliveryInformation.ActualDeliveryDate := EncodeDate(2026, 10, 15);
+    Check(RuleHolds(Invoice, tk_FXExtended, 'BR-FX-DE-04'), 'actual delivery date without BT-80');
+  finally
+    Invoice.Free;
+    D.Free;
+  end;
+end;
+
+{ BR-FX-01 and BR-FX-02 on the CII model (LandrixEInvoiceCheckCIIPrices):
+  the applied gross and net price and the effective net price that are
+  present (the effective one in EXTENDED) have all or none a base quantity,
+  equal as decimals, with the same unit (the finding names a missing unit);
+  a price with type code (BT-X-617, BT-X-618) is no applied price. Factur-X from
+  BASIC on only; LandrixEInvoiceCheckCII reports it. }
+procedure TestCIIPriceBases;
+const
+  Agreement = '/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/' +
+    'ram:SpecifiedLineTradeAgreement/';
+var
+  Invoice: TLandrixInvoice;
+  CII: TLandrixCIIInvoice;
+  D: TLandrixEInvoiceDiagnostics;
+  Net, Gross: TLandrixCIITradePrice;
+  Line: TLandrixCIILineTradeAgreement;
+begin
+  D := TLandrixEInvoiceDiagnostics.Create;
+  Invoice := TLandrixInvoice.Create;
+  try
+    FillComplete(Invoice);
+    CII := LandrixEInvoiceInvoiceToCII(Invoice, SpecOf(tk_FXExtended), nil);
+    try
+      Line := CII.SupplyChainTradeTransaction.IncludedSupplyChainTradeLineItem[0].SpecifiedLineTradeAgreement;
+      Net := Line.NetPriceProductTradePrice[0];
+      CheckEquals(0, LandrixEInvoiceCheckCIIPrices(CII, SpecOf(tk_FXEN16931), D), 'no base quantity');
+      Net.BasisQuantity.Value := '1';
+      Net.BasisQuantity.UnitCode := 'H87';
+      CheckEquals(0, LandrixEInvoiceCheckCIIPrices(CII, SpecOf(tk_FXEN16931), D), 'net price only');
+      Gross := Line.GrossPriceProductTradePrice.Add;
+      Gross.ChargeAmount.Value := '100';
+      CheckEquals(1, LandrixEInvoiceCheckCIIPrices(CII, SpecOf(tk_FXEN16931), D), 'gross price without base');
+      Check(HasRule(D, 'BR-FX-01'), 'BR-FX-01 reported');
+      if D.Count = 1 then
+      begin
+        CheckEqualsInvoiceStr(Agreement + 'ram:GrossPriceProductTradePrice/ram:BasisQuantity', D[0].Path,
+          'path of the gross price');
+        CheckEquals(Ord(eds_Error), Ord(D[0].Severity), 'an error');
+        Check(Pos('line ''1''', string(D[0].Message)) > 0, 'line identifier in the message');
+      end;
+      D.Clear;
+      CheckEquals(0, LandrixEInvoiceCheckCIIPrices(CII, SpecOf(tk_FXBasicWL), D), 'not in BASIC WL');
+      CheckEquals(0, LandrixEInvoiceCheckCIIPrices(CII, SpecOf(tk_XRCII), D), 'not in XRechnung');
+      Gross.BasisQuantity.Value := '1.000';
+      Gross.BasisQuantity.UnitCode := 'H87';
+      CheckEquals(0, LandrixEInvoiceCheckCIIPrices(CII, SpecOf(tk_FXEN16931), D), 'equal as numbers');
+      Gross.BasisQuantity.Value := '2';
+      CheckEquals(1, LandrixEInvoiceCheckCIIPrices(CII, SpecOf(tk_FXEN16931), D), 'different base quantities');
+      Check(HasRule(D, 'BR-FX-01'), 'BR-FX-01 for different quantities');
+      D.Clear;
+      Gross.BasisQuantity.Value := '1.00000000000000001';
+      CheckEquals(1, LandrixEInvoiceCheckCIIPrices(CII, SpecOf(tk_FXEN16931), D), 'compared exactly');
+      D.Clear;
+      Gross.BasisQuantity.Value := '1';
+      Gross.BasisQuantity.UnitCode := '';
+      CheckEquals(1, LandrixEInvoiceCheckCIIPrices(CII, SpecOf(tk_FXEN16931), D), 'unit missing at the gross price');
+      Check(HasRule(D, 'BR-FX-02'), 'BR-FX-02 for different units');
+      if D.Count = 1 then
+        CheckEqualsInvoiceStr(Agreement + 'ram:GrossPriceProductTradePrice/ram:BasisQuantity/@unitCode', D[0].Path,
+          'path of the missing unit');
+      D.Clear;
+      Gross.BasisQuantity.Value := '2';
+      Gross.BasisQuantity.UnitCode := 'KGM';
+      CheckEquals(2, LandrixEInvoiceCheckCIIPrices(CII, SpecOf(tk_FXEN16931), D), 'quantity and unit differ');
+      Check(HasRule(D, 'BR-FX-01') and HasRule(D, 'BR-FX-02'), 'both rules');
+      D.Clear;
+      Gross.BasisQuantity.Value := '5';
+      Gross.TypeCode := 'AAL';
+      CheckEquals(0, LandrixEInvoiceCheckCIIPrices(CII, SpecOf(tk_FXExtended), D), 'old price is not applied');
+      Line.EffectiveNetProductTradePrice.ChargeAmount.Value := '100';
+      CheckEquals(1, LandrixEInvoiceCheckCIIPrices(CII, SpecOf(tk_FXExtended), D), 'effective price without base');
+      CheckEquals(0, LandrixEInvoiceCheckCIIPrices(CII, SpecOf(tk_FXEN16931), nil), 'effective price only in EXTENDED');
+      D.Clear;
+      Line.EffectiveNetProductTradePrice.BasisQuantity.Value := '1';
+      Line.EffectiveNetProductTradePrice.BasisQuantity.UnitCode := 'KGM';
+      CheckEquals(1, LandrixEInvoiceCheckCIIPrices(CII, SpecOf(tk_FXExtended), D), 'effective price in KGM');
+      if D.Count = 1 then
+        CheckEqualsInvoiceStr(Agreement + 'ram:EffectiveNetProductTradePrice/ram:BasisQuantity/@unitCode', D[0].Path,
+          'path of the effective price');
+      { the units are compared with the first one given: a missing net unit
+        is reported beside an effective price in KGM }
+      Net.BasisQuantity.UnitCode := '';
+      D.Clear;
+      CheckEquals(1, LandrixEInvoiceCheckCIIPrices(CII, SpecOf(tk_FXExtended), D), 'net unit missing, KGM given');
+      Net.BasisQuantity.UnitCode := 'H87';
+      Net.BasisQuantity.Value := '1' + TLandrixEInvoiceString(StringOfChar('0', 320));
+      Line.EffectiveNetProductTradePrice.BasisQuantity.Value := Net.BasisQuantity.Value + '.0';
+      Line.EffectiveNetProductTradePrice.BasisQuantity.UnitCode := 'H87';
+      D.Clear;
+      CheckEquals(0, LandrixEInvoiceCheckCIIPrices(CII, SpecOf(tk_FXExtended), D), 'long decimals: ' +
+        string(D.ToText));
+      Net.BasisQuantity.Value := '1';
+      Line.EffectiveNetProductTradePrice.BasisQuantity.Value := '1';
+      Line.EffectiveNetProductTradePrice.BasisQuantity.UnitCode := 'KGM';
+      Line.EffectiveNetProductTradePrice.BasisQuantity.UnitCode := 'H87';
+      Net.BasisQuantity.Value := '';
+      Net.BasisQuantity.UnitCode := '';
+      D.Clear;
+      CheckEquals(1, LandrixEInvoiceCheckCII(CII, SpecOf(tk_FXExtended), D), 'CheckCII: ' + string(D.ToText));
+      Check(HasRule(D, 'BR-FX-01'), 'BR-FX-01 through LandrixEInvoiceCheckCII');
+    finally
+      CII.Free;
+    end;
+  finally
+    Invoice.Free;
+    D.Free;
+  end;
+end;
+
 { With the XRechnung extension the code list rules BR-CL-10, 11, 21, 24, 25
   and 26 give way to BR-DEX-04, 05, 06, 01, 07 and 08: the same checks, the
   extension codes allowed. }
@@ -3465,6 +3636,8 @@ begin
   RegisterTest('Check.TaxTolerance', TestTaxTolerance);
   RegisterTest('Check.DoubleCents', TestDoubleCents);
   RegisterTest('Check.FacturXBaseQuantity', TestFacturXBaseQuantity);
+  RegisterTest('Check.FacturXDeliveryDate', TestFacturXDeliveryDate);
+  RegisterTest('Check.CIIPriceBases', TestCIIPriceBases);
   RegisterTest('Check.UnwritableNumbers', TestUnwritableNumbers);
   RegisterTest('Check.UnwritableDates', TestUnwritableDates);
   RegisterTest('Check.Totals', TestTotals);

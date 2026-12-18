@@ -673,7 +673,10 @@ begin
             ADiagnostics);
           LandrixEInvoiceCheckCIIProfile(CII, ASpec.Target.Profile, ADiagnostics);
           if not (eio_NoRuleCheck in AOptions) then
+          begin
             LandrixEInvoiceCheckCIICodes(CII, ASpec.Target.Profile, ADiagnostics);
+            LandrixEInvoiceCheckCIIPrices(CII, ASpec, ADiagnostics);
+          end;
           Start := ADiagnostics.Count;
           LandrixEInvoiceWriteCII(CII, W, ADiagnostics, ASpec.Target.Profile);
           if not (eio_NoRuleCheck in AOptions) then
@@ -885,15 +888,18 @@ begin
   else if eio_CheckOnRead in AOptions then
   begin
     LandrixEInvoiceCheckInvoice(ADocument.FInvoice, ADocument.FInfo.Spec, D);
-    { the Factur-X code asserts and the cardinality asserts (Factur-X,
-      EN 16931 CII), as writing runs them (without a writer run, a missing
-      element is a rule violation)
-      DE: die Factur-X-Code-Asserts und die Kardinalitaets-Asserts
-      (Factur-X, EN 16931 CII), wie beim Schreiben (ohne Writer-Lauf ist ein
-      fehlendes Element ein Regelverstoss) }
+    { the Factur-X code asserts, the base quantities of the prices
+      (BR-FX-01, BR-FX-02) and the cardinality asserts (Factur-X, EN 16931
+      CII), as writing runs them (without a writer run, a missing element is
+      a rule violation)
+      DE: die Factur-X-Code-Asserts, die Basismengen der Preise (BR-FX-01,
+      BR-FX-02) und die Kardinalitaets-Asserts (Factur-X, EN 16931 CII),
+      wie beim Schreiben (ohne Writer-Lauf ist ein fehlendes Element ein
+      Regelverstoss) }
     if ADocument.FCII <> nil then
     begin
       LandrixEInvoiceCheckCIICodes(ADocument.FCII, ADocument.FInfo.Spec.Target.Profile, D);
+      LandrixEInvoiceCheckCIIPrices(ADocument.FCII, ADocument.FInfo.Spec, D);
       LandrixEInvoiceCheckCIICardinality(ADocument.FCII, ADocument.FInfo.Spec, D, D.Count);
     end;
   end;

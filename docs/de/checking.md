@@ -17,9 +17,12 @@ Fehler, bei denen `SaveTo*` verweigern würde. Überladungen gibt es für die dr
   BR-CO-09, BR-CO-18), die übrigen BR-CO-Regeln (Gründe, Verkäuferkennung,
   Zahlungsbedingungen), XRechnung (BR-DE-...), Peppol (PEPPOL-EN16931-...), die
   Codelistenregeln von XRechnung und Peppol (BR-CL-...), die Regeln von Factur-X EXTENDED
-  (BR-FXEXT-...), zwei Regeln der Factur-X-1.10-Spezifikation, die kein Schematron prüft
+  (BR-FXEXT-...), Regeln der Factur-X-1.10-Spezifikation, die kein Schematron prüft
   (BASIC bis EXTENDED: BR-FX-02, eine Basismenge BT-149 braucht die Einheit der Menge BT-130;
-  BR-FX-07, Information: eine Basismenge, durch die geteilt wird, ist größer als null), die
+  BR-FX-07, Information: eine Basismenge, durch die geteilt wird, ist größer als null;
+  BR-FX-DE-04, eine Warnung bei Verkäufer und Käufer in Deutschland: jede Position einer Rechnung,
+  die keine Anzahlungsrechnung 386 ist, hat das Lieferdatum BT-72, den Rechnungszeitraum BG-14
+  oder einen Positionszeitraum BG-26, und ohne BT-72 mindestens das Lieferland BT-80), die
   Syntaxregeln zu mehreren Zahlungsanweisungen (CII-SR-467, CII-SR-468,
   UBL-SR-47, UBL-SR-54, UBL-SR-55; der UBL-Writer schreibt BT-82 einmal, UBL-SR-46 hält daher
   immer), BR-DEC-15 (CII), BR-TMP-2, BR-DEX-14 und die Codelisten der Extension (BR-DEX-01,
@@ -35,7 +38,11 @@ Fehler, bei denen `SaveTo*` verweigern würde. Überladungen gibt es für die dr
 - Für Factur-X die Codeprüfungen des Factur-X-Schematrons (FX-SCH-A-..., BR-FXEXT-27) auf dem
   CII-Syntaxmodell, wie es geschrieben wird, auch für ein CII-Modell, das Sie `Check` oder
   `SaveTo*` direkt übergeben, und ebenso seine Kardinalitätsprüfungen (FX-SCH-A-..., BR-FXEXT-13
-  und BR-FXEXT-14). Für XRechnung CII ebenso die Zählregeln unter den CII-Syntaxregeln von
+  und BR-FXEXT-14), ab BASIC dazu BR-FX-01 und BR-FX-02 der Spezifikation für das, was nur das
+  CII-Modell halten kann: angewandter Brutto- und Nettopreis und effektiver Nettopreis einer
+  Position haben alle oder keiner eine Basismenge, dieselbe mit derselben Einheit
+  (`LandrixEInvoiceCheckCIIPrices`; das Rechnungsmodell hält eine Basismenge, eine Rechnung, die Sie
+  schreiben, verletzt sie also nie). Für XRechnung CII ebenso die Zählregeln unter den CII-Syntaxregeln von
   EN 16931 (CII-SR-...).
 - Alles, was die Abbildung meldet: Inhalt, den das Ziel oder sein Factur-X-Profil nicht
   aufnehmen kann (`edk_NotAllowed`), fehlender Pflichtinhalt (`edk_MissingElement`), Werte,

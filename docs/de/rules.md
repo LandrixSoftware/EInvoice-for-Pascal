@@ -136,6 +136,11 @@ Kennungen in `pdfEmbedding`, aber:
   Namen kann nur eine CII-Rechnung die primäre Rechnung sein; eine so benannte UBL-Rechnung allein
   lässt das PDF ohne eine (BR-HYBRID-16).
 
+BR-HYBRID-17, -18, -21 und -22 von Factur-X 1.10 werden nicht geprüft: sie brauchen ein
+menschliches Urteil (das PDF zeigt alle Rechnungsdaten, widerspricht keinem Anhang, ist textbasiert,
+und jeder Anhang ist an seiner Funktion erkennbar; die offiziellen ZUGFeRD-2.6-Beispiele hängen
+Dateien an, deren Funktion nur der Dateiname nennt).
+
 ## LX-ID: Kennungen und Zeichen (Hinweise)
 
 Hinweise der Hinweisprüfungen (Familie `eaf_Identifiers`, standardmäßig an): Zeichen (LX-ID-01 bis

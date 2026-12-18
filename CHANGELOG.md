@@ -81,7 +81,13 @@ Supported invoice standards are documented per release.
   [docs/rules.md](docs/rules.md).
 - Factur-X 1.10 rules of the specification that no schematron checks, from BASIC to EXTENDED: BR-FX-02 (error: an
   item price base quantity BT-149 needs a unit, that of the invoiced quantity BT-130) and BR-FX-07 (information: a
-  base quantity used as a divisor, in EXTENDED that of a line without status or with status DETAIL, is above zero).
+  base quantity used as a divisor, in EXTENDED that of a line without status or with status DETAIL, is above zero),
+  BR-FX-DE-04 (warning with seller and buyer in Germany: every line of an invoice other than a prepayment invoice 386
+  has the delivery date BT-72, the invoicing period BG-14 or a line period BG-26, and without BT-72 at least the
+  delivery country BT-80), and on the CII syntax model BR-FX-01 (the applied gross and net price and the effective
+  net price of a line have all or none a base quantity, the same one) and the part of BR-FX-02 that compares their
+  units (`LandrixEInvoiceCheckCIIPrices`, run with the Factur-X code asserts: writing or checking a CII model,
+  reading with `eio_CheckOnRead`).
 - `TLandrixEInvoiceSpec.RuleSet` (`TLandrixEInvoiceRuleSet`): the rule set a target is checked against
   (`ers_CEN1316` for XRechnung, `ers_CEN1317` for Peppol, `ers_FacturX110` for Factur-X). Factur-X 1.10 and
   CEN 1.3.17 name the IGIC and IPSI rules BR-IG-... and BR-IP-... (Factur-X also BR-FXEXT-IG-01, BR-FXEXT-IP-01)
