@@ -64,8 +64,12 @@ const
 type
   { Payment terms variant: net only, or one to three cash discount levels.
     See https://www.e-rechnung-bund.de/wp-content/uploads/2023/04/Angabe-Skonto-Upload.pdf
+    The type gets no further members; more payment terms will come as an
+    addition to the model, not as a new variant.
     DE: Art der Zahlungsbedingungen: nur netto oder eine bis drei
-    Skontostufen. }
+    Skontostufen. Der Typ bekommt keine weiteren Werte; weitere
+    Zahlungsbedingungen kommen als Ergaenzung des Modells, nicht als neue
+    Variante. }
   TLandrixInvoicePaymentTermsType = (
     iptt_None,
     iptt_Net,
@@ -750,7 +754,8 @@ type
     Address: TLandrixInvoiceAddress;
 
     { BT-29 seller identifier (creditor number) / BT-46 buyer identifier
-      (debtor number), written without schemeID. A GLN or another
+      (debtor number); the current targets write it without schemeID. One
+      identifier of each kind; further ones are reported. A GLN or another
       identifier from the ICD list belongs in GlobalIdentifierSellerBuyer:
       Peppol checks an ID with schemeID 0088 for a valid GLN check digit
       (PEPPOL-COMMON-R040), a creditor number fails there. UBL allows only
@@ -760,10 +765,12 @@ type
       seller, distinguished by schemeID SEPA; KoSIT checks both kinds
       separately, valitool.org counts them together and reports
       VD-Valitool-23. Both are written anyway, BT-90 has no other mapping in
-      UBL. Readers put every ID with a schemeID other than SEPA into
-      GlobalIdentifierSellerBuyer.
+      UBL. The UBL reader puts every ID with a schemeID other than SEPA
+      into GlobalIdentifierSellerBuyer; the CII reader puts ram:ID here and
+      reports a schemeID on it.
       DE: BT-29 Kennung des Verkaeufers (Kreditor-Nr.) / BT-46 Kennung des
-      Kaeufers (Debitor-Nr.), ohne schemeID geschrieben. Eine GLN oder eine
+      Kaeufers (Debitor-Nr.); die heutigen Ziele schreiben sie ohne
+      schemeID. Je Art eine Kennung; weitere werden gemeldet. Eine GLN oder eine
       andere Kennung aus der ICD-Liste gehoert in
       GlobalIdentifierSellerBuyer: Peppol prueft eine ID mit schemeID 0088
       auf eine gueltige GLN-Pruefziffer (PEPPOL-COMMON-R040), eine
@@ -774,8 +781,9 @@ type
       cac:PartyIdentification, unterschieden ueber schemeID SEPA; KoSIT
       prueft beide Arten getrennt, valitool.org zaehlt sie zusammen und
       meldet VD-Valitool-23. Beide werden trotzdem geschrieben, BT-90 hat in
-      UBL keine andere Abbildung. Beim Lesen landet jede ID mit schemeID
-      ausser SEPA in GlobalIdentifierSellerBuyer. }
+      UBL keine andere Abbildung. Der UBL-Leser legt jede ID mit schemeID
+      ausser SEPA in GlobalIdentifierSellerBuyer; der CII-Leser legt ram:ID
+      hier ab und meldet ein schemeID daran. }
     IdentifierSellerBuyer: TLandrixEInvoiceString;
     { BT-29-0/BT-46-0 global identifier, optional (CII: ram:GlobalID, UBL:
       cac:PartyIdentification/cbc:ID with schemeID). DE: BT-29-0/BT-46-0
@@ -1060,10 +1068,15 @@ type
     { BT-85 account name or BT-88 card holder name. DE: BT-85 Kontoinhaber
       oder BT-88 Karteninhaber. }
     FinancialAccountName: TLandrixEInvoiceString;
-    { BT-86 BIC of the payee (credit transfer 58); for direct debit (59)
-      the payer's BIC, which has no EN 16931 term. DE: BT-86 BIC des
-      Zahlungsempfaengers (Ueberweisung 58); bei Lastschrift (59) der BIC des
-      Zahlers, der keinen EN-16931-Begriff hat. }
+    { BT-86 BIC of the payee's account, also next to a direct debit (49,
+      59): CII reads it there and writes it without the account; UBL
+      carries it only inside the payee account, so its writer leaves it
+      out and its reader reports that account. The payer's bank has no
+      field. DE: BT-86 BIC des Kontos des Zahlungsempfaengers, auch neben
+      einer Lastschrift (49, 59): CII liest ihn dort und schreibt ihn ohne
+      das Konto; UBL traegt ihn nur im Konto des Zahlungsempfaengers, daher
+      laesst sein Writer ihn weg und sein Leser meldet dieses Konto. Die
+      Bank des Zahlers hat kein Feld. }
     FinancialInstitutionBranch: TLandrixEInvoiceString;
   public
     constructor Create;
@@ -1227,18 +1240,28 @@ type
       Rechnung moeglich. }
     PaymentMandateID: TLandrixEInvoiceString;
 
-    { Payment terms (BT-20): net, or up to three cash discount levels, see
+    { Payment terms (BT-20): one net term and up to three cash discount
+      levels, see
       https://www.e-rechnung-bund.de/wp-content/uploads/2023/04/Angabe-Skonto-Upload.pdf
-      DE: Zahlungsbedingungen (BT-20): netto oder bis zu drei Skontostufen. }
+      In Factur-X EXTENDED they may come from several payment terms of the
+      document; the readers report what these fields cannot hold (a
+      further net term, a fourth discount level).
+      DE: Zahlungsbedingungen (BT-20): eine Nettobedingung und bis zu drei
+      Skontostufen. In Factur-X EXTENDED koennen sie aus mehreren
+      Zahlungsbedingungen des Dokuments stammen; die Leser melden, was diese
+      Felder nicht aufnehmen (eine weitere Nettobedingung, eine vierte
+      Skontostufe). }
     PaymentTermsType: TLandrixInvoicePaymentTermsType;
-    { Net payment terms text. DE: Text der Nettozahlungsbedingung. }
+    { Text of the net payment term. DE: Text der Nettozahlungsbedingung. }
     PaymentTermNetNote: TLandrixEInvoiceString;
     { Cash discount level 1: days, percent, base amount if different from
-      the invoice amount, and the actual amount (ZUGFeRD/Factur-X only;
-      must equal base times percent). Levels 2 and 3 likewise.
+      the invoice amount, and the actual amount (must equal base times
+      percent; written only where the target has a field for it, today
+      ZUGFeRD/Factur-X). Levels 2 and 3 likewise.
       DE: Skontostufe 1: Tage, Prozent, Basisbetrag, wenn abweichend vom
-      Rechnungsbetrag, und der tatsaechliche Betrag (nur ZUGFeRD/Factur-X;
-      muss Basis mal Prozent ergeben). Stufen 2 und 3 ebenso. }
+      Rechnungsbetrag, und der tatsaechliche Betrag (muss Basis mal Prozent
+      ergeben; nur geschrieben, wo das Ziel ein Feld dafuer hat, heute
+      ZUGFeRD/Factur-X). Stufen 2 und 3 ebenso. }
     PaymentTermCashDiscount1Days: Integer;
     PaymentTermCashDiscount1Percent: Double;
     PaymentTermCashDiscount1Base: Currency;

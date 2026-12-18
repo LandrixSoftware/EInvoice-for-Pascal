@@ -163,6 +163,12 @@ Supported invoice standards are documented per release.
 - Oracle tools in `addons/java-tools/tools.json`: qpdf 12.4.3 (was 12.4.2) and Mustang 2.27.0 (was 2.26.0); the
   PDF oracle and the Mustang oracle give the same results. The Temurin runtime stays at 21.0.12.1: 21.0.13 has no
   Windows ARM64 build.
+- Model documentation before the API freeze: the payment term fields hold one net term and up to three cash
+  discount levels, which in Factur-X EXTENDED may come from several payment terms (what they cannot hold is
+  reported; `TLandrixInvoicePaymentTermsType` gets no further members), `FinancialInstitutionBranch` is the
+  payee's BIC (BT-86) also next to a direct debit, as the CII mapping has always read and written it (the comment
+  called it the payer's BIC), and the seller and buyer identifier no longer promises to be written without a scheme
+  for all time. `docs/reading.md` lists what the model does not hold.
 
 ### Fixed
 - UBL reader: each payment group is read only for its codes, as in CII: the card (BG-18) for 48, 54 and 55, the
