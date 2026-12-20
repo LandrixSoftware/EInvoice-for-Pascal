@@ -68,7 +68,7 @@ The Java helper is not needed any more; validation and display run in the progra
 
 The configuration methods of the helper (`SetJavaRuntimeEnvironmentPath`, `SetValidatorLibPath` and
 so on) go with it. The native units are a preview: documented and tested, but their names may
-change before 1.0.
+change, also after 1.0 in a minor release (listed in the changelog).
 
 The sample project of XRechnung-for-Delphi (`Samples/XRechnungProject`) is replaced by
 [examples/Workbench](../examples/Workbench/Workbench.dpr) (a window, without Java) and

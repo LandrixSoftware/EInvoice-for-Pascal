@@ -97,3 +97,11 @@ liefert `TLandrixEInvoicePdfExtractor` in der Unit `LandrixEInvoicePdf`; eine Da
 sich nicht dekodieren lässt oder die eine Grenze überschreitet, fehlt dann, gezählt in
 `Info.Pdf.SkippedAttachments`; `Info.Pdf.Warning` nennt die erste (eine Grenze beim Gang durch
 die Dateispezifikationen gibt eine Warnung ohne Zählung).
+
+Ein PDF wird an `%PDF-` ganz am Anfang der Daten erkannt, wie `TLandrixEInvoicePdfExtractor.IsPdfStream`
+es meldet. Eine Datei mit Bytes vor dem Kopf wird als XML gelesen und löst `ELandrixEInvoiceFormatError` aus;
+die Dokumentvalidierung ([Validieren](validation.md)) erkennt eine solche Datei als PDF und meldet LX-PDF-13,
+wenn höchstens 1.024 Bytes vor dem Kopf stehen und die Daten nicht wie XML anfangen (`<` nach optionaler
+Bytereihenfolge-Markierung und Leerraum).
+Eine spätere Nebenversion kann `LoadFromFile` und `LoadFromStream` auch solche Dateien lesen lassen;
+`IsPdfFile` und `IsPdfStream` sehen weiterhin nur auf die ersten Bytes.

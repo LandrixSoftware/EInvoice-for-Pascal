@@ -19,8 +19,23 @@ Supported invoice standards are documented per release.
   writes the validation report as XML and HTML and shows the invoice as HTML and Markdown; without the KoSIT folder
   an XML document gets no verdict. It uses the preview units of `docs/validation.md`. `tools/build.ps1` builds and runs
   both examples with the others.
+- `tools/make-apidoc.py` builds the API reference of the stable units as HTML with PasDoc 1.0.4 (pinned in
+  `addons/java-tools/tools.json`, installed by `install-tools.ps1`) into `build/apidoc/`, the German paragraphs
+  marked as such and an overload without a description showing the description of the one before it, and packs it
+  as `EInvoice-for-Pascal-<version>-api.zip`; it lists the public members still without a description (destructors left out).
 
 ### Changed
+
+- The preview units (`docs/validation.md`) stay a preview after 1.0: a minor release may change them, and the
+  changelog lists every such change; the XML validation report keeps its own format version. The README says what
+  counts as a compatible change of the stable API from 1.0 on (additions, new values of open lists such as
+  diagnostic kinds and code lists; removing, renaming or changing a meaning needs a major release).
+- `docs/reading.md` states the PDF contract: `LoadFromFile` and `LoadFromStream` read a PDF only when `%PDF-`
+  stands at the start, as `IsPdfStream` decides; a file with bytes before it is read as XML and raises
+  `ELandrixEInvoiceFormatError`, while the document validation recognizes it (LX-PDF-13) when at most 1,024 bytes stand before the header and
+  the data does not begin like XML.
+- The public declarations of the facade unit `LandrixEInvoice` that had no comment now have one, except the
+  destructors.
 
 - The rule source of the Peppol rules in writer messages is "Peppol BIS Billing 3.1" (was 3.0), as is the target
   name in the Workbench and the status line of the README; the rules are those of release 3.1.0.

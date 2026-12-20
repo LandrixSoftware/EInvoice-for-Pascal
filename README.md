@@ -83,6 +83,9 @@ schema validation; see [Checking](docs/checking.md) for the details and the know
 - [Examples](examples/): console programs for Delphi (`.dpr`) and Lazarus (`.lpi`), including
   the 30 business cases of XRechnung-for-Delphi, and Workbench, a window (VCL and LCL) to create,
   open, check and show invoices
+- API reference of the stable units: HTML built with PasDoc by `python tools/make-apidoc.py`
+  (PasDoc from `addons/java-tools/install-tools.ps1`), English and German; from the next release
+  on attached to each GitHub release as `EInvoice-for-Pascal-<version>-api.zip`
 
 ## Public API
 
@@ -96,8 +99,9 @@ its level in a comment before its `unit` line (`API: stable` or `API: internal`)
   `LandrixEInvoiceSpecs`, `LandrixEInvoiceCII` and `LandrixEInvoiceUBL` (syntax models),
   `LandrixEInvoicePdf`, `LandrixEInvoiceCompatXRechnung`, `LandrixEInvoiceCompatXRechnungAdapter`,
   `LandrixEInvoiceCompatXRechnungPdf`.
-- **Preview** (marked `API: internal`, documented in [Validating](docs/validation.md); names may
-  still change before 1.0): `LandrixEInvoiceValidator`, `LandrixEInvoiceValidation`,
+- **Preview** (marked `API: internal`, documented in [Validating](docs/validation.md)): they stay a
+  preview after 1.0, so names and signatures may change in a minor release; the changelog lists every
+  such change. The XML validation report has its own format version. `LandrixEInvoiceValidator`, `LandrixEInvoiceValidation`,
   `LandrixEInvoiceValidationReport`, `LandrixEInvoiceValidationHtml`, `LandrixEInvoiceReportHtml`,
   `LandrixEInvoiceRenderHtml`, `LandrixEInvoiceRenderMarkdown`, `LandrixEInvoiceKositReportInput`,
   `LandrixEInvoiceKositReport`, `LandrixEInvoiceKositVisualization`, `LandrixEInvoiceAdvisory`.
@@ -109,6 +113,12 @@ its level in a comment before its `unit` line (`API: stable` or `API: internal`)
   readers and writers `LandrixEInvoiceCIIReader`, `LandrixEInvoiceCIIWriter`,
   `LandrixEInvoiceUBLReader`, `LandrixEInvoiceUBLWriter`. What they offer for reading, writing,
   checking and calculating is reachable through the facade.
+
+What counts as compatible from 1.0 on (stable units): a minor release may add units, classes, methods
+(also new overloads), properties, record fields and new values of open lists such as the diagnostic
+kinds and the code lists, so write a `case` on such an enumeration with an `else` and do not rely on
+the ordinal values of their members. Removing or renaming something, changing the signature of an
+existing method or changing the meaning of a value needs a major release.
 
 ## Getting the sources
 

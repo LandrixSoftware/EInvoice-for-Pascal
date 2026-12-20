@@ -97,25 +97,38 @@ type
       DE: Lesen behandelt die Eingabe als XML und sucht kein PDF. }
     eio_NoPdf
   );
+  { The options of reading, writing and checking. DE: Die Optionen fuer
+    Lesen, Schreiben und Pruefen. }
   TLandrixEInvoiceOptions = set of TLandrixEInvoiceOption;
 
   { Where a read document came from. DE: Woher ein gelesenes Dokument kam. }
-  TLandrixEInvoiceSource = (eso_Xml, eso_Pdf);
+  TLandrixEInvoiceSource = (
+    { An XML document. DE: Ein XML-Dokument. }
+    eso_Xml,
+    { A PDF with the invoice embedded. DE: Ein PDF mit eingebetteter
+      Rechnung. }
+    eso_Pdf);
 
   { What reading found out about a document. The specification is decided
     by the identifier BT-24, never by the content.
     DE: Was das Lesen ueber ein Dokument herausgefunden hat. Die
     Spezifikation entscheidet die Kennung BT-24, nie der Inhalt. }
   TLandrixEInvoiceDocumentInfo = record
+    { XML, or a PDF with the invoice embedded. DE: XML oder ein PDF mit
+      eingebetteter Rechnung. }
     Source: TLandrixEInvoiceSource;
     { Local name of the root element: Invoice, CreditNote or
       CrossIndustryInvoice. DE: Lokaler Name des Wurzelelements: Invoice,
       CreditNote oder CrossIndustryInvoice. }
     RootName: TLandrixEInvoiceString;
+    { The syntax of the root element, UBL or CII. DE: Die Syntax des
+      Wurzelelements, UBL oder CII. }
     Syntax: TLandrixEInvoiceSyntax;
-    { BT-24 and BT-23 as read ('' if absent).
-      DE: BT-24 und BT-23 wie gelesen ('' wenn nicht vorhanden). }
+    { BT-24 as read ('' if absent).
+      DE: BT-24 wie gelesen ('' wenn nicht vorhanden). }
     CustomizationID: TLandrixEInvoiceString;
+    { BT-23 as read ('' if absent). DE: BT-23 wie gelesen ('' wenn nicht
+      vorhanden). }
     ProfileID: TLandrixEInvoiceString;
     { True if the specification directory has an entry for RootName and
       CustomizationID; Spec is the empty entry otherwise. Spec.ExactVersion
@@ -126,15 +139,17 @@ type
       Spec.ExactVersion ist der Stand, fuer den die Bibliothek gebaut ist,
       nicht der Stand des Absenders. }
     SpecFound: Boolean;
+    { The directory entry of the specification (see SpecFound).
+      DE: Der Verzeichniseintrag der Spezifikation (siehe SpecFound). }
     Spec: TLandrixEInvoiceSpec;
     { BT-24 is the identifier of the XRechnung extension.
       DE: BT-24 ist die Kennung der XRechnung-Extension. }
     UsesExtension: Boolean;
-    { PDF only: the name of the embedded invoice and the extraction facts;
-      empty for XML.
-      DE: Nur PDF: Name der eingebetteten Rechnung und die Angaben der
-      Extraktion; leer bei XML. }
+    { PDF only: the name of the embedded invoice; empty for XML.
+      DE: Nur PDF: Name der eingebetteten Rechnung; leer bei XML. }
     PdfAttachmentName: TLandrixEInvoiceString;
+    { PDF only: the facts of the extraction; empty for XML.
+      DE: Nur PDF: die Angaben der Extraktion; leer bei XML. }
     Pdf: TLandrixEInvoicePdfExtractInfo;
   end;
 
@@ -156,6 +171,8 @@ type
     FDiagnostics: TLandrixEInvoiceDiagnostics;
     FInfo: TLandrixEInvoiceDocumentInfo;
   public
+    { An empty document; reading creates and fills it. DE: Ein leeres
+      Dokument; das Lesen legt es an und fuellt es. }
     constructor Create;
     destructor Destroy; override;
     { Returns the invoice and gives up its ownership; Invoice is nil
@@ -167,11 +184,30 @@ type
       DE: Gibt das Syntaxmodell frei (CII, UBLInvoice, UBLCreditNote werden
       nil). }
     procedure FreeSyntaxModel;
+    { The invoice in the semantic model; nil after DetachInvoice.
+      DE: Die Rechnung im semantischen Modell; nil nach DetachInvoice. }
     property Invoice: TLandrixInvoice read FInvoice;
+    { The CII syntax model the invoice was read from; nil for UBL, with
+      eio_InvoiceOnly and after FreeSyntaxModel.
+      DE: Das CII-Syntaxmodell, aus dem die Rechnung gelesen wurde; nil bei
+      UBL, mit eio_InvoiceOnly und nach FreeSyntaxModel. }
     property CII: TLandrixCIIInvoice read FCII;
+    { The UBL syntax model of an Invoice root; nil otherwise, with
+      eio_InvoiceOnly and after FreeSyntaxModel.
+      DE: Das UBL-Syntaxmodell einer Invoice-Wurzel; sonst nil, mit
+      eio_InvoiceOnly und nach FreeSyntaxModel. }
     property UBLInvoice: TLandrixUBLInvoice read FUBLInvoice;
+    { The UBL syntax model of a CreditNote root; nil otherwise, with
+      eio_InvoiceOnly and after FreeSyntaxModel.
+      DE: Das UBL-Syntaxmodell einer CreditNote-Wurzel; sonst nil, mit
+      eio_InvoiceOnly und nach FreeSyntaxModel. }
     property UBLCreditNote: TLandrixUBLCreditNote read FUBLCreditNote;
+    { The diagnostics of reading (and of the rule check with
+      eio_CheckOnRead). DE: Die Meldungen des Lesens (und der
+      Regelpruefung mit eio_CheckOnRead). }
     property Diagnostics: TLandrixEInvoiceDiagnostics read FDiagnostics;
+    { What reading found out about the document. DE: Was das Lesen ueber
+      das Dokument herausgefunden hat. }
     property Info: TLandrixEInvoiceDocumentInfo read FInfo;
   end;
 
@@ -193,9 +229,19 @@ type
     FColumn: Integer;
     FOffset: Int64;
   public
+    { The error at ALine, AColumn and AOffset (0, 0, -1 if unknown).
+      DE: Der Fehler bei ALine, AColumn und AOffset (0, 0, -1 wenn
+      unbekannt). }
     constructor CreateAt(const AMessage: string; ALine, AColumn: Integer; AOffset: Int64);
+    { Line of the error; 0 if unknown. DE: Zeile des Fehlers; 0 wenn
+      unbekannt. }
     property Line: Integer read FLine;
+    { Column of the error; 0 if unknown. DE: Spalte des Fehlers; 0 wenn
+      unbekannt. }
     property Column: Integer read FColumn;
+    { Offset of the error in the input as the XML reader counts it; -1 if
+      unknown. DE: Position des Fehlers in der Eingabe, wie der XML-Leser
+      sie zaehlt; -1 wenn unbekannt. }
     property Offset: Int64 read FOffset;
   end;
 
@@ -214,6 +260,8 @@ type
     { Takes ownership of ADiagnostics. DE: Uebernimmt ADiagnostics. }
     constructor CreateWithDiagnostics(const AMessage: string; ADiagnostics: TLandrixEInvoiceDiagnostics);
     destructor Destroy; override;
+    { The diagnostics with the errors that refused writing.
+      DE: Die Meldungen mit den Fehlern, die das Schreiben verweigert haben. }
     property Diagnostics: TLandrixEInvoiceDiagnostics read FDiagnostics;
   end;
 
@@ -230,9 +278,12 @@ type
     class procedure SaveToFile(AInvoice: TLandrixInvoice; const AFileName: TLandrixEInvoiceString;
       const ATarget: TLandrixEInvoiceTarget; AOptions: TLandrixEInvoiceOptions = [];
       ADiagnostics: TLandrixEInvoiceDiagnostics = nil); overload;
+    { As SaveToFile, into AStream from its current position.
+      DE: Wie SaveToFile, in AStream ab seiner aktuellen Position. }
     class procedure SaveToStream(AInvoice: TLandrixInvoice; AStream: TStream;
       const ATarget: TLandrixEInvoiceTarget; AOptions: TLandrixEInvoiceOptions = [];
       ADiagnostics: TLandrixEInvoiceDiagnostics = nil); overload;
+    { As SaveToFile, as UTF-8 bytes. DE: Wie SaveToFile, als UTF-8-Bytes. }
     class function SaveToUtf8(AInvoice: TLandrixInvoice; const ATarget: TLandrixEInvoiceTarget;
       AOptions: TLandrixEInvoiceOptions = []; ADiagnostics: TLandrixEInvoiceDiagnostics = nil): TLandrixXmlUtf8;
       overload;
@@ -268,6 +319,9 @@ type
     class procedure SaveToFile(AUBL: TLandrixUBLCreditNote; const AFileName: TLandrixEInvoiceString;
       const ATarget: TLandrixEInvoiceTarget; AOptions: TLandrixEInvoiceOptions = [];
       ADiagnostics: TLandrixEInvoiceDiagnostics = nil); overload;
+    { As SaveToFile for a syntax model, into AStream from its current
+      position. DE: Wie SaveToFile fuer ein Syntaxmodell, in AStream ab
+      seiner aktuellen Position. }
     class procedure SaveToStream(ACII: TLandrixCIIInvoice; AStream: TStream;
       const ATarget: TLandrixEInvoiceTarget; AOptions: TLandrixEInvoiceOptions = [];
       ADiagnostics: TLandrixEInvoiceDiagnostics = nil); overload;
@@ -277,6 +331,8 @@ type
     class procedure SaveToStream(AUBL: TLandrixUBLCreditNote; AStream: TStream;
       const ATarget: TLandrixEInvoiceTarget; AOptions: TLandrixEInvoiceOptions = [];
       ADiagnostics: TLandrixEInvoiceDiagnostics = nil); overload;
+    { As SaveToFile for a syntax model, as UTF-8 bytes. DE: Wie SaveToFile
+      fuer ein Syntaxmodell, als UTF-8-Bytes. }
     class function SaveToUtf8(ACII: TLandrixCIIInvoice; const ATarget: TLandrixEInvoiceTarget;
       AOptions: TLandrixEInvoiceOptions = []; ADiagnostics: TLandrixEInvoiceDiagnostics = nil): TLandrixXmlUtf8;
       overload;
@@ -286,6 +342,9 @@ type
     class function SaveToUtf8(AUBL: TLandrixUBLCreditNote; const ATarget: TLandrixEInvoiceTarget;
       AOptions: TLandrixEInvoiceOptions = []; ADiagnostics: TLandrixEInvoiceDiagnostics = nil): TLandrixXmlUtf8;
       overload;
+    { As SaveToUtf8 for a syntax model, as text (see SaveToText for the
+      invoice model). DE: Wie SaveToUtf8 fuer ein Syntaxmodell, als Text
+      (siehe SaveToText fuer das Rechnungsmodell). }
     class function SaveToText(ACII: TLandrixCIIInvoice; const ATarget: TLandrixEInvoiceTarget;
       AOptions: TLandrixEInvoiceOptions = []; ADiagnostics: TLandrixEInvoiceDiagnostics = nil): TLandrixEInvoiceString;
       overload;
@@ -307,8 +366,11 @@ type
       jede andere Rechnung als Invoice (ToUBLInvoice). }
     class function ToCII(AInvoice: TLandrixInvoice; const ATarget: TLandrixEInvoiceTarget;
       ADiagnostics: TLandrixEInvoiceDiagnostics = nil): TLandrixCIIInvoice;
+    { As ToCII, for a UBL Invoice. DE: Wie ToCII, fuer eine UBL-Invoice. }
     class function ToUBLInvoice(AInvoice: TLandrixInvoice; const ATarget: TLandrixEInvoiceTarget;
       ADiagnostics: TLandrixEInvoiceDiagnostics = nil): TLandrixUBLInvoice;
+    { As ToCII, for a UBL CreditNote. DE: Wie ToCII, fuer eine
+      UBL-CreditNote. }
     class function ToUBLCreditNote(AInvoice: TLandrixInvoice; const ATarget: TLandrixEInvoiceTarget;
       ADiagnostics: TLandrixEInvoiceDiagnostics = nil): TLandrixUBLCreditNote;
 
@@ -382,6 +444,8 @@ type
       ab seiner aktuellen Position bis zum Ende gelesen. }
     class function LoadFromFile(const AFileName: TLandrixEInvoiceString;
       AOptions: TLandrixEInvoiceOptions = []): TLandrixEInvoiceDocument;
+    { As LoadFromFile, from AStream (current position to the end).
+      DE: Wie LoadFromFile, aus AStream (aktuelle Position bis zum Ende). }
     class function LoadFromStream(AStream: TStream;
       AOptions: TLandrixEInvoiceOptions = []): TLandrixEInvoiceDocument;
     { XML as UTF-8 bytes, never a PDF; the encoding declaration is not
@@ -1149,8 +1213,8 @@ begin
       begin
         { no invoice file is larger than the PDF limit }
         if ACopy.Size + N > LandrixEInvoicePdfMaxFileSize then
-          raise ELandrixEInvoiceFormatError.Create('Stream too large to read (more than ' +
-            IntToStr(LandrixEInvoicePdfMaxFileSize) + ' bytes)');
+          raise ELandrixEInvoiceFormatError.CreateAt('Stream too large to read (more than ' +
+            IntToStr(LandrixEInvoicePdfMaxFileSize) + ' bytes)', 0, 0, -1);
         ACopy.WriteBuffer(Buf[0], N);
       end;
     until N <= 0;

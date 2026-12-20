@@ -69,7 +69,7 @@ Der Java-Helper wird nicht mehr gebraucht; Prüfung und Anzeige laufen im Progra
 
 Die Einstellmethoden des Helpers (`SetJavaRuntimeEnvironmentPath`, `SetValidatorLibPath` usw.)
 fallen mit ihm weg. Die nativen Units sind eine Vorschau: dokumentiert und getestet, ihre Namen
-können sich aber bis 1.0 noch ändern.
+können sich aber ändern, auch nach 1.0 in einer Nebenversion (im Changelog genannt).
 
 Das Beispielprojekt von XRechnung-for-Delphi (`Samples/XRechnungProject`) ersetzen
 [examples/Workbench](../../examples/Workbench/Workbench.dpr) (ein Fenster, ohne Java) und

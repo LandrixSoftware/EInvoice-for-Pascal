@@ -91,6 +91,7 @@ The code is documented directly in the source, in English and German:
 * Purely technical comments inside implementations are English only, and so are tests, tools and examples.
 * The documentation in `docs/` exists in English and German (`docs/de/`); change both.
 * Self-explanatory code needs no comment.
+* A comment belongs to the declaration directly after it; a block over several fields documents only the first of them in the API reference. `python tools/make-apidoc.py` builds the reference of the stable units with PasDoc (`build/apidoc/`) and lists the public members without a description (destructors need none).
 * Sources stay ASCII-only, so German umlauts are written as `ae`, `oe`, `ue` and `ss`.
 
 ```pascal

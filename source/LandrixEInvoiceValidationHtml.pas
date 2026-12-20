@@ -34,10 +34,11 @@
   (LandrixEInvoiceReportSanitize, LandrixEInvoiceReportHtml), und die Seite
   sagt es. }
 
-{ API: internal. May change in any release; use the facade LandrixEInvoice
-  or the stable units instead.
-  DE: API: intern. Kann sich in jeder Version aendern; stattdessen die
-  Fassade LandrixEInvoice oder die stabilen Units verwenden. }
+{ API: internal. Preview, documented in docs/validation.md: may change in
+  a minor release, also after 1.0; the changelog lists every such change.
+  DE: API: intern. Vorschau, dokumentiert in docs/validation.md: kann sich
+  in einer Nebenversion aendern, auch nach 1.0; das Changelog nennt jede
+  solche Aenderung. }
 
 unit LandrixEInvoiceValidationHtml;
 

@@ -95,3 +95,11 @@ the extraction. All embedded files (attachments of the invoice too) are availabl
 or that exceeds a limit is left out and counted in `Info.Pdf.SkippedAttachments`;
 `Info.Pdf.Warning` names the first one (a limit of the walk through the file specifications
 gives a warning without a count).
+
+A PDF is recognised by `%PDF-` at the very start of the data, as `TLandrixEInvoicePdfExtractor.IsPdfStream`
+tells. A file with bytes before the header is read as XML and raises `ELandrixEInvoiceFormatError`; the
+document validation ([Validating](validation.md)) recognises such a file as a PDF and reports LX-PDF-13 when at
+most 1,024 bytes stand before the header and the data does not begin like XML (`<` after optional byte order mark
+and white space). A
+later minor release may let `LoadFromFile` and `LoadFromStream` read such files too; `IsPdfFile` and
+`IsPdfStream` keep looking at the first bytes only.

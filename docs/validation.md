@@ -25,8 +25,9 @@ publishes a newer configuration.
 > `API: internal` (`LandrixEInvoiceValidator`, `LandrixEInvoiceValidation`,
 > `LandrixEInvoiceValidationReport`, `LandrixEInvoiceValidationHtml`, `LandrixEInvoiceReportHtml`,
 > `LandrixEInvoiceRenderHtml`, `LandrixEInvoiceRenderMarkdown`, `LandrixEInvoiceKositReportInput`,
-> `LandrixEInvoiceKositReport`, `LandrixEInvoiceKositVisualization`, `LandrixEInvoiceAdvisory`). They work and are tested, but names and signatures may change
-> before 1.0. [examples/ValidateInvoice](../examples/ValidateInvoice/ValidateInvoice.dpr) validates a document,
+> `LandrixEInvoiceKositReport`, `LandrixEInvoiceKositVisualization`, `LandrixEInvoiceAdvisory`). They work and are tested, but they
+> stay a preview after 1.0: names and signatures may change in a minor release, and the changelog lists every such
+> change. The XML report format has its own version (see [The result](#the-result)). [examples/ValidateInvoice](../examples/ValidateInvoice/ValidateInvoice.dpr) validates a document,
 > writes the reports and shows the invoice; [examples/Workbench](../examples/Workbench/WorkbenchMain.pas) uses most of them.
 
 ## Getting the KoSIT files

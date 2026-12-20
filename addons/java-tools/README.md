@@ -4,7 +4,7 @@ For applications: the native KoSIT check of the library needs no Java; its files
 [addons/kosit](../kosit/README.md) ([docs/validation.md](../../docs/validation.md)). The tools here
 serve the repository's own test scripts.
 
-Java-based tools around EInvoice-for-Pascal, qpdf for the PDF oracle and commonmark.js for the Markdown oracle. Only the scripts and the manifest are in the
+Java-based tools around EInvoice-for-Pascal, qpdf for the PDF oracle, commonmark.js for the Markdown oracle and PasDoc for the API reference. Only the scripts and the manifest are in the
 repository; the tools themselves are downloaded into this folder (git-ignored).
 
 ```powershell
@@ -30,6 +30,7 @@ platform, into the same folder if it is shared.
 | `qpdf/<os>-<arch>/` | qpdf 12.4.3 (`bin/qpdf.exe`), `windows-x64` and `windows-aarch64` for `tools/pdfcheck/pdf-oracle.py`; on Linux and macOS the oracle uses `qpdf` from the `PATH` (the release archives unpack there without the executable bit) |
 | `commonmark/` | commonmark.js 0.31.2 (the CommonMark reference implementation, BSD license, one bundled file) for `tools/render/md-oracle.py`, run with Node.js |
 | `verapdf/` | veraPDF 1.30.4, command line only (`bin/cli-1.30.4.jar`; GPLv3+ or MPLv2+), the PDF/A reference for `tools/pdfcheck/verapdf-oracle.py`; the script runs its IzPack installer unattended with the Java runtime above |
+| `pasdoc/<os>-<arch>/` | PasDoc 1.0.4 (`bin/pasdoc`, GPL-2.0-or-later) for `tools/make-apidoc.py`; `windows-aarch64` uses the x64 build (emulated); on Windows the Linux archives are skipped like the JREs |
 | `download/` | downloaded files (cache) |
 
 `tools.json` pins every download by URL and SHA-256; the script refuses a file with another

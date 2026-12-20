@@ -132,6 +132,56 @@
       "strip": 1
     },
     {
+      "name": "pasdoc",
+      "platform": "windows-x64",
+      "url": "https://github.com/pasdoc/pasdoc/releases/download/v1.0.4/pasdoc-1.0.4-win64.zip",
+      "file": "pasdoc-1.0.4-win64.zip",
+      "sha256": "9ff6e8ee023250951715c7f97e759545411ae1e86ce37bb466bee5d082fdd270",
+      "dir": "pasdoc/windows-x64",
+      "unpack": true,
+      "strip": 1
+    },
+    {
+      "name": "pasdoc",
+      "platform": "windows-aarch64",
+      "url": "https://github.com/pasdoc/pasdoc/releases/download/v1.0.4/pasdoc-1.0.4-win64.zip",
+      "file": "pasdoc-1.0.4-win64.zip",
+      "sha256": "9ff6e8ee023250951715c7f97e759545411ae1e86ce37bb466bee5d082fdd270",
+      "dir": "pasdoc/windows-aarch64",
+      "unpack": true,
+      "strip": 1
+    },
+    {
+      "name": "pasdoc",
+      "platform": "linux-x64",
+      "url": "https://github.com/pasdoc/pasdoc/releases/download/v1.0.4/pasdoc-1.0.4-linux-x86_64.tar.gz",
+      "file": "pasdoc-1.0.4-linux-x86_64.tar.gz",
+      "sha256": "ef0bee4a0c5169fd92bccd594e6df9ff4f4c138b951c9a81d498cecb9602e0e9",
+      "dir": "pasdoc/linux-x64",
+      "unpack": true,
+      "strip": 1
+    },
+    {
+      "name": "pasdoc",
+      "platform": "linux-aarch64",
+      "url": "https://github.com/pasdoc/pasdoc/releases/download/v1.0.4/pasdoc-1.0.4-linux-aarch64.tar.gz",
+      "file": "pasdoc-1.0.4-linux-aarch64.tar.gz",
+      "sha256": "4ba1615d25c466827314f6fb8e8ffaba50a60f491408229c32f26daa580ab27e",
+      "dir": "pasdoc/linux-aarch64",
+      "unpack": true,
+      "strip": 1
+    },
+    {
+      "name": "pasdoc",
+      "platform": "macos-aarch64",
+      "url": "https://github.com/pasdoc/pasdoc/releases/download/v1.0.4/pasdoc-1.0.4-darwin-aarch64.zip",
+      "file": "pasdoc-1.0.4-darwin-aarch64.zip",
+      "sha256": "295c619eaf8e4bae13ca378f58c4f0c835ddc27e3b9dbcf04686666ca8e35cb0",
+      "dir": "pasdoc/macos-aarch64",
+      "unpack": true,
+      "strip": 1
+    },
+    {
       "name": "commonmark",
       "url": "https://cdn.jsdelivr.net/npm/commonmark@0.31.2/dist/commonmark.js",
       "file": "commonmark.js",

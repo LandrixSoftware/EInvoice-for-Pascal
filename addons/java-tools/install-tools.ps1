@@ -16,7 +16,8 @@
   (tools/render/md-oracle.py) and the veraPDF command line for the PDF/A
   oracle (tools/pdfcheck/verapdf-oracle.py; its IzPack installer runs
   unattended with the Java runtime installed before it, JAVA_HOME or the
-  PATH, and installs only the packs in "select"). An entry with a platform is installed only
+  PATH, and installs only the packs in "select"), and PasDoc for the API
+  reference (tools/make-apidoc.py). An entry with a platform is installed only
   for that platform. Linux and
   macOS users may use an installed Java runtime instead (-NoJre). On Windows
   the Linux and macOS runtimes are skipped: their archives contain symbolic
