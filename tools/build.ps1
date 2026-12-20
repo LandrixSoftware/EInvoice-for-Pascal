@@ -46,10 +46,8 @@
   under addons/), brought up to date before each run (only changed files go
   over); the output folders the cross test and -Validate need come back
   (cross, profiles, cases, sweep*, reports, cardinality under build/<toolchain>/). One x86
-  run at a time (lock folder x86.lock). One build.ps1 run per checkout at a
-  time: runs from the same checkout share build/ and the WSL mirror. If the
-  machine does not answer, the
-  tests run here with a warning. x86 takes only the test runner.
+  run at a time (lock folder x86.lock there). If the machine does not
+  answer, the tests run here with a warning. x86 takes only the test runner.
 
   Examples: after the tests, every example of the list $Examples
   (examples/<Name>/<Name>.dpr) is compiled
@@ -89,6 +87,35 @@
   run its examples (also a
   child process, output in build/x86/worker.log), while the others still
   run; the cross test and -Validate run at the end.
+
+  Build lock: a run holds build/<toolchain>/build.lock (PID, program,
+  start time) while it compiles into that folder and runs its tests,
+  examples and cross test there. A second run that needs the same folder
+  (another call with that toolchain, or a probe built with -Program,
+  which writes into build/<toolchain>/ too) waits for it, up to 15
+  minutes, naming the run that took the lock (a worker it started may
+  hold it after that run ended), and then fails. Runs on different folders
+  run at once, so several runs from one checkout may overlap. A test run
+  (without -NoRun) of two or more toolchains, or with -Validate, takes
+  all its folders together before anything starts and keeps each folder
+  the cross test or -Validate may read until they are done; a run with
+  x86 also takes the folders of the x86 runners and build/x86 that way
+  and keeps them until the x86 step and its cross test are done; a run
+  of the test runner with a Linux toolchain (also with -NoRun) takes the
+  Linux folders and build/wsl-mirror that way. Other runs (-NoRun,
+  -Program, one toolchain) take each folder when its toolchain starts
+  and give it back when it ends; a parallel run starts
+  its other toolchains while one of them is busy. A worker of a parallel
+  run inherits the lock of its folder (the x86 worker those of its
+  runners and build/x86), so the lock stays while the worker runs, also
+  if the run that started it is killed. The file is removed when its
+  last holder ends, also when it is killed; a lock left behind by a
+  crash is taken over with a warning. A test run with a Linux toolchain
+  takes build/wsl-mirror/build.lock together with its folders and holds it
+  from the rsync of the WSL mirror until its Linux runners, examples and
+  cross readers are done (Linux workers inherit it), so a second such run
+  neither updates the mirror nor changes its sources and test data while
+  the first still uses them.
 
   -Validate: afterwards the KoSIT validator checks the cross output of the
   first local toolchain and its reduced Factur-X profiles in
@@ -205,6 +232,136 @@ $DccIncs = ($IncDirs | ForEach-Object { $_ -replace '/', '\' }) -join ';'
 # the same as absolute paths, for compiling an example in its own folder
 $AbsDccUnits = ($UnitDirs | ForEach-Object { (Resolve-Path $_).Path }) -join ';'
 $AbsDccIncs = ($IncDirs | ForEach-Object { (Resolve-Path $_).Path }) -join ';'
+
+# Build locks: toolchain name -> open lock file of this process. The file is
+# opened with delete-on-close and without delete sharing: nobody else can
+# remove it while this process (or a worker that inherited the handle)
+# lives, and Windows removes it when the last of them ends, however it ends.
+$LockWaitMinutes = 15
+$script:Locks = @{}
+
+# The content of a lock file ("PID 123, LandrixEInvoiceTests, since ..."),
+# or $null if it cannot be read (gone, or just being created).
+function Get-LockHolder([string]$Path) {
+  try {
+    $share = [IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete
+    $fs = New-Object IO.FileStream($Path, [IO.FileMode]::Open, [IO.FileAccess]::Read, $share)
+    try {
+      $text = (New-Object IO.StreamReader($fs)).ReadToEnd().Trim()
+    } finally {
+      $fs.Dispose()
+    }
+    if ($text -eq '') { return $null }
+    return $text
+  } catch {
+    return $null
+  }
+}
+
+# Takes the lock of build/<Name> if it is free; $true if this process holds
+# it now. A lock file that can be removed has no live holder (a crash or a
+# power loss left it): it is taken over with a warning.
+function Enter-BuildLockOnce([string]$Name) {
+  if ($script:Locks.ContainsKey($Name)) { return $true }
+  $dir = Join-Path $Root "build/$Name"
+  New-Item -ItemType Directory -Force $dir | Out-Null
+  $path = Join-Path $dir 'build.lock'
+  for ($attempt = 0; $attempt -lt 2; $attempt++) {
+    try {
+      $fs = New-Object IO.FileStream($path, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write,
+        [IO.FileShare]::Read, 4096, [IO.FileOptions]::DeleteOnClose)
+    } catch {
+      $holder = Get-LockHolder $path
+      try {
+        [IO.File]::Delete($path)
+      } catch {
+        return $false  # held, or just being released
+      }
+      if (-not (Test-Path $path) -and $null -ne $holder) {
+        $state = 'not running'
+        if ($holder -match '^PID (\d+)' -and $null -ne (Get-Process -Id ([int]$Matches[1]) -ErrorAction SilentlyContinue)) {
+          $state = 'running, but it does not hold the file'
+        }
+        Write-Host "  build/${Name}: stale lock taken over ($holder; $state)" -ForegroundColor Yellow
+      }
+      continue
+    }
+    $text = 'PID {0}, {1}, since {2}' -f $PID, $ProgramName, (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')
+    $bytes = [Text.Encoding]::UTF8.GetBytes($text)
+    $fs.Write($bytes, 0, $bytes.Length)
+    $fs.Flush()
+    $script:Locks[$Name] = $fs
+    return $true
+  }
+  return $false
+}
+
+# Takes the locks of build/<Name> for all names together, waiting for
+# other runs up to $LockWaitMinutes; throws when the time is up. All or
+# none: while one folder is busy, the others taken meanwhile are given back,
+# so two runs never hold part of each other's set and wait for the rest.
+function Enter-BuildLock([string[]]$Names) {
+  $Names = @($Names | Sort-Object -Unique)
+  $deadline = (Get-Date).AddMinutes($LockWaitMinutes)
+  $told = $false
+  while ($true) {
+    $taken = @()
+    $busy = $null
+    foreach ($n in $Names) {
+      $had = $script:Locks.ContainsKey($n)
+      if (-not (Enter-BuildLockOnce $n)) { $busy = $n; break }
+      if (-not $had) { $taken += $n }
+    }
+    if ($null -eq $busy) {
+      if ($told) { Write-Host "  build/$($Names -join ', build/') free, going on" -ForegroundColor Yellow }
+      return
+    }
+    foreach ($n in $taken) { Exit-BuildLock $n }
+    $holder = Get-LockHolder (Join-Path $Root "build/$busy/build.lock")
+    if ((Get-Date) -gt $deadline) {
+      throw "build/$busy still in use by another build after $LockWaitMinutes min ($holder)"
+    }
+    if (-not $told) {
+      Write-Host "  build/$busy is in use by another build ($holder), waiting (up to $LockWaitMinutes min)" -ForegroundColor Yellow
+      $told = $true
+    }
+    Start-Sleep -Seconds 2
+  }
+}
+
+# Makes the lock handles of these names inheritable or not. A worker is
+# started with its locks inheritable (and only then), so the lock stays while
+# the worker still runs, even if this process is killed or gives up first.
+# Only workers are covered, not a compiler this process calls directly.
+$script:HandleApi = $null
+function Set-LockInheritance([string[]]$Names, [bool]$On) {
+  if ($null -eq $script:HandleApi) {
+    $script:HandleApi = Add-Type -PassThru -Namespace LandrixEInvoiceBuild -Name HandleApi -MemberDefinition (
+      '[DllImport("kernel32.dll", SetLastError = true)] ' +
+      'public static extern bool SetHandleInformation(IntPtr hObject, int dwMask, int dwFlags);')
+  }
+  $flag = $(if ($On) { 1 } else { 0 })  # HANDLE_FLAG_INHERIT
+  foreach ($n in $Names) {
+    if (-not $script:Locks.ContainsKey($n)) { continue }
+    $h = $script:Locks[$n].SafeFileHandle.DangerousGetHandle()
+    if (-not $script:HandleApi::SetHandleInformation($h, 1, $flag)) { throw "SetHandleInformation failed for build/$n/build.lock" }
+  }
+}
+
+function Exit-BuildLock([string]$Name) {
+  if (-not $script:Locks.ContainsKey($Name)) { return }
+  $script:Locks[$Name].Dispose()  # removes the file (delete-on-close)
+  $script:Locks.Remove($Name)
+}
+
+function Exit-AllBuildLocks {
+  foreach ($n in @($script:Locks.Keys)) { Exit-BuildLock $n }
+}
+
+# Gives back every lock of this process except those of $Keep.
+function Exit-BuildLocksExcept([string[]]$Keep) {
+  foreach ($n in @($script:Locks.Keys)) { if ($Keep -notcontains $n) { Exit-BuildLock $n } }
+}
 
 function Count-OwnDiagnostics([string[]]$Lines) {
   # Delphi: file.pas(12) Warning: ...   FPC: file.pas(12,5) Warning: ...
@@ -675,6 +832,8 @@ function Invoke-X86Cross([array]$Pairs, [hashtable]$Codes) {
 # Runs one toolchain in this process; never throws.
 function Invoke-ToolchainSafe([string]$Name) {
   try {
+    # a worker runs under the lock its parent took (and it inherited)
+    if (-not $Worker) { Enter-BuildLock @($Name) }
     return Invoke-Toolchain $Name
   } catch {
     Write-Host "  $_" -ForegroundColor Red
@@ -717,255 +876,350 @@ if ($Worker) {
   exit 0
 }
 
-# x86 runs the runners built in this call, so it comes after the builds
-$X86Present = $expanded -contains 'x86'
-$X86Note = $null
-if ($X86Present -and ($NoRun -or -not $IsTestRunner)) {
-  $X86Present = $false
-  $X86Note = 'x86 skipped: it runs only the test runner'
-} elseif ($X86Present) {
-  & ssh.exe -n -o BatchMode=yes -o ConnectTimeout=8 $X86Host 'exit' 2>$null | Out-Null
-  if ($LASTEXITCODE -ne 0) {
+# Whether build/<Name> stays locked after its toolchain ended: the x86 step
+# still runs its runner there, or the cross test and -Validate may read it.
+function Test-KeepLock($Result) {
+  if ($NoRun -or -not $IsTestRunner -or $Result.Build -ne 0) { return $false }
+  if ($Result.Name -match '^(mac|d13-osxarm64)$') { return $false }
+  if ($X86Present -and (Test-X86Toolchain $Result.Name)) { return $true }
+  return $Result.Run -eq 0 -and ($local.Count -ge 2 -or $Validate)
+}
+
+# The locks this process holds end with the run, also when it fails or is
+# stopped with Ctrl+C in a shell that goes on (the files would stay open there).
+try {
+  # x86 runs the runners built in this call, so it comes after the builds
+  $X86Present = $expanded -contains 'x86'
+  $X86Note = $null
+  if ($X86Present -and ($NoRun -or -not $IsTestRunner)) {
     $X86Present = $false
-    $X86Note = "x86 machine $X86Host not reachable: the Windows tests ran here"
-    Write-Host "  $X86Note" -ForegroundColor Yellow
-  }
-}
-$local = @($expanded | Where-Object { $_ -ne 'x86' } | Select-Object -Unique)
-if ($Jobs -le 0) { $Jobs = [Math]::Max(1, [Environment]::ProcessorCount - 2) }
-if ($IsTestRunner -and @($local | Where-Object { $_ -match '-linux(-checked)?$' }).Count -gt 0) {
-  try {
-    Sync-WslMirror
-  } catch {
-    Write-Host "  $_" -ForegroundColor Red
-    exit 1
-  }
-}
-$results = @()
-$x86Run = @()
-$x86Result = $null
-if ($Jobs -eq 1 -or $local.Count -le 1) {
-  foreach ($t in $local) {
-    Write-Host "=== $t ===" -ForegroundColor Cyan
-    $results += Invoke-ToolchainSafe $t
-  }
-  if ($X86Present) {
-    $x86Run = @($results | Where-Object { $_.Build -eq 0 -and (Test-X86Toolchain $_.Name) } | ForEach-Object { $_.Name })
-    if ($x86Run.Count -gt 0) {
-      Write-Host "=== x86: $($x86Run -join ', ') ===" -ForegroundColor Cyan
-      $x86Result = Invoke-X86Safe $x86Run
+    $X86Note = 'x86 skipped: it runs only the test runner'
+  } elseif ($X86Present) {
+    & ssh.exe -n -o BatchMode=yes -o ConnectTimeout=8 $X86Host 'exit' 2>$null | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+      $X86Present = $false
+      $X86Note = "x86 machine $X86Host not reachable: the Windows tests ran here"
+      Write-Host "  $X86Note" -ForegroundColor Yellow
     }
   }
-} else {
-  $pwsh = (Get-Process -Id $PID).Path
-  $byName = @{}
-  $pending = [Collections.ArrayList]@($local)
-  $running = @()
-  $x86Wanted = @($local | Where-Object { Test-X86Toolchain $_ })
-  $x86Started = -not $X86Present -or $x86Wanted.Count -eq 0
-  Write-Host "running $($local.Count) toolchains, up to $Jobs at once" -ForegroundColor Cyan
-  while ($pending.Count -gt 0 -or $running.Count -gt 0) {
-    while ($pending.Count -gt 0 -and $running.Count -lt $Jobs) {
-      $t = $pending[0]
-      $pending.RemoveAt(0)
-      $dir = Join-Path $Root "build/$t"
-      New-Item -ItemType Directory -Force $dir | Out-Null
-      Remove-Item -Force -ErrorAction SilentlyContinue "$dir/worker-result.json", "$dir/worker.log", "$dir/worker.err"
-      $argList = @('-NoProfile', '-File', "`"$PSCommandPath`"", '-Toolchains', $t, '-Program', "`"$Program`"", '-Worker')
-      if ($NoRun) { $argList += '-NoRun' }
-      if ($X86Present) { $argList += '-X86Deferred' }
-      $proc = Start-Process -FilePath $pwsh -ArgumentList $argList -NoNewWindow -PassThru `
-        -RedirectStandardOutput "$dir/worker.log" -RedirectStandardError "$dir/worker.err"
-      $running += @{ Name = $t; Proc = $proc; Start = Get-Date }
-      Write-Host "  started $t"
+  $local = @($expanded | Where-Object { $_ -ne 'x86' } | Select-Object -Unique)
+  if ($Jobs -le 0) { $Jobs = [Math]::Max(1, [Environment]::ProcessorCount - 2) }
+  # Folders taken together before anything starts (see Build lock above): all
+  # of them when the cross test or -Validate read them at the end, else those
+  # of the x86 runners; with them build/x86, the folder of the x86 step.
+  $x86Local = @($local | Where-Object { Test-X86Toolchain $_ })
+  $reserve = @()
+  if ($IsTestRunner -and -not $NoRun -and ($local.Count -ge 2 -or $Validate)) {
+    $reserve = @($local)
+  } elseif ($X86Present) {
+    $reserve = $x86Local
+  }
+  if ($X86Present -and $x86Local.Count -gt 0) { $reserve += 'x86' }
+  # a test run with a Linux toolchain holds the WSL mirror from the rsync on;
+  # its folders and the mirror are taken together, so two runs cannot each
+  # hold one and wait for the other
+  $linuxLocal = @($local | Where-Object { $_ -match '-linux(-checked)?$' })
+  $useMirror = $IsTestRunner -and $linuxLocal.Count -gt 0
+  if ($useMirror) { $reserve = @(@($reserve) + $linuxLocal + 'wsl-mirror' | Select-Object -Unique) }
+  if ($reserve.Count -gt 0) {
+    try {
+      Enter-BuildLock $reserve
+    } catch {
+      Write-Host "  $_" -ForegroundColor Red
+      exit 1
     }
-    $done = @($running | Where-Object { $_.Proc.HasExited })
-    if ($done.Count -eq 0) { Start-Sleep -Milliseconds 500; continue }
-    $running = @($running | Where-Object { $done -notcontains $_ })
-    foreach ($job in $done) {
-      $t = $job.Name
-      $dir = "build/$t"
-      $minutes = ((Get-Date) - $job.Start).TotalMinutes
-      if ($job.X86) {
-        Write-Host ("=== x86: {0} ({1:N1} min) ===" -f ($x86Run -join ', '), $minutes) -ForegroundColor Cyan
+  }
+  if ($useMirror) {
+    try {
+      # the lock (taken above) is held until the Linux runners, examples and
+      # cross readers are done with the mirror
+      Sync-WslMirror
+    } catch {
+      Write-Host "  $_" -ForegroundColor Red
+      exit 1
+    }
+  }
+  $results = @()
+  $x86Run = @()
+  $x86Result = $null
+  if ($Jobs -eq 1 -or $local.Count -le 1) {
+    foreach ($t in $local) {
+      Write-Host "=== $t ===" -ForegroundColor Cyan
+      $r = Invoke-ToolchainSafe $t
+      $results += $r
+      if (-not (Test-KeepLock $r)) { Exit-BuildLock $t }
+    }
+    if ($X86Present) {
+      $x86Run = @($results | Where-Object { $_.Build -eq 0 -and (Test-X86Toolchain $_.Name) } | ForEach-Object { $_.Name })
+      if ($x86Run.Count -gt 0) {
+        Write-Host "=== x86: $($x86Run -join ', ') ===" -ForegroundColor Cyan
+        $x86Result = Invoke-X86Safe $x86Run
+      }
+    }
+  } else {
+    $pwsh = (Get-Process -Id $PID).Path
+    $byName = @{}
+    $pending = [Collections.ArrayList]@($local)
+    $running = @()
+    $x86Wanted = @($local | Where-Object { Test-X86Toolchain $_ })
+    $x86Started = -not $X86Present -or $x86Wanted.Count -eq 0
+    # toolchains whose build folder another run holds: name -> since when
+    $waiting = @{}
+    Write-Host "running $($local.Count) toolchains, up to $Jobs at once" -ForegroundColor Cyan
+    while ($pending.Count -gt 0 -or $running.Count -gt 0) {
+      while ($pending.Count -gt 0 -and $running.Count -lt $Jobs) {
+        # the first toolchain whose build folder is free (this process holds
+        # its lock until the worker ends, or longer, see Test-KeepLock)
+        $t = $null
+        foreach ($c in @($pending)) {
+          if (Enter-BuildLockOnce $c) {
+            if ($waiting.ContainsKey($c)) {
+              Write-Host "  build/$c is free, starting $c" -ForegroundColor Yellow
+              $waiting.Remove($c)
+            }
+            $t = $c
+            break
+          }
+          if (-not $waiting.ContainsKey($c)) {
+            $waiting[$c] = Get-Date
+            $holder = Get-LockHolder (Join-Path $Root "build/$c/build.lock")
+            Write-Host "  build/$c is in use by another build ($holder), waiting (up to $LockWaitMinutes min)" -ForegroundColor Yellow
+          } elseif (((Get-Date) - $waiting[$c]).TotalMinutes -gt $LockWaitMinutes) {
+            $holder = Get-LockHolder (Join-Path $Root "build/$c/build.lock")
+            Write-Host "=== $c ===" -ForegroundColor Cyan
+            Write-Host "  build/$c still in use by another build after $LockWaitMinutes min ($holder)" -ForegroundColor Red
+            $byName[$c] = @{ Name = $c; Build = -1; Diag = 0; Run = $null }
+            $waiting.Remove($c)
+            $pending.Remove($c)
+          }
+        }
+        if ($null -eq $t) { break }
+        $pending.Remove($t)
+        $dir = Join-Path $Root "build/$t"
+        New-Item -ItemType Directory -Force $dir | Out-Null
+        Remove-Item -Force -ErrorAction SilentlyContinue "$dir/worker-result.json", "$dir/worker.log", "$dir/worker.err"
+        $argList = @('-NoProfile', '-File', "`"$PSCommandPath`"", '-Toolchains', $t, '-Program', "`"$Program`"", '-Worker')
+        if ($NoRun) { $argList += '-NoRun' }
+        if ($X86Present) { $argList += '-X86Deferred' }
+        # a Linux worker also keeps the mirror locked if this run is killed
+        $inherit = @($t)
+        if ($useMirror -and $t -match '-linux(-checked)?$') { $inherit += 'wsl-mirror' }
+        Set-LockInheritance $inherit $true
+        try {
+          $proc = Start-Process -FilePath $pwsh -ArgumentList $argList -NoNewWindow -PassThru `
+            -RedirectStandardOutput "$dir/worker.log" -RedirectStandardError "$dir/worker.err"
+        } finally {
+          Set-LockInheritance $inherit $false
+        }
+        $running += @{ Name = $t; Proc = $proc; Start = Get-Date }
+        Write-Host "  started $t"
+      }
+      $done = @($running | Where-Object { $_.Proc.HasExited })
+      if ($done.Count -eq 0) { Start-Sleep -Milliseconds 500; continue }
+      $running = @($running | Where-Object { $done -notcontains $_ })
+      foreach ($job in $done) {
+        $t = $job.Name
+        $dir = "build/$t"
+        $minutes = ((Get-Date) - $job.Start).TotalMinutes
+        if ($job.X86) {
+          Write-Host ("=== x86: {0} ({1:N1} min) ===" -f ($x86Run -join ', '), $minutes) -ForegroundColor Cyan
+          if (Test-Path "$dir/worker.log") { Get-Content "$dir/worker.log" | ForEach-Object { Write-Host $_ } }
+          if ((Test-Path "$dir/worker.err") -and (Get-Item "$dir/worker.err").Length -gt 0) {
+            Get-Content "$dir/worker.err" | ForEach-Object { Write-Host "  $_" -ForegroundColor Red }
+          }
+          $x86Result = @{ Codes = @{}; Failed = $true }
+          if (Test-Path "$dir/worker-result.json") {
+            $j = Get-Content -Raw "$dir/worker-result.json" | ConvertFrom-Json
+            $x86Result.Failed = [bool]$j.Failed
+            foreach ($prop in $j.Codes.PSObject.Properties) { $x86Result.Codes[$prop.Name] = [int]$prop.Value }
+          } else {
+            Write-Host "  x86 worker ended without a result (exit code $($job.Proc.ExitCode))" -ForegroundColor Red
+          }
+          continue
+        }
+        Write-Host ("=== {0} ({1:N1} min) ===" -f $t, $minutes) -ForegroundColor Cyan
         if (Test-Path "$dir/worker.log") { Get-Content "$dir/worker.log" | ForEach-Object { Write-Host $_ } }
         if ((Test-Path "$dir/worker.err") -and (Get-Item "$dir/worker.err").Length -gt 0) {
           Get-Content "$dir/worker.err" | ForEach-Object { Write-Host "  $_" -ForegroundColor Red }
         }
-        $x86Result = @{ Codes = @{}; Failed = $true }
         if (Test-Path "$dir/worker-result.json") {
           $j = Get-Content -Raw "$dir/worker-result.json" | ConvertFrom-Json
-          $x86Result.Failed = [bool]$j.Failed
-          foreach ($prop in $j.Codes.PSObject.Properties) { $x86Result.Codes[$prop.Name] = [int]$prop.Value }
+          $byName[$t] = @{ Name = $t; Build = [int]$j.Build; Diag = [int]$j.Diag; Run = $(if ($null -eq $j.Run) { $null } else { [int]$j.Run }) }
         } else {
-          Write-Host "  x86 worker ended without a result (exit code $($job.Proc.ExitCode))" -ForegroundColor Red
+          Write-Host "  worker ended without a result (exit code $($job.Proc.ExitCode))" -ForegroundColor Red
+          $byName[$t] = @{ Name = $t; Build = -1; Diag = 0; Run = $null }
         }
-        continue
+        if (-not (Test-KeepLock $byName[$t])) { Exit-BuildLock $t }
       }
-      Write-Host ("=== {0} ({1:N1} min) ===" -f $t, $minutes) -ForegroundColor Cyan
-      if (Test-Path "$dir/worker.log") { Get-Content "$dir/worker.log" | ForEach-Object { Write-Host $_ } }
-      if ((Test-Path "$dir/worker.err") -and (Get-Item "$dir/worker.err").Length -gt 0) {
-        Get-Content "$dir/worker.err" | ForEach-Object { Write-Host "  $_" -ForegroundColor Red }
-      }
-      if (Test-Path "$dir/worker-result.json") {
-        $j = Get-Content -Raw "$dir/worker-result.json" | ConvertFrom-Json
-        $byName[$t] = @{ Name = $t; Build = [int]$j.Build; Diag = [int]$j.Diag; Run = $(if ($null -eq $j.Run) { $null } else { [int]$j.Run }) }
-      } else {
-        Write-Host "  worker ended without a result (exit code $($job.Proc.ExitCode))" -ForegroundColor Red
-        $byName[$t] = @{ Name = $t; Build = -1; Diag = 0; Run = $null }
-      }
-    }
-    # x86 starts once every Windows toolchain of the call is built
-    if (-not $x86Started -and @($x86Wanted | Where-Object { -not $byName.ContainsKey($_) }).Count -eq 0) {
-      $x86Started = $true
-      $x86Run = @($x86Wanted | Where-Object { $byName[$_].Build -eq 0 })
-      if ($x86Run.Count -gt 0) {
-        $dir = Join-Path $Root 'build/x86'
-        New-Item -ItemType Directory -Force $dir | Out-Null
-        Remove-Item -Force -ErrorAction SilentlyContinue "$dir/worker-result.json", "$dir/worker.log", "$dir/worker.err"
-        $argList = @('-NoProfile', '-File', "`"$PSCommandPath`"", '-Toolchains', 'x86', '-Program', "`"$Program`"",
-          '-X86Worker', '-X86Names', ($x86Run -join ','))
-        $proc = Start-Process -FilePath $pwsh -ArgumentList $argList -NoNewWindow -PassThru `
-          -RedirectStandardOutput "$dir/worker.log" -RedirectStandardError "$dir/worker.err"
-        $running += @{ Name = 'x86'; Proc = $proc; Start = Get-Date; X86 = $true }
-        Write-Host "  started x86: $($x86Run -join ', ')"
+      # x86 starts once every Windows toolchain of the call is built
+      if (-not $x86Started -and @($x86Wanted | Where-Object { -not $byName.ContainsKey($_) }).Count -eq 0) {
+        $x86Started = $true
+        $x86Run = @($x86Wanted | Where-Object { $byName[$_].Build -eq 0 })
+        if ($x86Run.Count -gt 0) {
+          $dir = Join-Path $Root 'build/x86'
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          Remove-Item -Force -ErrorAction SilentlyContinue "$dir/worker-result.json", "$dir/worker.log", "$dir/worker.err"
+          $argList = @('-NoProfile', '-File', "`"$PSCommandPath`"", '-Toolchains', 'x86', '-Program', "`"$Program`"",
+            '-X86Worker', '-X86Names', ($x86Run -join ','))
+          Set-LockInheritance (@($x86Run) + 'x86') $true
+          try {
+            $proc = Start-Process -FilePath $pwsh -ArgumentList $argList -NoNewWindow -PassThru `
+              -RedirectStandardOutput "$dir/worker.log" -RedirectStandardError "$dir/worker.err"
+          } finally {
+            Set-LockInheritance (@($x86Run) + 'x86') $false
+          }
+          $running += @{ Name = 'x86'; Proc = $proc; Start = Get-Date; X86 = $true }
+          Write-Host "  started x86: $($x86Run -join ', ')"
+        }
       }
     }
+    # keep the order of the list: the cross ring and the validation depend on it
+    foreach ($t in $local) { $results += $byName[$t] }
   }
-  # keep the order of the list: the cross ring and the validation depend on it
-  foreach ($t in $local) { $results += $byName[$t] }
-}
-if ($X86Present) {
-  $deferred = @($results | Where-Object { $_.Build -eq 0 -and (Test-X86Toolchain $_.Name) } | ForEach-Object { $_.Name })
-  if ($deferred.Count -eq 0) {
-    Write-Host 'x86: no Windows toolchain built in this call' -ForegroundColor Yellow
-  } else {
-    if ($null -eq $x86Result) {
-      Write-Host 'x86: the step did not run' -ForegroundColor Red
-      $x86Result = @{ Codes = @{}; Failed = $true }
-    }
-    foreach ($r in $results) {
-      if ($deferred -notcontains $r.Name) { continue }
-      $c = $x86Result.Codes[$r.Name]
-      if ($null -eq $c) { $c = 1 }
-      # examples that failed here keep the toolchain red
-      if ($null -eq $r.Run -or $r.Run -eq 0) { $r.Run = $c }
-    }
-    $results += @{ Name = 'x86 machine'; Build = 0; Diag = 0; Run = $(if ($x86Result.Failed) { 1 } else { 0 }) }
-  }
-}
-
-# Cross test: each local toolchain reads what the next one wrote.
-$ring = @($results | Where-Object {
-  $_.Build -eq 0 -and $_.Run -eq 0 -and $_.Name -notmatch '^(mac|d13-osxarm64|x86)$' -and
-  (Test-Path "build/$($_.Name)/cross/*.xml")
-})
-if (-not $NoRun -and $ring.Count -lt 2) {
-  Write-Host "cross test skipped: $($ring.Count) local toolchain(s) with cross output" -ForegroundColor Yellow
-}
-if (-not $NoRun -and $ring.Count -ge 2) {
-  # every toolchain must have written the same files
-  $first = $ring[0].Name
-  $reference = @{}
-  Get-ChildItem "build/$first/cross" -Filter *.xml | ForEach-Object { $reference[$_.Name] = (Get-FileHash $_.FullName).Hash }
-  foreach ($member in $ring) {
-    $same = $true
-    $files = @(Get-ChildItem "build/$($member.Name)/cross" -Filter *.xml)
-    if ($files.Count -ne $reference.Count) {
-      Write-Host "  $($member.Name): $($files.Count) files, $first has $($reference.Count)" -ForegroundColor Red
-      $same = $false
-    }
-    foreach ($f in $files) {
-      if ($reference[$f.Name] -ne (Get-FileHash $f.FullName).Hash) {
-        Write-Host "  $($member.Name): $($f.Name) differs from $first" -ForegroundColor Red
-        $same = $false
-      }
-    }
-    $results += @{ Name = "same output $($member.Name)"; Build = 0; Diag = 0; Run = $(if ($same) { 0 } else { 1 }) }
-  }
-  # with the x86 machine in this call, the Windows readers read there too
-  $x86Cross = $X86Present -and $null -ne $x86Result -and -not $x86Result.Failed
-  $remote = @()
-  for ($i = 0; $i -lt $ring.Count; $i++) {
-    $reader = $ring[$i].Name
-    if ($x86Cross -and (Test-X86Toolchain $reader)) {
-      $remote += @{ Reader = $reader; Writer = $ring[($i + 1) % $ring.Count].Name }
-    }
-  }
-  $remoteCodes = @{}
-  if ($remote.Count -gt 0) {
-    try {
-      Invoke-X86Cross $remote $remoteCodes
-    } catch {
-      Write-Host "  $_" -ForegroundColor Red
-    }
-  }
-  for ($i = 0; $i -lt $ring.Count; $i++) {
-    $reader = $ring[$i].Name
-    $writer = $ring[($i + 1) % $ring.Count].Name
-    if ($x86Cross -and (Test-X86Toolchain $reader)) {
-      $code = $remoteCodes["$reader<-$writer"]
-      if ($null -eq $code) { $code = 1 }
-      $results += @{ Name = "cross $reader<-$writer (x86)"; Build = 0; Diag = 0; Run = $code }
-      continue
-    }
-    Write-Host "=== cross: $reader reads $writer ===" -ForegroundColor Cyan
-    if ($reader -match '-linux') {
-      & wsl.exe -e bash -lc "cd $WslWork && './build/$reader/$ProgramName' `"`$PWD`" -filter=Cross.Read '-cross=$WslRoot/build/$writer/cross'" | Out-Host
+  if ($X86Present) {
+    $deferred = @($results | Where-Object { $_.Build -eq 0 -and (Test-X86Toolchain $_.Name) } | ForEach-Object { $_.Name })
+    if ($deferred.Count -eq 0) {
+      Write-Host 'x86: no Windows toolchain built in this call' -ForegroundColor Yellow
     } else {
-      & "build/$reader/$ProgramName.exe" $Root '-filter=Cross.Read' "-cross=$Root\build\$writer\cross" | Out-Host
+      if ($null -eq $x86Result) {
+        Write-Host 'x86: the step did not run' -ForegroundColor Red
+        $x86Result = @{ Codes = @{}; Failed = $true }
+      }
+      foreach ($r in $results) {
+        if ($deferred -notcontains $r.Name) { continue }
+        $c = $x86Result.Codes[$r.Name]
+        if ($null -eq $c) { $c = 1 }
+        # examples that failed here keep the toolchain red
+        if ($null -eq $r.Run -or $r.Run -eq 0) { $r.Run = $c }
+      }
+      $results += @{ Name = 'x86 machine'; Build = 0; Diag = 0; Run = $(if ($x86Result.Failed) { 1 } else { 0 }) }
     }
-    $results += @{ Name = "cross $reader<-$writer"; Build = 0; Diag = 0; Run = $LASTEXITCODE }
   }
-}
 
-if ($Validate -and -not $NoRun) {
-  $source = @($results | Where-Object {
+  # Cross test: each local toolchain reads what the next one wrote.
+  $ring = @($results | Where-Object {
     $_.Build -eq 0 -and $_.Run -eq 0 -and $_.Name -notmatch '^(mac|d13-osxarm64|x86)$' -and
     (Test-Path "build/$($_.Name)/cross/*.xml")
-  }) | Select-Object -First 1
-  if ($null -eq $source) {
-    Write-Host 'validation skipped: no toolchain with cross output' -ForegroundColor Yellow
-    $results += @{ Name = 'KoSIT validation'; Build = 0; Diag = 0; Run = 1 }
-  } else {
-    foreach ($folder in @('cross', 'profiles', 'cases', 'sweep')) {
-      # profiles/ comes from the example scenarios like cross/ (test CIIProfiles.WriteScenarios);
-      # cases/ comes from the business cases (Cases.*), sweep/ from Sweep.Official (local
-      # corpora); sweep-cross/ is not validated: a source with third-party payments (BG-DEX-09)
-      # has no valid form in XRechnung CII and is reported as an error
-      if (-not (Test-Path "build/$($source.Name)/$folder/*.xml")) {
-        # only sweep/ may be missing (no local corpora); it shows in the summary
-        Write-Host "validation of $folder skipped: no output" -ForegroundColor Yellow
-        if ($folder -eq 'sweep' -and -not (Test-Path 'tests/data/local/sweep')) {
-          $results += @{ Name = "KoSIT validation $($source.Name)/sweep: no corpora"; Build = 0; Diag = 0; Run = 0 }
-        } else {
-          $results += @{ Name = "KoSIT validation $($source.Name)/$folder"; Build = 0; Diag = 0; Run = 1 }
+  })
+  if (-not $NoRun -and $ring.Count -lt 2) {
+    Write-Host "cross test skipped: $($ring.Count) local toolchain(s) with cross output" -ForegroundColor Yellow
+  }
+  # the folders neither the cross test nor -Validate read are free now
+  $keep = @()
+  if (-not $NoRun -and ($ring.Count -ge 2 -or $Validate)) { $keep = @($ring | ForEach-Object { $_.Name }) }
+  if ($ring.Count -ge 2) { $keep += 'x86' }
+  # the Linux readers of the cross test run in the WSL mirror
+  if (-not $NoRun -and @($ring | Where-Object { $_.Name -match '-linux(-checked)?$' }).Count -gt 0) { $keep += 'wsl-mirror' }
+  Exit-BuildLocksExcept $keep
+  if (-not $NoRun -and $ring.Count -ge 2) {
+    # every toolchain must have written the same files
+    $first = $ring[0].Name
+    $reference = @{}
+    Get-ChildItem "build/$first/cross" -Filter *.xml | ForEach-Object { $reference[$_.Name] = (Get-FileHash $_.FullName).Hash }
+    foreach ($member in $ring) {
+      $same = $true
+      $files = @(Get-ChildItem "build/$($member.Name)/cross" -Filter *.xml)
+      if ($files.Count -ne $reference.Count) {
+        Write-Host "  $($member.Name): $($files.Count) files, $first has $($reference.Count)" -ForegroundColor Red
+        $same = $false
+      }
+      foreach ($f in $files) {
+        if ($reference[$f.Name] -ne (Get-FileHash $f.FullName).Hash) {
+          Write-Host "  $($member.Name): $($f.Name) differs from $first" -ForegroundColor Red
+          $same = $false
         }
+      }
+      $results += @{ Name = "same output $($member.Name)"; Build = 0; Diag = 0; Run = $(if ($same) { 0 } else { 1 }) }
+    }
+    # with the x86 machine in this call, the Windows readers read there too
+    $x86Cross = $X86Present -and $null -ne $x86Result -and -not $x86Result.Failed
+    $remote = @()
+    for ($i = 0; $i -lt $ring.Count; $i++) {
+      $reader = $ring[$i].Name
+      if ($x86Cross -and (Test-X86Toolchain $reader)) {
+        $remote += @{ Reader = $reader; Writer = $ring[($i + 1) % $ring.Count].Name }
+      }
+    }
+    $remoteCodes = @{}
+    if ($remote.Count -gt 0) {
+      try {
+        Invoke-X86Cross $remote $remoteCodes
+      } catch {
+        Write-Host "  $_" -ForegroundColor Red
+      }
+    }
+    for ($i = 0; $i -lt $ring.Count; $i++) {
+      $reader = $ring[$i].Name
+      $writer = $ring[($i + 1) % $ring.Count].Name
+      if ($x86Cross -and (Test-X86Toolchain $reader)) {
+        $code = $remoteCodes["$reader<-$writer"]
+        if ($null -eq $code) { $code = 1 }
+        $results += @{ Name = "cross $reader<-$writer (x86)"; Build = 0; Diag = 0; Run = $code }
         continue
       }
-      Write-Host "=== KoSIT validation of $($source.Name)/$folder ===" -ForegroundColor Cyan
-      try {
-        & (Join-Path $PSScriptRoot 'validate.ps1') -Folder "build/$($source.Name)/$folder" | Out-Host
-        $code = $LASTEXITCODE
-      } catch {
-        Write-Host "  $_" -ForegroundColor Red
-        $code = 1
+      Write-Host "=== cross: $reader reads $writer ===" -ForegroundColor Cyan
+      if ($reader -match '-linux') {
+        & wsl.exe -e bash -lc "cd $WslWork && './build/$reader/$ProgramName' `"`$PWD`" -filter=Cross.Read '-cross=$WslRoot/build/$writer/cross'" | Out-Host
+      } else {
+        & "build/$reader/$ProgramName.exe" $Root '-filter=Cross.Read' "-cross=$Root\build\$writer\cross" | Out-Host
       }
-      $results += @{ Name = "KoSIT validation $($source.Name)/$folder"; Build = 0; Diag = 0; Run = $code }
-    }
-    # independent oracle: sweep sources and outputs in the KoSIT XR form
-    if (Test-Path "build/$($source.Name)/sweep/*.xml") {
-      Write-Host "=== XR comparison of $($source.Name)/sweep ===" -ForegroundColor Cyan
-      try {
-        & python (Join-Path $PSScriptRoot 'testdata/xr-compare.py') --toolchain $source.Name | Out-Host
-        $code = $LASTEXITCODE
-      } catch {
-        Write-Host "  $_" -ForegroundColor Red
-        $code = 1
-      }
-      $results += @{ Name = "XR comparison $($source.Name)/sweep"; Build = 0; Diag = 0; Run = $code }
+      $results += @{ Name = "cross $reader<-$writer"; Build = 0; Diag = 0; Run = $LASTEXITCODE }
     }
   }
+
+  # -Validate reads only the folder of its source (the first of the ring)
+  if ($Validate -and $ring.Count -gt 0) { Exit-BuildLocksExcept @($ring[0].Name) } else { Exit-AllBuildLocks }
+
+  if ($Validate -and -not $NoRun) {
+    $source = @($results | Where-Object {
+      $_.Build -eq 0 -and $_.Run -eq 0 -and $_.Name -notmatch '^(mac|d13-osxarm64|x86)$' -and
+      (Test-Path "build/$($_.Name)/cross/*.xml")
+    }) | Select-Object -First 1
+    if ($null -eq $source) {
+      Write-Host 'validation skipped: no toolchain with cross output' -ForegroundColor Yellow
+      $results += @{ Name = 'KoSIT validation'; Build = 0; Diag = 0; Run = 1 }
+    } else {
+      foreach ($folder in @('cross', 'profiles', 'cases', 'sweep')) {
+        # profiles/ comes from the example scenarios like cross/ (test CIIProfiles.WriteScenarios);
+        # cases/ comes from the business cases (Cases.*), sweep/ from Sweep.Official (local
+        # corpora); sweep-cross/ is not validated: a source with third-party payments (BG-DEX-09)
+        # has no valid form in XRechnung CII and is reported as an error
+        if (-not (Test-Path "build/$($source.Name)/$folder/*.xml")) {
+          # only sweep/ may be missing (no local corpora); it shows in the summary
+          Write-Host "validation of $folder skipped: no output" -ForegroundColor Yellow
+          if ($folder -eq 'sweep' -and -not (Test-Path 'tests/data/local/sweep')) {
+            $results += @{ Name = "KoSIT validation $($source.Name)/sweep: no corpora"; Build = 0; Diag = 0; Run = 0 }
+          } else {
+            $results += @{ Name = "KoSIT validation $($source.Name)/$folder"; Build = 0; Diag = 0; Run = 1 }
+          }
+          continue
+        }
+        Write-Host "=== KoSIT validation of $($source.Name)/$folder ===" -ForegroundColor Cyan
+        try {
+          & (Join-Path $PSScriptRoot 'validate.ps1') -Folder "build/$($source.Name)/$folder" | Out-Host
+          $code = $LASTEXITCODE
+        } catch {
+          Write-Host "  $_" -ForegroundColor Red
+          $code = 1
+        }
+        $results += @{ Name = "KoSIT validation $($source.Name)/$folder"; Build = 0; Diag = 0; Run = $code }
+      }
+      # independent oracle: sweep sources and outputs in the KoSIT XR form
+      if (Test-Path "build/$($source.Name)/sweep/*.xml") {
+        Write-Host "=== XR comparison of $($source.Name)/sweep ===" -ForegroundColor Cyan
+        try {
+          & python (Join-Path $PSScriptRoot 'testdata/xr-compare.py') --toolchain $source.Name | Out-Host
+          $code = $LASTEXITCODE
+        } catch {
+          Write-Host "  $_" -ForegroundColor Red
+          $code = 1
+        }
+        $results += @{ Name = "XR comparison $($source.Name)/sweep"; Build = 0; Diag = 0; Run = $code }
+      }
+    }
+  }
+} finally {
+  Exit-AllBuildLocks
 }
 
 Write-Host ''

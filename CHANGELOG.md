@@ -9,6 +9,15 @@ Supported invoice standards are documented per release.
 
 ## [Unreleased]
 
+### Changed
+
+- `tools/build.ps1` locks each `build/<toolchain>/` folder while it compiles, tests and runs the examples and the
+  cross test there (`build.lock`, with process ID, program and start time). A second run that needs the same folder,
+  also a probe built with `-Program`, waits up to 15 minutes, naming the run that took the lock, and then fails; a
+  lock left by a crashed run is taken over with a warning. Test runs reserve the folders they read at the end (cross
+  test, `-Validate`, x86 step) before they start, and workers of a parallel run inherit the lock of their folder, so
+  two runs from one checkout no longer overwrite each other's units, runners or outputs while they use them.
+
 ## Releases
 
 - [0.9.0-beta.4](docs/changelog/0.9.0-beta.4.md) - 2026-12-18
