@@ -96,16 +96,19 @@ das Schreiben selbst ändert nie Beträge.
 
 Jedes Beispiel hat eine `.dpr` für Delphi und eine `.lpi` für Lazarus. Workbench ist ein
 Fenster (VCL und LCL) zum Ausprobieren, die übrigen sind Konsolenprogramme. Sie bauen
-aufeinander auf: Zuerst WriteXRechnung ausführen, die anderen lesen dessen
-Ausgabe.
+aufeinander auf: Zuerst WriteXRechnung ausführen, die Beispiele, die eine Rechnung lesen,
+nehmen ohne Argument dessen Ausgabe. WriteZUGFeRD schreibt `zugferd-en16931.xml` und `zugferd-extended.xml`; eine davon an
+ReadInvoice oder ValidateInvoice übergeben (`ValidateInvoice zugferd-extended.xml`).
 
 | Beispiel | Zeigt |
 |---|---|
 | [WriteXRechnung](../../examples/WriteXRechnung/WriteXRechnung.dpr) | Rechnung füllen und als XRechnung UBL und CII schreiben |
+| [WriteZUGFeRD](../../examples/WriteZUGFeRD/WriteZUGFeRD.dpr) | ZUGFeRD / Factur-X in den Profilen EN 16931 und EXTENDED schreiben, ein Feld nur von EXTENDED im CII-Syntaxmodell setzen |
 | [ReadInvoice](../../examples/ReadInvoice/ReadInvoice.dpr) | XML oder PDF lesen, die Dokumentangaben, die Meldungen |
 | [CheckInvoice](../../examples/CheckInvoice/CheckInvoice.dpr) | Geschäftsregeln prüfen, strenger Modus, verweigertes Schreiben |
 | [ConvertCIIToUBL](../../examples/ConvertCIIToUBL/ConvertCIIToUBL.dpr) | Zwischen den Syntaxen umwandeln |
 | [CompatXRechnung](../../examples/CompatXRechnung/CompatXRechnung.dpr) | Code, der für XRechnung-for-Delphi geschrieben wurde |
+| [ValidateInvoice](../../examples/ValidateInvoice/ValidateInvoice.dpr) | Ein Dokument mit den KoSIT-Konfigurationen ohne Java validieren, den Prüfbericht als XML und HTML, die Rechnung als HTML und Markdown (Vorschau-Units) |
 | [BusinessCases](../../examples/BusinessCases/BusinessCases.dpr) | 30 Geschäftsfälle für jedes passende Ziel (137 Dateien) |
 | [Workbench](../../examples/Workbench/Workbench.dpr) | Ein Fenster: Geschäftsfall erzeugen oder XML bzw. PDF öffnen, nativ prüfen (eigene Regeln, KoSIT), zurücklesen, als Text und HTML zeigen |
 

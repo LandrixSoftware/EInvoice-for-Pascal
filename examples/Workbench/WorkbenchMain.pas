@@ -191,7 +191,7 @@ const
     'XRechnung 3.0 CII',
     'ZUGFeRD 2.6 EN 16931',
     'ZUGFeRD 2.6 EXTENDED',
-    'Peppol BIS Billing 3.0');
+    'Peppol BIS Billing 3.1');
 
   PaymentTermsEN: array[0..4] of string = (
     'None', 'Net', 'One cash discount', 'Two cash discounts', 'Three cash discounts');

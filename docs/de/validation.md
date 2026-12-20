@@ -26,8 +26,9 @@ Repositorys geprüft). Das gilt, bis KoSIT eine neuere Konfiguration veröffentl
 > `LandrixEInvoiceValidationReport`, `LandrixEInvoiceValidationHtml`, `LandrixEInvoiceReportHtml`,
 > `LandrixEInvoiceRenderHtml`, `LandrixEInvoiceRenderMarkdown`, `LandrixEInvoiceKositReportInput`,
 > `LandrixEInvoiceKositReport`, `LandrixEInvoiceKositVisualization`, `LandrixEInvoiceAdvisory`). Sie funktionieren und sind getestet, Namen und Signaturen können
-> sich aber bis 1.0 noch ändern. [examples/Workbench](../../examples/Workbench/WorkbenchMain.pas) nutzt
-> die meisten davon.
+> sich aber bis 1.0 noch ändern. [examples/ValidateInvoice](../../examples/ValidateInvoice/ValidateInvoice.dpr)
+> validiert ein Dokument, schreibt die Berichte und zeigt die Rechnung;
+> [examples/Workbench](../../examples/Workbench/WorkbenchMain.pas) nutzt die meisten davon.
 
 ## Die KoSIT-Dateien besorgen
 

@@ -383,10 +383,12 @@ function Count-OwnDiagnostics([string[]]$Lines) {
 # later ones read what WriteXRechnung wrote.
 $Examples = @(
   @{ Name = 'WriteXRechnung';  Args = @('.') },
+  @{ Name = 'WriteZUGFeRD';    Args = @('.') },
   @{ Name = 'ReadInvoice';     Args = @('xrechnung-ubl.xml') },
   @{ Name = 'CheckInvoice';    Args = @('xrechnung-ubl.xml') },
   @{ Name = 'ConvertCIIToUBL'; Args = @('xrechnung-cii.xml', 'converted-ubl.xml') },
   @{ Name = 'CompatXRechnung'; Args = @('xrechnung-ubl.xml') },
+  @{ Name = 'ValidateInvoice'; Args = @('zugferd-extended.xml', '../../../addons/kosit') },
   @{ Name = 'BusinessCases';   Args = @('business-cases', '../../../examples/BusinessCases/attachments') },
   @{ Name = 'Workbench';       Gui = $true }
 )

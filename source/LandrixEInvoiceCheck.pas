@@ -371,12 +371,12 @@ const
   EN16931Standards = [est_XRechnung, est_FacturX, est_PeppolBIS];
   EN16931Source = 'EN 16931 (CEN/TS 16931-3 schematron)';
   XRechnungSource = 'XRechnung 3.0 (KoSIT schematron 2.5.0)';
-  PeppolSource = 'Peppol BIS Billing 3.0';
+  PeppolSource = 'Peppol BIS Billing 3.1';
   { The PEPPOL-EN16931 rules with this source are part of the XRechnung
     schematron as well; R120 is a warning there.
     DE: Die PEPPOL-EN16931-Regeln mit dieser Herkunft gehoeren auch zum
     XRechnung-Schematron; R120 ist dort eine Warnung. }
-  PeppolXRechnungSource = 'Peppol BIS Billing 3.0, XRechnung 3.0';
+  PeppolXRechnungSource = 'Peppol BIS Billing 3.1, XRechnung 3.0';
   FacturXSource = 'Factur-X 1.10 schematron';
   FacturXExtendedSource = 'Factur-X 1.10 EXTENDED schematron';
   { Rules of the Factur-X 1.10 specification that no schematron checks; the

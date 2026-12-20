@@ -20,7 +20,7 @@ program RuleCheckProbe;
   "file<TAB>status<TAB>rule rule ..." with the status ok, detect (no
   specification found) or exception, and the RuleID of every
   edk_RuleViolation. Arguments are files or folders (every *.xml in it);
-  -peppol checks every file against Peppol BIS Billing 3.0 instead of the
+  -peppol checks every file against Peppol BIS Billing 3.1 instead of the
   detected specification (the OpenPEPPOL unit tests are fragments without
   cbc:CustomizationID). -levels appends "(w)" to the RuleID of a
   warning and leaves information out (tools/rulecheck/fx-rule-oracle.py).
@@ -154,7 +154,7 @@ begin
       if ForcePeppol then
       begin
         if not LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.PeppolBIS('3.0'), Spec) then
-          raise Exception.Create('no Peppol BIS 3.0 specification');
+          raise Exception.Create('no Peppol BIS specification');
       end
       else if not LandrixEInvoiceDetectSpec(TLandrixEInvoiceString(Root), CustomizationID, Spec, Ext) then
       begin

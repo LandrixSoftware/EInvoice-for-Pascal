@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Oracle for the Peppol rules: the unit test sets of OpenPEPPOL
 (peppol-bis-invoice-3, rules/unit-UBL-*, tag 3.1.0, the December 2026
-release of Peppol BIS Billing 3.0) hold one fragment per test with the expected
+release Peppol BIS Billing 3.1.0) hold one fragment per test with the expected
 outcome of the rules in its scope ('success': the rule holds, 'error' or
 'warning': it fires). Every fragment is written to build/peppol-oracle/docs/
-and read and checked with RuleCheckProbe against Peppol BIS 3.0 (-peppol).
+and read and checked with RuleCheckProbe against Peppol BIS Billing 3.1 (-peppol).
 For every expected rule the library implements, the verdict must agree:
 'missed' means the test expects the rule to fire and the library does not,
 'extra' the other way round. Fragments the probe cannot read are listed, not

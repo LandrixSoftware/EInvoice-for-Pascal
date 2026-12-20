@@ -26,7 +26,8 @@ publishes a newer configuration.
 > `LandrixEInvoiceValidationReport`, `LandrixEInvoiceValidationHtml`, `LandrixEInvoiceReportHtml`,
 > `LandrixEInvoiceRenderHtml`, `LandrixEInvoiceRenderMarkdown`, `LandrixEInvoiceKositReportInput`,
 > `LandrixEInvoiceKositReport`, `LandrixEInvoiceKositVisualization`, `LandrixEInvoiceAdvisory`). They work and are tested, but names and signatures may change
-> before 1.0. [examples/Workbench](../examples/Workbench/WorkbenchMain.pas) uses most of them.
+> before 1.0. [examples/ValidateInvoice](../examples/ValidateInvoice/ValidateInvoice.dpr) validates a document,
+> writes the reports and shows the invoice; [examples/Workbench](../examples/Workbench/WorkbenchMain.pas) uses most of them.
 
 ## Getting the KoSIT files
 

@@ -79,7 +79,10 @@ end;
 
 Auch ein Syntaxmodell wird gegen das Ziel geprüft: Inhalt, den sein Factur-X-Profil nicht
 enthält, Inhalt, den Schema und Profil verlangen, und dass seine BT-24 zum Ziel gehört. Die
-Geschäftsregeln brauchen das semantische Modell und werden für Syntaxmodelle nicht geprüft.
+Geschäftsregeln brauchen das semantische Modell und werden weder für Syntaxmodelle noch von `ToCII`
+geprüft: vor dem Abbilden `TLandrixEInvoice.Check(Invoice, Target)` aufrufen.
+[examples/WriteZUGFeRD](../../examples/WriteZUGFeRD/WriteZUGFeRD.dpr) setzt die Packstückzahl einer Position
+(BT-X-47), die nur das Syntaxmodell hält.
 
 ## Beträge berechnen
 

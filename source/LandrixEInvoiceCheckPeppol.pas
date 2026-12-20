@@ -12,7 +12,7 @@
   SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-Landrix-Commercial
 }
 
-{ The rules that only the Peppol BIS Billing 3.0 schematron (release
+{ The rules that only the Peppol BIS Billing schematron (release
   3.1.0, UBL) contains: the PEPPOL-EN16931 rules XRechnung does not share,
   PEPPOL-COMMON (identifier formats and check digits, see
   LandrixEInvoiceIdentifiers) and the national rules. The rules the
@@ -37,7 +37,7 @@
   of the schematron, some as written, some after upper-case and
   normalize-space.
 
-  DE: Die Regeln, die nur das Schematron von Peppol BIS Billing 3.0
+  DE: Die Regeln, die nur das Schematron von Peppol BIS Billing
   (Release 3.1.0, UBL) enthaelt: die PEPPOL-EN16931-Regeln, die XRechnung
   nicht teilt, PEPPOL-COMMON (Formate und Pruefziffern von Kennungen, siehe
   LandrixEInvoiceIdentifiers) und die nationalen Regeln. Die Regeln, die

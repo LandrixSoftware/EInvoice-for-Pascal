@@ -78,7 +78,10 @@ end;
 
 A syntax model is checked against the target too: content its Factur-X profile does not
 contain, content the schema and the profile require, and that its BT-24 belongs to the target.
-The business rules need the semantic model and are not checked for syntax models.
+The business rules need the semantic model and are not checked for syntax models, nor by `ToCII`: call
+`TLandrixEInvoice.Check(Invoice, Target)` before you map.
+[examples/WriteZUGFeRD](../examples/WriteZUGFeRD/WriteZUGFeRD.dpr) sets the package quantity of a line
+(BT-X-47), which only the syntax model holds.
 
 ## Calculating amounts
 
