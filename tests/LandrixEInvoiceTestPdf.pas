@@ -2282,6 +2282,9 @@ begin
     CheckWarning(R, OtherFilePdf('order.edi', 'text/plain', 'UNA:+.? ''' + #10'UNB+UNOC:3+a+b'''), 'BR-HYBRID-20',
       '"order.edi" is not named factur-xedifact.edi', 'EDIFACT with UNA under another name');
     CheckNoOther(R, 'factur-xedifact.edi', 'application/EDIFACT', 'UNB+UNOC:3+a+b''', 'EDIFACT with its type');
+    CheckNoOther(R, 'factur-xubl.xml', 'text/xml', UblXml, 'UBL under its name');
+    CheckNoOther(R, 'factur-xubl.xml', 'application/xml', UblXml, 'UBL under its name, application/xml');
+    CheckNoOther(R, 'factur-xedifact.edi', 'text/plain', 'UNA:+.? ''UNB+UNOC:3+a+b''', 'EDIFACT under its name, text');
     { text that starts like a binary format, declared as text }
     CheckNoOther(R, 'z.csv', 'text/csv', 'GIF89a;12'#13#10, 'CSV starting with GIF89a');
     CheckNoOther(R, 'z.txt', 'text/plain', '%PDF-Dokumentation', 'text starting with %PDF-');
