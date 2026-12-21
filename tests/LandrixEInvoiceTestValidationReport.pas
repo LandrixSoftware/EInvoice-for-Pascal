@@ -268,14 +268,15 @@ begin
       end;
       CheckEqualsStr(VatTokens[Finding.VatRelevance], Attr(F, 'vatRelevance'), What + ' VAT relevance');
       { a rule finding has a class; format only from the KoSIT steps
-        well-formedness and XML schema or BR-HYBRID-16; references only
-        for potential }
+        well-formedness and XML schema, BR-HYBRID-16 or the rules of the
+        format class; references only for potential }
       Check((Finding.VatRelevance = evat_None) = ((Finding.Part = evp_Read) or (Finding.RuleID = '') or
         ((Finding.Part = evp_KoSIT) and (Finding.RuleID = 'generic-error') and
          (Finding.VatRelevance <> evat_Format))),
         What + ' VAT relevance of a rule finding');
       Check((Finding.VatRelevance <> evat_Format) or (Finding.Step in [efs_Wellformedness, efs_XmlSchema]) or
-        (Finding.RuleID = 'BR-HYBRID-16'), What + ' VAT format');
+        (Finding.RuleID = 'BR-HYBRID-16') or (Finding.RuleID = 'LX-DE-01') or
+        (Finding.RuleID = 'BR-HYBRID-DE-01') or (Finding.RuleID = 'BR-HYBRID-DE-02'), What + ' VAT format');
       Check((Finding.VatReferences <> '') = (Finding.VatRelevance = evat_Potential), What + ' VAT references');
     end;
     Inc(I);

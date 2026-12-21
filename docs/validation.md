@@ -232,7 +232,7 @@ documented in [VAT relevance of rule findings](vat-relevance.md).
 
 | `VatRelevance` | Meaning |
 |---|---|
-| `evat_Format` | the invoice XML is not well-formed or not schema-valid (KoSIT steps; not a file that cannot be read, is too large or exceeds a parser limit), or the PDF holds no invoice that can be extracted (BR-HYBRID-16: no embedded file, none is an invoice, the stream cannot be decoded or is empty) |
+| `evat_Format` | the invoice XML is not well-formed or not schema-valid (KoSIT steps; not a file that cannot be read, is too large or exceeds a parser limit), or the PDF holds no invoice that can be extracted (BR-HYBRID-16: no embedded file, none is an invoice, the stream cannot be decoded or is empty), or a rule whose condition means that the document is no permitted e-invoice (profile MINIMUM or BASIC WL between German parties: LX-DE-01, BR-HYBRID-DE-01/-02; BMF letter of 15 October 2025) |
 | `evat_Potential` | the rule can concern a mandatory VAT detail (sections 14(4), 14(5), 14a, 22c UStG) |
 | `evat_Unrelated` | no mandatory VAT detail found among the business terms the rule checks |
 | `evat_Unknown` | not classified; this does not mean harmless |
@@ -242,7 +242,7 @@ documented in [VAT relevance of rule findings](vat-relevance.md).
 counted again. All severities are counted, the verdict does not change, and there is no statement
 about the invoice as a whole: whether it is correct, entitles to input tax deduction or must be
 accepted is not decided here. A wrong rate or amount that breaks no rule is not found. Without a
-KoSIT configuration an XML document gets no format class (reading does not tell a syntax error from
+KoSIT configuration an XML document gets no class for a technical format error (reading does not tell a syntax error from
 other causes); the same holds for a PDF whose embedded invoice XML is not well-formed (its BR-HYBRID-16
 finding stays `evat_Unknown`, the KoSIT step marks the format error). The XML report has the attributes `vatRelevance` and `vatReferences` per finding and
 the counters on `findings` (see below); the HTML report shows a column and the note on the limits.

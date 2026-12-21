@@ -196,9 +196,9 @@ const
     ('XML', 'PDF (hybrid invoice)'),
     ('XML', 'PDF (hybride Rechnung)'));
   VatLabels: array[TLandrixEInvoiceReportLanguage, TLandrixEInvoiceVatRelevance] of AnsiString = (
-    ('', 'Format error', 'May concern a mandatory VAT detail', 'No mandatory VAT detail found',
+    ('', 'No permitted e-invoice format', 'May concern a mandatory VAT detail', 'No mandatory VAT detail found',
      'VAT relevance not classified'),
-    ('', 'Technischer Formatfehler', 'Kann eine umsatzsteuerliche Pflichtangabe betreffen',
+    ('', 'Kein zul&#228;ssiges E-Rechnungsformat', 'Kann eine umsatzsteuerliche Pflichtangabe betreffen',
      'Kein Bezug zu einer umsatzsteuerlichen Pflichtangabe festgestellt',
      'Umsatzsteuerliche Bedeutung nicht eingeordnet'));
   VatClasses: array[TLandrixEInvoiceVatRelevance] of AnsiString = ('', 'format', 'potential', 'unrelated',

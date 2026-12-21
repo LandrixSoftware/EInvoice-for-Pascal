@@ -239,7 +239,7 @@ ordnen diese Angaben den Geschäftsbegriffen der EN 16931 zu. Die Zuordnung jede
 
 | `VatRelevance` | Bedeutung |
 |---|---|
-| `evat_Format` | die Rechnungs-XML ist nicht wohlgeformt oder nicht schemagültig (KoSIT-Schritte; nicht eine Datei, die sich nicht lesen lässt, zu groß ist oder eine Grenze des Parsers überschreitet), oder das PDF enthält keine Rechnung, die sich extrahieren lässt (BR-HYBRID-16: keine eingebettete Datei, keine ist eine Rechnung, der Strom lässt sich nicht dekodieren oder ist leer) |
+| `evat_Format` | die Rechnungs-XML ist nicht wohlgeformt oder nicht schemagültig (KoSIT-Schritte; nicht eine Datei, die sich nicht lesen lässt, zu groß ist oder eine Grenze des Parsers überschreitet), oder das PDF enthält keine Rechnung, die sich extrahieren lässt (BR-HYBRID-16: keine eingebettete Datei, keine ist eine Rechnung, der Strom lässt sich nicht dekodieren oder ist leer), oder eine Regel, deren Bedingung bedeutet, dass das Dokument keine zulässige E-Rechnung ist (Profil MINIMUM oder BASIC WL zwischen deutschen Parteien: LX-DE-01, BR-HYBRID-DE-01/-02; BMF-Schreiben vom 15. Oktober 2025) |
 | `evat_Potential` | die Regel kann eine umsatzsteuerliche Pflichtangabe betreffen (§ 14 Abs. 4, 14 Abs. 5, 14a, 22c UStG) |
 | `evat_Unrelated` | unter den Geschäftsbegriffen, die die Regel prüft, wurde keine Pflichtangabe festgestellt |
 | `evat_Unknown` | nicht eingeordnet; das heißt nicht unbedenklich |
@@ -250,7 +250,7 @@ zählt nicht noch einmal. Alle Schweregrade werden gezählt, das Urteil ändert 
 keine Aussage über die Rechnung als Ganzes: Ob sie ordnungsgemäß ist, zum Vorsteuerabzug berechtigt
 oder angenommen werden muss, wird hier nicht entschieden. Ein falscher Steuersatz oder Betrag, der
 gegen keine Regel verstößt, wird nicht erkannt. Ohne KoSIT-Konfiguration bekommt ein XML-Dokument
-keine Formateinordnung (das Lesen unterscheidet einen Syntaxfehler nicht von anderen Ursachen);
+für einen technischen Formatfehler keine Einordnung (das Lesen unterscheidet einen Syntaxfehler nicht von anderen Ursachen);
 dasselbe gilt für ein PDF, dessen eingebettete Rechnungs-XML nicht wohlgeformt ist (sein Befund
 BR-HYBRID-16 bleibt `evat_Unknown`, den Formatfehler markiert der KoSIT-Schritt). Der
 XML-Bericht hat je Befund die Attribute `vatRelevance` und `vatReferences` und an `findings` die

@@ -29,25 +29,27 @@ Supported invoice standards are documented per release.
   members, the record lists, the element text and the namespaces. `tools/make-apidoc.py` gives a declaration in a
   run under one comment that comment ("As X") and describes a constant that repeats a value of another unit by
   that value.
-- VAT relevance of rule findings (a reading aid for German VAT law, no tax advice): every rule finding of a
-  validation has `VatRelevance` (`evat_Format`, `evat_Potential`, `evat_Unrelated`, `evat_Unknown`; `evat_None` for
-  reading, the validation itself and KoSIT messages with the code `generic-error` that are no format error) and for `evat_Potential` the sections of the UStG in `VatReferences`;
-  `VatCount` counts them per severity, without counting a prediction of a rule KoSIT reported again. Format errors
-  are a not well-formed invoice XML (KoSIT, not a read error or a parser limit), a schema error (`cvc-...`) and a PDF
-  without an invoice that can be extracted (`InvoiceNotFound` of the PDF check result, set for BR-HYBRID-16: no
-  embedded file, none is an invoice, no stream, a stream that cannot be decoded or an empty one). The rules are
+- VAT relevance of rule findings (a reading aid for German VAT law, no tax advice): every rule finding of a validation
+  has `VatRelevance` (`evat_Format`, `evat_Potential`, `evat_Unrelated`, `evat_Unknown`; `evat_None` for reading, the
+  validation itself and KoSIT messages with the code `generic-error` that are no format error) and for
+  `evat_Potential` the sections of the UStG in `VatReferences`; `VatCount` counts them per severity, without counting
+  a prediction of a rule KoSIT reported again. Format errors are a not well-formed invoice XML (KoSIT, not a read
+  error or a parser limit), a schema error (`cvc-...`) and a PDF without an invoice that can be extracted
+  (`InvoiceNotFound` of the PDF check result, set for BR-HYBRID-16: no embedded file, none is an invoice, no stream, a
+  stream that cannot be decoded or an empty one) and the profile MINIMUM or BASIC WL between German parties (LX-DE-01,
+  BR-HYBRID-DE-01/-02), which the BMF letter of 15 October 2025 does not count as an e-invoice. The rules are
   classified by the business terms they check against the table of mandatory VAT details of KoSIT and FeRD
   (25.07.2025): `tools/vat/ustg-table.json` (transcription with source and SHA-256), the reviewed decisions in
   `tools/vat/rules.json`, the generator `tools/vat/gen-vat-relevance.py` (`--check`; `--propose` matches the rule
-  texts) writes the internal unit `LandrixEInvoiceVatRelevance` and `docs/vat-relevance.md`, which documents
-  every rule of the EN 16931 and XRechnung schematron, of the model check (EN 16931, Peppol, Factur-X) and the
-  library's own rules and the Factur-X rules checked on the CII syntax model; rules of the Peppol and Factur-X
-  schematron the model check does not implement (also EN 16931 1.3.17 rules only Peppol has, such as `UBL-SR-57`)
-  and the Factur-X code and cardinality asserts `FX-SCH-A-...` stay unclassified (427 can concern a mandatory
-  detail, 1499 none found, 16 not classified). The XML report (format version 2.2) writes `vatRelevance` and
-  `vatReferences` per finding and `vatMapping`, `vatFormat`, `vatPotential`, `vatUnrelated` and `vatUnknown` on
-  `findings`; the HTML report shows a column and a section with the counts and the limits of the classification. KoSIT
-  messages of the well-formedness step have `NotWellFormed`.
+  texts) writes the internal unit `LandrixEInvoiceVatRelevance` and `docs/vat-relevance.md`, which documents every
+  rule of the EN 16931 and XRechnung schematron, of the model check (EN 16931, Peppol, Factur-X) and the library's own
+  rules and the Factur-X rules checked on the CII syntax model; rules of the Peppol and Factur-X schematron the model
+  check does not implement (also EN 16931 1.3.17 rules only Peppol has, such as `UBL-SR-57`) and the Factur-X code and
+  cardinality asserts `FX-SCH-A-...` stay unclassified (3 format, 427 can concern a mandatory detail, 1499 none found,
+  13 not classified). The XML report (format version 2.2) writes `vatRelevance` and `vatReferences` per finding and
+  `vatMapping`, `vatFormat`, `vatPotential`, `vatUnrelated` and `vatUnknown` on `findings`; the HTML report shows a
+  column and a section with the counts and the limits of the classification. The Workbench shows the class of each
+  finding and the counts. KoSIT messages of the well-formedness step have `NotWellFormed`.
 
 ### Changed
 

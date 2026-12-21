@@ -158,9 +158,11 @@ type
     no tax advice. evat_None: not a rule finding (reading, a finding of the
     validation itself, a KoSIT message without a rule: code generic-error,
     such as an unreadable file, a parser limit or the note that the list
-    was cut). evat_Format: a format error, the invoice XML is not
-    well-formed or not schema-valid (KoSIT steps) or the PDF holds no
-    invoice that can be extracted. evat_Potential: the rule can concern a
+    was cut). evat_Format: no permitted e-invoice: the invoice XML is not
+    well-formed or not schema-valid (KoSIT steps), the PDF holds no
+    invoice that can be extracted, or a rule whose condition means it
+    (profile MINIMUM or BASIC WL between German parties: LX-DE-01,
+    BR-HYBRID-DE-01/-02). evat_Potential: the rule can concern a
     mandatory VAT detail (sections 14(4), 14(5), 14a, 22c UStG) as KoSIT and
     FeRD map those details. evat_Unrelated: no such detail found among the
     business terms the rule checks. evat_Unknown: not classified; it does
@@ -171,9 +173,11 @@ type
     eine KoSIT-Meldung ohne Regel: Code generic-error, etwa eine Datei,
     die sich nicht lesen laesst, eine Parsergrenze oder der Hinweis, dass
     die Liste gekuerzt wurde).
-    evat_Format: ein Formatfehler, die Rechnungs-XML ist nicht wohlgeformt
-    oder nicht schemagueltig (KoSIT-Schritte) oder das PDF enthaelt keine
-    Rechnung, die sich extrahieren laesst. evat_Potential: die Regel kann
+    evat_Format: keine zulaessige E-Rechnung: die Rechnungs-XML ist nicht
+    wohlgeformt oder nicht schemagueltig (KoSIT-Schritte), das PDF enthaelt
+    keine Rechnung, die sich extrahieren laesst, oder eine Regel, deren
+    Bedingung das bedeutet (Profil MINIMUM oder BASIC WL zwischen deutschen
+    Parteien: LX-DE-01, BR-HYBRID-DE-01/-02). evat_Potential: die Regel kann
     eine umsatzsteuerliche Pflichtangabe betreffen (Paragraf 14 Abs. 4,
     14 Abs. 5, 14a, 22c UStG), wie KoSIT und FeRD diese Angaben zuordnen.
     evat_Unrelated: unter den Geschaeftsbegriffen, die die Regel prueft,
@@ -695,12 +699,14 @@ begin
   Result.FPredicted := (APart = evp_ModelCheck) and (ARuleID <> '');
   Result.FWithoutSchematron := Result.FPredicted and LandrixEInvoiceCheckRuleWithoutSchematron(ARuleID);
   Result.FStep := efs_None;
-  { a rule finding gets the class of its rule; the format errors are
-    marked by the caller; a KoSIT message with the code generic-error
+  { a rule finding gets the class of its rule (format for the rules whose
+    condition means no permitted e-invoice); the technical format errors
+    are marked by the caller; a KoSIT message with the code generic-error
     names no rule
-    DE: ein Regelbefund bekommt die Einordnung seiner Regel; die
-    Formatfehler markiert der Aufrufer; eine KoSIT-Meldung mit dem Code
-    generic-error nennt keine Regel }
+    DE: ein Regelbefund bekommt die Einordnung seiner Regel (Format fuer die
+    Regeln, deren Bedingung keine zulaessige E-Rechnung bedeutet); die
+    technischen Formatfehler markiert der Aufrufer; eine KoSIT-Meldung mit
+    dem Code generic-error nennt keine Regel }
   if (APart = evp_Read) or (ARuleID = '') or ((APart = evp_KoSIT) and (ARuleID = 'generic-error')) then
     Result.FVatRelevance := evat_None
   else
@@ -709,6 +715,8 @@ begin
         Result.FVatRelevance := evat_Potential;
       evrc_Unrelated:
         Result.FVatRelevance := evat_Unrelated;
+      evrc_Format:
+        Result.FVatRelevance := evat_Format;
     else
       Result.FVatRelevance := evat_Unknown;
     end;

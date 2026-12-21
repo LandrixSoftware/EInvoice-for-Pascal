@@ -212,7 +212,9 @@ def propose():
 
 PDF_CHECK = os.path.join(ROOT, "source", "LandrixEInvoicePdfCheck.pas")
 DOC = os.path.join(ROOT, "docs", "vat-relevance.md")
-CLASSES = ("potential", "unrelated", "unknown")
+CLASSES = ("format", "potential", "unrelated", "unknown")
+PAS_CLASS = {"format": "evrc_Format", "potential": "evrc_Potential", "unrelated": "evrc_Unrelated",
+             "unknown": "evrc_Unknown"}
 
 
 def pdf_rules():
@@ -261,6 +263,8 @@ class Classifier(object):
                 fail("rules.json: %s has the unknown class %s" % (rid, d["class"]))
             if d.get("class") == "potential" and not d.get("refs"):
                 fail("rules.json: %s is potential without refs" % rid)
+            if d.get("class") != "potential" and d.get("refs"):
+                fail("rules.json: %s has refs but is not potential" % rid)
         self.cache = {}
 
     def named(self, rid):
@@ -379,7 +383,9 @@ def generate_unit(c, rows):
     w("  (table of %s). %d rules can concern one, %d concern none that was" % (
         c.table["source"]["version"], sum(1 for r in rows if r[1] == "potential"),
         sum(1 for r in rows if r[1] == "unrelated")))
-    w("  found; every other identifier is not classified (among them rules of")
+    w("  found, %d mean that the document is no permitted e-invoice (format);" % (
+        sum(1 for r in rows if r[1] == "format")))
+    w("  every other identifier is not classified (among them rules of")
     w("  the Peppol and Factur-X schematron the model check does not implement")
     w("  (also EN 16931 1.3.17 rules only Peppol has, such as UBL-SR-57) and the")
     w("  Factur-X code and cardinality asserts FX-SCH-A-...). No tax advice.")
@@ -387,8 +393,10 @@ def generate_unit(c, rows):
     w("  14 Abs. 4, 14 Abs. 5, 14a, 22c UStG) betreffen koennen, wie KoSIT und")
     w("  FeRD diese Angaben EN 16931 zuordnen (Tabelle vom %s). %d Regeln" % (
         c.table["source"]["version"], sum(1 for r in rows if r[1] == "potential")))
-    w("  koennen eine betreffen, bei %d wurde kein Bezug festgestellt; jede" % (
-        sum(1 for r in rows if r[1] == "unrelated")))
+    w("  koennen eine betreffen, bei %d wurde kein Bezug festgestellt, %d" % (
+        sum(1 for r in rows if r[1] == "unrelated"), sum(1 for r in rows if r[1] == "format")))
+    w("  bedeuten, dass das Dokument keine zulaessige E-Rechnung ist (Format);")
+    w("  jede")
     w("  andere Kennung ist nicht eingeordnet (darunter Schematron-Regeln von")
     w("  Peppol und Factur-X, die die Modellpruefung nicht umsetzt (auch Regeln")
     w("  von EN 16931 1.3.17, die nur Peppol hat, etwa UBL-SR-57), und die")
@@ -411,10 +419,13 @@ def generate_unit(c, rows):
     w("")
     w("type")
     w("  { The class of a rule: not classified, can concern a mandatory VAT")
-    w("    detail, no such detail found.")
+    w("    detail, no such detail found, its condition means the document is no")
+    w("    permitted e-invoice (format).")
     w("    DE: Die Einordnung einer Regel: nicht eingeordnet, kann eine")
-    w("    umsatzsteuerliche Pflichtangabe betreffen, kein Bezug festgestellt. }")
-    w("  TLandrixEInvoiceVatRuleClass = (evrc_Unknown, evrc_Potential, evrc_Unrelated);")
+    w("    umsatzsteuerliche Pflichtangabe betreffen, kein Bezug festgestellt,")
+    w("    ihre Bedingung bedeutet, dass das Dokument keine zulaessige")
+    w("    E-Rechnung ist (Format). }")
+    w("  TLandrixEInvoiceVatRuleClass = (evrc_Unknown, evrc_Potential, evrc_Unrelated, evrc_Format);")
     w("")
     w("const")
     w("  { Version of the mapping (date of the reviewed decisions).")
@@ -455,7 +466,7 @@ def generate_unit(c, rows):
     w("  Rules: array[0..%d] of TVatRule = (" % (len(stored) - 1))
     for i, r in enumerate(stored):
         w("    (ID: %s; RuleClass: %s; Refs: %d)%s" % (
-            pas_string(r[0]), "evrc_Potential" if r[1] == "potential" else "evrc_Unrelated",
+            pas_string(r[0]), PAS_CLASS[r[1]],
             refs.index("; ".join(r[2])), "," if i < len(stored) - 1 else ""))
     w("  );")
     w("")
@@ -551,12 +562,13 @@ def generate_doc(c, rows):
     w("")
     w("| Class | Rules | Meaning |")
     w("|---|---:|---|")
+    w("| `format` | %d | the rule's condition itself means the document is no permitted e-invoice (decided per rule) |" % counts["format"])
     w("| `potential` | %d | the finding can concern the mandatory VAT details named in column UStG |" % counts["potential"])
     w("| `unrelated` | %d | no mandatory VAT detail found among the business terms the rule checks |" % counts["unrelated"])
     w("| `unknown` | %d | not classified (also every identifier not listed here, among them rules of the Peppol and Factur-X schematron the model check does not implement, also EN 16931 1.3.17 rules only Peppol has such as `UBL-SR-57`, and the Factur-X code and cardinality asserts `FX-SCH-A-...`) |" % counts["unknown"])
     w("")
-    w("Format errors (not well-formed, schema invalid, invoice not extractable from the PDF) are no class of this")
-    w("table: the validator marks them `format` from the step that failed.")
+    w("Technical format errors (not well-formed, schema invalid, invoice not extractable from the PDF) are no rule of")
+    w("this table: the validator marks them `format` from the step that failed.")
     w("")
     w("## How a rule is classified")
     w("")

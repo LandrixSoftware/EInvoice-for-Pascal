@@ -2251,6 +2251,10 @@ begin
   CheckRule('PDFA-6.1.2-1', evrc_Unrelated, '');
   CheckRule('LX-PDF-11', evrc_Unrelated, '');
   CheckRule('BR-HYBRID-16', evrc_Unknown, '');
+  { MINIMUM or BASIC WL between German parties: no permitted e-invoice }
+  CheckRule('LX-DE-01', evrc_Format, '');
+  CheckRule('BR-HYBRID-DE-01', evrc_Format, '');
+  CheckRule('BR-HYBRID-DE-02', evrc_Format, '');
   CheckRule('cvc-datatype-valid.1.2.1', evrc_Unknown, '');
   CheckRule('T-04', evrc_Unknown, '');
   CheckRule('', evrc_Unknown, '');
@@ -2346,9 +2350,14 @@ begin
     Off.Options.Advisory := [eaf_German];
     ValidateBytes(Off, InvoiceBytes(TLandrixEInvoiceTargets.FacturX('1.10', epr_BasicWL), True), R);
     CheckEqualsStr('hint:LX-DE-01:warning', Findings(R), 'LX-DE-01 for XML: ' + Findings(R));
+    CheckEquals(Ord(evat_Format), Ord(R[0].VatRelevance), 'LX-DE-01: format');
+    CheckEquals(1, R.VatCount(evat_Format, eds_Warning), 'LX-DE-01: one format warning');
     ValidateBytes(Off, BuildHybridPdf('factur-x.xml', InvoiceBytes(TLandrixEInvoiceTargets.FacturX('1.10',
       epr_BasicWL), True), TLandrixEInvoiceTargets.FacturX('1.10', epr_BasicWL), True), R);
     Check(Pos('BR-HYBRID-DE-02', Findings(R)) > 0, 'BR-HYBRID-DE-02 for the PDF: ' + Findings(R));
+    for J := 0 to R.FindingCount - 1 do
+      if R[J].RuleID = 'BR-HYBRID-DE-02' then
+        CheckEquals(Ord(evat_Format), Ord(R[J].VatRelevance), 'BR-HYBRID-DE-02: format');
     Check(Pos('LX-DE-01', Findings(R)) = 0, 'no LX-DE-01 for the PDF: ' + Findings(R));
     Off.Options.Advisory := [];
     Expected[0] := ev_Incomplete;

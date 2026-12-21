@@ -14,12 +14,13 @@ business rule error only when it concerns a mandatory detail of sections 14(4) o
 
 | Class | Rules | Meaning |
 |---|---:|---|
+| `format` | 3 | the rule's condition itself means the document is no permitted e-invoice (decided per rule) |
 | `potential` | 427 | the finding can concern the mandatory VAT details named in column UStG |
 | `unrelated` | 1499 | no mandatory VAT detail found among the business terms the rule checks |
-| `unknown` | 16 | not classified (also every identifier not listed here, among them rules of the Peppol and Factur-X schematron the model check does not implement, also EN 16931 1.3.17 rules only Peppol has such as `UBL-SR-57`, and the Factur-X code and cardinality asserts `FX-SCH-A-...`) |
+| `unknown` | 13 | not classified (also every identifier not listed here, among them rules of the Peppol and Factur-X schematron the model check does not implement, also EN 16931 1.3.17 rules only Peppol has such as `UBL-SR-57`, and the Factur-X code and cardinality asserts `FX-SCH-A-...`) |
 
-Format errors (not well-formed, schema invalid, invoice not extractable from the PDF) are no class of this
-table: the validator marks them `format` from the step that failed.
+Technical format errors (not well-formed, schema invalid, invoice not extractable from the PDF) are no rule of
+this table: the validator marks them `format` from the step that failed.
 
 ## How a rule is classified
 
@@ -328,8 +329,8 @@ Rules of the family above are not repeated here.
 | BR-HYBRID-16 | unknown |  | Exactly one readable invoice XML. When the invoice cannot be extracted, the validator marks the finding as a format error; the other causes are not classified. |
 | BR-HYBRID-19 | unrelated |  | Other embedded files of the PDF. |
 | BR-HYBRID-20 | unrelated |  | Complementary representations next to the invoice. |
-| BR-HYBRID-DE-01 | unknown |  | Profile MINIMUM in Germany: a question of the invoice form (see LX-DE-01), not decided here. |
-| BR-HYBRID-DE-02 | unknown |  | Profile BASIC WL in Germany, as BR-HYBRID-DE-01. |
+| BR-HYBRID-DE-01 | format |  | Profile MINIMUM between German parties, as LX-DE-01. |
+| BR-HYBRID-DE-02 | format |  | Profile BASIC WL between German parties, as LX-DE-01. |
 | BR-HYBRID-FR-01 | unrelated |  | XRechnung in a French Factur-X: a French rule. |
 | BR-IC-01 | potential | 14(4) Nr. 8 | names BT-102, BT-118, BT-151, BT-95 |
 | BR-IC-02 | potential | 14(4) Nr. 2; 14(4) Nr. 8; 14a(1) S. 3; 14a(3) S. 1, 2; 14a(7); 22c Nr. 1; 22c Nr. 3 | names BT-151, BT-31, BT-48, BT-63 |
@@ -551,7 +552,7 @@ Rules of the family above are not repeated here.
 | LX-CC-10 | potential | 14(4) Nr. 6 | BT-72: A delivery date per line is a time of supply (Nr. 6). |
 | LX-CC-11 | unknown |  | Sub line structure the target cannot carry: what is lost of the lines is not classified. |
 | LX-CC-12 | potential | 14(4) Nr. 7 | BT-131: Amount of a GROUP line against its sub lines (Factur-X EXTENDED), the same check as BR-FXEXT-08. |
-| LX-DE-01 | unknown |  | Profile MINIMUM or BASIC WL between German parties: the BMF letter of 15.10.2025 does not count it as an e-invoice. That is a question of the invoice form, not of a single VAT detail; this file does not decide it. |
+| LX-DE-01 | format |  | Profile MINIMUM or BASIC WL between German parties: the BMF letter of 15.10.2025 does not count it as an e-invoice, so the document is no permitted e-invoice, as with a format error (owner decision 21.12.2026). The finding rests on the profile and the countries, not on a message text. |
 | LX-ID-01 | unknown |  | Control characters in an identifier: which identifier is concerned depends on the field. |
 | LX-ID-02 | unknown |  | As LX-ID-01. |
 | LX-ID-03 | unknown |  | As LX-ID-01, any text field. |

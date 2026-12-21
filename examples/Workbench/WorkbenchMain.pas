@@ -272,6 +272,11 @@ const
     'read', 'KoSIT', 'model check', 'PDF embedding', 'PDF metadata', 'PDF/A', 'advisory');
   PartDE: array[TLandrixEInvoiceValidationPart] of string = (
     'Lesen', 'KoSIT', 'Modellpr#ufung', 'PDF-Einbettung', 'PDF-Metadaten', 'PDF/A', 'Hinweispr#ufungen');
+  VatEN: array[TLandrixEInvoiceVatRelevance] of string = ('', 'no permitted e-invoice format',
+    'may concern a mandatory VAT detail', 'no mandatory VAT detail found', 'VAT relevance not classified');
+  VatDE: array[TLandrixEInvoiceVatRelevance] of string = ('', 'kein zul#assiges E-Rechnungsformat',
+    'kann eine umsatzsteuerliche Pflichtangabe betreffen', 'kein Bezug zu einer Pflichtangabe festgestellt',
+    'umsatzsteuerlich nicht eingeordnet');
   StatusEN: array[TLandrixEInvoicePartStatus] of string = ('not run', 'passed', 'failed', 'incomplete');
   StatusDE: array[TLandrixEInvoicePartStatus] of string = (
     'nicht gelaufen', 'bestanden', 'nicht bestanden', 'unvollst#andig');
@@ -918,9 +923,11 @@ end;
 
 procedure TWorkbenchForm.ShowCheck;
 var
-  I: Integer;
+  I, N: Integer;
   P: TLandrixEInvoiceValidationPart;
   F: TLandrixEInvoiceFinding;
+  V: TLandrixEInvoiceVatRelevance;
+  Sev: TLandrixEInvoiceDiagnosticSeverity;
   S: string;
   Lines: TStringList;
 begin
@@ -939,6 +946,16 @@ begin
           T(StatusEN[FValidation.Status[P]], StatusDE[FValidation.Status[P]]));
     Lines.Add('');
     Lines.Add(IntToStr(FValidation.FindingCount) + T(' finding(s)', ' Befund(e)'));
+    { VAT relevance per class (docs/vat-relevance.md), a reading aid, no
+      tax advice }
+    for V := evat_Format to evat_Unknown do
+    begin
+      N := 0;
+      for Sev := Low(TLandrixEInvoiceDiagnosticSeverity) to High(TLandrixEInvoiceDiagnosticSeverity) do
+        Inc(N, FValidation.VatCount(V, Sev));
+      if N > 0 then
+        Lines.Add('  ' + IntToStr(N) + ' ' + T(VatEN[V], VatDE[V]));
+    end;
     for I := 0 to FValidation.FindingCount - 1 do
     begin
       F := FValidation.Findings[I];
@@ -963,6 +980,13 @@ begin
         S := S + ' ' + T('found', 'gefunden') + ' ' + UI(F.Found);
       if F.Calculation <> '' then
         S := S + ' [' + UI(F.Calculation) + ']';
+      if F.VatRelevance <> evat_None then
+      begin
+        S := S + ' {' + T(VatEN[F.VatRelevance], VatDE[F.VatRelevance]);
+        if F.VatReferences <> '' then
+          S := S + ': UStG ' + UI(F.VatReferences);
+        S := S + '}';
+      end;
       Lines.Add(S);
     end;
     mmCheck.Lines.Assign(Lines);

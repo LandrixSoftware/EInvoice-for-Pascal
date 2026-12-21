@@ -3,7 +3,7 @@
  "notes": [
   "Reviewed decisions for the VAT relevance of rule findings; gen-vat-relevance.py turns them into source/LandrixEInvoiceVatRelevance.pas and docs/vat-relevance.md.",
   "Order: an entry in 'rules' wins; then 'inherit'; then the first matching entry of 'families'; then the business terms the rule names (its text in the schematron rule files, the Terms of our rule tables) against the table (ustg-table.json) and 'addedTerms'. A rule that names a business term (BT) is judged by its BTs only; the groups (BG) it names are its context. A rule that names only groups is judged by them.",
-  "Classes: potential = the finding can concern a mandatory VAT detail of sections 14(4), 14(5), 14a, 22c UStG as KoSIT and FeRD map them; unrelated = no such detail found among the terms the rule checks; unknown = not classified. Format errors are no class of this file: the validator derives them from the step that failed (well-formedness, schema, extraction).",
+  "Classes: potential = the finding can concern a mandatory VAT detail of sections 14(4), 14(5), 14a, 22c UStG as KoSIT and FeRD map them; unrelated = no such detail found among the terms the rule checks; unknown = not classified. format = the rule's condition itself means the document is no permitted e-invoice (decided per rule, never from terms). Technical format errors are no class of this file: the validator derives them from the step that failed (well-formedness, schema, extraction).",
   "A 'rules' entry has either 'terms' (the business terms the rule really checks, judged like named terms) or 'class' (with 'refs' for potential), and always a 'reason'."
  ],
  "addedTerms": {
@@ -82,7 +82,7 @@
   "LX-CC-10": {"terms": ["BT-72"], "reason": "A delivery date per line is a time of supply (Nr. 6)."},
   "LX-CC-11": {"class": "unknown", "reason": "Sub line structure the target cannot carry: what is lost of the lines is not classified."},
   "LX-CC-12": {"terms": ["BT-131"], "reason": "Amount of a GROUP line against its sub lines (Factur-X EXTENDED), the same check as BR-FXEXT-08."},
-  "LX-DE-01": {"class": "unknown", "reason": "Profile MINIMUM or BASIC WL between German parties: the BMF letter of 15.10.2025 does not count it as an e-invoice. That is a question of the invoice form, not of a single VAT detail; this file does not decide it."},
+  "LX-DE-01": {"class": "format", "reason": "Profile MINIMUM or BASIC WL between German parties: the BMF letter of 15.10.2025 does not count it as an e-invoice, so the document is no permitted e-invoice, as with a format error (owner decision 21.12.2026). The finding rests on the profile and the countries, not on a message text."},
   "LX-ID-01": {"class": "unknown", "reason": "Control characters in an identifier: which identifier is concerned depends on the field."},
   "LX-ID-02": {"class": "unknown", "reason": "As LX-ID-01."},
   "LX-ID-03": {"class": "unknown", "reason": "As LX-ID-01, any text field."},
@@ -127,8 +127,8 @@
   "BR-HYBRID-16": {"class": "unknown", "reason": "Exactly one readable invoice XML. When the invoice cannot be extracted, the validator marks the finding as a format error; the other causes are not classified."},
   "BR-HYBRID-19": {"class": "unrelated", "reason": "Other embedded files of the PDF."},
   "BR-HYBRID-20": {"class": "unrelated", "reason": "Complementary representations next to the invoice."},
-  "BR-HYBRID-DE-01": {"class": "unknown", "reason": "Profile MINIMUM in Germany: a question of the invoice form (see LX-DE-01), not decided here."},
-  "BR-HYBRID-DE-02": {"class": "unknown", "reason": "Profile BASIC WL in Germany, as BR-HYBRID-DE-01."},
+  "BR-HYBRID-DE-01": {"class": "format", "reason": "Profile MINIMUM between German parties, as LX-DE-01."},
+  "BR-HYBRID-DE-02": {"class": "format", "reason": "Profile BASIC WL between German parties, as LX-DE-01."},
   "BR-HYBRID-FR-01": {"class": "unrelated", "reason": "XRechnung in a French Factur-X: a French rule."},
   "CII-DT-037": {"terms": ["BT-118", "BT-151", "BT-95", "BT-102"], "reason": "Tax type code VAT of every tax element."},
   "CII-SR-003": {"class": "unrelated", "reason": "Business process (BT-23)."},

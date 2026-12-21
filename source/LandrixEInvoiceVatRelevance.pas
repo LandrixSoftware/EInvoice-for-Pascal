@@ -24,14 +24,17 @@
   Which rule findings can concern a mandatory VAT detail (sections 14(4),
   14(5), 14a, 22c UStG) as KoSIT and FeRD map those details to EN 16931
   (table of 2025-07-25). 427 rules can concern one, 1499 concern none that was
-  found; every other identifier is not classified (among them rules of
+  found, 3 mean that the document is no permitted e-invoice (format);
+  every other identifier is not classified (among them rules of
   the Peppol and Factur-X schematron the model check does not implement
   (also EN 16931 1.3.17 rules only Peppol has, such as UBL-SR-57) and the
   Factur-X code and cardinality asserts FX-SCH-A-...). No tax advice.
   DE: Welche Regelbefunde eine umsatzsteuerliche Pflichtangabe (Paragraf
   14 Abs. 4, 14 Abs. 5, 14a, 22c UStG) betreffen koennen, wie KoSIT und
   FeRD diese Angaben EN 16931 zuordnen (Tabelle vom 2025-07-25). 427 Regeln
-  koennen eine betreffen, bei 1499 wurde kein Bezug festgestellt; jede
+  koennen eine betreffen, bei 1499 wurde kein Bezug festgestellt, 3
+  bedeuten, dass das Dokument keine zulaessige E-Rechnung ist (Format);
+  jede
   andere Kennung ist nicht eingeordnet (darunter Schematron-Regeln von
   Peppol und Factur-X, die die Modellpruefung nicht umsetzt (auch Regeln
   von EN 16931 1.3.17, die nur Peppol hat, etwa UBL-SR-57), und die
@@ -54,10 +57,13 @@ uses
 
 type
   { The class of a rule: not classified, can concern a mandatory VAT
-    detail, no such detail found.
+    detail, no such detail found, its condition means the document is no
+    permitted e-invoice (format).
     DE: Die Einordnung einer Regel: nicht eingeordnet, kann eine
-    umsatzsteuerliche Pflichtangabe betreffen, kein Bezug festgestellt. }
-  TLandrixEInvoiceVatRuleClass = (evrc_Unknown, evrc_Potential, evrc_Unrelated);
+    umsatzsteuerliche Pflichtangabe betreffen, kein Bezug festgestellt,
+    ihre Bedingung bedeutet, dass das Dokument keine zulaessige
+    E-Rechnung ist (Format). }
+  TLandrixEInvoiceVatRuleClass = (evrc_Unknown, evrc_Potential, evrc_Unrelated, evrc_Format);
 
 const
   { Version of the mapping (date of the reviewed decisions).
@@ -129,7 +135,7 @@ const
     '14(4) Nr. 2; 14a(1) S. 1; 14a(5) S. 1'
   );
 
-  Rules: array[0..1925] of TVatRule = (
+  Rules: array[0..1928] of TVatRule = (
     (ID: 'BR-01'; RuleClass: evrc_Unrelated; Refs: 0),
     (ID: 'BR-02'; RuleClass: evrc_Potential; Refs: 1),
     (ID: 'BR-03'; RuleClass: evrc_Potential; Refs: 2),
@@ -405,6 +411,8 @@ const
     (ID: 'BR-HYBRID-15'; RuleClass: evrc_Unrelated; Refs: 0),
     (ID: 'BR-HYBRID-19'; RuleClass: evrc_Unrelated; Refs: 0),
     (ID: 'BR-HYBRID-20'; RuleClass: evrc_Unrelated; Refs: 0),
+    (ID: 'BR-HYBRID-DE-01'; RuleClass: evrc_Format; Refs: 0),
+    (ID: 'BR-HYBRID-DE-02'; RuleClass: evrc_Format; Refs: 0),
     (ID: 'BR-HYBRID-FR-01'; RuleClass: evrc_Unrelated; Refs: 0),
     (ID: 'BR-IC-01'; RuleClass: evrc_Potential; Refs: 12),
     (ID: 'BR-IC-02'; RuleClass: evrc_Potential; Refs: 29),
@@ -1146,6 +1154,7 @@ const
     (ID: 'LX-CC-09'; RuleClass: evrc_Unrelated; Refs: 0),
     (ID: 'LX-CC-10'; RuleClass: evrc_Potential; Refs: 27),
     (ID: 'LX-CC-12'; RuleClass: evrc_Potential; Refs: 6),
+    (ID: 'LX-DE-01'; RuleClass: evrc_Format; Refs: 0),
     (ID: 'LX-ID-06'; RuleClass: evrc_Unrelated; Refs: 0),
     (ID: 'LX-ID-07'; RuleClass: evrc_Potential; Refs: 10),
     (ID: 'LX-ID-08'; RuleClass: evrc_Potential; Refs: 10),
