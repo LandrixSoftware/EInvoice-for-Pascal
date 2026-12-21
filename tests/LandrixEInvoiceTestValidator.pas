@@ -70,6 +70,7 @@ uses
   LandrixEInvoicePdfObjects,
   LandrixEInvoicePdfCheck,
   LandrixEInvoiceAdvisory,
+  LandrixEInvoiceVatRelevance,
   LandrixEInvoiceTestFramework,
   LandrixEInvoiceTestCheck,
   LandrixEInvoiceTestPdf,
@@ -1786,7 +1787,8 @@ begin
     CheckValidationReport(R, 'rule details');
     Xml := ReportUtf8(R, 'invoice.xml');
     Check(Pos(TLandrixXmlUtf8('rule="BR-CO-10" severity="error" predicted="true" terms="BT-106, BT-131" ' +
-      'expected="100.00" found="99.00" calculation="sum of the invoice line net amounts (BT-131) of 1 line">'), Xml) > 0,
+      'expected="100.00" found="99.00" calculation="sum of the invoice line net amounts (BT-131) of 1 line" ' +
+      'vatRelevance="potential" vatReferences="14(4) Nr. 7">'), Xml) > 0,
       'BR-CO-10 details in the XML report: ' + LandrixXmlUtf8ToString(Xml));
     Check(Pos(TLandrixXmlUtf8('<location>LineAmount</location>'), Xml) > 0, 'BR-CO-10 model path as location');
     Check(Pos(TLandrixXmlUtf8('<td class="loc">LineAmount (BT-106, BT-131)</td>'), HtmlUtf8(R, 'invoice.xml',
@@ -2052,7 +2054,7 @@ end;
 procedure TestReportSchema;
 var
   R: TLandrixEInvoiceDocumentValidation;
-  Xml, Doc2: TLandrixXmlUtf8;
+  Xml, Doc2, Vat: TLandrixXmlUtf8;
 begin
   R := TLandrixEInvoiceDocumentValidation.Create;
   try
@@ -2061,7 +2063,21 @@ begin
     R.Free;
   end;
   CheckEqualsStr('', ReportSchemaErrors(Xml), 'new result valid');
-  CheckEqualsStr('', ReportSchemaErrors(Mutated(Xml, '2" version="2.1"', '2" version="2.2" future="x"')),
+  { the VAT counters (2.2): three counts each; the class is an open
+    enumeration. The tests below work on the findings without them. }
+  Vat := ' vatMapping="' + LandrixEInvoiceVatMappingVersion + '" vatFormat="0 0 0" vatPotential="0 0 0" ' +
+    'vatUnrelated="0 0 0" vatUnknown="0 0 0"/>';
+  Check(ReportSchemaErrors(Mutated(Xml, 'vatFormat="0 0 0"', 'vatFormat="0 0"')) <> '', 'two VAT counts invalid');
+  Check(ReportSchemaErrors(Mutated(Xml, 'vatFormat="0 0 0"', 'vatFormat="0 x 0"')) <> '', 'VAT count x invalid');
+  CheckEqualsStr('', ReportSchemaErrors(Mutated(Xml, Vat, '/>')), 'findings without VAT counters valid');
+  Xml := Mutated(Xml, Vat, '/>');
+  CheckEqualsStr('', ReportSchemaErrors(Mutated(Xml, '<findings errors="0" warnings="0" infos="0" predicted="0" advisory="0"/>',
+    '<findings errors="1" warnings="0" infos="0" predicted="0" advisory="0"><finding part="kosit" severity="error" ' +
+    'vatRelevance="legal" vatReferences="x"><text>t</text></finding></findings>')), 'unknown VAT relevance valid');
+  Check(ReportSchemaErrors(Mutated(Xml, '<findings errors="0" warnings="0" infos="0" predicted="0" advisory="0"/>',
+    '<findings errors="1" warnings="0" infos="0" predicted="0" advisory="0"><finding part="kosit" severity="error" ' +
+    'vatRelevance=""><text>t</text></finding></findings>')) <> '', 'empty VAT relevance invalid');
+  CheckEqualsStr('', ReportSchemaErrors(Mutated(Xml, '2" version="2.2"', '2" version="2.3" future="x"')),
     'minor version with a new attribute');
   CheckEqualsStr('', ReportSchemaErrors(Mutated(Xml, '</validationReport>',
     '<future xmlns="urn:example:future"/></validationReport>')), 'minor version with a new element');
@@ -2075,8 +2091,8 @@ begin
     'foreign element before the verdict invalid');
   Check(ReportSchemaErrors(Mutated(Xml, '<part name="kosit"', '<part name="read"')) <> '',
     'a part twice invalid');
-  Check(ReportSchemaErrors(Mutated(Xml, '2" version="2.1"', '2" version="3.0"')) <> '', 'major version 3 invalid');
-  Check(ReportSchemaErrors(Mutated(Xml, '2" version="2.1"', '2" version="1.1"')) <> '', 'version 1 invalid');
+  Check(ReportSchemaErrors(Mutated(Xml, '2" version="2.2"', '2" version="3.0"')) <> '', 'major version 3 invalid');
+  Check(ReportSchemaErrors(Mutated(Xml, '2" version="2.2"', '2" version="1.1"')) <> '', 'version 1 invalid');
   { the classifying enumerations are open, the others closed }
   CheckEqualsStr('', ReportSchemaErrors(Mutated(Xml, '<part name="kosit" status="notRun"/>',
     '<part name="kosit" status="notRun" configurationChoice="byDate" configurationKind="einvoiceX"/>')),
@@ -2128,7 +2144,7 @@ begin
     'two documents with recipients valid');
   Check(ReportSchemaErrors(Mutated(Xml, '</document>', '</document>' +
     Mutated(Doc2, '<recipient name="a" status="failed"/>', ''))) <> '', 'recipient of another document invalid');
-  Check(ReportSchemaErrors(Mutated(Xml, '2" version="2.1"', '2" version="2.01"')) <> '', 'version 2.01 invalid');
+  Check(ReportSchemaErrors(Mutated(Xml, '2" version="2.2"', '2" version="2.01"')) <> '', 'version 2.01 invalid');
   Check(ReportSchemaErrors(Mutated(Xml, '<verdict>incomplete</verdict>', '<verdict>maybe</verdict>')) <> '',
     'unknown verdict invalid');
   Check(ReportSchemaErrors(Mutated(Xml, '<part name="read" status="notRun"/>', '')) <> '',
@@ -2185,6 +2201,115 @@ end;
     {$ENDIF}
   {$ENDIF}
 {$ENDIF}
+
+{ The VAT relevance: anchors of the mapping (docs/vat-relevance.md) and
+  where the validator marks format errors. }
+procedure TestVatRelevance;
+
+  procedure CheckRule(const ARuleID: string; AClass: TLandrixEInvoiceVatRuleClass; const ARefs: string);
+  var
+    Refs: TLandrixEInvoiceString;
+  begin
+    CheckEquals(Ord(AClass), Ord(LandrixEInvoiceVatRuleClass(TLandrixEInvoiceString(ARuleID), Refs)),
+      ARuleID + ' class');
+    CheckEqualsStr(ARefs, string(Refs), ARuleID + ' references');
+  end;
+
+  function HasVat(R: TLandrixEInvoiceDocumentValidation; APart: TLandrixEInvoiceValidationPart;
+    ARelevance: TLandrixEInvoiceVatRelevance): Boolean;
+  var
+    I: Integer;
+  begin
+    Result := False;
+    for I := 0 to R.FindingCount - 1 do
+      if (R[I].Part = APart) and (R[I].VatRelevance = ARelevance) then
+        Result := True;
+  end;
+
+var
+  V: TLandrixEInvoiceValidator;
+  DV: TLandrixEInvoiceDocumentValidator;
+  R: TLandrixEInvoiceDocumentValidation;
+  I: Integer;
+begin
+  { the mapping: BT-10 is routing information (BMF letter of 15.10.2025,
+    Rn. 35a), BR-CO-25 asks for a due date or payment terms, the VAT
+    breakdown concerns Nr. 7 and Nr. 8 }
+  CheckRule('BR-DE-15', evrc_Unrelated, '');
+  CheckRule('BR-CO-25', evrc_Unrelated, '');
+  CheckRule('BR-CO-14', evrc_Potential, '14(4) Nr. 8');
+  CheckRule('BR-CO-17', evrc_Potential, '14(4) Nr. 7; 14(4) Nr. 8');
+  CheckRule('BR-S-09', evrc_Potential, '14(4) Nr. 7; 14(4) Nr. 8');
+  CheckRule('BR-DE-TMP-32', evrc_Potential, '14(4) Nr. 6');
+  CheckRule('BR-CO-16', evrc_Potential, '14(4) Nr. 7; 14(5) S. 2');
+  CheckRule('BR-02', evrc_Potential, '14(4) Nr. 4');
+  { IGIC and IPSI under their new names, the EXTENDED form of BR-xx-01 }
+  CheckRule('BR-IG-08', evrc_Potential, '14(4) Nr. 7; 14(4) Nr. 8');
+  CheckRule('BR-FXEXT-S-01', evrc_Potential, '14(4) Nr. 8');
+  { an element outside the core, the PDF container, unknown identifiers }
+  CheckRule('UBL-CR-001', evrc_Unrelated, '');
+  CheckRule('PDFA-6.1.2-1', evrc_Unrelated, '');
+  CheckRule('LX-PDF-11', evrc_Unrelated, '');
+  CheckRule('BR-HYBRID-16', evrc_Unknown, '');
+  CheckRule('cvc-datatype-valid.1.2.1', evrc_Unknown, '');
+  CheckRule('T-04', evrc_Unknown, '');
+  CheckRule('', evrc_Unknown, '');
+  CheckRule('PDFA-', evrc_Unknown, '');
+  V := NewValidator;
+  DV := NewDocumentValidator(V);
+  R := TLandrixEInvoiceDocumentValidation.Create;
+  try
+    { not well-formed and not schema-valid: format errors }
+    DV.ValidateFile(DataDir + 'doc-broken.xml', R);
+    CheckEqualsStr('kosit:generic-error:error', Findings(R), 'broken findings');
+    CheckEquals(Ord(evat_Format), Ord(R[0].VatRelevance), 'broken: format');
+    CheckEquals(1, R.VatCount(evat_Format, eds_Error), 'broken: one format error');
+    DV.ValidateFile(DataDir + 'doc-a-abc.xml', R);
+    Check(R.FindingCount > 0, 'abc findings');
+    for I := 0 to R.FindingCount - 1 do
+      if R[I].Step = efs_XmlSchema then
+        CheckEquals(Ord(evat_Format), Ord(R[I].VatRelevance), 'abc: schema error ' + IntToStr(I) + ' format');
+    CheckValidationReport(R, 'abc');
+    { a rule the mapping does not know; reading is no rule finding }
+    DV.ValidateFile(DataDir + 'doc-a-13.xml', R);
+    CheckEqualsStr('kosit:T-04:error read::error', Findings(R), 'doc-a-13 findings');
+    CheckEquals(Ord(evat_Unknown), Ord(R[0].VatRelevance), 'T-04 unknown');
+    CheckEquals(Ord(evat_None), Ord(R[1].VatRelevance), 'reading: no class');
+    CheckEquals(1, R.VatCount(evat_Unknown, eds_Error), 'doc-a-13: one unknown error');
+  finally
+    R.Free;
+    DV.Free;
+    V.Free;
+  end;
+  DV := TLandrixEInvoiceDocumentValidator.Create;
+  R := TLandrixEInvoiceDocumentValidation.Create;
+  try
+    { the predicted BR-DE-15 of an embedded invoice: unrelated }
+    ValidateBytes(DV, XRechnungPdf(False, True), R);
+    CheckEqualsStr('model:BR-DE-15:error:predicted', Findings(R), 'BR-DE-15 PDF findings');
+    CheckEquals(Ord(evat_Unrelated), Ord(R[0].VatRelevance), 'BR-DE-15 unrelated');
+    CheckEquals(1, R.VatCount(evat_Unrelated, eds_Error), 'BR-DE-15 counted without KoSIT');
+    { the invoice was extracted, the XMP is missing: no format error }
+    ValidateBytes(DV, XRechnungPdf(True, False), R);
+    CheckEqualsStr('xmp:LX-PDF-11:error pdfa:PDFA-6.6.2.1-1:error', Findings(R), 'no XMP findings');
+    Check(not HasVat(R, evp_PdfMetadata, evat_Format) and not HasVat(R, evp_PdfA, evat_Format), 'no XMP: no format');
+    CheckEquals(2, R.VatCount(evat_Unrelated, eds_Error), 'no XMP: two unrelated errors');
+    { an empty embedded invoice: nothing to extract, a format error }
+    ValidateBytes(DV, BuildHybridPdf('xrechnung.xml', '', TLandrixEInvoiceTargets.XRechnung('3.0', esy_CII), True), R);
+    Check(Pos('pdf:BR-HYBRID-16:error', Findings(R)) = 1, 'empty invoice findings: ' + Findings(R));
+    CheckEquals(Ord(evat_Format), Ord(R[0].VatRelevance), 'empty invoice: format');
+    CheckValidationReport(R, 'empty invoice');
+    { an embedded invoice that is not well-formed was extracted: BR-HYBRID-16
+      is not classified (reading reports it as well, without a class) }
+    ValidateBytes(DV, BuildHybridPdf('xrechnung.xml', '<a>'#10'<b></a>', TLandrixEInvoiceTargets.XRechnung('3.0',
+      esy_CII), True), R);
+    Check(Pos('pdf:BR-HYBRID-16:error', Findings(R)) = 1, 'broken invoice findings: ' + Findings(R));
+    CheckEquals(Ord(evat_Unknown), Ord(R[0].VatRelevance), 'broken invoice: BR-HYBRID-16 unknown');
+  finally
+    R.Free;
+    DV.Free;
+  end;
+end;
 
 { The advisory checks: a hint in the part evp_Advisory, counted apart; the
   verdict stays the same without them and when they stop, for each of the
@@ -2320,6 +2445,7 @@ begin
   RegisterTest('Validation.ReportSchema', TestReportSchema);
   RegisterTest('Validation.Html', TestDocumentHtml);
   RegisterTest('Validation.Advisory', TestDocumentAdvisory);
+  RegisterTest('Validation.VatRelevance', TestVatRelevance);
 end;
 
 procedure RegisterLast;

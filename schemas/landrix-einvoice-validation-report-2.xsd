@@ -23,7 +23,7 @@
     severity, part (and step, positionIn, source, syntax). A new value or a
     changed meaning is a new major version with a new namespace.
   - open, because they classify: standard, profile, hybridKind,
-    configurationChoice, configurationKind. The schema lists the values
+    configurationChoice, configurationKind, vatRelevance. The schema lists the values
     known to this version and accepts any other token; a consumer treats a
     value it does not know as "other". A new value is a minor version.
   Consumers ignore what they do not know.
@@ -41,6 +41,11 @@
   recipient is reserved for recipient profiles (not written yet).
 
   Version 2.1 adds finding/@withoutSchematron.
+
+  Version 2.2 adds the VAT relevance of the findings (docs/vat-relevance.md;
+  a reading aid, no tax advice): finding/@vatRelevance and
+  finding/@vatReferences, and the counters findings/@vatMapping,
+  @vatFormat, @vatPotential, @vatUnrelated and @vatUnknown.
 -->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
     xmlns:r="urn:landrix:einvoice:validation-report:2"
@@ -234,8 +239,28 @@
     <xs:attribute name="infos" type="xs:nonNegativeInteger" use="required"/>
     <xs:attribute name="predicted" type="xs:nonNegativeInteger" use="required"/>
     <xs:attribute name="advisory" type="xs:nonNegativeInteger" use="required"/>
+    <!-- 2.2: the version of the VAT mapping (docs/vat-relevance.md) and per
+         class the number of errors, warnings and infos. A predicted finding
+         is not counted when KoSIT reported a finding of the same rule; a
+         finding without class (no rule finding) is not counted. Counts, no
+         statement about the invoice. -->
+    <xs:attribute name="vatMapping" type="xs:string"/>
+    <xs:attribute name="vatFormat" type="r:VatCounts"/>
+    <xs:attribute name="vatPotential" type="r:VatCounts"/>
+    <xs:attribute name="vatUnrelated" type="r:VatCounts"/>
+    <xs:attribute name="vatUnknown" type="r:VatCounts"/>
     <xs:anyAttribute namespace="##any" processContents="lax"/>
   </xs:complexType>
+
+  <!-- errors, warnings and infos -->
+  <xs:simpleType name="VatCounts">
+    <xs:restriction>
+      <xs:simpleType>
+        <xs:list itemType="xs:nonNegativeInteger"/>
+      </xs:simpleType>
+      <xs:length value="3"/>
+    </xs:restriction>
+  </xs:simpleType>
 
   <!-- part: the part that reported it; a finding of a recipient profile has
        recipient instead (exactly one of the two; see the key findingSource). rule: KoSIT code or assert id,
@@ -250,7 +275,11 @@
        element path (reading, Factur-X code asserts), the model path of the
        rule check (e.g. InvoiceLines[0].LineAmount) or the place in the PDF.
        terms, expected, found, calculation: the business terms and the
-       details of the rule check (calculation is text that may change). -->
+       details of the rule check (calculation is text that may change).
+       vatRelevance (2.2): format, potential, unrelated or unknown (see
+       docs/vat-relevance.md); absent for a finding that is no rule finding.
+       vatReferences (2.2): for potential the sections of the UStG, separated
+       by "; ". -->
   <xs:complexType name="Finding">
     <xs:sequence>
       <xs:element name="location" type="xs:string" minOccurs="0"/>
@@ -271,6 +300,8 @@
     <xs:attribute name="expected" type="xs:string"/>
     <xs:attribute name="found" type="xs:string"/>
     <xs:attribute name="calculation" type="xs:string"/>
+    <xs:attribute name="vatRelevance" type="r:VatRelevance"/>
+    <xs:attribute name="vatReferences" type="xs:string"/>
     <xs:attribute name="sanitized" type="xs:boolean"/>
     <xs:anyAttribute namespace="##any" processContents="lax"/>
   </xs:complexType>
@@ -401,6 +432,19 @@
       <xs:enumeration value="en16931"/>
       <xs:enumeration value="extended"/>
       <xs:enumeration value="xrechnung"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="VatRelevance">
+    <xs:union memberTypes="r:KnownVatRelevance r:OtherToken"/>
+  </xs:simpleType>
+
+  <xs:simpleType name="KnownVatRelevance">
+    <xs:restriction base="xs:token">
+      <xs:enumeration value="format"/>
+      <xs:enumeration value="potential"/>
+      <xs:enumeration value="unrelated"/>
+      <xs:enumeration value="unknown"/>
     </xs:restriction>
   </xs:simpleType>
 

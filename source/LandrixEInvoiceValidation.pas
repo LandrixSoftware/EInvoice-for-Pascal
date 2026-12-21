@@ -154,6 +154,33 @@ type
     abgelehnt wie bei KoSIT ohne Szenario. }
   TLandrixEInvoiceConfigurationChoice = (ecc_None, ecc_Fixed, ecc_OnlyMatch, ecc_Precedence, ecc_NoMatch);
 
+  { The VAT relevance of a finding (docs/vat-relevance.md), a reading aid,
+    no tax advice. evat_None: not a rule finding (reading, a finding of the
+    validation itself, a KoSIT message without a rule: code generic-error,
+    such as an unreadable file, a parser limit or the note that the list
+    was cut). evat_Format: a format error, the invoice XML is not
+    well-formed or not schema-valid (KoSIT steps) or the PDF holds no
+    invoice that can be extracted. evat_Potential: the rule can concern a
+    mandatory VAT detail (sections 14(4), 14(5), 14a, 22c UStG) as KoSIT and
+    FeRD map those details. evat_Unrelated: no such detail found among the
+    business terms the rule checks. evat_Unknown: not classified; it does
+    not mean harmless.
+    DE: Die umsatzsteuerliche Einordnung eines Befunds
+    (docs/vat-relevance.md), eine Lesehilfe, keine Steuerberatung.
+    evat_None: kein Regelbefund (Lesen, ein Befund der Pruefung selbst,
+    eine KoSIT-Meldung ohne Regel: Code generic-error, etwa eine Datei,
+    die sich nicht lesen laesst, eine Parsergrenze oder der Hinweis, dass
+    die Liste gekuerzt wurde).
+    evat_Format: ein Formatfehler, die Rechnungs-XML ist nicht wohlgeformt
+    oder nicht schemagueltig (KoSIT-Schritte) oder das PDF enthaelt keine
+    Rechnung, die sich extrahieren laesst. evat_Potential: die Regel kann
+    eine umsatzsteuerliche Pflichtangabe betreffen (Paragraf 14 Abs. 4,
+    14 Abs. 5, 14a, 22c UStG), wie KoSIT und FeRD diese Angaben zuordnen.
+    evat_Unrelated: unter den Geschaeftsbegriffen, die die Regel prueft,
+    wurde keine solche Angabe festgestellt. evat_Unknown: nicht eingeordnet;
+    das heisst nicht harmlos. }
+  TLandrixEInvoiceVatRelevance = (evat_None, evat_Format, evat_Potential, evat_Unrelated, evat_Unknown);
+
   { One finding. RuleID: the KoSIT code (cvc-..., generic-error or the id
     of the assert or report), the rule identifier of the own rule check
     (e.g. BR-DE-15), for reading the kind of the diagnostic (e.g.
@@ -198,6 +225,8 @@ type
     FExpected: TLandrixEInvoiceString;
     FFound: TLandrixEInvoiceString;
     FCalculation: TLandrixEInvoiceString;
+    FVatRelevance: TLandrixEInvoiceVatRelevance;
+    FVatReferences: TLandrixEInvoiceString;
   public
     { The part that reported it. DE: Der Teil, der ihn gemeldet hat. }
     property Part: TLandrixEInvoiceValidationPart read FPart;
@@ -241,6 +270,15 @@ type
     property Expected: TLandrixEInvoiceString read FExpected;
     property Found: TLandrixEInvoiceString read FFound;
     property Calculation: TLandrixEInvoiceString read FCalculation;
+    { The VAT relevance (see TLandrixEInvoiceVatRelevance) and, for
+      evat_Potential, the sections of the UStG the rule can concern,
+      separated by '; ' (e.g. '14(4) Nr. 7; 14(4) Nr. 8'); '' otherwise.
+      DE: Die umsatzsteuerliche Einordnung (siehe
+      TLandrixEInvoiceVatRelevance) und, bei evat_Potential, die
+      Vorschriften des UStG, die die Regel betreffen kann, getrennt durch
+      '; ' (z. B. '14(4) Nr. 7; 14(4) Nr. 8'); sonst ''. }
+    property VatRelevance: TLandrixEInvoiceVatRelevance read FVatRelevance;
+    property VatReferences: TLandrixEInvoiceString read FVatReferences;
   end;
 
   { The result of a validation.
@@ -367,6 +405,20 @@ type
       dekodierte eingebettete Datei, bei XML derselbe wie DocumentSha256);
       '' wenn InvoiceXml nil ist. }
     function InvoiceSha256: TLandrixEInvoiceString;
+    { The number of findings of severity ASeverity with VAT relevance
+      ARelevance. A predicted finding of the rule check is not counted when
+      KoSIT reported a finding of the same rule (it predicts that finding);
+      one of a rule without schematron is. A count, no statement about the
+      invoice.
+      DE: Die Zahl der Befunde der Schwere ASeverity mit der
+      umsatzsteuerlichen Einordnung ARelevance. Ein vorhergesagter Befund
+      der Regelpruefung zaehlt nicht, wenn KoSIT einen Befund derselben
+      Regel gemeldet hat (er sagt diesen voraus); einer einer Regel ohne
+      Schematron zaehlt. Eine Zahl, keine Aussage ueber die Rechnung. }
+    function VatCount(ARelevance: TLandrixEInvoiceVatRelevance; ASeverity: TLandrixEInvoiceDiagnosticSeverity): Integer;
+    { True if finding AIndex counts for VatCount.
+      DE: True, wenn Befund AIndex fuer VatCount zaehlt. }
+    function VatCounted(AIndex: Integer): Boolean;
   end;
 
   { The options of a validation.
@@ -512,7 +564,8 @@ uses
   LandrixXmlSha256,
   LandrixEInvoiceSpecs,
   LandrixEInvoiceCheck,
-  LandrixEInvoicePdf;
+  LandrixEInvoicePdf,
+  LandrixEInvoiceVatRelevance;
 
 function SeverityOf(ALevel: TLandrixEInvoiceValidationLevel): TLandrixEInvoiceDiagnosticSeverity;
 begin
@@ -642,6 +695,59 @@ begin
   Result.FPredicted := (APart = evp_ModelCheck) and (ARuleID <> '');
   Result.FWithoutSchematron := Result.FPredicted and LandrixEInvoiceCheckRuleWithoutSchematron(ARuleID);
   Result.FStep := efs_None;
+  { a rule finding gets the class of its rule; the format errors are
+    marked by the caller; a KoSIT message with the code generic-error
+    names no rule
+    DE: ein Regelbefund bekommt die Einordnung seiner Regel; die
+    Formatfehler markiert der Aufrufer; eine KoSIT-Meldung mit dem Code
+    generic-error nennt keine Regel }
+  if (APart = evp_Read) or (ARuleID = '') or ((APart = evp_KoSIT) and (ARuleID = 'generic-error')) then
+    Result.FVatRelevance := evat_None
+  else
+    case LandrixEInvoiceVatRuleClass(ARuleID, Result.FVatReferences) of
+      evrc_Potential:
+        Result.FVatRelevance := evat_Potential;
+      evrc_Unrelated:
+        Result.FVatRelevance := evat_Unrelated;
+    else
+      Result.FVatRelevance := evat_Unknown;
+    end;
+end;
+
+{ Marks a finding as a format error.
+  DE: Markiert einen Befund als Formatfehler. }
+procedure MarkFormat(AFinding: TLandrixEInvoiceFinding);
+begin
+  AFinding.FVatRelevance := evat_Format;
+  AFinding.FVatReferences := '';
+end;
+
+function TLandrixEInvoiceDocumentValidation.VatCounted(AIndex: Integer): Boolean;
+var
+  F: TLandrixEInvoiceFinding;
+  I: Integer;
+begin
+  F := GetFinding(AIndex);
+  Result := F.FVatRelevance <> evat_None;
+  if not Result or not F.FPredicted or F.FWithoutSchematron then
+    Exit;
+  for I := 0 to GetFindingCount - 1 do
+    if (GetFinding(I).FPart = evp_KoSIT) and (GetFinding(I).FRuleID = F.FRuleID) then
+    begin
+      Result := False;
+      Exit;
+    end;
+end;
+
+function TLandrixEInvoiceDocumentValidation.VatCount(ARelevance: TLandrixEInvoiceVatRelevance;
+  ASeverity: TLandrixEInvoiceDiagnosticSeverity): Integer;
+var
+  I: Integer;
+begin
+  Result := 0;
+  for I := 0 to GetFindingCount - 1 do
+    if (GetFinding(I).FVatRelevance = ARelevance) and (GetFinding(I).FSeverity = ASeverity) and VatCounted(I) then
+      Inc(Result);
 end;
 
 { A finding from a diagnostic of the rule check or the PDF checker, with
@@ -915,6 +1021,7 @@ procedure TLandrixEInvoiceDocumentValidator.RunKosit(AConfiguration: TLandrixEIn
 var
   K: TLandrixEInvoiceValidationResult;
   M: TLandrixEInvoiceValidationMessage;
+  F: TLandrixEInvoiceFinding;
   I: Integer;
 begin
   K := TLandrixEInvoiceValidationResult.Create;
@@ -928,8 +1035,16 @@ begin
       M := K[I];
       if M.Step = evs_Wellformedness then
         AWellFormed := False;
-      AResult.AddFinding(evp_KoSIT, M.Code, SeverityOf(M.EffectiveLevel), M.Location, M.Line, M.Column,
-        M.Text).FStep := StepOf(M.Step);
+      F := AResult.AddFinding(evp_KoSIT, M.Code, SeverityOf(M.EffectiveLevel), M.Location, M.Line, M.Column,
+        M.Text);
+      F.FStep := StepOf(M.Step);
+      { format errors: not well-formed, or an error of the XML schema
+        (cvc-...; not the note that the list was cut)
+        DE: Formatfehler: nicht wohlgeformt oder ein Fehler des XML-Schemas
+        (cvc-...; nicht der Hinweis, dass die Liste gekuerzt wurde) }
+      if ((M.Step = evs_Wellformedness) and M.NotWellFormed) or
+         ((M.Step = evs_XmlSchema) and (Copy(M.Code, 1, 4) = 'cvc-') and not M.Cut) then
+        MarkFormat(F);
     end;
     { KoSIT rejects without a message when no scenario is chosen (it
       chooses one when exactly one matches, whatever its name) }
@@ -1218,7 +1333,14 @@ begin
       if PdfFindingPart(D[I]) = Part then
         AResult.AddDiagnosticFinding(Part, D[I]);
   for J := 0 to AResult.FindingCount - First - 1 do
+  begin
     AResult.FFindings.Move(First + J, J);
+    { no invoice that can be extracted: a format error
+      DE: keine Rechnung, die sich extrahieren laesst: ein Formatfehler }
+    if Pdf.InvoiceNotFound and (Pdf.Invoice.Size = 0) and (AResult[J].RuleID = 'BR-HYBRID-16') and
+       (AResult[J].Severity = eds_Error) then
+      MarkFormat(AResult[J]);
+  end;
   Embedding := PartStatusOf(Pdf.Status[epl_Embedding]);
   { the profile and country rules need the facts of the invoice: without
     them level 2 is not complete }

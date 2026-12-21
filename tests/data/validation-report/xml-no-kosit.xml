@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<validationReport xmlns="urn:landrix:einvoice:validation-report:2" version="2.1">
+<validationReport xmlns="urn:landrix:einvoice:validation-report:2" version="2.2">
   <generator name="EInvoice-for-Pascal" version="@VERSION@"/>
   <document name="invoice.xml" source="xml" rootName="Invoice" syntax="ubl" customizationId="urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0" profileId="urn:fdc:peppol.eu:2017:poacc:billing:01:1.0" sha256="c8feb38178678543005dd9bc0295cb5874175830b28bf29fa64c3cf0dc523e2f">
     <specification standard="xrechnung" syntax="ubl" version="3.0" libraryRelease="3.0.2"/>
@@ -13,8 +13,8 @@
       <part name="pdfA" status="notRun"/>
       <part name="advisory" status="passed"/>
     </parts>
-    <findings errors="0" warnings="0" infos="0" predicted="1" advisory="0">
-      <finding part="modelCheck" rule="BR-DE-15" severity="error" predicted="true" terms="BT-10">
+    <findings errors="0" warnings="0" infos="0" predicted="1" advisory="0" vatMapping="2026-12-21" vatFormat="0 0 0" vatPotential="0 0 0" vatUnrelated="1 0 0" vatUnknown="0 0 0">
+      <finding part="modelCheck" rule="BR-DE-15" severity="error" predicted="true" terms="BT-10" vatRelevance="unrelated">
         <text>the buyer reference (BT-10) shall be provided</text>
       </finding>
     </findings>

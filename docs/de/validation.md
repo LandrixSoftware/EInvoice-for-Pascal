@@ -227,6 +227,35 @@ end.
   stattdessen die Bewertung seines Stylesheets, die nur bei Fehlern ablehnt (das Skript
   `tools/validate.ps1` des Repositorys nutzt diese Bewertung).
 
+### Umsatzsteuerliche Einordnung
+
+Jeder Regelbefund trägt `VatRelevance` und bei `evat_Potential` in `VatReferences` die Vorschriften
+des UStG, die er betreffen kann (z. B. `14(4) Nr. 7; 14(4) Nr. 8`). Das ist eine Lesehilfe zum
+deutschen Umsatzsteuerrecht und **keine Steuerberatung**. Das BMF-Schreiben vom 15. Oktober 2025
+(Rn. 6a, 35a) unterscheidet Formatfehler von Fehlern der Geschäftsregeln und zählt einen
+Geschäftsregelfehler nur, wenn er eine umsatzsteuerliche Pflichtangabe betrifft; KoSIT und FeRD
+ordnen diese Angaben den Geschäftsbegriffen der EN 16931 zu. Die Zuordnung jeder Regel steht in
+[VAT relevance of rule findings](../vat-relevance.md) (englisch).
+
+| `VatRelevance` | Bedeutung |
+|---|---|
+| `evat_Format` | die Rechnungs-XML ist nicht wohlgeformt oder nicht schemagültig (KoSIT-Schritte; nicht eine Datei, die sich nicht lesen lässt, zu groß ist oder eine Grenze des Parsers überschreitet), oder das PDF enthält keine Rechnung, die sich extrahieren lässt (BR-HYBRID-16: keine eingebettete Datei, keine ist eine Rechnung, der Strom lässt sich nicht dekodieren oder ist leer) |
+| `evat_Potential` | die Regel kann eine umsatzsteuerliche Pflichtangabe betreffen (§ 14 Abs. 4, 14 Abs. 5, 14a, 22c UStG) |
+| `evat_Unrelated` | unter den Geschäftsbegriffen, die die Regel prüft, wurde keine Pflichtangabe festgestellt |
+| `evat_Unknown` | nicht eingeordnet; das heißt nicht unbedenklich |
+| `evat_None` | kein Regelbefund (Lesen, ein Befund der Prüfung selbst, eine KoSIT-Meldung mit dem Code `generic-error`, die kein Formatfehler ist: eine Datei, die sich nicht lesen lässt, eine Parsergrenze, der Hinweis, dass die Liste gekürzt wurde) |
+
+`Res.VatCount(Relevance, Severity)` zählt sie; eine Vorhersage einer Regel, die KoSIT gemeldet hat,
+zählt nicht noch einmal. Alle Schweregrade werden gezählt, das Urteil ändert sich nicht, und es gibt
+keine Aussage über die Rechnung als Ganzes: Ob sie ordnungsgemäß ist, zum Vorsteuerabzug berechtigt
+oder angenommen werden muss, wird hier nicht entschieden. Ein falscher Steuersatz oder Betrag, der
+gegen keine Regel verstößt, wird nicht erkannt. Ohne KoSIT-Konfiguration bekommt ein XML-Dokument
+keine Formateinordnung (das Lesen unterscheidet einen Syntaxfehler nicht von anderen Ursachen);
+dasselbe gilt für ein PDF, dessen eingebettete Rechnungs-XML nicht wohlgeformt ist (sein Befund
+BR-HYBRID-16 bleibt `evat_Unknown`, den Formatfehler markiert der KoSIT-Schritt). Der
+XML-Bericht hat je Befund die Attribute `vatRelevance` und `vatReferences` und an `findings` die
+Zähler (siehe unten); der HTML-Bericht zeigt eine Spalte und den Hinweis auf die Grenzen.
+
 Berichte:
 
 ```pascal
@@ -249,15 +278,20 @@ finally
 end;
 ```
 
-Der XML-Bericht folgt `schemas/landrix-einvoice-validation-report-2.xsd` (Formatversion 2.1,
+Der XML-Bericht folgt `schemas/landrix-einvoice-validation-report-2.xsd` (Formatversion 2.2,
 Namespace `urn:landrix:einvoice:validation-report:2`). Unter dem Wurzelelement steht ein
 `document` mit Urteil, Teilen, PDF-Fakten und Befunden (das Schema erlaubt mehrere für einen
 späteren Bericht über mehrere Dokumente). Ein Befund hat seinen Pfad in `location` (XPath,
 Elementpfad, Modellpfad der Regelprüfung oder Ort im PDF) und die Einzelheiten der Regelprüfung in
 den Attributen `terms`, `expected`, `found` und `calculation`; `predicted` kennzeichnet einen Befund
-der Regelprüfung und `withoutSchematron` (neu in 2.1) einen, dessen Regel kein Schematron prüft. Urteil, Status, Schweregrad und Teil
-sind geschlossene Listen: ein neuer Wert ist eine neue Hauptversion. Standard, Profil, hybride Art
-sowie Wahl und Art der Konfiguration sind offen: einen unbekannten Wert als „sonstige“ behandeln.
+der Regelprüfung und `withoutSchematron` (neu in 2.1) einen, dessen Regel kein Schematron prüft. Neu
+in 2.2: je Befund `vatRelevance` (`format`, `potential`, `unrelated`, `unknown`; fehlt bei einem
+Befund, der kein Regelbefund ist) und `vatReferences`, an `findings` der Stand der Zuordnung
+`vatMapping` und je Klasse Fehler, Warnungen und Hinweise (`vatFormat="1 0 0"`, `vatPotential`,
+`vatUnrelated`, `vatUnknown`). Urteil, Status, Schweregrad und Teil
+sind geschlossene Listen: ein neuer Wert ist eine neue Hauptversion. Standard, Profil, hybride Art,
+Wahl und Art der Konfiguration sowie die umsatzsteuerliche Einordnung sind offen: einen unbekannten
+Wert als „sonstige“ behandeln.
 `document/@sha256` ist der SHA-256 der geprüften Bytes (die ganze Datei oder der Stream ab seiner
 Position), `pdf/@invoiceSha256` der der eingebetteten Rechnung, wie sie aus dem PDF dekodiert wurde
 (dieselben Werte: `DocumentSha256` und `InvoiceSha256` des Ergebnisses). Version 1

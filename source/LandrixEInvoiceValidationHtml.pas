@@ -87,7 +87,8 @@ uses
   SysUtils,
   LandrixEInvoiceDiagnostics,
   LandrixEInvoice,
-  LandrixEInvoicePdfCheck;
+  LandrixEInvoicePdfCheck,
+  LandrixEInvoiceVatRelevance;
 
 type
   TLabel = (lbTitle, lbVerdict, lbDocument, lbName, lbSource, lbRootName, lbSyntax, lbCustomizationId,
@@ -99,7 +100,7 @@ type
     lbPredictedCount, lbPredicted,
     lbPredictedNote, lbLine, lbColumn, lbInInvoice, lbInXmp, lbSanitizedNote, lbGenerator, lbExpected, lbFound,
     lbCalculation, lbAdvisoryCount, lbAdvisory, lbAdvisoryNote, lbFoundAlone, lbWithoutSchematron,
-    lbWithoutSchematronNote);
+    lbWithoutSchematronNote, lbVat, lbVatHeading, lbVatCounted, lbVatNote, lbVatMapping);
 
 const
   { HTML snippets, ASCII with character references; written as they are }
@@ -120,7 +121,15 @@ const
      'not counted with the errors, warnings and infos.', 'Found', 'specification, no schematron',
      'Specification, no schematron: a rule that the specification states but no schematron checks; KoSIT does ' +
      'not report it. Like a prediction it does not decide the verdict and is counted with the predictions, ' +
-     'not with the errors, warnings and infos.'),
+     'not with the errors, warnings and infos.',
+     'VAT', 'Notes on mandatory VAT details',
+     'Counted: the rule findings; a prediction of a rule that KoSIT reported is not counted again.',
+     'The classification helps to check invoices against the documented mapping of the rules to the mandatory ' +
+     'VAT details (sections 14(4), 14(5), 14a, 22c UStG, as KoSIT and FeRD map them to EN 16931). It does not ' +
+     'consider all facts and legal circumstances of the transaction. It makes no statement about whether the ' +
+     'invoice is correct, entitles to input tax deduction or must be accepted. A wrong rate or amount that ' +
+     'breaks no rule is not found; &#8220;not classified&#8221; does not mean harmless. The recipient still ' +
+     'has to check the invoice. No tax advice.', 'Mapping version'),
     ('Pr&#252;fbericht', 'Urteil', 'Dokument', 'Name', 'Herkunft', 'Wurzelelement', 'Syntax',
      'Spezifikationskennung (BT-24)', 'Gesch&#228;ftsprozess (BT-23)', 'Spezifikation', 'Stand der Bibliothek',
      'Nutzt die Extension', 'ja', 'nein', 'Teile', 'Teil', 'Status', 'Einzelheiten', 'Konfiguration', 'Szenario',
@@ -139,7 +148,18 @@ const
      'Spezifikation, ohne Schematron',
      'Spezifikation, ohne Schematron: eine Regel, die die Spezifikation nennt, die aber kein Schematron ' +
      'pr&#252;ft; KoSIT meldet sie nicht. Wie eine Vorhersage entscheidet sie nicht &#252;ber das Urteil ' +
-     'und z&#228;hlt zu den vorhergesagten Befunden, nicht zu Fehlern, Warnungen und Hinweisen.'));
+     'und z&#228;hlt zu den vorhergesagten Befunden, nicht zu Fehlern, Warnungen und Hinweisen.',
+     'USt', 'Hinweise zu umsatzsteuerlichen Pflichtangaben',
+     'Gez&#228;hlt: die Regelbefunde; eine Vorhersage einer Regel, die KoSIT gemeldet hat, z&#228;hlt nicht ' +
+     'noch einmal.',
+     'Die Einordnung unterst&#252;tzt die Pr&#252;fung von Rechnungen anhand der dokumentierten Zuordnung zu ' +
+     'den umsatzsteuerlichen Pflichtangaben (&#167; 14 Abs. 4, 14 Abs. 5, 14a, 22c UStG, wie KoSIT und FeRD ' +
+     'sie EN 16931 zuordnen). Sie ber&#252;cksichtigt nicht alle tats&#228;chlichen und rechtlichen ' +
+     'Umst&#228;nde des Gesch&#228;ftsvorfalls. Sie trifft keine Aussage &#252;ber die Ordnungsm&#228;&#223;igkeit ' +
+     'der Rechnung, die Berechtigung zum Vorsteuerabzug oder die Verpflichtung zur Annahme der Rechnung. Ein ' +
+     'falscher Steuersatz oder Betrag, der gegen keine Regel verst&#246;&#223;t, wird nicht erkannt; ' +
+     '&#8222;nicht eingeordnet&#8220; hei&#223;t nicht unbedenklich. Die Pr&#252;fung durch den ' +
+     'Rechnungsempf&#228;nger bleibt erforderlich. Keine Steuerberatung.', 'Stand der Zuordnung'));
 
   VerdictLabels: array[TLandrixEInvoiceReportLanguage, TLandrixEInvoiceVerdict] of AnsiString = (
     ('Accepted', 'Rejected', 'Incomplete'),
@@ -175,6 +195,14 @@ const
   SourceLabels: array[TLandrixEInvoiceReportLanguage, TLandrixEInvoiceSource] of AnsiString = (
     ('XML', 'PDF (hybrid invoice)'),
     ('XML', 'PDF (hybride Rechnung)'));
+  VatLabels: array[TLandrixEInvoiceReportLanguage, TLandrixEInvoiceVatRelevance] of AnsiString = (
+    ('', 'Format error', 'May concern a mandatory VAT detail', 'No mandatory VAT detail found',
+     'VAT relevance not classified'),
+    ('', 'Technischer Formatfehler', 'Kann eine umsatzsteuerliche Pflichtangabe betreffen',
+     'Kein Bezug zu einer umsatzsteuerlichen Pflichtangabe festgestellt',
+     'Umsatzsteuerliche Bedeutung nicht eingeordnet'));
+  VatClasses: array[TLandrixEInvoiceVatRelevance] of AnsiString = ('', 'format', 'potential', 'unrelated',
+    'unknown');
   HybridKindLabels: array[TLandrixEInvoiceReportLanguage, TLandrixEInvoicePdfHybridKind] of AnsiString = (
     ('no invoice found', 'Factur-X / ZUGFeRD 2.1 or later', 'XRechnung', 'ZUGFeRD 2.0', 'ZUGFeRD 1.0'),
     ('keine Rechnung gefunden', 'Factur-X / ZUGFeRD ab 2.1', 'XRechnung', 'ZUGFeRD 2.0', 'ZUGFeRD 1.0'));
@@ -207,6 +235,7 @@ const
     'tr.predicted td,tr.advisory td{font-style:italic;color:#4b5563}' +
     'td.text{white-space:pre-wrap}' +
     'td.loc{font-family:ui-monospace,Consolas,monospace;font-size:.9em;word-break:break-all}' +
+    'td.vat-format,td.vat-potential{font-weight:600}' +
     '.note,footer{color:#6b7280;font-size:.9em}' +
     'footer{margin-top:2em}' +
     '@media print{body{margin:0;max-width:none}.verdict{border:1px solid #888}}';
@@ -406,6 +435,45 @@ begin
   P.Raw('</table></section>'#10);
 end;
 
+{ The VAT counters and the note, when there is a rule finding.
+  DE: Die Zaehler der umsatzsteuerlichen Einordnung und der Hinweis, wenn
+  es einen Regelbefund gibt. }
+procedure WriteVat(P: TPage; AResult: TLandrixEInvoiceDocumentValidation);
+var
+  I: Integer;
+  Any: Boolean;
+  V: TLandrixEInvoiceVatRelevance;
+begin
+  Any := False;
+  for I := 0 to AResult.FindingCount - 1 do
+    if AResult[I].VatRelevance <> evat_None then
+      Any := True;
+  if not Any then
+    Exit;
+  P.Raw('<section><h2>');
+  P.Lbl(lbVatHeading);
+  P.Raw('</h2>'#10'<table class="vat"><tbody>'#10);
+  for V := evat_Format to evat_Unknown do
+  begin
+    P.Raw('<tr><th>');
+    P.Raw(VatLabels[P.Language, V]);
+    P.Raw('</th><td>');
+    P.Count(AResult.VatCount(V, eds_Error), lbError1, lbErrors);
+    P.Raw(', ');
+    P.Count(AResult.VatCount(V, eds_Warning), lbWarning1, lbWarnings);
+    P.Raw(', ');
+    P.Count(AResult.VatCount(V, eds_Info), lbInfo1, lbInfos);
+    P.Raw('</td></tr>'#10);
+  end;
+  P.Raw('</tbody></table>'#10'<p class="note">');
+  P.Lbl(lbVatCounted);
+  P.Raw('</p>'#10'<p class="note">');
+  P.Lbl(lbVatNote);
+  P.Raw(' ');
+  P.Lbl(lbVatMapping);
+  P.Raw(': ' + LandrixEInvoiceVatMappingVersion + '.</p></section>'#10);
+end;
+
 procedure WriteFindings(P: TPage; AResult: TLandrixEInvoiceDocumentValidation);
 var
   I, Predicted, Advisory, WithoutSchematron: Integer;
@@ -465,6 +533,8 @@ begin
   P.Lbl(lbLocation);
   P.Raw('</th><th>');
   P.Lbl(lbText);
+  P.Raw('</th><th>');
+  P.Lbl(lbVat);
   P.Raw('</th></tr></thead><tbody>'#10);
   for I := 0 to AResult.FindingCount - 1 do
   begin
@@ -564,6 +634,21 @@ begin
       P.Raw(': ');
       P.Text(F.Calculation);
     end;
+    { the VAT relevance; empty for a finding that is no rule finding
+      DE: die umsatzsteuerliche Einordnung; leer fuer einen Befund, der kein
+      Regelbefund ist }
+    if F.VatRelevance = evat_None then
+      P.Raw('</td><td>')
+    else
+    begin
+      P.Raw('</td><td class="vat-' + VatClasses[F.VatRelevance] + '">');
+      P.Raw(VatLabels[P.Language, F.VatRelevance]);
+      if F.VatReferences <> '' then
+      begin
+        P.Raw('<br/>UStG ');
+        P.Text(F.VatReferences);
+      end;
+    end;
     P.Raw('</td></tr>'#10);
   end;
   P.Raw('</tbody></table>'#10);
@@ -586,6 +671,7 @@ begin
     P.Raw('</p>'#10);
   end;
   P.Raw('</section>'#10);
+  WriteVat(P, AResult);
 end;
 
 { --- TLandrixEInvoiceValidationHtmlWriter -------------------------------- }

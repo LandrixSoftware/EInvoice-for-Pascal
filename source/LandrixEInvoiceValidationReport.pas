@@ -13,7 +13,7 @@
 }
 
 { Writes the result of a validation (LandrixEInvoiceValidation) as an XML
-  report of format version 2.1, namespace
+  report of format version 2.2, namespace
   urn:landrix:einvoice:validation-report:2, schema
   schemas/landrix-einvoice-validation-report-2.xsd: the document and below
   it the verdict, every part with its status, the PDF facts and the flat
@@ -23,7 +23,7 @@
   sanitized, so the report never fails
   because of the document it describes.
   DE: Schreibt das Ergebnis einer Pruefung (LandrixEInvoiceValidation) als
-  XML-Bericht im Format 2.1, Namespace
+  XML-Bericht im Format 2.2, Namespace
   urn:landrix:einvoice:validation-report:2, Schema
   schemas/landrix-einvoice-validation-report-2.xsd: das Dokument und
   darunter das Urteil, jeden Teil mit seinem Status, die PDF-Fakten und
@@ -86,11 +86,12 @@ uses
   LandrixEInvoiceDiagnostics,
   LandrixEInvoice,
   LandrixEInvoicePdfCheck,
-  LandrixEInvoiceReportHtml;
+  LandrixEInvoiceReportHtml,
+  LandrixEInvoiceVatRelevance;
 
 const
   ReportNamespace = 'urn:landrix:einvoice:validation-report:2';
-  ReportVersion = '2.1';
+  ReportVersion = '2.2';
   GeneratorName = 'EInvoice-for-Pascal';
 
   VerdictNames: array[TLandrixEInvoiceVerdict] of TLandrixXmlUtf8 = ('accepted', 'rejected', 'incomplete');
@@ -112,6 +113,10 @@ const
     'precedence', 'noMatch');
   KindNames: array[TLandrixEInvoiceConfigurationKind] of TLandrixXmlUtf8 = ('other', 'xrechnung', 'zugferd',
     'peppolBIS');
+  VatNames: array[TLandrixEInvoiceVatRelevance] of TLandrixXmlUtf8 = ('', 'format', 'potential', 'unrelated',
+    'unknown');
+  VatCountNames: array[TLandrixEInvoiceVatRelevance] of TLandrixXmlUtf8 = ('', 'vatFormat', 'vatPotential',
+    'vatUnrelated', 'vatUnknown');
 
 { An attribute with a value from outside (cleaned); omitted when empty. }
 procedure TextAttribute(W: TLandrixXmlWriter; const AName: TLandrixXmlUtf8; const AValue: TLandrixEInvoiceString;
@@ -241,6 +246,7 @@ var
   S: TLandrixEInvoiceDiagnosticSeverity;
   Location, Text: TLandrixEInvoiceString;
   Sanitized: Boolean;
+  V: TLandrixEInvoiceVatRelevance;
 begin
   for S := Low(TLandrixEInvoiceDiagnosticSeverity) to High(TLandrixEInvoiceDiagnosticSeverity) do
     Counts[S] := 0;
@@ -261,6 +267,14 @@ begin
   W.Attribute('infos', IntToStr(Counts[eds_Info]));
   W.Attribute('predicted', IntToStr(Predicted));
   W.Attribute('advisory', IntToStr(Advisory));
+  { the VAT relevance: mapping version and errors, warnings, infos per
+    class
+    DE: die umsatzsteuerliche Einordnung: Stand der Zuordnung und Fehler,
+    Warnungen, Hinweise je Klasse }
+  W.AttributeUtf8('vatMapping', LandrixEInvoiceVatMappingVersion);
+  for V := evat_Format to evat_Unknown do
+    W.Attribute(VatCountNames[V], IntToStr(AResult.VatCount(V, eds_Error)) + ' ' +
+      IntToStr(AResult.VatCount(V, eds_Warning)) + ' ' + IntToStr(AResult.VatCount(V, eds_Info)));
   for I := 0 to AResult.FindingCount - 1 do
   begin
     F := AResult[I];
@@ -296,6 +310,8 @@ begin
     TextAttribute(W, 'expected', F.Expected, Sanitized);
     TextAttribute(W, 'found', F.Found, Sanitized);
     TextAttribute(W, 'calculation', F.Calculation, Sanitized);
+    TokenAttribute(W, 'vatRelevance', VatNames[F.VatRelevance]);
+    TextAttribute(W, 'vatReferences', F.VatReferences, Sanitized);
     Location := LandrixEInvoiceReportSanitize(F.Location, Sanitized);
     Text := LandrixEInvoiceReportSanitize(F.Text, Sanitized);
     SanitizedAttribute(W, Sanitized);

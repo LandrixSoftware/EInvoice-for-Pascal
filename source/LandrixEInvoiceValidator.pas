@@ -123,6 +123,7 @@ type
     FText: TLandrixEInvoiceString;
     FFailedAssert: Boolean;
     FCut: Boolean;
+    FNotWellFormed: Boolean;
   public
     property Step: TLandrixEInvoiceValidationStep read FStep;
     { 1-based number of the Schematron step, 0 for the other steps.
@@ -153,6 +154,16 @@ type
       Schemafehler als aufgefuehrt, mehr Schematron-Ergebnisse als
       MaxSchematronResults); immer ein Fehler. }
     property Cut: Boolean read FCut;
+    { a well-formedness message that says the document is not well-formed
+      XML (syntax, character, encoding or namespace error); False for a
+      document that could not be read, is larger than 2 GB or exceeds a
+      limit of the parser.
+      DE: eine Wohlgeformtheitsmeldung, die sagt, dass das Dokument kein
+      wohlgeformtes XML ist (Syntax-, Zeichen-, Kodierungs- oder
+      Namensraumfehler); False fuer ein Dokument, das sich nicht lesen
+      liess, groesser als 2 GB ist oder eine Grenze des Parsers
+      ueberschreitet. }
+    property NotWellFormed: Boolean read FNotWellFormed;
   end;
 
   { One step of a run as the KoSIT report input lists it: well-formedness
@@ -1433,6 +1444,7 @@ begin
           Msg.FLine := E.Line;
           Msg.FColumn := E.Column;
           Msg.FText := TLandrixEInvoiceString(E.Message);
+          Msg.FNotWellFormed := E.Code in [xecInvalidUnicode, xecEncoding, xecSyntax, xecNamespace, xecInvalidChar];
           Exit;
         end;
         { a file that cannot be opened or read }

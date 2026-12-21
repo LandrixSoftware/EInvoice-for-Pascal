@@ -221,6 +221,32 @@ end.
   stylesheet instead, which rejects on errors only (the repository's `tools/validate.ps1` uses
   that assessment).
 
+### VAT relevance
+
+Each rule finding carries `VatRelevance` and, for `evat_Potential`, the sections of the UStG it can
+concern in `VatReferences` (e.g. `14(4) Nr. 7; 14(4) Nr. 8`). It is a reading aid for German VAT
+law and **no tax advice**. The BMF letter of 15 October 2025 (Rn. 6a, 35a) tells format errors from
+business rule errors and counts a business rule error only when it concerns a mandatory VAT detail;
+KoSIT and FeRD map those details to the business terms of EN 16931. The mapping of every rule is
+documented in [VAT relevance of rule findings](vat-relevance.md).
+
+| `VatRelevance` | Meaning |
+|---|---|
+| `evat_Format` | the invoice XML is not well-formed or not schema-valid (KoSIT steps; not a file that cannot be read, is too large or exceeds a parser limit), or the PDF holds no invoice that can be extracted (BR-HYBRID-16: no embedded file, none is an invoice, the stream cannot be decoded or is empty) |
+| `evat_Potential` | the rule can concern a mandatory VAT detail (sections 14(4), 14(5), 14a, 22c UStG) |
+| `evat_Unrelated` | no mandatory VAT detail found among the business terms the rule checks |
+| `evat_Unknown` | not classified; this does not mean harmless |
+| `evat_None` | no rule finding (reading, a finding of the validation itself, a KoSIT message with the code `generic-error` that is no format error: a file that cannot be read, a parser limit, the note that the list was cut) |
+
+`Res.VatCount(Relevance, Severity)` counts them; a prediction of a rule that KoSIT reported is not
+counted again. All severities are counted, the verdict does not change, and there is no statement
+about the invoice as a whole: whether it is correct, entitles to input tax deduction or must be
+accepted is not decided here. A wrong rate or amount that breaks no rule is not found. Without a
+KoSIT configuration an XML document gets no format class (reading does not tell a syntax error from
+other causes); the same holds for a PDF whose embedded invoice XML is not well-formed (its BR-HYBRID-16
+finding stays `evat_Unknown`, the KoSIT step marks the format error). The XML report has the attributes `vatRelevance` and `vatReferences` per finding and
+the counters on `findings` (see below); the HTML report shows a column and the note on the limits.
+
 Reports:
 
 ```pascal
@@ -243,15 +269,19 @@ finally
 end;
 ```
 
-The XML report follows `schemas/landrix-einvoice-validation-report-2.xsd` (format version 2.1,
+The XML report follows `schemas/landrix-einvoice-validation-report-2.xsd` (format version 2.2,
 namespace `urn:landrix:einvoice:validation-report:2`). Below the root element is one `document`
 with the verdict, the parts, the PDF facts and the findings (the schema allows several for a later
 report on several documents). A finding has its path in `location` (XPath, element path, model path
 of the rule check or place in the PDF) and the details of the rule check in the attributes `terms`,
 `expected`, `found` and `calculation`; `predicted` marks a finding of the rule check and
-`withoutSchematron` (new in 2.1) one whose rule no schematron checks. Verdict, status, severity and part are closed lists: a new
-value is a new major version. Standard, profile, hybrid kind and the configuration choice and kind
-are open: treat a value you do not know as "other". `document/@sha256` is the SHA-256 of the bytes
+`withoutSchematron` (new in 2.1) one whose rule no schematron checks. New in 2.2: `vatRelevance`
+(`format`, `potential`, `unrelated`, `unknown`; absent for a finding that is no rule finding) and
+`vatReferences` per finding, and on `findings` the mapping version `vatMapping` and per class the
+errors, warnings and infos (`vatFormat="1 0 0"`, `vatPotential`, `vatUnrelated`, `vatUnknown`).
+Verdict, status, severity and part are closed lists: a new
+value is a new major version. Standard, profile, hybrid kind, the configuration choice and kind and
+the VAT relevance are open: treat a value you do not know as "other". `document/@sha256` is the SHA-256 of the bytes
 that were validated (the whole file, or the stream from its position), `pdf/@invoiceSha256` that of
 the embedded invoice as decoded from the PDF (the same values: `DocumentSha256` and `InvoiceSha256`
 of the result). Version 1 (`schemas/landrix-einvoice-validation-report-1.xsd`) is no longer written.

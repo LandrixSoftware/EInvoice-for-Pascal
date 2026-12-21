@@ -71,6 +71,7 @@ uses
   LandrixEInvoice,
   LandrixEInvoiceValidationReport,
   LandrixEInvoiceValidationHtml,
+  LandrixEInvoiceVatRelevance,
   LandrixEInvoiceTestFramework;
 
 const
@@ -94,6 +95,9 @@ const
   StatusTokens: array[TLandrixEInvoicePartStatus] of string = ('notRun', 'passed', 'failed', 'incomplete');
   SeverityTokens: array[TLandrixEInvoiceDiagnosticSeverity] of string = ('info', 'warning', 'error');
   StepTokens: array[TLandrixEInvoiceFindingStep] of string = ('', 'wellformedness', 'xmlSchema', 'schematron');
+  VatTokens: array[TLandrixEInvoiceVatRelevance] of string = ('', 'format', 'potential', 'unrelated', 'unknown');
+  VatCountAttrs: array[TLandrixEInvoiceVatRelevance] of TLandrixXmlUtf8 = ('', 'vatFormat', 'vatPotential',
+    'vatUnrelated', 'vatUnknown');
   SourceTokens: array[TLandrixEInvoiceSource] of string = ('xml', 'pdf');
 
 var
@@ -172,6 +176,41 @@ begin
     Result := '';
 end;
 
+{ The VAT counters of the report, counted here again: a rule finding
+  counts unless it is a prediction of a rule KoSIT reported. }
+procedure CheckVatCounts(N: TLandrixXmlNode; AResult: TLandrixEInvoiceDocumentValidation; const AName: string);
+var
+  Counts: array[TLandrixEInvoiceVatRelevance, TLandrixEInvoiceDiagnosticSeverity] of Integer;
+  V: TLandrixEInvoiceVatRelevance;
+  S: TLandrixEInvoiceDiagnosticSeverity;
+  I, J: Integer;
+  Counted: Boolean;
+begin
+  for V := Low(TLandrixEInvoiceVatRelevance) to High(TLandrixEInvoiceVatRelevance) do
+    for S := Low(TLandrixEInvoiceDiagnosticSeverity) to High(TLandrixEInvoiceDiagnosticSeverity) do
+      Counts[V, S] := 0;
+  for I := 0 to AResult.FindingCount - 1 do
+  begin
+    Counted := AResult[I].VatRelevance <> evat_None;
+    if Counted and AResult[I].Predicted and not AResult[I].WithoutSchematron then
+      for J := 0 to AResult.FindingCount - 1 do
+        if (AResult[J].Part = evp_KoSIT) and (AResult[J].RuleID = AResult[I].RuleID) then
+          Counted := False;
+    Check(Counted = AResult.VatCounted(I), AName + ': VAT counted ' + IntToStr(I));
+    if Counted then
+      Inc(Counts[AResult[I].VatRelevance, AResult[I].Severity]);
+  end;
+  CheckEqualsStr(LandrixEInvoiceVatMappingVersion, Attr(N, 'vatMapping'), AName + ': VAT mapping');
+  for V := evat_Format to evat_Unknown do
+  begin
+    CheckEqualsStr(IntToStr(Counts[V, eds_Error]) + ' ' + IntToStr(Counts[V, eds_Warning]) + ' ' +
+      IntToStr(Counts[V, eds_Info]), Attr(N, VatCountAttrs[V]),
+      AName + ': VAT counts ' + VatTokens[V]);
+    for S := Low(TLandrixEInvoiceDiagnosticSeverity) to High(TLandrixEInvoiceDiagnosticSeverity) do
+      CheckEquals(Counts[V, S], AResult.VatCount(V, S), AName + ': VatCount ' + VatTokens[V]);
+  end;
+end;
+
 procedure CheckFindings(N: TLandrixXmlNode; AResult: TLandrixEInvoiceDocumentValidation; const AName: string);
 var
   F: TLandrixXmlNode;
@@ -225,7 +264,19 @@ begin
         Check(AttrW(F, 'expected') = Finding.Expected, What + ' expected');
         Check(AttrW(F, 'found') = Finding.Found, What + ' found');
         Check(AttrW(F, 'calculation') = Finding.Calculation, What + ' calculation');
+        Check(AttrW(F, 'vatReferences') = Finding.VatReferences, What + ' VAT references');
       end;
+      CheckEqualsStr(VatTokens[Finding.VatRelevance], Attr(F, 'vatRelevance'), What + ' VAT relevance');
+      { a rule finding has a class; format only from the KoSIT steps
+        well-formedness and XML schema or BR-HYBRID-16; references only
+        for potential }
+      Check((Finding.VatRelevance = evat_None) = ((Finding.Part = evp_Read) or (Finding.RuleID = '') or
+        ((Finding.Part = evp_KoSIT) and (Finding.RuleID = 'generic-error') and
+         (Finding.VatRelevance <> evat_Format))),
+        What + ' VAT relevance of a rule finding');
+      Check((Finding.VatRelevance <> evat_Format) or (Finding.Step in [efs_Wellformedness, efs_XmlSchema]) or
+        (Finding.RuleID = 'BR-HYBRID-16'), What + ' VAT format');
+      Check((Finding.VatReferences <> '') = (Finding.VatRelevance = evat_Potential), What + ' VAT references');
     end;
     Inc(I);
     F := F.NextSiblingElement;
@@ -236,6 +287,7 @@ begin
   CheckEqualsStr(IntToStr(Counts[eds_Info]), Attr(N, 'infos'), AName + ': infos');
   CheckEqualsStr(IntToStr(Predicted), Attr(N, 'predicted'), AName + ': predicted');
   CheckEqualsStr(IntToStr(Advisory), Attr(N, 'advisory'), AName + ': advisory');
+  CheckVatCounts(N, AResult, AName);
 end;
 
 function HtmlUtf8(AResult: TLandrixEInvoiceDocumentValidation; const ADocumentName: TLandrixEInvoiceString;
@@ -364,6 +416,11 @@ begin
         Check((Finding.Part = evp_Advisory) = (Attr(Row, 'class') = 'advisory'), What + ': advisory ' + IntToStr(I));
         CheckEqualsStr(SeverityClassTokens[Finding.Severity], Attr(NthChild(Row, 'td', 1), 'class'),
           What + ': severity ' + IntToStr(I));
+        if Finding.VatRelevance = evat_None then
+          CheckEqualsStr('', Attr(NthChild(Row, 'td', 6), 'class'), What + ': no VAT class ' + IntToStr(I))
+        else
+          CheckEqualsStr('vat-' + VatTokens[Finding.VatRelevance], Attr(NthChild(Row, 'td', 6), 'class'),
+            What + ': VAT class ' + IntToStr(I));
         if not Sanitized then
         begin
           Cell := NthChild(Row, 'td', 2);
@@ -410,7 +467,7 @@ begin
     Doc.LoadFromUtf8(Xml);
     Root := Doc.Root;
     CheckEqualsStr(ReportNs, Root.NamespaceUri, AName + ': report namespace');
-    CheckEqualsStr('2.1', Attr(Root, 'version'), AName + ': report version');
+    CheckEqualsStr('2.2', Attr(Root, 'version'), AName + ': report version');
     Document := ChildElement(Root, 'document');
     Check((Document <> nil) and (Attr(Document, 'source') = SourceTokens[AResult.Info.Source]),
       AName + ': report source');

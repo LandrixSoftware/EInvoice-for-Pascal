@@ -205,6 +205,19 @@ type
       konnte (der Status ist dann unvollstaendig, ausser sie fand einen
       Fehler). }
     MetadataIncomplete: Boolean;
+    { Set by level 2: True if the PDF was read but holds no invoice that
+      can be extracted (BR-HYBRID-16): no embedded files, none is an invoice
+      XML, the invoice has no embedded file stream, its stream cannot be
+      decoded (a reached limit excluded) or is empty. False for a PDF that
+      cannot be read (LX-PDF-01) and for ZUGFeRD 1.0/2.0.
+      DE: Von Ebene 2 gesetzt: True, wenn das PDF gelesen wurde, aber keine
+      Rechnung enthaelt, die sich extrahieren laesst (BR-HYBRID-16): keine
+      eingebetteten Dateien, keine ist eine Rechnungs-XML, die Rechnung hat
+      keinen eingebetteten Dateistrom, ihr Strom laesst sich nicht
+      dekodieren (ausser an einer erreichten Grenze) oder ist leer. False
+      fuer ein PDF, das sich nicht lesen laesst (LX-PDF-01), und fuer
+      ZUGFeRD 1.0/2.0. }
+    InvoiceNotFound: Boolean;
     { Version from the header (e.g. 1.7) and /Version of the catalog ('' if
       absent).
       DE: Version aus dem Kopf (z. B. 1.7) und /Version des Katalogs ('',
@@ -483,6 +496,7 @@ begin
   InvoicePath := '';
   FactsChecked := False;
   MetadataIncomplete := False;
+  InvoiceNotFound := False;
   InvoiceFacts.Target.Standard := est_None;
   InvoiceFacts.Target.Syntax := esy_None;
   InvoiceFacts.Target.Profile := epr_None;
@@ -1404,7 +1418,10 @@ begin
         '; the table of the specification allows Data, Source or Alternative');
   end;
   if F.Stream = nil then
-    Add(RuleOnePrimary, eds_Error, Path + '/EF', 'The file specification has no embedded file stream (/EF /F)')
+  begin
+    FResult.InvoiceNotFound := True;
+    Add(RuleOnePrimary, eds_Error, Path + '/EF', 'The file specification has no embedded file stream (/EF /F)');
+  end
   else
   begin
     if not F.HasEmbeddedF then
@@ -1446,8 +1463,11 @@ begin
   begin
     { a reached limit is noted already }
     if Copy(FDecodeErrors[AIndex], 1, 12) <> 'not decoded:' then
+    begin
+      FResult.InvoiceNotFound := True;
       Add(RuleOnePrimary, eds_Error, APath, 'The embedded invoice cannot be decoded: ' +
         ToText(FDecodeErrors[AIndex]));
+    end;
     Exit;
   end;
   Source := AIndex;
@@ -1479,6 +1499,7 @@ begin
   Where := AName + ':';
   if Length(AData) = 0 then
   begin
+    FResult.InvoiceNotFound := True;
     Add(RuleOnePrimary, eds_Error, APath, 'The embedded invoice is empty');
     Exit;
   end;
@@ -1614,6 +1635,7 @@ begin
   CheckNameTree;
   if Invoice < 0 then
   begin
+    FResult.InvoiceNotFound := True;
     if FSpecs.Count = 0 then
       Add(RuleOnePrimary, eds_Error, '/Root', 'The PDF has no embedded files')
     else
