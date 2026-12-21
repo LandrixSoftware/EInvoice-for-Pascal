@@ -5662,6 +5662,17 @@ const
     CheckOutcome(Doc('(a) Tj', '/a 20 0 R', DA, AWidths, Std, AGlyph), par_6_2_11_5_1, AExpected, AMessage);
   end;
 
+  { the width of glyph description AGlyph with the stream entries ADict (a
+    filter) against the /Widths entry AWidths }
+  procedure FW(const AGlyph, ADict, AWidths: AnsiString; AExpected: TLandrixEInvoicePdfARuleOutcome;
+    const AMessage: string);
+  begin
+    CheckOutcome(ContentPdf('BT /F1 12 Tf 10 10 Td (a) Tj ET', '', '', '/Font << /F1 10 0 R >>',
+      [ObjText(10, '<< /Type /Font /Subtype /Type3 /FontBBox [0 0 750 750] /FontMatrix ' + Std +
+      ' /CharProcs << /a 20 0 R >> /Encoding ' + DA + ' /FirstChar 97 /LastChar 97 /Widths ' + AWidths +
+      ' /Resources << >> >>'), StreamObj(20, AGlyph, ADict)]), par_6_2_11_5_1, AExpected, AMessage);
+  end;
+
   { presence of the glyph of (a) with the encoding AEnc and the entries AProcs }
   procedure P(const AProcs, AEnc: AnsiString; AExpected: TLandrixEInvoicePdfARuleOutcome; const AMessage: string);
   begin
@@ -5697,6 +5708,18 @@ begin
   CheckOutcome(Doc('(a) Tj', '/a 20 0 R', DA, '[501.5]', '[0.002 0 0 0.002 0 0]', '500 0 d0'), par_6_2_11_5_1,
     pro_Failed, 'the tolerance does not scale with the font matrix');
   W('1000 0 ] d0', '[0]', pro_Passed, 'a stray ] before d0 gives width 0');
+  { a filter without a decoder as the last filter gives no data, width 0;
+    before another filter it passes the bytes on }
+  FW('1000 0 d0', ' /Filter /DCTDecode', '[1000]', pro_Failed, 'a last DCTDecode gives width 0');
+  FW('1000 0 d0', ' /Filter /DCTDecode', '[0]', pro_Passed, 'a last DCTDecode, width 0');
+  FW('1000 0 d0', ' /Filter /FooDecode', '[0]', pro_Passed, 'an unknown last filter, width 0');
+  FW('31303030203020643020>', ' /Filter [/DCTDecode /ASCIIHexDecode]', '[1000]', pro_Passed,
+    'DCTDecode before ASCIIHexDecode passes the bytes on');
+  FW('31303030203020643020>', ' /Filter [/ASCIIHexDecode /DCTDecode]', '[0]', pro_Passed,
+    'DCTDecode after ASCIIHexDecode gives width 0');
+  FW('1000 0 d0', ' /Filter /Crypt', '[1000]', pro_Passed, 'a Crypt filter without parameters');
+  FW('1000 0 d0', ' /Filter /Crypt /DecodeParms << /Name /X >>', '[0]', pro_Passed,
+    'a Crypt filter with another name gives width 0');
   CheckOutcome(Doc('(b) Tj', '/a 20 0 R', '<< /Differences [98 /a] >>', '[1000]', Std, D1), par_6_2_11_5_1,
     pro_Failed, 'a code outside /FirstChar to /LastChar has dictionary width 0');
   CheckOutcome(Doc('(b) Tj', '/a 20 0 R', '<< /Differences [98 /a] >>', '[0]' + FD + '1000 >>', Std, D1),
