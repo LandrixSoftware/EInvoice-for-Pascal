@@ -1188,12 +1188,12 @@ begin
     CheckStatus(R, evr_Failed, evr_NotRun, evr_NotRun, 'no invoice');
     CheckEqualsStr('read::error', Findings(R), 'no invoice findings');
     { bytes before %PDF-: still a PDF (LX-PDF-13), PDF/A 6.1.2-1 shown; the
-      offsets of the table now miss by the preamble, so the objects are
-      found by a scan (LX-PDF-02, incomplete) }
+      offsets of the table count from %PDF-, the reader shifts them (no
+      LX-PDF-02) }
     CheckEquals(Ord(ev_Incomplete), Ord(ValidateBytes(DV, 'MIME junk'#13#10 + XRechnungPdf(True, True), R)),
       'preamble verdict');
     Check(R.Pdf <> nil, 'preamble: PDF result');
-    CheckEqualsStr('pdf:LX-PDF-13:warning pdf:LX-PDF-02:warning pdfa:PDFA-6.1.2-1:error', Findings(R),
+    CheckEqualsStr('pdf:LX-PDF-13:warning pdfa:PDFA-6.1.2-1:error', Findings(R),
       'preamble findings');
     { the window: 1024 bytes before %PDF- still a PDF, 1025 not }
     ValidateBytes(DV, StringOfChar(AnsiChar('x'), 1024) + XRechnungPdf(True, True), R);

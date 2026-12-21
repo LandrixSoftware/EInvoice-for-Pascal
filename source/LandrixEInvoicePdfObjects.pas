@@ -404,6 +404,11 @@ type
     FInfoGone: Boolean;
     FIdFirst: TLandrixEInvoicePdfBytes;
     FHeaderPos: Integer;
+    { added to every offset of the xref chain: FHeaderPos when the offsets
+      count from %PDF- instead of the start of the file, else 0
+      DE: wird zu jedem Offset der xref-Kette addiert: FHeaderPos, wenn die
+      Offsets ab %PDF- statt ab Dateianfang zaehlen, sonst 0 }
+    FOffsetShift: Integer;
     FXrefSections: Integer;
     FReconstructed: Boolean;
     { set only while a hybrid /XRefStm is read, see SetEntry }
@@ -453,6 +458,7 @@ type
     procedure SetEntry(ANum: Integer; AKind: TLandrixEInvoicePdfXrefKind; AOfs: Int64; AGen, AStmNum, AStmIdx: Integer);
     procedure NoteTrailer(ADict: TLandrixEInvoicePdfObject);
     procedure ParseXrefChain(AStartOfs: Int64);
+    function SectionAt(AOfs: Int64): Boolean;
     function ParseClassicXref(ALex: TLandrixEInvoicePdfLexer; out ATrailer: TLandrixEInvoicePdfObject): Boolean;
     function ParseXrefStream(AObj: TLandrixEInvoicePdfObject): Boolean;
     procedure Reconstruct;
@@ -3688,7 +3694,10 @@ begin
   FEntrySection[ANum] := FCurSection;
   FXref[ANum].Known := True;
   FXref[ANum].Kind := AKind;
-  FXref[ANum].Offset := AOfs;
+  if AKind = pxk_Normal then
+    FXref[ANum].Offset := AOfs + FOffsetShift
+  else
+    FXref[ANum].Offset := AOfs;
   FXref[ANum].Gen := AGen;
   FXref[ANum].StmNum := AStmNum;
   FXref[ANum].StmIdx := AStmIdx;
@@ -3987,12 +3996,12 @@ begin
         if (Trailer <> nil) and Trailer.IsDictLike then
         begin
           Obj := Trailer.RawGet('XRefStm');
-          if (Obj <> nil) and (Obj.Kind = pok_Num) and (Obj.AsInt > 0) and (Obj.AsInt < Length(FBuf)) then
+          if (Obj <> nil) and (Obj.Kind = pok_Num) and (Obj.AsInt > 0) and (Obj.AsInt + FOffsetShift < Length(FBuf)) then
           begin
             { a damaged /XRefStm only loses the override, the classic
               table just read stays }
             StmOk := False;
-            StmOfs := Integer(Obj.AsInt);
+            StmOfs := Integer(Obj.AsInt + FOffsetShift);
             StmObj := nil;
             { many trailers may name the same stream: read it once (its
               entries are merged already; decoding it again is only work) }
@@ -4089,6 +4098,8 @@ begin
         PrevObj := Trailer.RawGet('Prev');
         if (PrevObj <> nil) and (PrevObj.Kind = pok_Num) then
           Ofs := PrevObj.AsInt;
+        if Ofs <> 0 then
+          Inc(Ofs, FOffsetShift);
         if (PrevObj <> nil) and (FSyntax <> nil) and
           ((PrevObj.Kind <> pok_Num) or (Frac(PrevObj.NumVal) <> 0) or (PrevObj.AsInt = 0)) then
           FSyntax.ChainProblem('unusable /Prev in the xref section at offset ' + IntToStr(Visited[High(Visited)]));
@@ -4101,6 +4112,30 @@ begin
     Problem := 'xref offset ' + IntToStr(Ofs) + ' outside the file';
   if (Problem <> '') and (FSyntax <> nil) then
     FSyntax.ChainProblem(Problem);
+end;
+
+{ True if an xref table or an object ("N G obj", an xref stream) starts
+  at AOfs, after white space.
+  DE: True, wenn bei AOfs nach Leerraum eine xref-Tabelle oder ein Objekt
+  ("N G obj", ein xref-Stream) beginnt. }
+function TLandrixEInvoicePdfDocument.SectionAt(AOfs: Int64): Boolean;
+var
+  Lex: TLandrixEInvoicePdfLexer;
+begin
+  Result := False;
+  if (AOfs <= 0) or (AOfs >= Length(FBuf)) then
+    Exit;
+  Lex := NewFileLexer;
+  try
+    Lex.Pos := Integer(AOfs);
+    Lex.SkipWhite;
+    if MatchAt(FBuf, Lex.Pos, 'xref') then
+      Result := True
+    else
+      Result := IsPdfDigits(Lex.ReadHeadToken) and IsPdfDigits(Lex.ReadHeadToken) and (Lex.ReadHeadToken = 'obj');
+  finally
+    Lex.Free;
+  end;
 end;
 
 { Fallback: rebuild the object table by scanning for "N G obj". The last
@@ -5429,6 +5464,18 @@ begin
     finally
       Lex.Free;
     end;
+  end;
+  { bytes before %PDF-: the offsets of the file may count from %PDF-
+    (ISO 32000-1, 7.5.4 counts them from the start of the file); then the
+    whole chain is read shifted by the header position
+    DE: Bytes vor %PDF-: die Offsets der Datei koennen ab %PDF- zaehlen
+    (ISO 32000-1, 7.5.4 zaehlt sie ab Dateianfang); dann wird die ganze
+    Kette um die Kopfposition verschoben gelesen }
+  FOffsetShift := 0;
+  if (StartOfs > 0) and (FHeaderPos > 0) and not SectionAt(StartOfs) and SectionAt(StartOfs + FHeaderPos) then
+  begin
+    FOffsetShift := FHeaderPos;
+    Inc(StartOfs, FOffsetShift);
   end;
   if StartOfs > 0 then
     try

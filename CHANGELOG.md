@@ -75,6 +75,14 @@ Supported invoice standards are documented per release.
   test, `-Validate`, x86 step) before they start, and workers of a parallel run inherit the lock of their folder, so
   two runs from one checkout no longer overwrite each other's units, runners or outputs while they use them.
 
+### Fixed
+
+- PDF reader: in a file with bytes before `%PDF-` whose cross-reference offsets count from `%PDF-` (the startxref
+  offset misses the xref section but hits it when shifted by the header position), the whole chain (`/Prev`,
+  `/XRefStm`, object offsets) is read shifted. Such a file no longer has its object table rebuilt by a scan
+  (LX-PDF-02, parts incomplete); LX-PDF-13 and PDF/A 6.1.2-1 still report the bytes. Loading through the facade
+  is unchanged (`docs/reading.md`).
+
 ## Releases
 
 - [0.9.0-beta.4](docs/changelog/0.9.0-beta.4.md) - 2026-12-18
