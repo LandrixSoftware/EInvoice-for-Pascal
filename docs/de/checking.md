@@ -210,14 +210,22 @@ Jeder Verstoß gegen eine Regel auf dem Rechnungsmodell nennt in `Terms` die Ges
 um die es in der Regel geht (z. B. `BT-106, BT-131`); die Factur-X-Code-Asserts behalten den
 Elementpfad in `Path`. Die Rechenregeln sagen zusätzlich, was sie erwartet und gefunden haben:
 BR-CO-10 bis BR-CO-17, BR-FXEXT-CO-10 bis BR-FXEXT-CO-13, BR-FXEXT-CO-15, BR-FXEXT-CO-16,
-BR-DEX-09 und PEPPOL-EN16931-R040, R046 und R120 setzen `Expected` und `Found` (Dezimalzahlen
-mit `.`; `Found` wie geschrieben, `Expected` wie die Regel ihn berechnet, unter Umständen mit
-mehr Nachkommastellen), `Calculation` (wie der erwartete Wert zustande kam, englisch; der
+BR-DEX-09, die Bemessungsgrundlagen und Steuerbeträge der Steuerkategorie-Regeln (BR-S-08, BR-S-09,
+BR-E-08, BR-E-09 und so fort für jede Kategorie) und PEPPOL-EN16931-R040, R046, R110, R111 und R120
+setzen `Expected` und `Found` (Dezimalzahlen mit `.`, Datumswerte als `JJJJ-MM-TT`; `Found` wie
+geschrieben, `Expected` wie die Regel ihn berechnet, unter Umständen mit mehr Nachkommastellen; bei
+R110 ist `Expected` der Beginn des Rechnungszeitraums, vor dem der Beginn des Positionszeitraums
+nicht liegen darf, bei R111 das Ende des Rechnungszeitraums, nach dem das Ende des Positionszeitraums
+nicht liegen darf), `Calculation` (wie der erwartete Wert zustande kam, englisch; der
 Wortlaut kann sich ändern) und
 `Path`, den Modellpfad der ersten falschen Stelle, z. B. `InvoiceLines[0].LineAmount` oder
-`TaxAmountSubtotals[1].TaxAmount` (Indizes ab 0). R041, R042, R110, R111, R121, R130 und
-BR-FX-DE-04 bis BR-FX-DE-06 setzen nur den Pfad. BR-CO-17 vergleicht Beträge ohne Vorzeichen, wie die offizielle Regel, und zeigt
-sie so (außer bei einem Satz, der auf 0 rundet: dann muss der Steuerbetrag selbst auf 0 runden). Eine Regel, die mehrere Stellen beurteilt, meldet die erste. Schreibt das Ziel
+`TaxAmountSubtotals[1].TaxAmount` (Indizes ab 0). R041, R042, R121, R130, die Regeln zum
+Befreiungsgrund BR-xx-10 und BR-FX-DE-04 bis BR-FX-DE-06 setzen nur den Pfad. Findet BR-S-08 in UBL
+keine Position, keinen Nachlass und keinen Zuschlag der Dokumentebene mit Kategorie und Satz der
+Aufschlüsselung, oder BR-xx-08 einer anderen Kategorie in UBL überhaupt keine Rechnungsposition,
+erklärt die Regel das in `Calculation` und lässt `Expected` und `Found` leer. BR-CO-17 vergleicht Beträge ohne Vorzeichen, wie die offizielle Regel, und zeigt
+sie so (außer bei einem Satz, der auf 0 rundet: dann muss der Steuerbetrag selbst auf 0 runden). BR-xx-09 der
+Kategorien mit Satz (S, in UBL auch L (IGIC) und M (IPSI)) vergleicht ebenfalls Beträge ohne Vorzeichen, ohne diese Ausnahme. Eine Regel, die mehrere Stellen beurteilt, meldet die erste. Schreibt das Ziel
 Unterpositionen flach, entfällt ein Pfad in die Positionen, weil er nicht zu Ihrer Rechnung
 passen würde. Die übrigen Regeln lassen diese Felder vorerst leer. Lesen und Schreiben nutzen
 `Path` weiterhin für den Elementpfad.

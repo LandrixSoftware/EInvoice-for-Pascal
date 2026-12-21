@@ -40,6 +40,14 @@ Supported invoice standards are documented per release.
   schematron" with a note of its own and calls the part "Rule check" (was "Rule check (prediction)"), the
   Workbench shows the same label at the finding. `LandrixEInvoiceCheckRuleWithoutSchematron` (internal unit
   `LandrixEInvoiceCheck`) tells these identifiers.
+- The rule check tells more rules' details: the VAT category rules BR-xx-08 (taxable amount: expected sum of the
+  lines, charges and allowances of the category, and rate where the rule compares by rate, with their counts and the
+  tolerance of the syntax) and BR-xx-09 (tax amount: expected amount from taxable amount and rate, or 0) set `Path`
+  (`TaxAmountSubtotals[i]....`), `Expected`, `Found` and `Calculation` for the first wrong breakdown; BR-xx-10 sets
+  the path (`TaxExemptionReasonCode` when only the code is given); PEPPOL-EN16931-R110 and R111 set the invoicing
+  period start or end date as `Expected` and the line date as `Found` (`YYYY-MM-DD`). When BR-S-08 in UBL finds no
+  line, allowance or charge with the category and rate of the breakdown, or BR-xx-08 of another category in UBL
+  finds no invoice line, `Calculation` says so and `Expected` and `Found` stay empty.
 - LandrixXML 0.6.3 (`453d0a6`, was 0.6.1): maps and arrays of XPath 3.1 in XPath, XSLT and Schematron, the json
   and adaptive output methods, XSLT 3.0 static variables and parameters, `xsl:map`; the library needs no change
   of its own code. `unparsed-text()`, which the XRechnung visualization uses for its CSS and scripts, now decodes

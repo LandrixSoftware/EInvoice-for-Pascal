@@ -196,14 +196,21 @@ for I := 0 to Integer(D.Count) - 1 do
 Every violation of a rule on the invoice model names the business terms the rule is about in
 `Terms` (e.g. `BT-106, BT-131`); the Factur-X code asserts keep the element path in `Path`. The
 calculation rules also tell what they expected and found: BR-CO-10 to BR-CO-17,
-BR-FXEXT-CO-10 to BR-FXEXT-CO-13, BR-FXEXT-CO-15, BR-FXEXT-CO-16, BR-DEX-09 and
-PEPPOL-EN16931-R040, R046 and R120 set `Expected` and `Found` (decimal numbers with `.`; `Found`
-as written, `Expected` as the rule computes it, which can have more decimals), `Calculation`
+BR-FXEXT-CO-10 to BR-FXEXT-CO-13, BR-FXEXT-CO-15, BR-FXEXT-CO-16, BR-DEX-09, the taxable and tax
+amounts of the VAT category rules (BR-S-08, BR-S-09, BR-E-08, BR-E-09 and so on for each category) and
+PEPPOL-EN16931-R040, R046, R110, R111 and R120 set `Expected` and `Found` (decimal numbers with `.`,
+dates as `YYYY-MM-DD`; `Found` as written, `Expected` as the rule computes it, which can have more
+decimals; for R110 `Expected` is the invoicing period start date, which the line start date must not
+precede, for R111 the invoicing period end date, which the line end date must not exceed), `Calculation`
 (how the expected value came about, in English; the wording may change) and
 `Path`, the model path of the first wrong place, e.g. `InvoiceLines[0].LineAmount` or
-`TaxAmountSubtotals[1].TaxAmount` (indexes from 0). R041, R042, R110, R111, R121, R130 and
-BR-FX-DE-04 to BR-FX-DE-06 set the path only. BR-CO-17 compares magnitudes, as the official rule does, so it shows them (except
-for a rate that rounds to 0, where the tax amount itself must round to 0). A rule
+`TaxAmountSubtotals[1].TaxAmount` (indexes from 0). R041, R042, R121, R130, the exemption reason
+rules BR-xx-10 and BR-FX-DE-04 to BR-FX-DE-06 set the path only. Where BR-S-08 in UBL finds no line,
+document level allowance or charge with the category and rate of the breakdown, or BR-xx-08 of another
+category in UBL finds no invoice line at all, it explains this in `Calculation` and leaves `Expected`
+and `Found` empty. BR-CO-17 compares magnitudes, as the official rule does, so it shows them (except
+for a rate that rounds to 0, where the tax amount itself must round to 0). BR-xx-09 of the categories with a
+rate (S, and in UBL L (IGIC) and M (IPSI)) compares magnitudes too, without that exception. A rule
 that judges several places reports the first one. When the target writes
 sub lines flat, a path into the lines is left out, as it would not fit your invoice. The other
 rules leave these fields empty for now. Reading and writing keep using `Path` for the element

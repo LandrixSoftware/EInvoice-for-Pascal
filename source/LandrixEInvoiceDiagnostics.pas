@@ -172,12 +172,14 @@ type
       'BT-106, BT-131'; sonst ''. }
     Terms: TLandrixEInvoiceString;
     { Rule check: the value the rule expects and the value found at Path,
-      as text (decimal numbers with '.'; Found as written, Expected as the
-      rule computes it, possibly with more decimals; a rule that compares
+      as text (decimal numbers with '.', dates as YYYY-MM-DD; Found as
+      written, Expected as the rule computes it, possibly with more
+      decimals; a rule that compares
       magnitudes, as BR-CO-17 does, gives both without sign); '' when the
       rule does not give them.
       DE: Regelpruefung: der Wert, den die Regel erwartet, und der Wert, der
-      bei Path steht, als Text (Dezimalzahlen mit '.'; Found wie
+      bei Path steht, als Text (Dezimalzahlen mit '.', Datumswerte als
+      JJJJ-MM-TT; Found wie
       geschrieben, Expected wie die Regel ihn berechnet, unter Umstaenden
       mit mehr Nachkommastellen; eine Regel, die Betraege ohne Vorzeichen
       vergleicht, wie BR-CO-17, gibt beide ohne Vorzeichen an); '', wenn

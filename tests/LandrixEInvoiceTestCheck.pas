@@ -3477,6 +3477,42 @@ begin
     Reset;
     Invoice.TaxAmountSubtotals[0].TaxPercent := 0.4;
     Expect(tk_XRUBL, 'BR-CO-17', 'TaxAmountSubtotals[0].TaxAmount', '0.00', '19.00', 'rounds to 0');
+    { the VAT category rules on a breakdown: BR-xx-08 with the tolerance of
+      the syntax, BR-xx-09, BR-xx-10 (path only) }
+    Reset;
+    Invoice.TaxAmountSubtotals[0].TaxableAmount := 99;
+    Expect(tk_XRUBL, 'BR-S-08', 'TaxAmountSubtotals[0].TaxableAmount', '100.00', '99.00',
+      'sum of the line net amounts (BT-131) of 1 line + document level charges (BT-99) of 0 charges - document ' +
+      'level allowances (BT-92) of 0 allowances with VAT category S and rate 19.00, against the VAT category ' +
+      'taxable amount (BT-116); the difference may be less than 1.00');
+    AddAllowanceCharge(Invoice, True, True, True);
+    Invoice.AllowanceCharges[0].Amount := 5;
+    Invoice.TaxAmountSubtotals[0].TaxableAmount := 104;
+    Expect(tk_XRCII, 'BR-S-08', 'TaxAmountSubtotals[0].TaxableAmount', '105.00', '104.00',
+      'of 1 line + document level charges (BT-99) of 1 charge - document level allowances (BT-92) of 0 allowances ' +
+      'with VAT category S and rate 19.00, against the VAT category taxable amount (BT-116); both must be equal');
+    Reset;
+    Invoice.TaxAmountSubtotals[0].TaxPercent := 7;
+    Expect(tk_XRUBL, 'BR-S-08', 'TaxAmountSubtotals[0].TaxableAmount', '', '',
+      'no line, document level allowance or charge has VAT category S and rate 7.00');
+    Reset;
+    Invoice.TaxAmountSubtotals[0].TaxAmount := 20;
+    Expect(tk_XRUBL, 'BR-S-09', 'TaxAmountSubtotals[0].TaxAmount', '19.00', '20.00',
+      'taxable amount (BT-116) 100.00 x VAT category rate (BT-119) 19.00 / 100, rounded to cents');
+    Reset;
+    with Invoice.TaxAmountSubtotals.AddTaxAmount do
+    begin
+      TaxableAmount := 0;
+      TaxAmount := 1;
+      TaxCategory := idtfcc_E_ExemptFromTax;
+      TaxPercent := 0;
+    end;
+    Expect(tk_XRUBL, 'BR-E-09', 'TaxAmountSubtotals[1].TaxAmount', '0.00', '1.00',
+      'VAT category E bears no VAT, so the VAT category tax amount (BT-117) must be 0');
+    Expect(tk_XRUBL, 'BR-E-10', 'TaxAmountSubtotals[1].TaxExemptionReason', '', '', '');
+    Reset;
+    Invoice.TaxAmountSubtotals[0].TaxExemptionReasonCode := 'VATEX-EU-79-C';
+    Expect(tk_XRCII, 'BR-S-10', 'TaxAmountSubtotals[0].TaxExemptionReasonCode', '', '', '');
     { the Peppol allowance and line rules }
     Reset;
     AddAllowanceCharge(Invoice, False, True, True);
@@ -3536,8 +3572,10 @@ begin
     Invoice.InvoicePeriodEndDate := EncodeDate(2026, 10, 10);
     Sub.InvoiceLinePeriodStartDate := EncodeDate(2026, 10, 1);
     Sub.InvoiceLinePeriodEndDate := EncodeDate(2026, 10, 11);
-    Expect(tk_XRUBL, 'PEPPOL-EN16931-R110', 'InvoiceLines[1].InvoiceLinePeriodStartDate', '', '', '');
-    Expect(tk_XRUBL, 'PEPPOL-EN16931-R111', 'InvoiceLines[1].InvoiceLinePeriodEndDate', '', '', '');
+    Expect(tk_XRUBL, 'PEPPOL-EN16931-R110', 'InvoiceLines[1].InvoiceLinePeriodStartDate', '2026-10-05', '2026-10-01',
+      'start date (BT-134) must not lie before the invoicing period start date (BT-73)');
+    Expect(tk_XRCII, 'PEPPOL-EN16931-R111', 'InvoiceLines[1].InvoiceLinePeriodEndDate', '2026-10-10', '2026-10-11',
+      'end date (BT-135) must not lie after the invoicing period end date (BT-74)');
     Sub.BaseQuantity := -1;
     Expect(tk_XRUBL, 'PEPPOL-EN16931-R121', 'InvoiceLines[1].BaseQuantity', '', '', '');
     Sub.BaseQuantity := 1;

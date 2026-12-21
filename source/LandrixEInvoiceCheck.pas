@@ -2294,6 +2294,27 @@ begin
   Result := ExactText(E, 2);
 end;
 
+{ '1 line', '3 lines'. }
+function CountText(AValue: Integer; const AOne, AMany: TLandrixEInvoiceString): TLandrixEInvoiceString;
+begin
+  if AValue = 1 then
+    Result := '1 ' + AOne
+  else
+    Result := TLandrixEInvoiceString(IntToStr(AValue)) + ' ' + AMany;
+end;
+
+{ The tax amount TaxWithin compares against: |taxable| x rate / 100,
+  rounded half up to cents (XPath round).
+  DE: Der Steuerbetrag, mit dem TaxWithin vergleicht: |Bemessungsgrundlage|
+  x Satz / 100, halb aufwaerts auf Cent gerundet (XPath round). }
+function TaxExpected(ATaxableCents: Int64; const ARate: TExact): TExact;
+begin
+  Result := ExactMul(ExactInt(Abs(ATaxableCents)), ARate);
+  Inc(Result.Scale, 2);
+  Result := ExactFloor(ExactAdd(Result, ExactOf('0.5')));
+  Inc(Result.Scale, 2);
+end;
+
 { --- calculation rules ---------------------------------------------------------- }
 
 { An amount as written, in cents (LandrixEInvoiceAmountToLexical); from
@@ -2456,10 +2477,7 @@ begin
     DE: der erwartete Betrag, wie TaxWithin ihn vergleicht:
     |Bemessungsgrundlage| x Satz / 100, halb aufwaerts auf Cent gerundet
     (XPath round), gegen den Betrag des Steuerbetrags ohne Vorzeichen }
-  X := ExactMul(ExactInt(Abs(Taxable)), Rate);
-  Inc(X.Scale, 2);
-  X := ExactFloor(ExactAdd(X, ExactOf('0.5')));
-  Inc(X.Scale, 2);
+  X := TaxExpected(Taxable, Rate);
   if AStrict then
     Allowed := 'less than 1.00'
   else
@@ -2568,10 +2586,7 @@ var
 
   function Count(AValue: Integer; const AOne, AMany: TLandrixEInvoiceString): TLandrixEInvoiceString;
   begin
-    if AValue = 1 then
-      Result := '1 ' + AOne
-    else
-      Result := TLandrixEInvoiceString(IntToStr(AValue)) + ' ' + AMany;
+    Result := CountText(AValue, AOne, AMany);
   end;
 
   function Within(ACents: Int64): TLandrixEInvoiceString;
@@ -2863,6 +2878,10 @@ type
     Amount: Int64;
     TaxAmount: Int64;
     Exemption: Boolean;
+    { only the exemption reason code is given (the path of BR-xx-10)
+      DE: nur der Code des Befreiungsgrunds ist angegeben (der Pfad von
+      BR-xx-10) }
+    ExemptionCodeOnly: Boolean;
     { False for a line written with a status other than DETAIL (GROUP,
       INFORMATION or another code)
       DE: False fuer eine Position, die mit einem anderen Status als DETAIL
@@ -2902,6 +2921,7 @@ begin
   AUses.Items[AUses.Count].Amount := AAmount;
   AUses.Items[AUses.Count].TaxAmount := 0;
   AUses.Items[AUses.Count].Exemption := False;
+  AUses.Items[AUses.Count].ExemptionCodeOnly := False;
   AUses.Items[AUses.Count].Detail := True;
   Inc(AUses.Count);
 end;
@@ -2981,6 +3001,8 @@ begin
     AUses.Items[AUses.Count - 1].TaxAmount := Cents(Subtotal.TaxAmount);
     AUses.Items[AUses.Count - 1].Exemption := Present(Subtotal.TaxExemptionReason) or
       Present(Subtotal.TaxExemptionReasonCode);
+    AUses.Items[AUses.Count - 1].ExemptionCodeOnly := not Present(Subtotal.TaxExemptionReason) and
+      Present(Subtotal.TaxExemptionReasonCode);
   end;
 end;
 
@@ -3033,32 +3055,41 @@ begin
 end;
 
 { BR-xx-08: the lines (UBL: top level only) and document level allowances
-  and charges of ACode (and with ARate, if AByRate), net in cents; AFound
-  tells whether one exists. DE: BR-xx-08: Positionen (UBL: nur oberste
-  Ebene) und Nachlaesse und Zuschlaege der Dokumentebene mit ACode (und
-  ARate, wenn AByRate), netto in Cent; AFound sagt, ob es eine gibt. }
+  and charges of ACode (and with ARate, if AByRate), net in cents;
+  ALines, AAllowances and ACharges count them. DE: BR-xx-08: Positionen
+  (UBL: nur oberste Ebene) und Nachlaesse und Zuschlaege der Dokumentebene
+  mit ACode (und ARate, wenn AByRate), netto in Cent; ALines, AAllowances
+  und ACharges zaehlen sie. }
 function TaxUseNet(const AUses: TTaxUses; const ACode: TLandrixEInvoiceString; AByRate: Boolean;
-  const ARate: TExact; ALineKinds: TTaxUseKinds; out AFound: Boolean): Int64;
+  const ARate: TExact; ALineKinds: TTaxUseKinds; out ALines, AAllowances, ACharges: Integer): Int64;
 var
   I: Integer;
   U: TTaxUse;
 begin
   Result := 0;
-  AFound := False;
+  ALines := 0;
+  AAllowances := 0;
+  ACharges := 0;
   for I := 0 to AUses.Count - 1 do
   begin
     U := AUses.Items[I];
     if (U.Code <> ACode) or (AByRate and (not U.HasRate or (ExactCompare(U.Rate, ARate) <> 0))) then
       Continue;
     if U.Kind in ALineKinds then
-      Inc(Result, U.Amount)
+    begin
+      Inc(Result, U.Amount);
+      Inc(ALines);
+    end
     else if U.Kind = tuk_Charge then
-      Inc(Result, U.Amount)
+    begin
+      Inc(Result, U.Amount);
+      Inc(ACharges);
+    end
     else if U.Kind = tuk_Allowance then
-      Dec(Result, U.Amount)
-    else
-      Continue;
-    AFound := True;
+    begin
+      Dec(Result, U.Amount);
+      Inc(AAllowances);
+    end;
   end;
 end;
 
@@ -3194,25 +3225,35 @@ end;
   von 1, O genau); UBL verlangt ausser fuer S eine
   Rechnungsposition. BR-xx-09: S, AF, AG (CII: nur S) echt innerhalb von 1
   um den gerundeten Betrag, die uebrigen 0. BR-xx-10: S, Z, AF, AG ohne, die uebrigen mit
-  Befreiungsgrund. }
+  Befreiungsgrund.
+  On a violation ADetail gets the path below APath (the breakdown) and,
+  for 08 and 09, expected and found amount and the calculation.
+  DE: Bei einem Verstoss bekommt ADetail den Pfad unter APath (die
+  Aufschluesselung) und, fuer 08 und 09, erwarteten und gefundenen Betrag
+  und den Rechenweg. }
 function BreakdownWrong(AGroup: TVatGroup; ANumber: Integer; const AUse: TTaxUse; const AUses: TTaxUses;
-  const ASpec: TLandrixEInvoiceSpec): Boolean;
+  const ASpec: TLandrixEInvoiceSpec; const APath: TLandrixEInvoiceString; var ADetail: TRuleDetail): Boolean;
 var
-  ByRate, IsUBL: Boolean;
-  Found: Boolean;
+  ByRate, IsUBL, Within: Boolean;
   Net: Int64;
+  Lines, Allowances, Charges: Integer;
   LineKinds: TTaxUseKinds;
+  Category, Steps: TLandrixEInvoiceString;
 begin
   ByRate := AGroup in [vg_S, vg_AF, vg_AG];
   IsUBL := ASpec.Target.Syntax = esy_UBL;
   Result := False;
+  Category := 'VAT category ' + AUse.Code;
+  if ByRate then
+    Category := Category + ' and rate ' + ExactText(AUse.Rate, 2);
   case ANumber of
     8:
       begin
         LineKinds := [tuk_Line, tuk_SubLine];
         if IsUBL then
           LineKinds := [tuk_Line];
-        Net := TaxUseNet(AUses, AUse.Code, ByRate, AUse.Rate, LineKinds, Found);
+        Net := TaxUseNet(AUses, AUse.Code, ByRate, AUse.Rate, LineKinds, Lines, Allowances, Charges);
+        Within := False;
         { CII: BR-AF-08 and BR-AG-08 read ../ram:RateApplicablePercent from
           ram:ApplicableTradeTax, an empty sequence, so they always hold }
         if not IsUBL and (AGroup in [vg_AF, vg_AG]) then
@@ -3224,24 +3265,66 @@ begin
           DE: Factur-X 1.10 vergleicht wie CEN auf beiden Seiten innerhalb
           von 1 (bis 1.09 galt eine Differenz von genau 1 nach oben) }
         else if ByRate = IsUBL then
-          Result := Abs(AUse.Amount - Net) >= 100
+        begin
+          Result := Abs(AUse.Amount - Net) >= 100;
+          Within := True;
+        end
         else
           Result := AUse.Amount <> Net;
-        if IsUBL and (AGroup = vg_S) and not Found then
+        if Result then
+        begin
+          Steps := 'sum of the line net amounts (BT-131) of ' + CountText(Lines, 'line', 'lines');
+          if IsUBL and AnyTaxUse(AUses, tuk_SubLine) then
+            Steps := Steps + ' (sub lines not counted)';
+          Steps := Steps + ' + document level charges (BT-99) of ' + CountText(Charges, 'charge', 'charges') +
+            ' - document level allowances (BT-92) of ' + CountText(Allowances, 'allowance', 'allowances') +
+            ' with ' + Category + ', against the VAT category taxable amount (BT-116)';
+          if Within then
+            Steps := Steps + '; the difference may be less than 1.00'
+          else
+            Steps := Steps + '; both must be equal';
+          SetDetail(ADetail, APath + '.TaxableAmount', CentsText(Net), CentsText(AUse.Amount), Steps);
+        end;
+        if IsUBL and (AGroup = vg_S) and (Lines + Allowances + Charges = 0) then
+        begin
           Result := True;
+          SetDetail(ADetail, APath + '.TaxableAmount', '', '', 'no line, document level allowance or charge has ' +
+            Category);
+        end;
         { UBL: the groups other than S also need an invoice line }
         if IsUBL and (AGroup <> vg_S) and not AnyTaxUse(AUses, tuk_Line) then
+        begin
           Result := True;
+          SetDetail(ADetail, APath + '.TaxableAmount', '', '', 'the invoice has no line, which the rule ' +
+            'needs for ' + Category);
+        end;
       end;
     9:
-      if AGroup = vg_S then
-        Result := BreakdownTaxWrong(AUse)
-      else if AGroup in [vg_AF, vg_AG] then
-        Result := IsUBL and BreakdownTaxWrong(AUse)
-      else
-        Result := AUse.TaxAmount <> 0;
+      begin
+        if AGroup = vg_S then
+          Result := BreakdownTaxWrong(AUse)
+        else if AGroup in [vg_AF, vg_AG] then
+          Result := IsUBL and BreakdownTaxWrong(AUse)
+        else
+          Result := AUse.TaxAmount <> 0;
+        if Result and (AGroup in [vg_S, vg_AF, vg_AG]) then
+          SetDetail(ADetail, APath + '.TaxAmount', ExactText(TaxExpected(AUse.Amount, AUse.Rate), 2),
+            CentsText(Abs(AUse.TaxAmount)), 'magnitude of the VAT category taxable amount (BT-116) ' +
+            CentsText(Abs(AUse.Amount)) + ' x VAT category rate (BT-119) ' + ExactText(AUse.Rate, 2) +
+            ' / 100, rounded to cents, against the magnitude of the VAT category tax amount (BT-117); the ' +
+            'difference may be less than 1.00')
+        else if Result then
+          SetDetail(ADetail, APath + '.TaxAmount', '0.00', CentsText(AUse.TaxAmount), Category +
+            ' bears no VAT, so the VAT category tax amount (BT-117) must be 0');
+      end;
     10:
-      Result := AUse.Exemption = (AGroup in [vg_S, vg_Z, vg_AF, vg_AG]);
+      begin
+        Result := AUse.Exemption = (AGroup in [vg_S, vg_Z, vg_AF, vg_AG]);
+        if Result and AUse.ExemptionCodeOnly then
+          ADetail.Path := APath + '.TaxExemptionReasonCode'
+        else if Result then
+          ADetail.Path := APath + '.TaxExemptionReason';
+      end;
   end;
 end;
 
@@ -3267,10 +3350,11 @@ end;
   Toleranzen folgen dem Schematron der jeweiligen Syntax (CEN EN 16931
   1.3). }
 function VatViolated(AGroup: TVatGroup; ANumber: Integer; AInvoice: TLandrixInvoice;
-  const ASpec: TLandrixEInvoiceSpec; const ATaxUses: TTaxUses): Boolean;
+  const ASpec: TLandrixEInvoiceSpec; const ATaxUses: TTaxUses; var ADetail: TRuleDetail): Boolean;
 var
   Code: TLandrixEInvoiceString;
-  I: Integer;
+  I, Breakdown: Integer;
+  Scratch: TRuleDetail;
   Kinds: TTaxUseKinds;
   IsCII, HasBreakdown: Boolean;
 begin
@@ -3316,10 +3400,27 @@ begin
             Result := True;
       end;
     8, 9, 10:
-      for I := 0 to ATaxUses.Count - 1 do
-        if (ATaxUses.Items[I].Kind = tuk_Breakdown) and (ATaxUses.Items[I].Code = Code) and
-           BreakdownWrong(AGroup, ANumber, ATaxUses.Items[I], ATaxUses, ASpec) then
-          Result := True;
+      begin
+        { the breakdowns are collected in the order of TaxAmountSubtotals;
+          the details are those of the first wrong one
+          DE: die Aufschluesselungen werden in der Reihenfolge von
+          TaxAmountSubtotals gesammelt; die Einzelheiten sind die der
+          ersten falschen }
+        Breakdown := 0;
+        for I := 0 to ATaxUses.Count - 1 do
+          if ATaxUses.Items[I].Kind = tuk_Breakdown then
+          begin
+            ClearDetail(Scratch);
+            if (ATaxUses.Items[I].Code = Code) and BreakdownWrong(AGroup, ANumber, ATaxUses.Items[I], ATaxUses,
+               ASpec, 'TaxAmountSubtotals[' + TLandrixEInvoiceString(IntToStr(Breakdown)) + ']', Scratch) and
+               not Result then
+            begin
+              Result := True;
+              ADetail := Scratch;
+            end;
+            Inc(Breakdown);
+          end;
+      end;
     11:
       if AGroup = vg_IC then
         Result := HasBreakdown and DeliveryDateMissing(AInvoice, ASpec)
@@ -4784,9 +4885,15 @@ begin
     Exit;
   case AIndex of
     cr_PeppolR110:
-      ADetail.Path := APath + '.InvoiceLinePeriodStartDate';
+      SetDetail(ADetail, APath + '.InvoiceLinePeriodStartDate',
+        LandrixEInvoiceDateToUBL(AInvoice.InvoicePeriodStartDate),
+        LandrixEInvoiceDateToUBL(ALine.InvoiceLinePeriodStartDate), 'the invoice line period start date (BT-134) ' +
+        'must not lie before the invoicing period start date (BT-73)');
     cr_PeppolR111:
-      ADetail.Path := APath + '.InvoiceLinePeriodEndDate';
+      SetDetail(ADetail, APath + '.InvoiceLinePeriodEndDate',
+        LandrixEInvoiceDateToUBL(AInvoice.InvoicePeriodEndDate),
+        LandrixEInvoiceDateToUBL(ALine.InvoiceLinePeriodEndDate), 'the invoice line period end date (BT-135) ' +
+        'must not lie after the invoicing period end date (BT-74)');
     cr_PeppolR121, cr_BRFX07:
       ADetail.Path := APath + '.BaseQuantity';
     cr_PeppolR130, cr_BRFX02:
@@ -5487,14 +5594,23 @@ function RunVat(AGroup: TVatGroup; ANumber: Integer; AInvoice: TLandrixInvoice; 
   const ATaxUses: TTaxUses; ADiagnostics: TLandrixEInvoiceDiagnostics): Boolean;
 var
   Terms, Message: string;
+  Detail: TRuleDetail;
+  D: TLandrixEInvoiceDiagnostic;
 begin
   Result := True;
+  ClearDetail(Detail);
   if not (ASpec.Target.Standard in EN16931Standards) or not (ASpec.Target.Profile in VatProfiles(AGroup, ANumber)) or
-     not VatViolated(AGroup, ANumber, AInvoice, ASpec, ATaxUses) then
+     not VatViolated(AGroup, ANumber, AInvoice, ASpec, ATaxUses, Detail) then
     Exit;
   Result := False;
   VatRuleText(AGroup, ANumber, Terms, Message);
-  AddViolation(ADiagnostics, VatRuleID(AGroup, ANumber, ASpec.RuleSet), Terms, Message, eds_Error);
+  D := AddViolation(ADiagnostics, VatRuleID(AGroup, ANumber, ASpec.RuleSet), Terms, Message, eds_Error);
+  if D = nil then
+    Exit;
+  D.Path := Detail.Path;
+  D.Expected := Detail.Expected;
+  D.Found := Detail.Found;
+  D.Calculation := Detail.Calculation;
 end;
 
 { Collects the VAT uses; False if a rate the writers cannot format stops
