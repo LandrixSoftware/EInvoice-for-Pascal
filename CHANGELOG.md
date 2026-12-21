@@ -73,6 +73,10 @@ Supported invoice standards are documented per release.
 
 ### Changed
 
+- PDF/A check: an XMP packet in 8-bit form that the XML reader can decode passes 6.6.2.1-5 (UTF-8) whatever encoding
+  its XML declaration names, as veraPDF does (compared by `tools/pdfcheck/test-oracle.py`); before, only UTF-8 and
+  ISO-8859-1 were decided and other names left the rule open. A packet the reader cannot decode (an encoding it does
+  not know, bytes that do not fit the declared one) still leaves the rule open.
 - Validation report: a finding of the rule check whose rule a specification states but no schematron checks
   (BR-FX-02, BR-FX-07, BR-FX-DE-04 to BR-FX-DE-06 of Factur-X 1.10) no longer reads as a prediction of
   KoSIT, which never reports it: the new `WithoutSchematron` of `TLandrixEInvoiceFinding` marks it (`Predicted`

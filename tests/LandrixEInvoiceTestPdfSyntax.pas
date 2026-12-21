@@ -6977,12 +6977,23 @@ begin
   Space($200B, pro_Failed, 'U+200B between elements is text');
   Space($202F, pro_Failed, 'U+202F between elements is text');
   Space($FEFF, pro_Failed, 'U+FEFF between elements is text');
+  { C0 controls other than tab, LF and CR: the strict reader rejects them }
+  Space($0B, pro_Incomplete, 'U+000B between elements');
+  Space($1C, pro_Incomplete, 'U+001C between elements');
 
   Enc(AnsiChar($EF) + AnsiChar($BB) + AnsiChar($BF) + X, pro_Passed, 'UTF-8 with a byte order mark');
   Enc('<?xml version="1.0" encoding="UTF-8"?>' + X, pro_Passed, 'a declaration naming UTF-8');
   Enc('<?xml version="1.0" encoding="ISO-8859-1"?>' + X, pro_Passed, 'a declaration naming ISO-8859-1');
   Enc('<?xml version="1.0" encoding="iso-8859-1"?>' + X, pro_Passed, 'a declaration naming iso-8859-1');
   Enc('<?xml version=''1.0'' encoding=''ISO-8859-1''?>' + X, pro_Passed, 'a declaration in single quotes');
+  Enc('<?xml version="1.0" encoding="US-ASCII"?>' + X, pro_Passed, 'a declaration naming US-ASCII');
+  Enc('<?xml version="1.0" encoding="windows-1252"?>' + X, pro_Passed, 'a declaration naming windows-1252');
+  Enc('<?xml version="1.0" encoding="ISO-8859-15"?>' + X, pro_Passed, 'a declaration naming ISO-8859-15');
+  Enc('<?xml version="1.0" encoding="latin1"?>' + X, pro_Passed, 'a declaration naming latin1');
+  Enc('<?xml version="1.0" encoding="UTF8"?>' + X, pro_Passed, 'a declaration naming UTF8');
+  { 8-bit input is UTF-8 whatever the declaration names; a name the
+    reader cannot decode leaves the packet and the rule open }
+  Enc('<?xml version="1.0" encoding="Shift_JIS"?>' + X, pro_Incomplete, 'a declaration naming Shift_JIS');
   Enc(Utf16Be(X), pro_Failed, 'UTF-16BE with a byte order mark');
   Enc(Wide(X, True, 2), pro_Failed, 'UTF-16BE without a byte order mark');
   Enc(Wide(X, False, 2), pro_Failed, 'UTF-16LE without a byte order mark');

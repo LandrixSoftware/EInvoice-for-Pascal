@@ -424,7 +424,8 @@ begin
 end;
 
 { The white space skipped here as text between XMP elements (U+00A0 is not
-  white space here); U+180E: unknown. }
+  white space here); U+180E: unknown. The other C0 controls never get here:
+  the reader rejects them, so the packet stays unknown. }
 function XmpSpace(C: WideChar; out AUnknown: Boolean): Boolean;
 var
   W: Word;
@@ -432,7 +433,7 @@ begin
   AUnknown := False;
   W := Word(C);
   case W of
-    9..13, 28..32, $1680, $2000..$2006, $2008..$200A, $2028, $2029, $205F, $3000:
+    9, 10, 13, 32, $1680, $2000..$2006, $2008..$200A, $2028, $2029, $205F, $3000:
       Result := True;
     $180E:
       begin
@@ -605,13 +606,11 @@ begin
 end;
 
 { The encoding the XML parser reports for the bytes: by byte order mark or
-  the first characters; for 8-bit input UTF-8 also when the declaration names
-  ISO-8859-1; '' for anything else. }
+  the first characters; for 8-bit input UTF-8 whatever an XML declaration
+  names; '' for anything else. }
 function DetectEncoding(const AData: TLandrixEInvoicePdfBytes): string;
 var
-  N, I, J: Integer;
-  Decl, Name: AnsiString;
-  Q: AnsiChar;
+  N: Integer;
 begin
   Result := '';
   N := Integer(Length(AData));
@@ -649,50 +648,6 @@ begin
   end;
   if AData[0] = 0 then
     Exit;
-  { 8-bit: the encoding pseudo-attribute of an XML declaration }
-  if (N >= 5) and (AData[0] = Ord('<')) and (AData[1] = Ord('?')) and (AData[2] = Ord('x')) and
-    (AData[3] = Ord('m')) and (AData[4] = Ord('l')) then
-  begin
-    Decl := '';
-    I := 0;
-    while (I < N) and (I < 512) do
-    begin
-      Decl := Decl + AnsiChar(AData[I]);
-      if (I > 0) and (AData[I] = Ord('>')) and (AData[I - 1] = Ord('?')) then
-        Break;
-      Inc(I);
-    end;
-    I := 0;
-    for J := 1 to Length(Decl) - 7 do
-      if (I = 0) and (Copy(Decl, J, 8) = 'encoding') then
-        I := J;
-    if I > 0 then
-    begin
-      J := I + 8;
-      while (J <= Length(Decl)) and (Decl[J] in [' ', #9, #10, #13]) do
-        Inc(J);
-      if (J > Length(Decl)) or (Decl[J] <> '=') then
-        Exit;
-      Inc(J);
-      while (J <= Length(Decl)) and (Decl[J] in [' ', #9, #10, #13]) do
-        Inc(J);
-      if (J > Length(Decl)) or not (Decl[J] in ['"', '''']) then
-        Exit;
-      Q := Decl[J];
-      Inc(J);
-      Name := '';
-      while (J <= Length(Decl)) and (Decl[J] <> Q) do
-      begin
-        if (Decl[J] >= 'a') and (Decl[J] <= 'z') then
-          Name := Name + AnsiChar(Ord(Decl[J]) - 32)
-        else
-          Name := Name + Decl[J];
-        Inc(J);
-      end;
-      if (Name <> 'UTF-8') and (Name <> 'ISO-8859-1') then
-        Exit;
-    end;
-  end;
   Result := 'UTF-8';
 end;
 
