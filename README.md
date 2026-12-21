@@ -3,7 +3,7 @@
 A unified electronic invoicing library for Delphi and Free Pascal supporting XRechnung,
 ZUGFeRD / Factur-X, Peppol BIS Billing, UBL and CII.
 
-> **Status:** beta, version 0.9.0-beta.4. Reading, writing and checking work for XRechnung 3.0,
+> **Status:** beta, version 0.9.0-beta.5. Reading, writing and checking work for XRechnung 3.0,
 > ZUGFeRD 2.6 / Factur-X 1.10 and Peppol BIS Billing 3.1, and documents are validated against the
 > KoSIT configurations without Java. The API may still change until 1.0; see the
 > [CHANGELOG](CHANGELOG.md).
