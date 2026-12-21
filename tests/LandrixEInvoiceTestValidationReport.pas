@@ -207,6 +207,7 @@ begin
       CheckEqualsStr(SeverityTokens[Finding.Severity], Attr(F, 'severity'), What + ' severity');
       CheckEqualsStr(StepTokens[Finding.Step], Attr(F, 'step'), What + ' step');
       Check(Finding.Predicted = (Attr(F, 'predicted') = 'true'), What + ' predicted');
+      Check(Finding.WithoutSchematron = (Attr(F, 'withoutSchematron') = 'true'), What + ' without schematron');
       if Finding.Line > 0 then
         CheckEqualsStr(IntToStr(Finding.Line), Attr(F, 'line'), What + ' line')
       else
@@ -409,7 +410,7 @@ begin
     Doc.LoadFromUtf8(Xml);
     Root := Doc.Root;
     CheckEqualsStr(ReportNs, Root.NamespaceUri, AName + ': report namespace');
-    CheckEqualsStr('2.0', Attr(Root, 'version'), AName + ': report version');
+    CheckEqualsStr('2.1', Attr(Root, 'version'), AName + ': report version');
     Document := ChildElement(Root, 'document');
     Check((Document <> nil) and (Attr(Document, 'source') = SourceTokens[AResult.Info.Source]),
       AName + ': report source');

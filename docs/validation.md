@@ -211,7 +211,9 @@ end.
   the rule check `Terms`, `Expected`, `Found` and `Calculation` (see [Checking](checking.md);
   `Location` is then the model path, often empty). Findings of
   the library's own rule check (`evp_ModelCheck`) are marked `Predicted`: they predict what KoSIT
-  reports and never change the verdict. Hints (`evp_Advisory`) are not predictions; they carry the
+  reports and never change the verdict. `WithoutSchematron` additionally marks the rules that a
+  specification states but no schematron checks (BR-FX-02, BR-FX-07, BR-FX-DE-04 to
+  BR-FX-DE-06 of Factur-X 1.10): KoSIT never reports them. Hints (`evp_Advisory`) are not predictions; they carry the
   model path in `Location`, `Terms` and the masked value in `Found`. PDF findings have the identifiers BR-HYBRID-... (ZUGFeRD), LX-PDF-...
   (own checks, see [Rules of this library](rules.md)) and PDFA-<clause>-<test> (PDF/A, numbered as in veraPDF, e.g. PDFA-6.1.7.1-1).
 - Peppol BIS: the configuration has no `acceptMatch`, so every failed assert rejects, a warning
@@ -241,12 +243,13 @@ finally
 end;
 ```
 
-The XML report follows `schemas/landrix-einvoice-validation-report-2.xsd` (format version 2.0,
+The XML report follows `schemas/landrix-einvoice-validation-report-2.xsd` (format version 2.1,
 namespace `urn:landrix:einvoice:validation-report:2`). Below the root element is one `document`
 with the verdict, the parts, the PDF facts and the findings (the schema allows several for a later
 report on several documents). A finding has its path in `location` (XPath, element path, model path
 of the rule check or place in the PDF) and the details of the rule check in the attributes `terms`,
-`expected`, `found` and `calculation`. Verdict, status, severity and part are closed lists: a new
+`expected`, `found` and `calculation`; `predicted` marks a finding of the rule check and
+`withoutSchematron` (new in 2.1) one whose rule no schematron checks. Verdict, status, severity and part are closed lists: a new
 value is a new major version. Standard, profile, hybrid kind and the configuration choice and kind
 are open: treat a value you do not know as "other". `document/@sha256` is the SHA-256 of the bytes
 that were validated (the whole file, or the stream from its position), `pdf/@invoiceSha256` that of

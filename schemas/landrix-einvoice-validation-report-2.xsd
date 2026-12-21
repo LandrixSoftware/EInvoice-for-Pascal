@@ -39,6 +39,8 @@
   had the terms in location); new are @expected, @found and @calculation,
   document/@sha256 and pdf/@invoiceSha256;
   recipient is reserved for recipient profiles (not written yet).
+
+  Version 2.1 adds finding/@withoutSchematron.
 -->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
     xmlns:r="urn:landrix:einvoice:validation-report:2"
@@ -241,7 +243,9 @@
        diagnostic; absent for a finding of the validation itself. step: KoSIT
        only. positionIn: what line and column count in (the invoice XML, or
        the XMP packet for level 3 findings). predicted: a finding of the own
-       rule check. sanitized: a character not allowed in XML was replaced by
+       rule check. withoutSchematron (2.1): a predicted finding whose rule a
+       specification states but no schematron checks (KoSIT never reports
+       it). sanitized: a character not allowed in XML was replaced by
        U+FFFD in a value of this finding. location: the XPath (KoSIT), the
        element path (reading, Factur-X code asserts), the model path of the
        rule check (e.g. InvoiceLines[0].LineAmount) or the place in the PDF.
@@ -259,6 +263,7 @@
     <xs:attribute name="severity" type="r:Severity" use="required"/>
     <xs:attribute name="step" type="r:Step"/>
     <xs:attribute name="predicted" type="xs:boolean"/>
+    <xs:attribute name="withoutSchematron" type="xs:boolean"/>
     <xs:attribute name="line" type="xs:positiveInteger"/>
     <xs:attribute name="column" type="xs:positiveInteger"/>
     <xs:attribute name="positionIn" type="r:PositionIn"/>

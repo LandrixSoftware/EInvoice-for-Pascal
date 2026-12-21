@@ -21,7 +21,8 @@
   same for the embedded invoice. For XML only the KoSIT run decides the
   verdict; for a PDF levels 2 and 3 decide with it. The own rule check
   predicts what KoSIT would report and never changes it (its findings are
-  marked Predicted). Without a configuration an XML document gets no
+  marked Predicted; WithoutSchematron marks the rules no schematron
+  checks, which KoSIT never reports). Without a configuration an XML document gets no
   verdict (Incomplete), a PDF only a rejection by levels 2 and 3; reading
   and the rule check still run. PDF/A (level 1, so far the rules of clauses
   6.1, 6.2 in part (not yet fonts and JPEG 2000 images, among others), 6.3
@@ -41,7 +42,8 @@
   Bei XML entscheidet nur der KoSIT-Lauf das Urteil, bei einem PDF
   entscheiden die Ebenen 2 und 3 mit. Die eigene Regelpruefung sagt
   voraus, was KoSIT melden wuerde, und aendert es nie (ihre Befunde sind
-  als Predicted markiert). Ohne Konfiguration bekommt ein XML-Dokument
+  als Predicted markiert; WithoutSchematron kennzeichnet die Regeln, die
+  kein Schematron prueft und die KoSIT nie meldet). Ohne Konfiguration bekommt ein XML-Dokument
   kein Urteil (Incomplete), ein PDF nur eine Ablehnung durch die Ebenen 2
   und 3; Lesen und Regelpruefung laufen trotzdem. PDF/A (Ebene 1, bisher
   die Regeln der Abschnitte 6.1, 6.2 teilweise (unter anderem noch nicht
@@ -86,14 +88,16 @@ type
   TLandrixEInvoiceVerdict = (ev_Accepted, ev_Rejected, ev_Incomplete);
 
   { The parts of a validation: reading through the facade, the KoSIT run,
-    the own rule check (a prediction); for a PDF the embedding of the XML
+    the own rule check (a prediction, except the rules without schematron,
+    see TLandrixEInvoiceFinding.WithoutSchematron); for a PDF the embedding of the XML
     (level 2), the XMP metadata (level 3) and PDF/A (level 1: evr_Failed on a
     violation, else evr_Incomplete, as not every PDF/A rule is implemented;
     it does not count for the verdict); the advisory checks (hints, at most
     warnings; evr_Passed when they ran, evr_Incomplete when they stopped,
     never evr_Failed; they never count for the verdict).
     DE: Die Teile einer Pruefung: Lesen ueber die Fassade, der KoSIT-Lauf,
-    die eigene Regelpruefung (eine Vorhersage); bei einem PDF die
+    die eigene Regelpruefung (eine Vorhersage, ausser bei den Regeln ohne
+    Schematron, siehe TLandrixEInvoiceFinding.WithoutSchematron); bei einem PDF die
     Einbettung der XML (Ebene 2), die XMP-Metadaten (Ebene 3) und PDF/A
     (Ebene 1: evr_Failed bei einem Verstoss, sonst evr_Incomplete, weil
     nicht jede PDF/A-Regel umgesetzt ist; zaehlt nicht fuer das Urteil);
@@ -188,6 +192,7 @@ type
     FColumn: Integer;
     FText: TLandrixEInvoiceString;
     FPredicted: Boolean;
+    FWithoutSchematron: Boolean;
     FStep: TLandrixEInvoiceFindingStep;
     FTerms: TLandrixEInvoiceString;
     FExpected: TLandrixEInvoiceString;
@@ -207,10 +212,22 @@ type
       DE: Der Meldungstext (englisch, oder wie das Regelwerk ihn schreibt). }
     property Text: TLandrixEInvoiceString read FText;
     { True for the rule findings of the own rule check: they predict what KoSIT
-      would report, they do not replace it.
+      would report, they do not replace it (except WithoutSchematron).
       DE: True fuer die Befunde der eigenen Regelpruefung: sie sagen
-      voraus, was KoSIT melden wuerde, sie ersetzen es nicht. }
+      voraus, was KoSIT melden wuerde, sie ersetzen es nicht (ausser
+      WithoutSchematron). }
     property Predicted: Boolean read FPredicted;
+    { True for a finding of the own rule check whose rule a specification
+      states but no schematron checks (BR-FX-02, BR-FX-07, BR-FX-DE-04 to
+      BR-FX-DE-06 of Factur-X 1.10): KoSIT never reports it.
+      Predicted is True as well; like every finding of the rule check it
+      does not decide the verdict.
+      DE: True fuer einen Befund der eigenen Regelpruefung, dessen Regel eine
+      Spezifikation nennt, die aber kein Schematron prueft (BR-FX-02,
+      BR-FX-07, BR-FX-DE-04 bis BR-FX-DE-06 von Factur-X 1.10):
+      KoSIT meldet ihn nie. Predicted ist ebenfalls True; wie jeder Befund
+      der Regelpruefung entscheidet er nicht ueber das Urteil. }
+    property WithoutSchematron: Boolean read FWithoutSchematron;
     { KoSIT: the step that reported it; efs_None otherwise.
       DE: KoSIT: der Schritt, der ihn gemeldet hat; sonst efs_None. }
     property Step: TLandrixEInvoiceFindingStep read FStep;
@@ -623,6 +640,7 @@ begin
   Result.FColumn := AColumn;
   Result.FText := AText;
   Result.FPredicted := (APart = evp_ModelCheck) and (ARuleID <> '');
+  Result.FWithoutSchematron := Result.FPredicted and LandrixEInvoiceCheckRuleWithoutSchematron(ARuleID);
   Result.FStep := efs_None;
 end;
 

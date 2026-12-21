@@ -98,7 +98,8 @@ type
     lbLocation, lbText, lbNoFindings, lbErrors, lbWarnings, lbInfos, lbError1, lbWarning1, lbInfo1,
     lbPredictedCount, lbPredicted,
     lbPredictedNote, lbLine, lbColumn, lbInInvoice, lbInXmp, lbSanitizedNote, lbGenerator, lbExpected, lbFound,
-    lbCalculation, lbAdvisoryCount, lbAdvisory, lbAdvisoryNote, lbFoundAlone);
+    lbCalculation, lbAdvisoryCount, lbAdvisory, lbAdvisoryNote, lbFoundAlone, lbWithoutSchematron,
+    lbWithoutSchematronNote);
 
 const
   { HTML snippets, ASCII with character references; written as they are }
@@ -116,7 +117,10 @@ const
      'in the XMP metadata', 'Characters that XML does not allow were replaced by U+FFFD.', 'Written by',
      'Expected', 'found', 'Calculation', 'advisory', 'advisory',
      'Advisory: the library''s own hints (rules LX-...), at most warnings. They never decide the verdict and are ' +
-     'not counted with the errors, warnings and infos.', 'Found'),
+     'not counted with the errors, warnings and infos.', 'Found', 'specification, no schematron',
+     'Specification, no schematron: a rule that the specification states but no schematron checks; KoSIT does ' +
+     'not report it. Like a prediction it does not decide the verdict and is counted with the predictions, ' +
+     'not with the errors, warnings and infos.'),
     ('Pr&#252;fbericht', 'Urteil', 'Dokument', 'Name', 'Herkunft', 'Wurzelelement', 'Syntax',
      'Spezifikationskennung (BT-24)', 'Gesch&#228;ftsprozess (BT-23)', 'Spezifikation', 'Stand der Bibliothek',
      'Nutzt die Extension', 'ja', 'nein', 'Teile', 'Teil', 'Status', 'Einzelheiten', 'Konfiguration', 'Szenario',
@@ -131,15 +135,19 @@ const
      'Zeichen, die XML nicht erlaubt, wurden durch U+FFFD ersetzt.', 'Erstellt mit',
      'Erwartet', 'gefunden', 'Rechenweg', 'beratend', 'beratend',
      'Beratend: eigene Hinweise der Bibliothek (Regeln LX-...), h&#246;chstens Warnungen. Sie entscheiden nie ' +
-     '&#252;ber das Urteil und z&#228;hlen nicht zu Fehlern, Warnungen und Hinweisen.', 'Gefunden'));
+     '&#252;ber das Urteil und z&#228;hlen nicht zu Fehlern, Warnungen und Hinweisen.', 'Gefunden',
+     'Spezifikation, ohne Schematron',
+     'Spezifikation, ohne Schematron: eine Regel, die die Spezifikation nennt, die aber kein Schematron ' +
+     'pr&#252;ft; KoSIT meldet sie nicht. Wie eine Vorhersage entscheidet sie nicht &#252;ber das Urteil ' +
+     'und z&#228;hlt zu den vorhergesagten Befunden, nicht zu Fehlern, Warnungen und Hinweisen.'));
 
   VerdictLabels: array[TLandrixEInvoiceReportLanguage, TLandrixEInvoiceVerdict] of AnsiString = (
     ('Accepted', 'Rejected', 'Incomplete'),
     ('Angenommen', 'Abgelehnt', 'Unvollst&#228;ndig'));
   PartLabels: array[TLandrixEInvoiceReportLanguage, TLandrixEInvoiceValidationPart] of AnsiString = (
-    ('Reading', 'KoSIT', 'Rule check (prediction)', 'PDF embedding (level 2)', 'PDF metadata, XMP (level 3)',
+    ('Reading', 'KoSIT', 'Rule check', 'PDF embedding (level 2)', 'PDF metadata, XMP (level 3)',
      'PDF/A (level 1)', 'Advisory checks'),
-    ('Lesen', 'KoSIT', 'Regelpr&#252;fung (Vorhersage)', 'PDF-Einbettung (Ebene 2)',
+    ('Lesen', 'KoSIT', 'Regelpr&#252;fung', 'PDF-Einbettung (Ebene 2)',
      'PDF-Metadaten, XMP (Ebene 3)', 'PDF/A (Ebene 1)', 'Hinweispr&#252;fungen'));
   { How the configuration was chosen; precedence: text, number of
     candidates, ChoiceTail.
@@ -400,7 +408,7 @@ end;
 
 procedure WriteFindings(P: TPage; AResult: TLandrixEInvoiceDocumentValidation);
 var
-  I, Predicted, Advisory: Integer;
+  I, Predicted, Advisory, WithoutSchematron: Integer;
   F: TLandrixEInvoiceFinding;
   Counts: array[TLandrixEInvoiceDiagnosticSeverity] of Integer;
   S: TLandrixEInvoiceDiagnosticSeverity;
@@ -409,9 +417,14 @@ begin
     Counts[S] := 0;
   Predicted := 0;
   Advisory := 0;
+  WithoutSchematron := 0;
   for I := 0 to AResult.FindingCount - 1 do
     if AResult[I].Predicted then
-      Inc(Predicted)
+    begin
+      Inc(Predicted);
+      if AResult[I].WithoutSchematron then
+        Inc(WithoutSchematron);
+    end
     else if AResult[I].Part = evp_Advisory then
       Inc(Advisory)
     else
@@ -472,7 +485,13 @@ begin
     end;
     P.Raw('</td><td class="sev-' + SeverityClasses[F.Severity] + '">');
     P.Raw(SeverityLabels[P.Language, F.Severity]);
-    if F.Predicted then
+    if F.WithoutSchematron then
+    begin
+      P.Raw(' (');
+      P.Lbl(lbWithoutSchematron);
+      P.Raw(')');
+    end
+    else if F.Predicted then
     begin
       P.Raw(' (');
       P.Lbl(lbPredicted);
@@ -548,10 +567,16 @@ begin
     P.Raw('</td></tr>'#10);
   end;
   P.Raw('</tbody></table>'#10);
-  if Predicted > 0 then
+  if Predicted > WithoutSchematron then
   begin
     P.Raw('<p class="note">');
     P.Lbl(lbPredictedNote);
+    P.Raw('</p>'#10);
+  end;
+  if WithoutSchematron > 0 then
+  begin
+    P.Raw('<p class="note">');
+    P.Lbl(lbWithoutSchematronNote);
     P.Raw('</p>'#10);
   end;
   if Advisory > 0 then

@@ -26,6 +26,14 @@ Supported invoice standards are documented per release.
 
 ### Changed
 
+- Validation report: a finding of the rule check whose rule a specification states but no schematron checks
+  (BR-FX-02, BR-FX-07, BR-FX-DE-04 to BR-FX-DE-06 of Factur-X 1.10) no longer reads as a prediction of
+  KoSIT, which never reports it: the new `WithoutSchematron` of `TLandrixEInvoiceFinding` marks it (`Predicted`
+  stays set, the counts are unchanged), the XML report writes `withoutSchematron="true"` (format version 2.1,
+  schema `landrix-einvoice-validation-report-2.xsd` extended), the HTML report shows "specification, no
+  schematron" with a note of its own and calls the part "Rule check" (was "Rule check (prediction)"), the
+  Workbench shows the same label at the finding. `LandrixEInvoiceCheckRuleWithoutSchematron` (internal unit
+  `LandrixEInvoiceCheck`) tells these identifiers.
 - LandrixXML 0.6.3 (`453d0a6`, was 0.6.1): maps and arrays of XPath 3.1 in XPath, XSLT and Schematron, the json
   and adaptive output methods, XSLT 3.0 static variables and parameters, `xsl:map`; the library needs no change
   of its own code. `unparsed-text()`, which the XRechnung visualization uses for its CSS and scripts, now decodes

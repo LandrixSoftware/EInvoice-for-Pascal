@@ -13,7 +13,7 @@
 }
 
 { Writes the result of a validation (LandrixEInvoiceValidation) as an XML
-  report of format version 2.0, namespace
+  report of format version 2.1, namespace
   urn:landrix:einvoice:validation-report:2, schema
   schemas/landrix-einvoice-validation-report-2.xsd: the document and below
   it the verdict, every part with its status, the PDF facts and the flat
@@ -23,7 +23,7 @@
   sanitized, so the report never fails
   because of the document it describes.
   DE: Schreibt das Ergebnis einer Pruefung (LandrixEInvoiceValidation) als
-  XML-Bericht im Format 2.0, Namespace
+  XML-Bericht im Format 2.1, Namespace
   urn:landrix:einvoice:validation-report:2, Schema
   schemas/landrix-einvoice-validation-report-2.xsd: das Dokument und
   darunter das Urteil, jeden Teil mit seinem Status, die PDF-Fakten und
@@ -90,7 +90,7 @@ uses
 
 const
   ReportNamespace = 'urn:landrix:einvoice:validation-report:2';
-  ReportVersion = '2.0';
+  ReportVersion = '2.1';
   GeneratorName = 'EInvoice-for-Pascal';
 
   VerdictNames: array[TLandrixEInvoiceVerdict] of TLandrixXmlUtf8 = ('accepted', 'rejected', 'incomplete');
@@ -272,6 +272,8 @@ begin
     TokenAttribute(W, 'step', StepNames[F.Step]);
     if F.Predicted then
       W.AttributeUtf8('predicted', 'true');
+    if F.WithoutSchematron then
+      W.AttributeUtf8('withoutSchematron', 'true');
     if F.Line > 0 then
     begin
       W.Attribute('line', IntToStr(F.Line));

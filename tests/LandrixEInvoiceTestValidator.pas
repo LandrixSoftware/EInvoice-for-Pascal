@@ -732,6 +732,28 @@ begin
     Move(PAnsiChar(Xml)^, PAnsiChar(Result)^, Length(Xml));
 end;
 
+{ a Factur-X MINIMUM invoice between German parties with type code 380:
+  BR-FX-DE-05, a rule of the specification that no schematron checks }
+function SpecRuleBytes: AnsiString;
+var
+  Invoice: TLandrixInvoice;
+  Xml: TLandrixXmlUtf8;
+begin
+  Invoice := TLandrixInvoice.Create;
+  try
+    FillComplete(Invoice);
+    Invoice.InvoiceTypeCode := itc_CommercialInvoice;
+    Xml := TLandrixEInvoice.SaveToUtf8(Invoice, TLandrixEInvoiceTargets.FacturX('1.10', epr_Minimum),
+      [eio_WriteDespiteErrors]);
+  finally
+    Invoice.Free;
+  end;
+  Result := '';
+  SetLength(Result, Length(Xml));
+  if Length(Xml) > 0 then
+    Move(PAnsiChar(Xml)^, PAnsiChar(Result)^, Length(Xml));
+end;
+
 function BytesStream(const ABytes: AnsiString): TMemoryStream;
 begin
   Result := TMemoryStream.Create;
@@ -1736,7 +1758,8 @@ var
   Xml: TLandrixXmlUtf8;
   Written: AnsiString;
   FileName: string;
-  Raised: Boolean;
+  Raised, Found: Boolean;
+  I: Integer;
 begin
   DV := TLandrixEInvoiceDocumentValidator.Create;
   R := TLandrixEInvoiceDocumentValidation.Create;
@@ -1771,6 +1794,32 @@ begin
     Check(Pos(TLandrixXmlUtf8('<br/>Expected: 100.00, found: 99.00<br/>Calculation: sum of the invoice line net ' +
       'amounts (BT-131) of 1 line</td>'), HtmlUtf8(R, 'invoice.xml', eln_English)) > 0,
       'BR-CO-10 details in the HTML report');
+    { a rule no schematron checks: predicted and marked without schematron }
+    ValidateBytes(DV, SpecRuleBytes, R);
+    CheckValidationReport(R, 'without schematron');
+    Found := False;
+    for I := 0 to R.FindingCount - 1 do
+    begin
+      Check(R[I].WithoutSchematron = (R[I].RuleID = 'BR-FX-DE-05'), 'without schematron: ' + string(R[I].RuleID));
+      if R[I].RuleID = 'BR-FX-DE-05' then
+      begin
+        Found := True;
+        Check(R[I].Predicted, 'BR-FX-DE-05 predicted');
+      end;
+    end;
+    Check(Found, 'BR-FX-DE-05 reported');
+    Xml := ReportUtf8(R, 'invoice.xml');
+    Check(Pos(TLandrixXmlUtf8('rule="BR-FX-DE-05" severity="warning" predicted="true" withoutSchematron="true"'),
+      Xml) > 0, 'BR-FX-DE-05 in the XML report: ' + LandrixXmlUtf8ToString(Xml));
+    Xml := HtmlUtf8(R, 'invoice.xml', eln_English);
+    Check(Pos(TLandrixXmlUtf8('warning (specification, no schematron)'), Xml) > 0,
+      'BR-FX-DE-05 label in the HTML report');
+    Check(Pos(TLandrixXmlUtf8('<p class="note">Specification, no schematron:'), Xml) > 0,
+      'BR-FX-DE-05 note in the HTML report');
+    Check(Pos(TLandrixXmlUtf8('<p class="note">Predicted:'), Xml) = 0,
+      'no prediction note with only rules without schematron');
+    Check(Pos(TLandrixXmlUtf8('Warnung (Spezifikation, ohne Schematron)'), HtmlUtf8(R, 'invoice.xml', eln_German)) > 0,
+      'BR-FX-DE-05 label in the German HTML report');
     { a PDF without XMP: level 3 fails, line and column in the XMP packet }
     ValidateBytes(DV, XRechnungPdf(False, False), R);
     CheckGoldenReport(ReportUtf8(R, 'invoice.pdf'), 'pdf-no-xmp.xml');
@@ -2012,7 +2061,7 @@ begin
     R.Free;
   end;
   CheckEqualsStr('', ReportSchemaErrors(Xml), 'new result valid');
-  CheckEqualsStr('', ReportSchemaErrors(Mutated(Xml, '2" version="2.0"', '2" version="2.1" future="x"')),
+  CheckEqualsStr('', ReportSchemaErrors(Mutated(Xml, '2" version="2.1"', '2" version="2.2" future="x"')),
     'minor version with a new attribute');
   CheckEqualsStr('', ReportSchemaErrors(Mutated(Xml, '</validationReport>',
     '<future xmlns="urn:example:future"/></validationReport>')), 'minor version with a new element');
@@ -2026,8 +2075,8 @@ begin
     'foreign element before the verdict invalid');
   Check(ReportSchemaErrors(Mutated(Xml, '<part name="kosit"', '<part name="read"')) <> '',
     'a part twice invalid');
-  Check(ReportSchemaErrors(Mutated(Xml, '2" version="2.0"', '2" version="3.0"')) <> '', 'major version 3 invalid');
-  Check(ReportSchemaErrors(Mutated(Xml, '2" version="2.0"', '2" version="1.1"')) <> '', 'version 1 invalid');
+  Check(ReportSchemaErrors(Mutated(Xml, '2" version="2.1"', '2" version="3.0"')) <> '', 'major version 3 invalid');
+  Check(ReportSchemaErrors(Mutated(Xml, '2" version="2.1"', '2" version="1.1"')) <> '', 'version 1 invalid');
   { the classifying enumerations are open, the others closed }
   CheckEqualsStr('', ReportSchemaErrors(Mutated(Xml, '<part name="kosit" status="notRun"/>',
     '<part name="kosit" status="notRun" configurationChoice="byDate" configurationKind="einvoiceX"/>')),
@@ -2079,7 +2128,7 @@ begin
     'two documents with recipients valid');
   Check(ReportSchemaErrors(Mutated(Xml, '</document>', '</document>' +
     Mutated(Doc2, '<recipient name="a" status="failed"/>', ''))) <> '', 'recipient of another document invalid');
-  Check(ReportSchemaErrors(Mutated(Xml, '2" version="2.0"', '2" version="2.01"')) <> '', 'version 2.01 invalid');
+  Check(ReportSchemaErrors(Mutated(Xml, '2" version="2.1"', '2" version="2.01"')) <> '', 'version 2.01 invalid');
   Check(ReportSchemaErrors(Mutated(Xml, '<verdict>incomplete</verdict>', '<verdict>maybe</verdict>')) <> '',
     'unknown verdict invalid');
   Check(ReportSchemaErrors(Mutated(Xml, '<part name="read" status="notRun"/>', '')) <> '',

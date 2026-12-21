@@ -945,7 +945,9 @@ begin
       S := '[' + T(PartEN[F.Part], PartDE[F.Part]) + '] ' + T(SeverityEN[F.Severity], SeverityDE[F.Severity]);
       if F.RuleID <> '' then
         S := S + ' ' + UI(F.RuleID);
-      if F.Predicted then
+      if F.WithoutSchematron then
+        S := S + T(' (specification, no schematron)', ' (Spezifikation, ohne Schematron)')
+      else if F.Predicted then
         S := S + T(' (predicted)', ' (vorhergesagt)');
       if F.Line > 0 then
         S := S + T(' line ', ' Zeile ') + IntToStr(F.Line) + ':' + IntToStr(F.Column);

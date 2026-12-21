@@ -2776,6 +2776,17 @@ var
   Invoice: TLandrixInvoice;
   D: TLandrixEInvoiceDiagnostics;
 begin
+  { the rules of the specification that no schematron checks }
+  Check(LandrixEInvoiceCheckRuleWithoutSchematron('BR-FX-01'), 'BR-FX-01 without schematron');
+  Check(LandrixEInvoiceCheckRuleWithoutSchematron('BR-FX-02'), 'BR-FX-02 without schematron');
+  Check(LandrixEInvoiceCheckRuleWithoutSchematron('BR-FX-07'), 'BR-FX-07 without schematron');
+  Check(LandrixEInvoiceCheckRuleWithoutSchematron('BR-FX-DE-04'), 'BR-FX-DE-04 without schematron');
+  Check(LandrixEInvoiceCheckRuleWithoutSchematron('BR-FX-DE-05'), 'BR-FX-DE-05 without schematron');
+  Check(LandrixEInvoiceCheckRuleWithoutSchematron('BR-FX-DE-06'), 'BR-FX-DE-06 without schematron');
+  Check(not LandrixEInvoiceCheckRuleWithoutSchematron('BR-CO-10'), 'BR-CO-10 has a schematron');
+  Check(not LandrixEInvoiceCheckRuleWithoutSchematron('BR-FXEXT-CO-10'), 'BR-FXEXT-CO-10 has a schematron');
+  Check(not LandrixEInvoiceCheckRuleWithoutSchematron('PEPPOL-EN16931-R040'), 'R040 has a schematron');
+  Check(not LandrixEInvoiceCheckRuleWithoutSchematron('br-fx-02'), 'identifiers are case-sensitive');
   D := TLandrixEInvoiceDiagnostics.Create;
   Invoice := TLandrixInvoice.Create;
   try

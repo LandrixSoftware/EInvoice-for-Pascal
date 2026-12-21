@@ -216,7 +216,9 @@ end.
   Regelprüfung `Terms`, `Expected`, `Found` und `Calculation` (siehe [Prüfen](checking.md);
   `Location` ist dann der Modellpfad, oft leer). Befunde der
   eigenen Regelprüfung (`evp_ModelCheck`) sind als `Predicted` markiert: Sie sagen voraus, was KoSIT
-  meldet, und ändern das Urteil nie. Hinweise (`evp_Advisory`) sind keine Vorhersagen; sie tragen
+  meldet, und ändern das Urteil nie. `WithoutSchematron` kennzeichnet zusätzlich die Regeln, die eine
+  Spezifikation nennt, die aber kein Schematron prüft (BR-FX-02, BR-FX-07, BR-FX-DE-04 bis
+  BR-FX-DE-06 von Factur-X 1.10): KoSIT meldet sie nie. Hinweise (`evp_Advisory`) sind keine Vorhersagen; sie tragen
   den Modellpfad in `Location`, `Terms` und den maskierten Wert in `Found`. PDF-Befunde haben die Kennungen BR-HYBRID-... (ZUGFeRD), LX-PDF-...
   (eigene Prüfungen, siehe [Regeln dieser Bibliothek](rules.md)) und PDFA-<Abschnitt>-<Test> (PDF/A, nummeriert wie bei veraPDF, z. B.
   PDFA-6.1.7.1-1).
@@ -247,12 +249,13 @@ finally
 end;
 ```
 
-Der XML-Bericht folgt `schemas/landrix-einvoice-validation-report-2.xsd` (Formatversion 2.0,
+Der XML-Bericht folgt `schemas/landrix-einvoice-validation-report-2.xsd` (Formatversion 2.1,
 Namespace `urn:landrix:einvoice:validation-report:2`). Unter dem Wurzelelement steht ein
 `document` mit Urteil, Teilen, PDF-Fakten und Befunden (das Schema erlaubt mehrere für einen
 späteren Bericht über mehrere Dokumente). Ein Befund hat seinen Pfad in `location` (XPath,
 Elementpfad, Modellpfad der Regelprüfung oder Ort im PDF) und die Einzelheiten der Regelprüfung in
-den Attributen `terms`, `expected`, `found` und `calculation`. Urteil, Status, Schweregrad und Teil
+den Attributen `terms`, `expected`, `found` und `calculation`; `predicted` kennzeichnet einen Befund
+der Regelprüfung und `withoutSchematron` (neu in 2.1) einen, dessen Regel kein Schematron prüft. Urteil, Status, Schweregrad und Teil
 sind geschlossene Listen: ein neuer Wert ist eine neue Hauptversion. Standard, Profil, hybride Art
 sowie Wahl und Art der Konfiguration sind offen: einen unbekannten Wert als „sonstige“ behandeln.
 `document/@sha256` ist der SHA-256 der geprüften Bytes (die ganze Datei oder der Stream ab seiner

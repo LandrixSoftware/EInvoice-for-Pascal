@@ -194,6 +194,17 @@ function LandrixEInvoiceCheckInvoice(AInvoice: TLandrixInvoice; const ASpec: TLa
 function LandrixEInvoiceCheckRule(AInvoice: TLandrixInvoice; const ASpec: TLandrixEInvoiceSpec;
   const ARuleID: TLandrixEInvoiceString; ADiagnostics: TLandrixEInvoiceDiagnostics): Boolean;
 
+{ True for the identifier of a rule that a specification states but no
+  schematron checks (BR-FX-01, BR-FX-02, BR-FX-07, BR-FX-DE-04 to
+  BR-FX-DE-06 of the Factur-X 1.10 specification): the KoSIT validator never
+  reports it, so the rule check does not predict a KoSIT finding with it.
+  DE: True fuer die Kennung einer Regel, die eine Spezifikation nennt, die
+  aber kein Schematron prueft (BR-FX-01, BR-FX-02, BR-FX-07, BR-FX-DE-04
+  bis BR-FX-DE-06 der Factur-X-1.10-Spezifikation): der KoSIT-Validator
+  meldet sie nie, die Regelpruefung sagt mit ihr also keinen KoSIT-Befund
+  voraus. }
+function LandrixEInvoiceCheckRuleWithoutSchematron(const ARuleID: TLandrixEInvoiceString): Boolean;
+
 { Checks the required content of a CII syntax model as the CII writer does
   when it writes ACII for ASpec: what the schema requires (if the Factur-X
   profile of ASpec contains it) and what the profile requires below an
@@ -5723,6 +5734,22 @@ begin
   finally
     Flat.Free;
   end;
+end;
+
+{ BR-FX-01 has no row: LandrixEInvoiceCheckCIIPrices reports it on the
+  CII syntax model. }
+function LandrixEInvoiceCheckRuleWithoutSchematron(const ARuleID: TLandrixEInvoiceString): Boolean;
+var
+  I: TCheckRuleIndex;
+begin
+  Result := ARuleID = 'BR-FX-01';
+  if not Result then
+    for I := Low(TCheckRuleIndex) to High(TCheckRuleIndex) do
+      if (TLandrixEInvoiceString(CheckRows[I].ID) = ARuleID) and (CheckRows[I].Source = FacturXSpecSource) then
+      begin
+        Result := True;
+        Exit;
+      end;
 end;
 
 function LandrixEInvoiceCheckRule(AInvoice: TLandrixInvoice; const ASpec: TLandrixEInvoiceSpec;
