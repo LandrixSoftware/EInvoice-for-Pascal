@@ -288,7 +288,7 @@ def generate(manifest, lists):
                 prefix = "    { " if j == 0 else "      "
                 w(prefix + line + (" }" if j == len(m["doc"]) - 1 else ""))
             if m["code"] == "":
-                w("    %s%s" % (m["id"], sep))
+                w("    %s%s // not set (code ''). DE: nicht gesetzt (Code '')." % (m["id"], sep))
             else:
                 note = m["code"] if not m["name"] else "%s %s" % (m["code"], m["name"])
                 w("    %s%s // %s" % (m["id"], sep, note))
@@ -301,7 +301,14 @@ def generate(manifest, lists):
     w("  Unit. }")
     for lst in lists:
         f = lst["func"]
+        w("{ The code of Value ('' for the first member).")
+        w("  DE: Der Code von Value ('' fuer den ersten Wert). }")
         w("function LandrixEInvoice%sToStr(Value: %s): TLandrixEInvoiceString;" % (f, lst["type"]))
+        w("{ The member of %s for Code (ASCII case-insensitive); False and" % lst["type"])
+        w("  the first member for an empty or unknown code.")
+        w("  DE: Der Wert von %s zu Code (ASCII ohne Gross- und" % lst["type"])
+        w("  Kleinschreibung); False und der erste Wert bei leerem oder unbekanntem")
+        w("  Code. }")
         w("function LandrixEInvoice%sFromStr(const Code: TLandrixEInvoiceString;" % f)
         w("  out Value: %s): Boolean;" % lst["type"])
     w("")

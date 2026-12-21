@@ -117,6 +117,8 @@ type
     hat. }
   TInvoiceEmptyLeitwegID = class(TObject)
   public
+    { LandrixEInvoiceLeitwegIDNonExistent ('non-existent').
+      DE: LandrixEInvoiceLeitwegIDNonExistent ('non-existent'). }
     class function NON_EXISTENT: TLandrixEInvoiceString;
   end;
 
@@ -124,6 +126,8 @@ type
     DE: Reicht an LandrixEInvoiceUnitCodeFromUnitOfMeasure weiter. }
   TInvoiceUnitCodeHelper = class(TObject)
   public
+    { LandrixEInvoiceUnitCodeFromUnitOfMeasure with the old parameter names.
+      DE: LandrixEInvoiceUnitCodeFromUnitOfMeasure mit den alten Parameternamen. }
     class function MapUnitOfMeasure(const _UnitOfMeasure: TLandrixEInvoiceString;
       out _Success: Boolean;
       _DefaultOnFailure: TLandrixInvoiceUnitCode = iuc_piece): TLandrixInvoiceUnitCode;
@@ -133,6 +137,8 @@ type
     DE: Reicht an LandrixEInvoiceAttachmentTypeFromFilename weiter. }
   TInvoiceAttachmentTypeHelper = class(TObject)
   public
+    { LandrixEInvoiceAttachmentTypeFromFilename with the old parameter name.
+      DE: LandrixEInvoiceAttachmentTypeFromFilename mit dem alten Parameternamen. }
     class function GetTypeFromFilename(const _Filename: string): TLandrixInvoiceAttachmentType;
   end;
 

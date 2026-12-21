@@ -78,7 +78,7 @@ type
     DE: Rechnungsart (BT-3), UNTDID 1001 in der von EN 16931 erlaubten
     Auswahl. }
   TLandrixInvoiceTypeCode = (
-    itc_None,
+    itc_None, // not set (code ''). DE: nicht gesetzt (Code '').
     itc_102, // 102 Tax notification
     itc_130, // 130 Invoicing data sheet
     itc_202, // 202 Direct payment valuation
@@ -214,7 +214,7 @@ type
   { Payment means type code (BT-81), UNTDID 4461.
     DE: Zahlungsart (BT-81), UNTDID 4461. }
   TLandrixInvoicePaymentMeansCode = (
-    ipmc_NotImplemented,
+    ipmc_NotImplemented, // not set (code ''). DE: nicht gesetzt (Code '').
     ipmc_InstrumentNotDefined, // 1 Instrument not defined
     ipmc_InCash, // 10 In cash
     ipmc_ACH_SavingsCreditReversal, // 11 ACH savings credit reversal
@@ -310,7 +310,7 @@ type
     (Verpackungscodes mit Praefix X). FromStr liest auch HAR als Hektar
     (H18), das Factur-X ablehnt. }
   TLandrixInvoiceUnitCode = (
-    iuc_None,
+    iuc_None, // not set (code ''). DE: nicht gesetzt (Code '').
     iuc_10, // 10 group
     iuc_11, // 11 outfit
     iuc_13, // 13 ration
@@ -2486,7 +2486,7 @@ type
     MIME-Typ, z. B. application/pdf. application/xml steht nicht in der
     Liste der EN 16931, ist aber in XRechnung erlaubt. }
   TLandrixInvoiceAttachmentType = (
-    iat_application_None,
+    iat_application_None, // not set (code ''). DE: nicht gesetzt (Code '').
     iat_application_pdf, // application/pdf
     iat_application_vnd_oasis_opendocument_spreadsheet, // application/vnd.oasis.opendocument.spreadsheet
     iat_application_vnd_openxmlformats_officedocument_spreadsheetml_sheet, // application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
@@ -2509,7 +2509,7 @@ type
     Verkaeufer vergebene Objektkennung (BT-18). Feste Liste, nicht aus einer
     Codelistendatei. }
   TLandrixInvoiceAttachmentTypeCode = (
-    iatc_None,
+    iatc_None, // not set (code ''). DE: nicht gesetzt (Code '').
     { BT-18 }
     iatc_130, // 130
     { BT-17 }
@@ -2523,7 +2523,7 @@ type
     DE: Grund eines Nachlasses (BT-98, BT-140), UNTDID 5189 in der von
     EN 16931 erlaubten Auswahl. }
   TLandrixInvoiceAllowanceOrChargeIdentCode = (
-    iacic_None,
+    iacic_None, // not set (code ''). DE: nicht gesetzt (Code '').
     iacic_SpecialRebate, // 100 Special rebate
     iacic_FixedLongTerm, // 102 Fixed long term
     iacic_Temporary, // 103 Temporary
@@ -2548,7 +2548,7 @@ type
   { Reason code of a charge (BT-105, BT-145), UNTDID 7161.
     DE: Grund eines Zuschlags (BT-105, BT-145), UNTDID 7161. }
   TLandrixInvoiceSpecialServiceDescriptionCode = (
-    issdc_None,
+    issdc_None, // not set (code ''). DE: nicht gesetzt (Code '').
     issdc_AA_Advertising, // AA Advertising
     issdc_AAA_Telecommunication, // AAA Telecommunication
     issdc_AAC, // AAC Technical modification
@@ -2741,7 +2741,7 @@ type
     Lieferung im EWR, G Export ausserhalb der EU, O nicht steuerbar, L
     Kanarische Inseln (IGIC), M Ceuta und Melilla (IPSI). }
   TLandrixInvoiceDutyTaxFeeCategoryCode = (
-    idtfcc_None,
+    idtfcc_None, // not set (code ''). DE: nicht gesetzt (Code '').
     idtfcc_AE_VATReverseCharge, // AE VAT Reverse charge
     idtfcc_E_ExemptFromTax, // E Exempt from tax
     idtfcc_G_FreeExportItemTaxNotCharged, // G Free export item, tax not charged
@@ -2758,7 +2758,7 @@ type
     DE: Betreff eines Rechnungshinweises (BT-21), UNTDID 4451. "Nicht
     gesetzt" bedeutet Freitext. }
   TLandrixInvoiceNoteSubjectCode = (
-    insc_None,
+    insc_None, // not set (code ''). DE: nicht gesetzt (Code '').
     insc_AAA, // AAA Goods item description
     insc_AAB, // AAB Payment term
     insc_AAC, // AAC Dangerous goods additional information
@@ -3177,7 +3177,7 @@ type
     DE: Laendercode (BT-40, BT-55, BT-69, BT-80, BT-159), ISO 3166-1
     alpha-2 wie in EN 16931 verwendet. }
   TLandrixInvoiceCountryCode = (
-    icc_None,
+    icc_None, // not set (code ''). DE: nicht gesetzt (Code '').
     icc_1A, // 1A Kosovo
     icc_AD, // AD Andorra
     icc_AE, // AE United Arab Emirates (the)
@@ -3434,7 +3434,7 @@ type
   { Currency code (BT-5, BT-6), ISO 4217 as used by EN 16931.
     DE: Waehrungscode (BT-5, BT-6), ISO 4217 wie in EN 16931 verwendet. }
   TLandrixInvoiceCurrencyCode = (
-    icur_None,
+    icur_None, // not set (code ''). DE: nicht gesetzt (Code '').
     icur_AED, // AED UAE Dirham
     icur_AFN, // AFN Afghani
     icur_ALL, // ALL Lek
@@ -3620,7 +3620,7 @@ type
     DE: Schema einer elektronischen Adresse (BT-34-1, BT-49-1), Codeliste
     Electronic Address Scheme (EAS), z. B. 9930 oder EM. }
   TLandrixInvoiceElectronicAddressScheme = (
-    ieas_None,
+    ieas_None, // not set (code ''). DE: nicht gesetzt (Code '').
     ieas_0002, // 0002 System Information et Repertoire des Entreprise et des Etablissements: SIRENE
     ieas_0007, // 0007 Organisationsnummer
     ieas_0009, // 0009 SIRET-CODE
@@ -3733,7 +3733,7 @@ type
     BT-157-1), ISO/IEC 6523 International Code Designator (ICD), z. B. 0088
     fuer GLN. }
   TLandrixInvoiceIdentifierScheme = (
-    iicd_None,
+    iicd_None, // not set (code ''). DE: nicht gesetzt (Code '').
     iicd_0002, // 0002 System Information et Repertoire des Entreprise et des Etablissements: SIRENE
     iicd_0003, // 0003 Codification Numerique des Etablissments Financiers En Belgique
     iicd_0004, // 0004 NBS/OSI NETWORK
@@ -3988,7 +3988,7 @@ type
     Name des Werts laesst das Praefix VATEX- weg (ivx_EU_79_C ist
     VATEX-EU-79-C). }
   TLandrixInvoiceVATExemptionReasonCode = (
-    ivx_None,
+    ivx_None, // not set (code ''). DE: nicht gesetzt (Code '').
     ivx_ES_IGIC11, // VATEX-ES-IGIC11 Exempt based on Article 11 of Law 20/1991 of 7 June
     ivx_ES_IGIC12, // VATEX-ES-IGIC12 Exempt based on Article 12 of Law 20/1991 of 7 June
     ivx_ES_IGIC13, // VATEX-ES-IGIC13 Exempt based on Article 13 of Law 20/1991 of 7 June
@@ -4102,7 +4102,7 @@ type
     DE: Schema einer Objektkennung (BT-18-1, BT-128-1), UNTDID 1153, z. B.
     ON fuer die Bestellnummer des Kaeufers. }
   TLandrixInvoiceReferenceCodeQualifier = (
-    irc_None,
+    irc_None, // not set (code ''). DE: nicht gesetzt (Code '').
     irc_AAA, // AAA Order acknowledgement document identifier
     irc_AAB, // AAB Proforma invoice document identifier
     irc_AAC, // AAC Documentary credit identifier
@@ -4927,7 +4927,7 @@ type
     DE: Schema einer Artikelklassifizierung (BT-158-1), UNTDID 7143, z. B.
     GB. }
   TLandrixInvoiceItemClassificationScheme = (
-    iics_None,
+    iics_None, // not set (code ''). DE: nicht gesetzt (Code '').
     iics_AA, // AA Product version number
     iics_AB, // AB Assembly
     iics_AC, // AC HIBC (Health Industry Bar Code)
@@ -5119,52 +5119,164 @@ type
   unit.
   DE: Umwandlung zwischen Werten und Codes, siehe die Regeln am Anfang der
   Unit. }
+{ The code of Value ('' for the first member).
+  DE: Der Code von Value ('' fuer den ersten Wert). }
 function LandrixEInvoiceTypeCodeToStr(Value: TLandrixInvoiceTypeCode): TLandrixEInvoiceString;
+{ The member of TLandrixInvoiceTypeCode for Code (ASCII case-insensitive); False and
+  the first member for an empty or unknown code.
+  DE: Der Wert von TLandrixInvoiceTypeCode zu Code (ASCII ohne Gross- und
+  Kleinschreibung); False und der erste Wert bei leerem oder unbekanntem
+  Code. }
 function LandrixEInvoiceTypeCodeFromStr(const Code: TLandrixEInvoiceString;
   out Value: TLandrixInvoiceTypeCode): Boolean;
+{ The code of Value ('' for the first member).
+  DE: Der Code von Value ('' fuer den ersten Wert). }
 function LandrixEInvoicePaymentMeansCodeToStr(Value: TLandrixInvoicePaymentMeansCode): TLandrixEInvoiceString;
+{ The member of TLandrixInvoicePaymentMeansCode for Code (ASCII case-insensitive); False and
+  the first member for an empty or unknown code.
+  DE: Der Wert von TLandrixInvoicePaymentMeansCode zu Code (ASCII ohne Gross- und
+  Kleinschreibung); False und der erste Wert bei leerem oder unbekanntem
+  Code. }
 function LandrixEInvoicePaymentMeansCodeFromStr(const Code: TLandrixEInvoiceString;
   out Value: TLandrixInvoicePaymentMeansCode): Boolean;
+{ The code of Value ('' for the first member).
+  DE: Der Code von Value ('' fuer den ersten Wert). }
 function LandrixEInvoiceUnitCodeToStr(Value: TLandrixInvoiceUnitCode): TLandrixEInvoiceString;
+{ The member of TLandrixInvoiceUnitCode for Code (ASCII case-insensitive); False and
+  the first member for an empty or unknown code.
+  DE: Der Wert von TLandrixInvoiceUnitCode zu Code (ASCII ohne Gross- und
+  Kleinschreibung); False und der erste Wert bei leerem oder unbekanntem
+  Code. }
 function LandrixEInvoiceUnitCodeFromStr(const Code: TLandrixEInvoiceString;
   out Value: TLandrixInvoiceUnitCode): Boolean;
+{ The code of Value ('' for the first member).
+  DE: Der Code von Value ('' fuer den ersten Wert). }
 function LandrixEInvoiceAttachmentTypeToStr(Value: TLandrixInvoiceAttachmentType): TLandrixEInvoiceString;
+{ The member of TLandrixInvoiceAttachmentType for Code (ASCII case-insensitive); False and
+  the first member for an empty or unknown code.
+  DE: Der Wert von TLandrixInvoiceAttachmentType zu Code (ASCII ohne Gross- und
+  Kleinschreibung); False und der erste Wert bei leerem oder unbekanntem
+  Code. }
 function LandrixEInvoiceAttachmentTypeFromStr(const Code: TLandrixEInvoiceString;
   out Value: TLandrixInvoiceAttachmentType): Boolean;
+{ The code of Value ('' for the first member).
+  DE: Der Code von Value ('' fuer den ersten Wert). }
 function LandrixEInvoiceAttachmentTypeCodeToStr(Value: TLandrixInvoiceAttachmentTypeCode): TLandrixEInvoiceString;
+{ The member of TLandrixInvoiceAttachmentTypeCode for Code (ASCII case-insensitive); False and
+  the first member for an empty or unknown code.
+  DE: Der Wert von TLandrixInvoiceAttachmentTypeCode zu Code (ASCII ohne Gross- und
+  Kleinschreibung); False und der erste Wert bei leerem oder unbekanntem
+  Code. }
 function LandrixEInvoiceAttachmentTypeCodeFromStr(const Code: TLandrixEInvoiceString;
   out Value: TLandrixInvoiceAttachmentTypeCode): Boolean;
+{ The code of Value ('' for the first member).
+  DE: Der Code von Value ('' fuer den ersten Wert). }
 function LandrixEInvoiceAllowanceOrChargeIdentCodeToStr(Value: TLandrixInvoiceAllowanceOrChargeIdentCode): TLandrixEInvoiceString;
+{ The member of TLandrixInvoiceAllowanceOrChargeIdentCode for Code (ASCII case-insensitive); False and
+  the first member for an empty or unknown code.
+  DE: Der Wert von TLandrixInvoiceAllowanceOrChargeIdentCode zu Code (ASCII ohne Gross- und
+  Kleinschreibung); False und der erste Wert bei leerem oder unbekanntem
+  Code. }
 function LandrixEInvoiceAllowanceOrChargeIdentCodeFromStr(const Code: TLandrixEInvoiceString;
   out Value: TLandrixInvoiceAllowanceOrChargeIdentCode): Boolean;
+{ The code of Value ('' for the first member).
+  DE: Der Code von Value ('' fuer den ersten Wert). }
 function LandrixEInvoiceSpecialServiceDescriptionCodeToStr(Value: TLandrixInvoiceSpecialServiceDescriptionCode): TLandrixEInvoiceString;
+{ The member of TLandrixInvoiceSpecialServiceDescriptionCode for Code (ASCII case-insensitive); False and
+  the first member for an empty or unknown code.
+  DE: Der Wert von TLandrixInvoiceSpecialServiceDescriptionCode zu Code (ASCII ohne Gross- und
+  Kleinschreibung); False und der erste Wert bei leerem oder unbekanntem
+  Code. }
 function LandrixEInvoiceSpecialServiceDescriptionCodeFromStr(const Code: TLandrixEInvoiceString;
   out Value: TLandrixInvoiceSpecialServiceDescriptionCode): Boolean;
+{ The code of Value ('' for the first member).
+  DE: Der Code von Value ('' fuer den ersten Wert). }
 function LandrixEInvoiceDutyTaxFeeCategoryCodeToStr(Value: TLandrixInvoiceDutyTaxFeeCategoryCode): TLandrixEInvoiceString;
+{ The member of TLandrixInvoiceDutyTaxFeeCategoryCode for Code (ASCII case-insensitive); False and
+  the first member for an empty or unknown code.
+  DE: Der Wert von TLandrixInvoiceDutyTaxFeeCategoryCode zu Code (ASCII ohne Gross- und
+  Kleinschreibung); False und der erste Wert bei leerem oder unbekanntem
+  Code. }
 function LandrixEInvoiceDutyTaxFeeCategoryCodeFromStr(const Code: TLandrixEInvoiceString;
   out Value: TLandrixInvoiceDutyTaxFeeCategoryCode): Boolean;
+{ The code of Value ('' for the first member).
+  DE: Der Code von Value ('' fuer den ersten Wert). }
 function LandrixEInvoiceNoteSubjectCodeToStr(Value: TLandrixInvoiceNoteSubjectCode): TLandrixEInvoiceString;
+{ The member of TLandrixInvoiceNoteSubjectCode for Code (ASCII case-insensitive); False and
+  the first member for an empty or unknown code.
+  DE: Der Wert von TLandrixInvoiceNoteSubjectCode zu Code (ASCII ohne Gross- und
+  Kleinschreibung); False und der erste Wert bei leerem oder unbekanntem
+  Code. }
 function LandrixEInvoiceNoteSubjectCodeFromStr(const Code: TLandrixEInvoiceString;
   out Value: TLandrixInvoiceNoteSubjectCode): Boolean;
+{ The code of Value ('' for the first member).
+  DE: Der Code von Value ('' fuer den ersten Wert). }
 function LandrixEInvoiceCountryCodeToStr(Value: TLandrixInvoiceCountryCode): TLandrixEInvoiceString;
+{ The member of TLandrixInvoiceCountryCode for Code (ASCII case-insensitive); False and
+  the first member for an empty or unknown code.
+  DE: Der Wert von TLandrixInvoiceCountryCode zu Code (ASCII ohne Gross- und
+  Kleinschreibung); False und der erste Wert bei leerem oder unbekanntem
+  Code. }
 function LandrixEInvoiceCountryCodeFromStr(const Code: TLandrixEInvoiceString;
   out Value: TLandrixInvoiceCountryCode): Boolean;
+{ The code of Value ('' for the first member).
+  DE: Der Code von Value ('' fuer den ersten Wert). }
 function LandrixEInvoiceCurrencyCodeToStr(Value: TLandrixInvoiceCurrencyCode): TLandrixEInvoiceString;
+{ The member of TLandrixInvoiceCurrencyCode for Code (ASCII case-insensitive); False and
+  the first member for an empty or unknown code.
+  DE: Der Wert von TLandrixInvoiceCurrencyCode zu Code (ASCII ohne Gross- und
+  Kleinschreibung); False und der erste Wert bei leerem oder unbekanntem
+  Code. }
 function LandrixEInvoiceCurrencyCodeFromStr(const Code: TLandrixEInvoiceString;
   out Value: TLandrixInvoiceCurrencyCode): Boolean;
+{ The code of Value ('' for the first member).
+  DE: Der Code von Value ('' fuer den ersten Wert). }
 function LandrixEInvoiceElectronicAddressSchemeToStr(Value: TLandrixInvoiceElectronicAddressScheme): TLandrixEInvoiceString;
+{ The member of TLandrixInvoiceElectronicAddressScheme for Code (ASCII case-insensitive); False and
+  the first member for an empty or unknown code.
+  DE: Der Wert von TLandrixInvoiceElectronicAddressScheme zu Code (ASCII ohne Gross- und
+  Kleinschreibung); False und der erste Wert bei leerem oder unbekanntem
+  Code. }
 function LandrixEInvoiceElectronicAddressSchemeFromStr(const Code: TLandrixEInvoiceString;
   out Value: TLandrixInvoiceElectronicAddressScheme): Boolean;
+{ The code of Value ('' for the first member).
+  DE: Der Code von Value ('' fuer den ersten Wert). }
 function LandrixEInvoiceIdentifierSchemeToStr(Value: TLandrixInvoiceIdentifierScheme): TLandrixEInvoiceString;
+{ The member of TLandrixInvoiceIdentifierScheme for Code (ASCII case-insensitive); False and
+  the first member for an empty or unknown code.
+  DE: Der Wert von TLandrixInvoiceIdentifierScheme zu Code (ASCII ohne Gross- und
+  Kleinschreibung); False und der erste Wert bei leerem oder unbekanntem
+  Code. }
 function LandrixEInvoiceIdentifierSchemeFromStr(const Code: TLandrixEInvoiceString;
   out Value: TLandrixInvoiceIdentifierScheme): Boolean;
+{ The code of Value ('' for the first member).
+  DE: Der Code von Value ('' fuer den ersten Wert). }
 function LandrixEInvoiceVATExemptionReasonCodeToStr(Value: TLandrixInvoiceVATExemptionReasonCode): TLandrixEInvoiceString;
+{ The member of TLandrixInvoiceVATExemptionReasonCode for Code (ASCII case-insensitive); False and
+  the first member for an empty or unknown code.
+  DE: Der Wert von TLandrixInvoiceVATExemptionReasonCode zu Code (ASCII ohne Gross- und
+  Kleinschreibung); False und der erste Wert bei leerem oder unbekanntem
+  Code. }
 function LandrixEInvoiceVATExemptionReasonCodeFromStr(const Code: TLandrixEInvoiceString;
   out Value: TLandrixInvoiceVATExemptionReasonCode): Boolean;
+{ The code of Value ('' for the first member).
+  DE: Der Code von Value ('' fuer den ersten Wert). }
 function LandrixEInvoiceReferenceCodeQualifierToStr(Value: TLandrixInvoiceReferenceCodeQualifier): TLandrixEInvoiceString;
+{ The member of TLandrixInvoiceReferenceCodeQualifier for Code (ASCII case-insensitive); False and
+  the first member for an empty or unknown code.
+  DE: Der Wert von TLandrixInvoiceReferenceCodeQualifier zu Code (ASCII ohne Gross- und
+  Kleinschreibung); False und der erste Wert bei leerem oder unbekanntem
+  Code. }
 function LandrixEInvoiceReferenceCodeQualifierFromStr(const Code: TLandrixEInvoiceString;
   out Value: TLandrixInvoiceReferenceCodeQualifier): Boolean;
+{ The code of Value ('' for the first member).
+  DE: Der Code von Value ('' fuer den ersten Wert). }
 function LandrixEInvoiceItemClassificationSchemeToStr(Value: TLandrixInvoiceItemClassificationScheme): TLandrixEInvoiceString;
+{ The member of TLandrixInvoiceItemClassificationScheme for Code (ASCII case-insensitive); False and
+  the first member for an empty or unknown code.
+  DE: Der Wert von TLandrixInvoiceItemClassificationScheme zu Code (ASCII ohne Gross- und
+  Kleinschreibung); False und der erste Wert bei leerem oder unbekanntem
+  Code. }
 function LandrixEInvoiceItemClassificationSchemeFromStr(const Code: TLandrixEInvoiceString;
   out Value: TLandrixInvoiceItemClassificationScheme): Boolean;
 

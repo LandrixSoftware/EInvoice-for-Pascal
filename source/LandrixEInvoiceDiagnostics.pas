@@ -123,6 +123,8 @@ type
     gibt (z. B. beim Schreiben). }
   TLandrixEInvoiceDiagnostic = class(TObject)
   public
+    { What happened (see TLandrixEInvoiceDiagnosticKind).
+      DE: Was geschah (siehe TLandrixEInvoiceDiagnosticKind). }
     Kind: TLandrixEInvoiceDiagnosticKind;
     { Set from the kind (LandrixEInvoiceDiagnosticDefaultSeverity); may be
       changed by the code that adds the entry.
@@ -143,8 +145,14 @@ type
       InvoiceLines[0].SubInvoiceLines[1]), '', wenn die Regel keine
       einzelne Stelle nennt. Der PDF-Pruefer: der Ort im PDF. }
     Path: TLandrixEInvoiceString;
+    { Line of the place in the read document, counted from 1; 0 without a position.
+      DE: Zeile der Stelle im gelesenen Dokument, ab 1 gezaehlt; 0 ohne Position. }
     Line: Integer;
+    { Column of the place in that line, counted from 1; 0 without a position.
+      DE: Spalte der Stelle in dieser Zeile, ab 1 gezaehlt; 0 ohne Position. }
     Column: Integer;
+    { Byte offset of the place from the start of the read document; 0 without a position.
+      DE: Byte-Abstand der Stelle vom Anfang des gelesenen Dokuments; 0 ohne Position. }
     Offset: Int64;
     { English message. DE: Meldungstext (englisch). }
     Message: TLandrixEInvoiceString;
@@ -175,6 +183,8 @@ type
       vergleicht, wie BR-CO-17, gibt beide ohne Vorzeichen an); '', wenn
       die Regel sie nicht angibt. }
     Expected: TLandrixEInvoiceString;
+    { See Expected.
+      DE: Siehe Expected. }
     Found: TLandrixEInvoiceString;
     { Rule check: how Expected was computed, in English for people (e.g.
       'sum of the line net amounts (BT-131) of 3 lines'); the wording may
@@ -195,6 +205,8 @@ type
   protected
     function GetItem(Index: TLandrixEInvoiceListIndex): TLandrixEInvoiceDiagnostic;
   public
+    { The entry at Index (0-based); the list owns its entries.
+      DE: Der Eintrag an Index (ab 0); die Liste besitzt ihre Eintraege. }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixEInvoiceDiagnostic read GetItem; default;
     { Adds an entry and returns it. DE: Fuegt einen Eintrag hinzu und liefert
       ihn. }

@@ -10,8 +10,13 @@ build/apidoc/html/; the script then
   new line without a blank line, which PasDoc joins into one paragraph;
 - gives an overload without a comment of its own the comment of the nearest
   overload of the same name before it ("As X: ..."), as the sources write one
-  comment for a run of overloads. Other members without a comment are listed:
-  they need one in the source.
+  comment for a run of overloads, and does the same for a run of
+  declarations under one comment whose names start alike (the fields of the
+  cash discount levels, LandrixEInvoiceAmount and LandrixEInvoiceNoAmount);
+- describes a constant that repeats a value of another unit
+  ("itc_CommercialInvoice = LandrixEInvoiceCodes.itc_CommercialInvoice;", the
+  compatibility units) by that value.
+  Other members without a comment are listed: they need one in the source.
 
 and packs build/apidoc/EInvoice-for-Pascal-<version>-api.zip (the version from
 LandrixEInvoiceVersion) for the release page. The reference is not committed.
@@ -115,6 +120,10 @@ def library_version():
 # own block when it has one; an @ in the note is doubled, PasDoc reads a single
 # @ as a tag. A check-forbidden directive is no documentation and is dropped.
 TRAILING_NOTE = re.compile(r"^(\s+)([^\s/{].*?) // (.*)$")
+# A constant that repeats a value of another unit under the same or an old
+# name, "  itc_CommercialInvoice = LandrixEInvoiceCodes.itc_CommercialInvoice;"
+# (the compatibility units): the copy gives it a note that names the value.
+ALIAS = re.compile(r"^(\s+)(\w+) = (\w+)\.(\w+);\s*$")
 # The API level comment directly before the unit line; PasDoc would take it
 # as the whole unit description, so the copy appends it to the description
 # before it.
@@ -125,6 +134,69 @@ API_LEVEL = re.compile(r"\}(\s*)\{ (API: (?:stable|internal)\..*?)\}(\s*unit\s)"
 # paragraph and the section text.
 ADJACENT_BLOCKS = re.compile(r"\{(?!\$)([^{}]*)\}[ \t]*\r?\n(?:[ \t]*\r?\n)*([ \t]*)\{(?!\$)([^{}]*)\}")
 SECTION_MARK = "LXSECTIONMARK"
+# A run of declarations under one comment, such as the fields of the three
+# cash discount levels or the factories LandrixEInvoiceNo...: PasDoc gives the
+# comment to the first only. In the copy every further declaration of the
+# run (same indentation, no blank line, no comment of its own, a name that
+# starts with the same three characters or more as the first one's) gets a
+# marker that names the first; the page then shows the first one's
+# description ("As X: ..."). A declaration after a comment that is not meant
+# for it needs a comment of its own.
+SHARED_MARK = "LXSHARED"
+DECL = re.compile(r"^(\s*)(?:class\s+)?(?:(?:function|procedure|constructor|property)\s+)?([A-Za-z_]\w*)\s*[:=(;\[]")
+NOT_DECL = {"end", "private", "protected", "public", "published", "type", "const", "var", "record", "class",
+            "case", "strict", "uses", "interface", "unit"}
+
+
+def mark_groups(lines, nl):
+    out = []
+    head = None
+    head_indent = None
+    pending = False
+    in_comment = False
+    for line in lines:
+        stripped = line.strip()
+        if in_comment:
+            out.append(line)
+            if "}" in line:
+                in_comment = False
+            continue
+        if stripped.startswith("{") and not stripped.startswith("{$"):
+            out.append(line)
+            pending = True
+            if "}" not in line:
+                in_comment = True
+            continue
+        if stripped.startswith("{$"):
+            out.append(line)
+            continue
+        if stripped == "":
+            head = None
+            pending = False
+            out.append(line)
+            continue
+        m = DECL.match(line)
+        indent = len(line) - len(line.lstrip())
+        if m and m.group(2).lower() not in NOT_DECL:
+            if pending:
+                head, head_indent = m.group(2), indent
+            elif head is not None and indent == head_indent and m.group(2) == head:
+                pass  # an overload, see fill_overloads
+            elif head is not None and indent == head_indent and \
+                    len(os.path.commonprefix([head, m.group(2)])) >= 3:
+                out.append("%s{ %s %s }" % (m.group(1), SHARED_MARK, head))
+            elif head is not None and indent > head_indent:
+                pass  # a parameter on a continuation line
+            elif head is not None:
+                head = None
+            pending = False
+            out.append(line)
+            continue
+        if head is not None and indent <= head_indent:
+            head = None
+        pending = False
+        out.append(line)
+    return out
 
 
 def mark_notes(text):
@@ -141,6 +213,10 @@ def mark_notes(text):
         if line.strip().lower() == "implementation":
             rest = lines[i:]
             break
+        a = ALIAS.match(line)
+        if a:
+            line = "%s // same value as %s.%s. DE: derselbe Wert wie %s.%s." % (
+                line.rstrip(), a.group(3), a.group(4), a.group(3), a.group(4))
         m = TRAILING_NOTE.match(line)
         if not m:
             out.append(line)
@@ -161,6 +237,7 @@ def mark_notes(text):
         else:
             out.append(indent + "{ " + note + " }")
         out.append(indent + code)
+    out = mark_groups(out, nl)
     interface, implementation = nl.join(out), nl.join(rest)
 
     def join(m):
@@ -265,6 +342,42 @@ NO_DESCRIPTION = '<p class="nodescription">This item has no description.</p>'
 BARE_VALUE = re.compile(r'<li>\s*<span id="[^"]+">([^<]+)</span>\s*</li>')
 
 
+SHARED = re.compile(SHARED_MARK + r" (\w+)")
+
+
+def fill_shared(page):
+    """Gives a declaration of a run the description of the run's first one."""
+    described = {}
+    for m in DETAIL.finditer(page):
+        table = m.group(0)
+        name_m = NAME.search(table)
+        anchor_m = ANCHOR.search(table)
+        desc_m = DESCRIPTION.search(table)
+        if name_m and anchor_m and desc_m and SHARED_MARK not in desc_m.group(2) and \
+                desc_m.group(2).strip() != NO_DESCRIPTION:
+            described.setdefault(html.unescape(name_m.group(1)).strip(), (anchor_m.group(1), desc_m.group(2)))
+    out = []
+    pos = 0
+    filled = 0
+    for m in DETAIL.finditer(page):
+        out.append(page[pos:m.start()])
+        table = m.group(0)
+        desc_m = DESCRIPTION.search(table)
+        shared = SHARED.search(desc_m.group(2)) if desc_m else None
+        if shared:
+            src = described.get(shared.group(1))
+            if src:
+                ref = '<p class="shared">As <a href="#%s">%s</a>:</p>\n' % (src[0], html.escape(shared.group(1)))
+                table = table[:desc_m.start(2)] + ref + src[1] + table[desc_m.end(2):]
+                filled += 1
+            else:
+                table = table[:desc_m.start(2)] + NO_DESCRIPTION + table[desc_m.end(2):]
+        out.append(table)
+        pos = m.end()
+    out.append(page[pos:])
+    return "".join(out), filled
+
+
 def fill_overloads(page):
     """Gives an overload without description the description of the nearest
     described overload of the same name before it."""
@@ -357,7 +470,11 @@ def main():
         with io.open(path, encoding="utf-8", newline="") as f:
             page = f.read()
         page, g = split_german(page)
+        page, fs = fill_shared(page)
         page, fl, miss = fill_overloads(page)
+        fl += fs
+        # the summaries (AllIdentifiers, the abstracts) keep the bare marker
+        page = SHARED.sub(lambda m: "As %s." % m.group(1), page)
         with io.open(path, "w", encoding="utf-8", newline="") as f:
             f.write(page)
         pages += 1

@@ -23,6 +23,12 @@ Supported invoice standards are documented per release.
   `addons/java-tools/tools.json`, installed by `install-tools.ps1`) into `build/apidoc/`, the German paragraphs
   marked as such and an overload without a description showing the description of the one before it, and packs it
   as `EInvoice-for-Pascal-<version>-api.zip`; it lists the public members still without a description (destructors left out).
+- Every public declaration of the stable units (destructors aside) has a description in the API reference: comments for the optional
+  values, the list classes, constructors, enumeration values and the old names of the compatibility units; the
+  generators of the code lists and the syntax models write comments for the conversion functions, the "not set"
+  members, the record lists, the element text and the namespaces. `tools/make-apidoc.py` gives a declaration in a
+  run under one comment that comment ("As X") and describes a constant that repeats a value of another unit by
+  that value.
 
 ### Changed
 

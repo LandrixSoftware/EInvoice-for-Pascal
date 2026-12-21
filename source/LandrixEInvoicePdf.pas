@@ -86,7 +86,20 @@ type
     eingeordnet (setzt der Extraktor nie). epa_Invoice: das Wurzelelement
     ist eine CII- oder UBL-Rechnung. epa_OtherXml: ein anderes XML-Dokument.
     epa_Other: kein XML. }
-  TLandrixEInvoicePdfAttachmentKind = (epa_Unspecified, epa_Invoice, epa_OtherXml, epa_Other);
+  TLandrixEInvoicePdfAttachmentKind = (
+    { Not classified.
+      DE: Nicht eingeordnet. }
+    epa_Unspecified,
+    { A CII or UBL invoice.
+      DE: Eine CII- oder UBL-Rechnung. }
+    epa_Invoice,
+    { Another XML document.
+      DE: Ein anderes XML-Dokument. }
+    epa_OtherXml,
+    { Not XML.
+      DE: Kein XML. }
+    epa_Other
+  );
 
   { One embedded file. DE: Eine eingebettete Datei. }
   TLandrixEInvoicePdfAttachment = class(TObject)
@@ -100,6 +113,8 @@ type
     FKind: TLandrixEInvoicePdfAttachmentKind;
     function GetSize: Integer;
   public
+    { Creates an empty attachment (Kind epa_Unspecified, empty Data).
+      DE: Legt einen leeren Anhang an (Kind epa_Unspecified, leeres Data). }
     constructor Create;
     destructor Destroy; override;
     { File name from /UF, else /F of the file specification.
@@ -114,11 +129,17 @@ type
     { /Subtype of the stream, e.g. text/xml. DE: /Subtype des Streams, z. B.
       text/xml. }
     property MimeType: TLandrixEInvoiceString read FMimeType write FMimeType;
+    { /Desc of the file specification; '' if absent.
+      DE: /Desc der Dateispezifikation; '', wenn sie fehlt. }
     property Description: TLandrixEInvoiceString read FDescription write FDescription;
     { The decoded content; owned by the attachment.
       DE: Der dekodierte Inhalt; gehoert dem Anhang. }
     property Data: TMemoryStream read FData;
+    { Size of Data in bytes.
+      DE: Groesse von Data in Byte. }
     property Size: Integer read GetSize;
+    { What the data is (see TLandrixEInvoicePdfAttachmentKind).
+      DE: Was die Daten sind (siehe TLandrixEInvoicePdfAttachmentKind). }
     property Kind: TLandrixEInvoicePdfAttachmentKind read FKind write FKind;
     { Local name of the XML root element; '' if the data is not XML.
       DE: Lokalname des XML-Wurzelelements; '', wenn die Daten kein XML
@@ -133,10 +154,18 @@ type
     function GetCount: TLandrixEInvoiceListIndex;
     function GetItem(AIndex: TLandrixEInvoiceListIndex): TLandrixEInvoicePdfAttachment;
   public
+    { Creates an empty list.
+      DE: Legt eine leere Liste an. }
     constructor Create;
     destructor Destroy; override;
+    { Removes and frees every attachment.
+      DE: Entfernt alle Anhaenge und gibt sie frei. }
     procedure Clear;
+    { Appends AItem (the list owns it then) and returns its index.
+      DE: Haengt AItem an (dann gehoert es der Liste) und liefert seinen Index. }
     function Add(AItem: TLandrixEInvoicePdfAttachment): TLandrixEInvoiceListIndex;
+    { The number of attachments.
+      DE: Die Anzahl der Anhaenge. }
     property Count: TLandrixEInvoiceListIndex read GetCount;
     { nil outside 0..Count-1. DE: nil ausserhalb von 0..Count-1. }
     property Items[AIndex: TLandrixEInvoiceListIndex]: TLandrixEInvoicePdfAttachment read GetItem; default;
@@ -170,6 +199,12 @@ type
       scheiterte oder eine Grenze erreicht war; Warning nennt den ersten
       Fall. }
     SkippedAttachments: Integer;
+    { Why an embedded file was left out: the first case of SkippedAttachments,
+      or file specifications beyond the limit of the collector that were not
+      read; '' if none.
+      DE: Warum eine eingebettete Datei ausgelassen wurde: der erste Fall von
+      SkippedAttachments, oder Dateispezifikationen jenseits der Grenze des
+      Sammlers, die nicht gelesen wurden; '', wenn keiner. }
     Warning: TLandrixEInvoiceString;
   end;
 

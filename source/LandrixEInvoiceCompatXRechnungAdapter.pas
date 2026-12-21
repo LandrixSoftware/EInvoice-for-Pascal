@@ -114,13 +114,21 @@ type
     2.5 abgeloest, sie schreiben daher dasselbe wie die _260-Werte; die
     Erkennung liefert die _260-Werte. }
   TXRechnungVersion = (
+    { Not recognized, or nothing to write.
+      DE: Nicht erkannt, oder nichts zu schreiben. }
     XRechnungVersion_Unknown,
+    { XRechnung 3.0 in UBL.
+      DE: XRechnung 3.0 in UBL. }
     XRechnungVersion_30x_UBL,
+    { XRechnung 3.0 in CII.
+      DE: XRechnung 3.0 in CII. }
     XRechnungVersion_30x_UNCEFACT,
     { deprecated, see above. DE: veraltet, siehe oben. }
     ZUGFeRDEN16931Version_250,
     { deprecated, see above. DE: veraltet, siehe oben. }
     ZUGFeRDExtendedVersion_250,
+    { Peppol BIS Billing 3 (UBL).
+      DE: Peppol BIS Billing 3 (UBL). }
     PeppolBillingVersion_30,
     { ZUGFeRD 1 (root CrossIndustryDocument), neither read nor written.
       DE: ZUGFeRD 1 (Wurzel CrossIndustryDocument), weder gelesen noch
@@ -133,6 +141,7 @@ type
     { ZUGFeRD 2.6 / Factur-X 1.10 EN 16931 and EXTENDED.
       DE: ZUGFeRD 2.6 / Factur-X 1.10 EN 16931 und EXTENDED. }
     ZUGFeRDEN16931Version_260,
+    { See ZUGFeRDEN16931Version_260. DE: Siehe ZUGFeRDEN16931Version_260. }
     ZUGFeRDExtendedVersion_260
   );
 
@@ -226,6 +235,8 @@ type
     class function GetXRechnungVersion(const _Filename: TXRechnungString;
       _ProcessPdfFiles: Boolean = False): TXRechnungVersion; overload;
     class function GetXRechnungVersion(_Stream: TStream; _ProcessPdfFiles: Boolean = False): TXRechnungVersion; overload;
+    { The same for an XML text (no PDF).
+      DE: Dasselbe fuer einen XML-Text (kein PDF). }
     class function GetXRechnungVersionFromString(const _XML: TXRechnungString): TXRechnungVersion;
   end;
 
@@ -270,6 +281,8 @@ type
       _Diagnostics: TLandrixEInvoiceDiagnostics = nil);
     class procedure SaveToFile(_Invoice: TLandrixInvoice; _Version: TXRechnungVersion;
       const _Filename: TXRechnungString; _Diagnostics: TLandrixEInvoiceDiagnostics = nil);
+    { The same into _XML as text.
+      DE: Dasselbe als Text in _XML. }
     class procedure SaveToXMLStr(_Invoice: TLandrixInvoice; _Version: TXRechnungVersion;
       out _XML: TXRechnungString; _Diagnostics: TLandrixEInvoiceDiagnostics = nil);
 
@@ -289,6 +302,8 @@ type
     class function LoadFromFile(_Invoice: TLandrixInvoice; const _Filename: TXRechnungString;
       out _Error: TXRechnungString; _ProcessPdfFiles: Boolean = False;
       _Diagnostics: TLandrixEInvoiceDiagnostics = nil): Boolean;
+    { The same for an XML text in _XML (no PDF).
+      DE: Dasselbe fuer einen XML-Text in _XML (kein PDF). }
     class function LoadFromXMLStr(_Invoice: TLandrixInvoice; const _XML: TXRechnungString;
       out _Error: TXRechnungString; _Diagnostics: TLandrixEInvoiceDiagnostics = nil): Boolean;
 

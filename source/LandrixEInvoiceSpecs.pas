@@ -63,7 +63,20 @@ type
     und nennt die IGIC- und IPSI-Regeln in CII wie in UBL BR-IG und BR-IP).
     Werte kommen mit Upstream-Releases hinzu und fallen weg; ers_None:
     keine veroeffentlichten Regeln. }
-  TLandrixEInvoiceRuleSet = (ers_None, ers_CEN1316, ers_CEN1317, ers_FacturX110);
+  TLandrixEInvoiceRuleSet = (
+    { No published rules.
+      DE: Keine veroeffentlichten Regeln. }
+    ers_None,
+    { EN 16931 validation artefacts 1.3.16.
+      DE: EN-16931-Pruefartefakte 1.3.16. }
+    ers_CEN1316,
+    { EN 16931 validation artefacts 1.3.17.
+      DE: EN-16931-Pruefartefakte 1.3.17. }
+    ers_CEN1317,
+    { The rules of Factur-X 1.10 (ZUGFeRD 2.6).
+      DE: Die Regeln von Factur-X 1.10 (ZUGFeRD 2.6). }
+    ers_FacturX110
+  );
 
   { An entry of the specification directory.
     DE: Ein Eintrag des Spezifikationsverzeichnisses. }

@@ -80,6 +80,10 @@ const
   LandrixEInvoiceVersion = '0.9.0-beta.4';
 
 type
+  { Text of the invoice model: UTF-16 on every compiler (UnicodeString on FPC,
+    string from Delphi 2009 on, WideString before).
+    DE: Text des Rechnungsmodells: UTF-16 auf jedem Compiler (UnicodeString
+    unter FPC, string ab Delphi 2009, davor WideString). }
 {$IFDEF FPC}
   TLandrixEInvoiceString = UnicodeString;
 {$ELSE}
@@ -89,6 +93,8 @@ type
   TLandrixEInvoiceString = WideString;
   {$ENDIF}
 {$ENDIF}
+  { One UTF-16 code unit of TLandrixEInvoiceString.
+    DE: Eine UTF-16-Codeeinheit von TLandrixEInvoiceString. }
   TLandrixEInvoiceChar = WideChar;
 
   { Index type of the model's list classes (TObjectList descendants). It
@@ -148,17 +154,31 @@ type
     DE: Standard einer E-Rechnungs-Spezifikation. ZUGFeRD 2.x und Factur-X
     1.x sind ein Standard mit zwei Namen (est_FacturX). }
   TLandrixEInvoiceStandard = (
+    { No standard (an empty target).
+      DE: Kein Standard (leere Zielangabe). }
     est_None,
+    { XRechnung.
+      DE: XRechnung. }
     est_XRechnung,
+    { ZUGFeRD 2.x / Factur-X 1.x.
+      DE: ZUGFeRD 2.x / Factur-X 1.x. }
     est_FacturX,
+    { Peppol BIS Billing.
+      DE: Peppol BIS Billing. }
     est_PeppolBIS
   );
 
   { Syntax of an e-invoice: UBL or UN/CEFACT CII.
     DE: Syntax einer E-Rechnung: UBL oder UN/CEFACT CII. }
   TLandrixEInvoiceSyntax = (
+    { No syntax (an empty target).
+      DE: Keine Syntax (leere Zielangabe). }
     esy_None,
+    { OASIS UBL 2.1.
+      DE: OASIS UBL 2.1. }
     esy_UBL,
+    { UN/CEFACT Cross Industry Invoice (CII).
+      DE: UN/CEFACT Cross Industry Invoice (CII). }
     esy_CII
   );
 
@@ -169,12 +189,26 @@ type
     ohne Profilachse (XRechnung, Peppol BIS); epr_XRechnung ist das
     ZUGFeRD-Profil XRECHNUNG, dessen XML eine XRechnung in CII ist. }
   TLandrixEInvoiceProfile = (
+    { No profile (XRechnung, Peppol BIS, an empty target).
+      DE: Kein Profil (XRechnung, Peppol BIS, leere Zielangabe). }
     epr_None,
+    { Factur-X profile MINIMUM.
+      DE: Factur-X-Profil MINIMUM. }
     epr_Minimum,
+    { Factur-X profile BASIC WL.
+      DE: Factur-X-Profil BASIC WL. }
     epr_BasicWL,
+    { Factur-X profile BASIC.
+      DE: Factur-X-Profil BASIC. }
     epr_Basic,
+    { Factur-X profile EN 16931 (COMFORT).
+      DE: Factur-X-Profil EN 16931 (COMFORT). }
     epr_EN16931,
+    { Factur-X profile EXTENDED.
+      DE: Factur-X-Profil EXTENDED. }
     epr_Extended,
+    { ZUGFeRD profile XRECHNUNG.
+      DE: ZUGFeRD-Profil XRECHNUNG. }
     epr_XRechnung
   );
 
@@ -194,9 +228,18 @@ type
     TLandrixEInvoiceTargets erzeugen und mit LandrixEInvoiceSameTarget
     vergleichen, nie mit '='. }
   TLandrixEInvoiceTarget = record
+    { The standard.
+      DE: Der Standard. }
     Standard: TLandrixEInvoiceStandard;
+    { The syntax.
+      DE: Die Syntax. }
     Syntax: TLandrixEInvoiceSyntax;
+    { The Factur-X profile; epr_None for the other standards.
+      DE: Das Factur-X-Profil; epr_None fuer die anderen Standards. }
     Profile: TLandrixEInvoiceProfile;
+    { Version of the specification, e.g. '3.0.2' or '1.10' (matched by major and minor number).
+      DE: Version der Spezifikation, z. B. '3.0.2' oder '1.10' (verglichen nach Haupt- und
+      Nebenversion). }
     Version: TLandrixEInvoiceString;
   end;
 
@@ -267,11 +310,23 @@ type
     FValue: Currency;
     FHasValue: Boolean;
   public
+    { Sets the amount to AValue.
+      DE: Setzt den Wert auf AValue. }
     procedure SetValue(AValue: Currency);
+    { Removes the value ("not set").
+      DE: Entfernt den Wert ("nicht gesetzt"). }
     procedure Clear;
+    { True if a value is set.
+      DE: True, wenn ein Wert gesetzt ist. }
     function HasValue: Boolean;
+    { The value; raises ELandrixEInvoiceError when none is set.
+      DE: Der Wert; loest ELandrixEInvoiceError aus, wenn keiner gesetzt ist. }
     function Value: Currency;
+    { The value, or ADefault when none is set.
+      DE: Der Wert, oder ADefault, wenn keiner gesetzt ist. }
     function ValueOr(ADefault: Currency): Currency;
+    { True if both are not set, or both are set and equal.
+      DE: True, wenn beide nicht gesetzt sind oder beide gesetzt und gleich sind. }
     function Equals(const AOther: TLandrixEInvoiceAmount): Boolean;
   end;
 
@@ -283,11 +338,23 @@ type
     FValue: TDateTime;
     FHasValue: Boolean;
   public
+    { Sets the date to AValue.
+      DE: Setzt den Wert auf AValue. }
     procedure SetValue(AValue: TDateTime);
+    { Removes the value ("not set").
+      DE: Entfernt den Wert ("nicht gesetzt"). }
     procedure Clear;
+    { True if a value is set.
+      DE: True, wenn ein Wert gesetzt ist. }
     function HasValue: Boolean;
+    { The value; raises ELandrixEInvoiceError when none is set.
+      DE: Der Wert; loest ELandrixEInvoiceError aus, wenn keiner gesetzt ist. }
     function Value: TDateTime;
+    { The value, or ADefault when none is set.
+      DE: Der Wert, oder ADefault, wenn keiner gesetzt ist. }
     function ValueOr(ADefault: TDateTime): TDateTime;
+    { True if both are not set, or both are set and equal.
+      DE: True, wenn beide nicht gesetzt sind oder beide gesetzt und gleich sind. }
     function Equals(const AOther: TLandrixEInvoiceDate): Boolean;
   end;
 
@@ -298,11 +365,25 @@ type
     FValue: Double;
     FHasValue: Boolean;
   public
+    { Sets the quantity to AValue.
+      DE: Setzt den Wert auf AValue. }
     procedure SetValue(AValue: Double);
+    { Removes the value ("not set").
+      DE: Entfernt den Wert ("nicht gesetzt"). }
     procedure Clear;
+    { True if a value is set.
+      DE: True, wenn ein Wert gesetzt ist. }
     function HasValue: Boolean;
+    { The value; raises ELandrixEInvoiceError when none is set.
+      DE: Der Wert; loest ELandrixEInvoiceError aus, wenn keiner gesetzt ist. }
     function Value: Double;
+    { The value, or ADefault when none is set.
+      DE: Der Wert, oder ADefault, wenn keiner gesetzt ist. }
     function ValueOr(ADefault: Double): Double;
+    { True if both are not set, or both are set and equal within a relative tolerance of about 1e-12
+      (absolute for values below 1).
+      DE: True, wenn beide nicht gesetzt sind oder beide gesetzt und bis auf eine relative Toleranz
+      von etwa 1e-12 (absolut fuer Werte unter 1) gleich sind. }
     function Equals(const AOther: TLandrixEInvoiceQuantity): Boolean;
   end;
 
@@ -313,11 +394,25 @@ type
     FValue: Double;
     FHasValue: Boolean;
   public
+    { Sets the percentage to AValue.
+      DE: Setzt den Wert auf AValue. }
     procedure SetValue(AValue: Double);
+    { Removes the value ("not set").
+      DE: Entfernt den Wert ("nicht gesetzt"). }
     procedure Clear;
+    { True if a value is set.
+      DE: True, wenn ein Wert gesetzt ist. }
     function HasValue: Boolean;
+    { The value; raises ELandrixEInvoiceError when none is set.
+      DE: Der Wert; loest ELandrixEInvoiceError aus, wenn keiner gesetzt ist. }
     function Value: Double;
+    { The value, or ADefault when none is set.
+      DE: Der Wert, oder ADefault, wenn keiner gesetzt ist. }
     function ValueOr(ADefault: Double): Double;
+    { True if both are not set, or both are set and equal within a relative tolerance of about 1e-12
+      (absolute for values below 1).
+      DE: True, wenn beide nicht gesetzt sind oder beide gesetzt und bis auf eine relative Toleranz
+      von etwa 1e-12 (absolut fuer Werte unter 1) gleich sind. }
     function Equals(const AOther: TLandrixEInvoicePercent): Boolean;
   end;
 
@@ -330,11 +425,23 @@ type
     FValue: Int64;
     FHasValue: Boolean;
   public
+    { Sets the integer to AValue.
+      DE: Setzt den Wert auf AValue. }
     procedure SetValue(AValue: Integer);
+    { Removes the value ("not set").
+      DE: Entfernt den Wert ("nicht gesetzt"). }
     procedure Clear;
+    { True if a value is set.
+      DE: True, wenn ein Wert gesetzt ist. }
     function HasValue: Boolean;
+    { The value; raises ELandrixEInvoiceError when none is set.
+      DE: Der Wert; loest ELandrixEInvoiceError aus, wenn keiner gesetzt ist. }
     function Value: Integer;
+    { The value, or ADefault when none is set.
+      DE: Der Wert, oder ADefault, wenn keiner gesetzt ist. }
     function ValueOr(ADefault: Integer): Integer;
+    { True if both are not set, or both are set and equal.
+      DE: True, wenn beide nicht gesetzt sind oder beide gesetzt und gleich sind. }
     function Equals(const AOther: TLandrixEInvoiceInteger): Boolean;
   end;
 
@@ -345,11 +452,23 @@ type
     FValue: Boolean;
     FHasValue: Boolean;
   public
+    { Sets the boolean to AValue.
+      DE: Setzt den Wert auf AValue. }
     procedure SetValue(AValue: Boolean);
+    { Removes the value ("not set").
+      DE: Entfernt den Wert ("nicht gesetzt"). }
     procedure Clear;
+    { True if a value is set.
+      DE: True, wenn ein Wert gesetzt ist. }
     function HasValue: Boolean;
+    { The value; raises ELandrixEInvoiceError when none is set.
+      DE: Der Wert; loest ELandrixEInvoiceError aus, wenn keiner gesetzt ist. }
     function Value: Boolean;
+    { The value, or ADefault when none is set.
+      DE: Der Wert, oder ADefault, wenn keiner gesetzt ist. }
     function ValueOr(ADefault: Boolean): Boolean;
+    { True if both are not set, or both are set and equal.
+      DE: True, wenn beide nicht gesetzt sind oder beide gesetzt und gleich sind. }
     function Equals(const AOther: TLandrixEInvoiceBoolean): Boolean;
   end;
 

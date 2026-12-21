@@ -71,10 +71,21 @@ type
     Zahlungsbedingungen kommen als Ergaenzung des Modells, nicht als neue
     Variante. }
   TLandrixInvoicePaymentTermsType = (
+    { None of the variants below (a net term text may still be set).
+      DE: Keine der folgenden Varianten (ein Text der Nettobedingung kann
+      trotzdem gesetzt sein). }
     iptt_None,
+    { A net payment term without cash discount.
+      DE: Eine Nettozahlungsbedingung ohne Skonto. }
     iptt_Net,
+    { One cash discount level, with or without a net term.
+      DE: Eine Skontostufe, mit oder ohne Nettobedingung. }
     iptt_CashDiscount1,
+    { Two cash discount levels, with or without a net term.
+      DE: Zwei Skontostufen, mit oder ohne Nettobedingung. }
     iptt_CashDiscount2,
+    { Three cash discount levels, with or without a net term.
+      DE: Drei Skontostufen, mit oder ohne Nettobedingung. }
     iptt_CashDiscount3
   );
 
@@ -88,9 +99,17 @@ type
     Unterpositionen und INFORMATION eine reine Information; beide zaehlen
     nicht in die Summen. }
   TLandrixInvoiceLineStatusReasonCode = (
+    { Not set (code '').
+      DE: Nicht gesetzt (Code ''). }
     ilsrc_None,
+    { DETAIL: a regular line.
+      DE: DETAIL: eine regulaere Position. }
     ilsrc_Detail,
+    { GROUP: a subtotal over its sub-lines.
+      DE: GROUP: eine Zwischensumme ueber ihre Unterpositionen. }
     ilsrc_Group,
+    { INFORMATION: a line for information only.
+      DE: INFORMATION: eine reine Informationsposition. }
     ilsrc_Information
   );
 
@@ -147,6 +166,10 @@ type
       andere Anhaenge tragen kein Schema. }
     SchemeID: TLandrixEInvoiceString;
   public
+    { Creates an empty attachment with the MIME type AAttachmentType (BT-125-1) and an empty Data
+      stream.
+      DE: Legt einen leeren Anhang mit dem MIME-Typ AAttachmentType (BT-125-1) und einem leeren
+      Data-Strom an. }
     constructor Create(AAttachmentType: TLandrixInvoiceAttachmentType);
     destructor Destroy; override;
     { Replaces Data with the whole content of AStream (from position 0).
@@ -196,11 +219,23 @@ type
     function GetItem(Index: TLandrixEInvoiceListIndex): TLandrixInvoiceAttachment;
     procedure SetItem(Index: TLandrixEInvoiceListIndex; AItem: TLandrixInvoiceAttachment);
   public
+    { Removes Item from the list without freeing it and returns it (the caller owns it then); nil if
+      Item is not in the list.
+      DE: Entfernt Item aus der Liste, ohne es freizugeben, und liefert es (dann gehoert es dem
+      Aufrufer); nil, wenn Item nicht in der Liste steht. }
     function Extract(Item: TObject): TLandrixInvoiceAttachment;
+    { The first item; nil for an empty list.
+      DE: Der erste Eintrag; nil bei leerer Liste. }
     function First: TLandrixInvoiceAttachment;
+    { The last item; nil for an empty list.
+      DE: Der letzte Eintrag; nil bei leerer Liste. }
     function Last: TLandrixInvoiceAttachment;
+    { The item at Index (0-based); the list owns its items.
+      DE: Der Eintrag an Index (ab 0); die Liste besitzt ihre Eintraege. }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixInvoiceAttachment read GetItem write SetItem; default;
   public
+    { Appends a new attachment with the MIME type AAttachmentType (BT-125-1) and returns it.
+      DE: Haengt einen neuen Anhang mit dem MIME-Typ AAttachmentType (BT-125-1) an und liefert ihn. }
     function AddAttachment(AAttachmentType: TLandrixInvoiceAttachmentType): TLandrixInvoiceAttachment;
     { Adds an attachment whose type follows from the file extension. Returns
       False and AAttachment = nil if the file does not exist or the
@@ -238,11 +273,23 @@ type
     function GetItem(Index: TLandrixEInvoiceListIndex): TLandrixInvoicePrepaidPayment;
     procedure SetItem(Index: TLandrixEInvoiceListIndex; AItem: TLandrixInvoicePrepaidPayment);
   public
+    { Removes Item from the list without freeing it and returns it (the caller owns it then); nil if
+      Item is not in the list.
+      DE: Entfernt Item aus der Liste, ohne es freizugeben, und liefert es (dann gehoert es dem
+      Aufrufer); nil, wenn Item nicht in der Liste steht. }
     function Extract(Item: TObject): TLandrixInvoicePrepaidPayment;
+    { The first item; nil for an empty list.
+      DE: Der erste Eintrag; nil bei leerer Liste. }
     function First: TLandrixInvoicePrepaidPayment;
+    { The last item; nil for an empty list.
+      DE: Der letzte Eintrag; nil bei leerer Liste. }
     function Last: TLandrixInvoicePrepaidPayment;
+    { The item at Index (0-based); the list owns its items.
+      DE: Der Eintrag an Index (ab 0); die Liste besitzt ihre Eintraege. }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixInvoicePrepaidPayment read GetItem write SetItem; default;
   public
+    { Appends a new, empty prepaid payment and returns it.
+      DE: Haengt eine neue, leere Vorauszahlung an und liefert sie. }
     function AddPrepaidPayment: TLandrixInvoicePrepaidPayment;
   end;
 
@@ -322,11 +369,23 @@ type
     function GetItem(Index: TLandrixEInvoiceListIndex): TLandrixInvoiceAllowanceCharge;
     procedure SetItem(Index: TLandrixEInvoiceListIndex; AItem: TLandrixInvoiceAllowanceCharge);
   public
+    { Removes Item from the list without freeing it and returns it (the caller owns it then); nil if
+      Item is not in the list.
+      DE: Entfernt Item aus der Liste, ohne es freizugeben, und liefert es (dann gehoert es dem
+      Aufrufer); nil, wenn Item nicht in der Liste steht. }
     function Extract(Item: TObject): TLandrixInvoiceAllowanceCharge;
+    { The first item; nil for an empty list.
+      DE: Der erste Eintrag; nil bei leerer Liste. }
     function First: TLandrixInvoiceAllowanceCharge;
+    { The last item; nil for an empty list.
+      DE: Der letzte Eintrag; nil bei leerer Liste. }
     function Last: TLandrixInvoiceAllowanceCharge;
+    { The item at Index (0-based); the list owns its items.
+      DE: Der Eintrag an Index (ab 0); die Liste besitzt ihre Eintraege. }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixInvoiceAllowanceCharge read GetItem write SetItem; default;
   public
+    { Appends a new, empty allowance or charge and returns it.
+      DE: Haengt einen neuen, leeren Ab- oder Zuschlag an und liefert ihn. }
     function AddAllowanceCharge: TLandrixInvoiceAllowanceCharge;
   end;
 
@@ -352,11 +411,23 @@ type
     function GetItem(Index: TLandrixEInvoiceListIndex): TLandrixInvoiceLineItemAttribute;
     procedure SetItem(Index: TLandrixEInvoiceListIndex; AItem: TLandrixInvoiceLineItemAttribute);
   public
+    { Removes Item from the list without freeing it and returns it (the caller owns it then); nil if
+      Item is not in the list.
+      DE: Entfernt Item aus der Liste, ohne es freizugeben, und liefert es (dann gehoert es dem
+      Aufrufer); nil, wenn Item nicht in der Liste steht. }
     function Extract(Item: TObject): TLandrixInvoiceLineItemAttribute;
+    { The first item; nil for an empty list.
+      DE: Der erste Eintrag; nil bei leerer Liste. }
     function First: TLandrixInvoiceLineItemAttribute;
+    { The last item; nil for an empty list.
+      DE: Der letzte Eintrag; nil bei leerer Liste. }
     function Last: TLandrixInvoiceLineItemAttribute;
+    { The item at Index (0-based); the list owns its items.
+      DE: Der Eintrag an Index (ab 0); die Liste besitzt ihre Eintraege. }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixInvoiceLineItemAttribute read GetItem write SetItem; default;
   public
+    { Appends a new, empty item attribute and returns it.
+      DE: Haengt ein neues, leeres Artikelattribut an und liefert es. }
     function AddItemAttribute: TLandrixInvoiceLineItemAttribute;
   end;
 
@@ -390,11 +461,23 @@ type
     function GetItem(Index: TLandrixEInvoiceListIndex): TLandrixInvoiceLineItemClassification;
     procedure SetItem(Index: TLandrixEInvoiceListIndex; AItem: TLandrixInvoiceLineItemClassification);
   public
+    { Removes Item from the list without freeing it and returns it (the caller owns it then); nil if
+      Item is not in the list.
+      DE: Entfernt Item aus der Liste, ohne es freizugeben, und liefert es (dann gehoert es dem
+      Aufrufer); nil, wenn Item nicht in der Liste steht. }
     function Extract(Item: TObject): TLandrixInvoiceLineItemClassification;
+    { The first item; nil for an empty list.
+      DE: Der erste Eintrag; nil bei leerer Liste. }
     function First: TLandrixInvoiceLineItemClassification;
+    { The last item; nil for an empty list.
+      DE: Der letzte Eintrag; nil bei leerer Liste. }
     function Last: TLandrixInvoiceLineItemClassification;
+    { The item at Index (0-based); the list owns its items.
+      DE: Der Eintrag an Index (ab 0); die Liste besitzt ihre Eintraege. }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixInvoiceLineItemClassification read GetItem write SetItem; default;
   public
+    { Appends a new, empty item classification and returns it.
+      DE: Haengt eine neue, leere Artikelklassifizierung an und liefert sie. }
     function AddItemClassification: TLandrixInvoiceLineItemClassification;
   end;
 
@@ -608,6 +691,10 @@ type
       Schreiben. }
     LineStatusReasonCodeOther: TLandrixEInvoiceString;
   public
+    { Creates an empty invoice line with the values Clear sets; owned lists and objects are created
+      with it.
+      DE: Legt eine leere Rechnungsposition mit den Werten an, die Clear setzt; eigene Listen und
+      Unterobjekte werden mit angelegt. }
     constructor Create;
     destructor Destroy; override;
     { Resets all fields to the values after Create; owned objects are
@@ -627,11 +714,23 @@ type
     function GetItem(Index: TLandrixEInvoiceListIndex): TLandrixInvoiceLine;
     procedure SetItem(Index: TLandrixEInvoiceListIndex; AItem: TLandrixInvoiceLine);
   public
+    { Removes Item from the list without freeing it and returns it (the caller owns it then); nil if
+      Item is not in the list.
+      DE: Entfernt Item aus der Liste, ohne es freizugeben, und liefert es (dann gehoert es dem
+      Aufrufer); nil, wenn Item nicht in der Liste steht. }
     function Extract(Item: TObject): TLandrixInvoiceLine;
+    { The first item; nil for an empty list.
+      DE: Der erste Eintrag; nil bei leerer Liste. }
     function First: TLandrixInvoiceLine;
+    { The last item; nil for an empty list.
+      DE: Der letzte Eintrag; nil bei leerer Liste. }
     function Last: TLandrixInvoiceLine;
+    { The item at Index (0-based); the list owns its items.
+      DE: Der Eintrag an Index (ab 0); die Liste besitzt ihre Eintraege. }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixInvoiceLine read GetItem write SetItem; default;
   public
+    { Appends a new, empty invoice line and returns it.
+      DE: Haengt eine neue, leere Rechnungsposition an und liefert sie. }
     function AddInvoiceLine: TLandrixInvoiceLine;
   end;
 
@@ -662,6 +761,8 @@ type
       DE: BT-121 Code des Befreiungsgrunds (VATEX), z. B. VATEX-EU-AE. }
     TaxExemptionReasonCode: TLandrixEInvoiceString;
   public
+    { Creates an empty VAT breakdown.
+      DE: Legt eine leere Umsatzsteueraufschluesselung an. }
     constructor Create;
     { Makes this object a deep copy of ASource (owned objects and lists are
       copied, not shared).
@@ -676,9 +777,19 @@ type
     function GetItem(Index: TLandrixEInvoiceListIndex): TLandrixInvoiceTaxAmount;
     procedure SetItem(Index: TLandrixEInvoiceListIndex; AItem: TLandrixInvoiceTaxAmount);
   public
+    { Removes Item from the list without freeing it and returns it (the caller owns it then); nil if
+      Item is not in the list.
+      DE: Entfernt Item aus der Liste, ohne es freizugeben, und liefert es (dann gehoert es dem
+      Aufrufer); nil, wenn Item nicht in der Liste steht. }
     function Extract(Item: TObject): TLandrixInvoiceTaxAmount;
+    { The first item; nil for an empty list.
+      DE: Der erste Eintrag; nil bei leerer Liste. }
     function First: TLandrixInvoiceTaxAmount;
+    { The last item; nil for an empty list.
+      DE: Der letzte Eintrag; nil bei leerer Liste. }
     function Last: TLandrixInvoiceTaxAmount;
+    { The item at Index (0-based); the list owns its items.
+      DE: Der Eintrag an Index (ab 0); die Liste besitzt ihre Eintraege. }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixInvoiceTaxAmount read GetItem write SetItem; default;
   public
     { Adds the amounts to the first entry with the same VAT rate and returns
@@ -700,6 +811,8 @@ type
       idtfcc_None ist). }
     function AddTaxAmountIfTaxExists(ATaxPercent: Double; ATaxCategory: TLandrixInvoiceDutyTaxFeeCategoryCode;
       const ATaxCategoryOther: TLandrixEInvoiceString; ATaxableAmount, ATaxAmount: Currency): Boolean; overload;
+    { Appends a new, empty VAT breakdown and returns it.
+      DE: Haengt eine neue, leere Umsatzsteueraufschluesselung an und liefert sie. }
     function AddTaxAmount: TLandrixInvoiceTaxAmount;
   end;
 
@@ -842,6 +955,10 @@ type
       die Writer setzen EM, wo das Ziel es erlaubt. }
     ElectronicAddressSellerBuyerSchemeID: TLandrixEInvoiceString;
   public
+    { Creates an empty seller or buyer with the values Clear sets; owned lists and objects are
+      created with it.
+      DE: Legt einen leeren Verkaeufer oder Kaeufer mit den Werten an, die Clear setzt; eigene
+      Listen und Unterobjekte werden mit angelegt. }
     constructor Create;
     destructor Destroy; override;
     { Resets all fields to the values after Create; owned objects are
@@ -898,6 +1015,10 @@ type
     ContactTelephone: TLandrixEInvoiceString;
     ContactElectronicMail: TLandrixEInvoiceString;
   public
+    { Creates an empty party with the values Clear sets; owned lists and objects are created with
+      it.
+      DE: Legt einen leeren Beteiligten mit den Werten an, die Clear setzt; eigene Listen und
+      Unterobjekte werden mit angelegt. }
     constructor Create;
     destructor Destroy; override;
     { Resets all fields to the values after Create; owned objects are
@@ -947,6 +1068,10 @@ type
     ContactTelephone: TLandrixEInvoiceString;
     ContactElectronicMail: TLandrixEInvoiceString;
   public
+    { Creates empty delivery information with the values Clear sets; owned lists and objects are
+      created with it.
+      DE: Legt leere Lieferangaben mit den Werten an, die Clear setzt; eigene Listen und
+      Unterobjekte werden mit angelegt. }
     constructor Create;
     destructor Destroy; override;
     { Resets all fields to the values after Create; owned objects are
@@ -984,11 +1109,23 @@ type
     function GetItem(Index: TLandrixEInvoiceListIndex): TLandrixInvoicePrecedingInvoiceReference;
     procedure SetItem(Index: TLandrixEInvoiceListIndex; AItem: TLandrixInvoicePrecedingInvoiceReference);
   public
+    { Removes Item from the list without freeing it and returns it (the caller owns it then); nil if
+      Item is not in the list.
+      DE: Entfernt Item aus der Liste, ohne es freizugeben, und liefert es (dann gehoert es dem
+      Aufrufer); nil, wenn Item nicht in der Liste steht. }
     function Extract(Item: TObject): TLandrixInvoicePrecedingInvoiceReference;
+    { The first item; nil for an empty list.
+      DE: Der erste Eintrag; nil bei leerer Liste. }
     function First: TLandrixInvoicePrecedingInvoiceReference;
+    { The last item; nil for an empty list.
+      DE: Der letzte Eintrag; nil bei leerer Liste. }
     function Last: TLandrixInvoicePrecedingInvoiceReference;
+    { The item at Index (0-based); the list owns its items.
+      DE: Der Eintrag an Index (ab 0); die Liste besitzt ihre Eintraege. }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixInvoicePrecedingInvoiceReference read GetItem write SetItem; default;
   public
+    { Appends a new, empty preceding invoice reference and returns it.
+      DE: Haengt einen neuen, leeren Verweis auf eine vorausgehende Rechnung an und liefert ihn. }
     function AddPrecedingInvoiceReference: TLandrixInvoicePrecedingInvoiceReference;
     { Index of the first reference with this ID (ASCII case-insensitive),
       or -1. DE: Index der ersten Referenz mit dieser ID (ASCII, ohne
@@ -1013,6 +1150,8 @@ type
       Schreiben. }
     SubjectCodeOther: TLandrixEInvoiceString;
   public
+    { Creates an empty note.
+      DE: Legt einen leeren Hinweis an. }
     constructor Create;
     { Makes this object a deep copy of ASource (owned objects and lists are
       copied, not shared).
@@ -1027,11 +1166,23 @@ type
     function GetItem(Index: TLandrixEInvoiceListIndex): TLandrixInvoiceNote;
     procedure SetItem(Index: TLandrixEInvoiceListIndex; AItem: TLandrixInvoiceNote);
   public
+    { Removes Item from the list without freeing it and returns it (the caller owns it then); nil if
+      Item is not in the list.
+      DE: Entfernt Item aus der Liste, ohne es freizugeben, und liefert es (dann gehoert es dem
+      Aufrufer); nil, wenn Item nicht in der Liste steht. }
     function Extract(Item: TObject): TLandrixInvoiceNote;
+    { The first item; nil for an empty list.
+      DE: Der erste Eintrag; nil bei leerer Liste. }
     function First: TLandrixInvoiceNote;
+    { The last item; nil for an empty list.
+      DE: Der letzte Eintrag; nil bei leerer Liste. }
     function Last: TLandrixInvoiceNote;
+    { The item at Index (0-based); the list owns its items.
+      DE: Der Eintrag an Index (ab 0); die Liste besitzt ihre Eintraege. }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixInvoiceNote read GetItem write SetItem; default;
   public
+    { Appends a new, empty note and returns it.
+      DE: Haengt einen neuen, leeren Hinweis an und liefert ihn. }
     function AddNote: TLandrixInvoiceNote;
     { All note texts joined with CR LF. DE: Alle Hinweistexte, verbunden
       mit CR LF. }
@@ -1079,6 +1230,8 @@ type
       Bank des Zahlers hat kein Feld. }
     FinancialInstitutionBranch: TLandrixEInvoiceString;
   public
+    { Creates an empty payment instruction.
+      DE: Legt eine leere Zahlungsanweisung an. }
     constructor Create;
     { Makes this object a deep copy of ASource (owned objects and lists are
       copied, not shared).
@@ -1093,10 +1246,22 @@ type
     function GetItem(Index: TLandrixEInvoiceListIndex): TLandrixInvoicePaymentType;
     procedure SetItem(Index: TLandrixEInvoiceListIndex; AItem: TLandrixInvoicePaymentType);
   public
+    { Removes Item from the list without freeing it and returns it (the caller owns it then); nil if
+      Item is not in the list.
+      DE: Entfernt Item aus der Liste, ohne es freizugeben, und liefert es (dann gehoert es dem
+      Aufrufer); nil, wenn Item nicht in der Liste steht. }
     function Extract(Item: TObject): TLandrixInvoicePaymentType;
+    { The first item; nil for an empty list.
+      DE: Der erste Eintrag; nil bei leerer Liste. }
     function First: TLandrixInvoicePaymentType;
+    { The last item; nil for an empty list.
+      DE: Der letzte Eintrag; nil bei leerer Liste. }
     function Last: TLandrixInvoicePaymentType;
+    { Appends a new, empty payment instruction and returns it.
+      DE: Haengt eine neue, leere Zahlungsanweisung an und liefert sie. }
     function AddPaymentType: TLandrixInvoicePaymentType;
+    { The item at Index (0-based); the list owns its items.
+      DE: Der Eintrag an Index (ab 0); die Liste besitzt ihre Eintraege. }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixInvoicePaymentType read GetItem write SetItem; default;
   end;
 
@@ -1340,6 +1505,10 @@ type
       Summe BT-DEX-002. }
     PayableAmount: Currency;
   public
+    { Creates an empty invoice with the values Clear sets; owned lists and objects are created with
+      it.
+      DE: Legt eine leere Rechnung mit den Werten an, die Clear setzt; eigene Listen und
+      Unterobjekte werden mit angelegt. }
     constructor Create;
     destructor Destroy; override;
     { Resets the invoice for reuse: all fields get the values after Create,

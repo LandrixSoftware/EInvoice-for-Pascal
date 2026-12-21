@@ -53,11 +53,11 @@ uses
 
 const
   { Namespace URIs of UBL. DE: Namensraum-URIs von UBL. }
-  LandrixUBLNamespaceCAC = 'urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2';
-  LandrixUBLNamespaceCBC = 'urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2';
-  LandrixUBLNamespaceCN = 'urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2';
-  LandrixUBLNamespaceEXT = 'urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2';
-  LandrixUBLNamespaceINV = 'urn:oasis:names:specification:ubl:schema:xsd:Invoice-2';
+  LandrixUBLNamespaceCAC = 'urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2'; // prefix cac. DE: Praefix cac.
+  LandrixUBLNamespaceCBC = 'urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2'; // prefix cbc. DE: Praefix cbc.
+  LandrixUBLNamespaceCN = 'urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2'; // prefix cn. DE: Praefix cn.
+  LandrixUBLNamespaceEXT = 'urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2'; // prefix ext. DE: Praefix ext.
+  LandrixUBLNamespaceINV = 'urn:oasis:names:specification:ubl:schema:xsd:Invoice-2'; // prefix inv. DE: Praefix inv.
 
 type
   { Value of udt:AmountType: Value is the element text, the other fields
@@ -65,7 +65,7 @@ type
     DE: Wert von udt:AmountType: Value ist der Elementtext, die
     uebrigen Felder sind seine Attribute. }
   TLandrixUBLAmount = record
-    Value: TLandrixEInvoiceString;
+    Value: TLandrixEInvoiceString; // element text. DE: Elementtext.
     CurrencyID: TLandrixEInvoiceString; // currencyID (required)
     CurrencyCodeListVersionID: TLandrixEInvoiceString; // currencyCodeListVersionID
   end;
@@ -75,7 +75,7 @@ type
     DE: Wert von udt:BinaryObjectType: Value ist der Elementtext, die
     uebrigen Felder sind seine Attribute. }
   TLandrixUBLBinaryObject = record
-    Value: TLandrixEInvoiceString;
+    Value: TLandrixEInvoiceString; // element text. DE: Elementtext.
     Format: TLandrixEInvoiceString; // format
     MimeCode: TLandrixEInvoiceString; // mimeCode (required)
     EncodingCode: TLandrixEInvoiceString; // encodingCode
@@ -89,7 +89,7 @@ type
     DE: Wert von udt:CodeType: Value ist der Elementtext, die
     uebrigen Felder sind seine Attribute. }
   TLandrixUBLCode = record
-    Value: TLandrixEInvoiceString;
+    Value: TLandrixEInvoiceString; // element text. DE: Elementtext.
     ListID: TLandrixEInvoiceString; // listID
     ListAgencyID: TLandrixEInvoiceString; // listAgencyID
     ListAgencyName: TLandrixEInvoiceString; // listAgencyName
@@ -106,7 +106,7 @@ type
     DE: Wert von udt:IdentifierType: Value ist der Elementtext, die
     uebrigen Felder sind seine Attribute. }
   TLandrixUBLID = record
-    Value: TLandrixEInvoiceString;
+    Value: TLandrixEInvoiceString; // element text. DE: Elementtext.
     SchemeID: TLandrixEInvoiceString; // schemeID
     SchemeName: TLandrixEInvoiceString; // schemeName
     SchemeAgencyID: TLandrixEInvoiceString; // schemeAgencyID
@@ -121,7 +121,7 @@ type
     DE: Wert von udt:MeasureType: Value ist der Elementtext, die
     uebrigen Felder sind seine Attribute. }
   TLandrixUBLMeasure = record
-    Value: TLandrixEInvoiceString;
+    Value: TLandrixEInvoiceString; // element text. DE: Elementtext.
     UnitCode: TLandrixEInvoiceString; // unitCode (required)
     UnitCodeListVersionID: TLandrixEInvoiceString; // unitCodeListVersionID
   end;
@@ -131,7 +131,7 @@ type
     DE: Wert von udt:QuantityType: Value ist der Elementtext, die
     uebrigen Felder sind seine Attribute. }
   TLandrixUBLQuantity = record
-    Value: TLandrixEInvoiceString;
+    Value: TLandrixEInvoiceString; // element text. DE: Elementtext.
     UnitCode: TLandrixEInvoiceString; // unitCode
     UnitCodeListID: TLandrixEInvoiceString; // unitCodeListID
     UnitCodeListAgencyID: TLandrixEInvoiceString; // unitCodeListAgencyID
@@ -195,10 +195,16 @@ type
     function GetItem(Index: TLandrixEInvoiceListIndex): TLandrixUBLCode;
     procedure SetItem(Index: TLandrixEInvoiceListIndex; const AValue: TLandrixUBLCode);
   public
+    { Appends AValue. DE: Haengt AValue an. }
     procedure Add(const AValue: TLandrixUBLCode);
+    { Removes the value at Index (0-based). DE: Entfernt den Wert an Index
+      (ab 0). }
     procedure Delete(Index: TLandrixEInvoiceListIndex);
+    { Removes every value. DE: Entfernt alle Werte. }
     procedure Clear;
+    { The number of values. DE: Die Anzahl der Werte. }
     property Count: TLandrixEInvoiceListIndex read FCount;
+    { The value at Index (0-based). DE: Der Wert an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixUBLCode read GetItem write SetItem; default;
   end;
 
@@ -211,10 +217,16 @@ type
     function GetItem(Index: TLandrixEInvoiceListIndex): TLandrixUBLID;
     procedure SetItem(Index: TLandrixEInvoiceListIndex; const AValue: TLandrixUBLID);
   public
+    { Appends AValue. DE: Haengt AValue an. }
     procedure Add(const AValue: TLandrixUBLID);
+    { Removes the value at Index (0-based). DE: Entfernt den Wert an Index
+      (ab 0). }
     procedure Delete(Index: TLandrixEInvoiceListIndex);
+    { Removes every value. DE: Entfernt alle Werte. }
     procedure Clear;
+    { The number of values. DE: Die Anzahl der Werte. }
     property Count: TLandrixEInvoiceListIndex read FCount;
+    { The value at Index (0-based). DE: Der Wert an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixUBLID read GetItem write SetItem; default;
   end;
 
@@ -227,6 +239,7 @@ type
     { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
       und liefert ihn. }
     function Add: TLandrixUBLAddressLine;
+    { The item at Index (0-based). DE: Der Eintrag an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixUBLAddressLine read GetItem; default;
   end;
 
@@ -239,6 +252,7 @@ type
     { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
       und liefert ihn. }
     function Add: TLandrixUBLAllowanceCharge;
+    { The item at Index (0-based). DE: Der Eintrag an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixUBLAllowanceCharge read GetItem; default;
   end;
 
@@ -251,6 +265,7 @@ type
     { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
       und liefert ihn. }
     function Add: TLandrixUBLBillingReference;
+    { The item at Index (0-based). DE: Der Eintrag an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixUBLBillingReference read GetItem; default;
   end;
 
@@ -263,6 +278,7 @@ type
     { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
       und liefert ihn. }
     function Add: TLandrixUBLCommodityClassification;
+    { The item at Index (0-based). DE: Der Eintrag an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixUBLCommodityClassification read GetItem; default;
   end;
 
@@ -275,6 +291,7 @@ type
     { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
       und liefert ihn. }
     function Add: TLandrixUBLCondition;
+    { The item at Index (0-based). DE: Der Eintrag an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixUBLCondition read GetItem; default;
   end;
 
@@ -287,6 +304,7 @@ type
     { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
       und liefert ihn. }
     function Add: TLandrixUBLCreditNoteLine;
+    { The item at Index (0-based). DE: Der Eintrag an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixUBLCreditNoteLine read GetItem; default;
   end;
 
@@ -299,6 +317,7 @@ type
     { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
       und liefert ihn. }
     function Add: TLandrixUBLDelivery;
+    { The item at Index (0-based). DE: Der Eintrag an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixUBLDelivery read GetItem; default;
   end;
 
@@ -311,6 +330,7 @@ type
     { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
       und liefert ihn. }
     function Add: TLandrixUBLDocumentReference;
+    { The item at Index (0-based). DE: Der Eintrag an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixUBLDocumentReference read GetItem; default;
   end;
 
@@ -323,6 +343,7 @@ type
     { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
       und liefert ihn. }
     function Add: TLandrixUBLInvoiceLine;
+    { The item at Index (0-based). DE: Der Eintrag an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixUBLInvoiceLine read GetItem; default;
   end;
 
@@ -335,6 +356,7 @@ type
     { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
       und liefert ihn. }
     function Add: TLandrixUBLItemProperty;
+    { The item at Index (0-based). DE: Der Eintrag an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixUBLItemProperty read GetItem; default;
   end;
 
@@ -347,6 +369,7 @@ type
     { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
       und liefert ihn. }
     function Add: TLandrixUBLOrderLineReference;
+    { The item at Index (0-based). DE: Der Eintrag an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixUBLOrderLineReference read GetItem; default;
   end;
 
@@ -359,6 +382,7 @@ type
     { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
       und liefert ihn. }
     function Add: TLandrixUBLPartyIdentification;
+    { The item at Index (0-based). DE: Der Eintrag an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixUBLPartyIdentification read GetItem; default;
   end;
 
@@ -371,6 +395,7 @@ type
     { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
       und liefert ihn. }
     function Add: TLandrixUBLPartyLegalEntity;
+    { The item at Index (0-based). DE: Der Eintrag an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixUBLPartyLegalEntity read GetItem; default;
   end;
 
@@ -383,6 +408,7 @@ type
     { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
       und liefert ihn. }
     function Add: TLandrixUBLPartyName;
+    { The item at Index (0-based). DE: Der Eintrag an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixUBLPartyName read GetItem; default;
   end;
 
@@ -395,6 +421,7 @@ type
     { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
       und liefert ihn. }
     function Add: TLandrixUBLPartyTaxScheme;
+    { The item at Index (0-based). DE: Der Eintrag an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixUBLPartyTaxScheme read GetItem; default;
   end;
 
@@ -407,6 +434,7 @@ type
     { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
       und liefert ihn. }
     function Add: TLandrixUBLPayment;
+    { The item at Index (0-based). DE: Der Eintrag an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixUBLPayment read GetItem; default;
   end;
 
@@ -419,6 +447,7 @@ type
     { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
       und liefert ihn. }
     function Add: TLandrixUBLPaymentMeans;
+    { The item at Index (0-based). DE: Der Eintrag an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixUBLPaymentMeans read GetItem; default;
   end;
 
@@ -431,6 +460,7 @@ type
     { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
       und liefert ihn. }
     function Add: TLandrixUBLPaymentTerms;
+    { The item at Index (0-based). DE: Der Eintrag an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixUBLPaymentTerms read GetItem; default;
   end;
 
@@ -443,6 +473,7 @@ type
     { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
       und liefert ihn. }
     function Add: TLandrixUBLPeriod;
+    { The item at Index (0-based). DE: Der Eintrag an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixUBLPeriod read GetItem; default;
   end;
 
@@ -455,6 +486,7 @@ type
     { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
       und liefert ihn. }
     function Add: TLandrixUBLProjectReference;
+    { The item at Index (0-based). DE: Der Eintrag an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixUBLProjectReference read GetItem; default;
   end;
 
@@ -467,6 +499,7 @@ type
     { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
       und liefert ihn. }
     function Add: TLandrixUBLResponse;
+    { The item at Index (0-based). DE: Der Eintrag an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixUBLResponse read GetItem; default;
   end;
 
@@ -479,6 +512,7 @@ type
     { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
       und liefert ihn. }
     function Add: TLandrixUBLStatus;
+    { The item at Index (0-based). DE: Der Eintrag an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixUBLStatus read GetItem; default;
   end;
 
@@ -491,6 +525,7 @@ type
     { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
       und liefert ihn. }
     function Add: TLandrixUBLTaxCategory;
+    { The item at Index (0-based). DE: Der Eintrag an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixUBLTaxCategory read GetItem; default;
   end;
 
@@ -503,6 +538,7 @@ type
     { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
       und liefert ihn. }
     function Add: TLandrixUBLTaxSubtotal;
+    { The item at Index (0-based). DE: Der Eintrag an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixUBLTaxSubtotal read GetItem; default;
   end;
 
@@ -515,6 +551,7 @@ type
     { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
       und liefert ihn. }
     function Add: TLandrixUBLTaxTotal;
+    { The item at Index (0-based). DE: Der Eintrag an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixUBLTaxTotal read GetItem; default;
   end;
 

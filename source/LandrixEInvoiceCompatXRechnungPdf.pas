@@ -75,11 +75,15 @@ type
   TXRechnungPdfExtractInfo = TLandrixEInvoicePdfExtractInfo;
 
 const
+  { Old names of the values of TLandrixEInvoicePdfAttachmentKind.
+    DE: Alte Namen der Werte von TLandrixEInvoicePdfAttachmentKind. }
   pakUnspecified = epa_Unspecified;
   pakInvoice = epa_Invoice;
   pakOtherXml = epa_OtherXml;
   pakOther = epa_Other;
 
+  { Old names of the limits LandrixEInvoicePdfMax... of LandrixEInvoicePdf.
+    DE: Alte Namen der Grenzen LandrixEInvoicePdfMax... von LandrixEInvoicePdf. }
   XRechnungPdfMaxStreamSize = LandrixEInvoicePdfMaxStreamSize;
   XRechnungPdfMaxDepth = LandrixEInvoicePdfMaxDepth;
   XRechnungPdfMaxTotalSize = LandrixEInvoicePdfMaxTotalSize;
@@ -90,15 +94,25 @@ type
     DE: Die alten Einstiege; siehe TLandrixEInvoicePdfExtractor. }
   TXRechnungPdfExtractor = class(TObject)
   public
+    { TLandrixEInvoicePdfExtractor.ExtractInvoiceFromFile and ExtractInvoiceFromStream with the
+      invoice as bytes in _Xml (nil on failure).
+      DE: TLandrixEInvoicePdfExtractor.ExtractInvoiceFromFile und ExtractInvoiceFromStream mit der
+      Rechnung als Bytes in _Xml (nil bei einem Fehler). }
     class function ExtractInvoiceFromFile(const _PdfFilename: TXRechnungString; out _Xml: TXRechnungPdfBytes;
       out _AttachmentName: TXRechnungString; out _Info: TXRechnungPdfExtractInfo): Boolean;
     class function ExtractInvoiceFromStream(_Stream: TStream; out _Xml: TXRechnungPdfBytes;
       out _AttachmentName: TXRechnungString; out _Info: TXRechnungPdfExtractInfo): Boolean;
+    { TLandrixEInvoicePdfExtractor.ExtractAllFromFile and ExtractAllFromStream.
+      DE: TLandrixEInvoicePdfExtractor.ExtractAllFromFile und ExtractAllFromStream. }
     class function ExtractAllFromFile(const _PdfFilename: TXRechnungString; _List: TXRechnungPdfAttachmentList;
       out _Info: TXRechnungPdfExtractInfo): Boolean;
     class function ExtractAllFromStream(_Stream: TStream; _List: TXRechnungPdfAttachmentList;
       out _Info: TXRechnungPdfExtractInfo): Boolean;
+    { TLandrixEInvoicePdfExtractor.FindInvoiceIndex.
+      DE: TLandrixEInvoicePdfExtractor.FindInvoiceIndex. }
     class function FindInvoiceIndex(_List: TXRechnungPdfAttachmentList): Integer;
+    { TLandrixEInvoicePdfExtractor.IsPdfFile and IsPdfStream.
+      DE: TLandrixEInvoicePdfExtractor.IsPdfFile und IsPdfStream. }
     class function IsPdfFile(const _PdfFilename: TXRechnungString): Boolean;
     class function IsPdfStream(_Stream: TStream): Boolean;
   end;

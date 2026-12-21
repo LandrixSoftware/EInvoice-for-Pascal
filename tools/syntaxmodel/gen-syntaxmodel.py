@@ -398,7 +398,7 @@ uses
 const
   { Namespace URIs of %(syn)s. DE: Namensraum-URIs von %(syn)s. }""" % {"syn": CFG["syn"]})
     for prefix, uri in sorted(m.ns.items()):
-        w("  Landrix%sNamespace%s = '%s';" % (CFG["syn"], prefix.upper(), uri))
+        w("  Landrix%sNamespace%s = '%s'; // prefix %s. DE: Praefix %s." % (CFG["syn"], prefix.upper(), uri, prefix, prefix))
     w("")
     w("type")
     # records
@@ -411,7 +411,7 @@ const
                       "DE: Wert von %s: Value ist der Elementtext, die" % src,
                       "uebrigen Felder sind seine Attribute."], "  "))
         w("  %s = record" % p)
-        w("    Value: TLandrixEInvoiceString;")
+        w("    Value: TLandrixEInvoiceString; // element text. DE: Elementtext.")
         for f, a, req in fields:
             w("    %s: TLandrixEInvoiceString; // %s%s" % (f, a, " (required)" if req else ""))
         w("  end;")
@@ -431,10 +431,16 @@ const
         w("    function GetItem(Index: TLandrixEInvoiceListIndex): %s;" % p)
         w("    procedure SetItem(Index: TLandrixEInvoiceListIndex; const AValue: %s);" % p)
         w("  public")
+        w("    { Appends AValue. DE: Haengt AValue an. }")
         w("    procedure Add(const AValue: %s);" % p)
+        w("    { Removes the value at Index (0-based). DE: Entfernt den Wert an Index")
+        w("      (ab 0). }")
         w("    procedure Delete(Index: TLandrixEInvoiceListIndex);")
+        w("    { Removes every value. DE: Entfernt alle Werte. }")
         w("    procedure Clear;")
+        w("    { The number of values. DE: Die Anzahl der Werte. }")
         w("    property Count: TLandrixEInvoiceListIndex read FCount;")
+        w("    { The value at Index (0-based). DE: Der Wert an Index (ab 0). }")
         w("    property Items[Index: TLandrixEInvoiceListIndex]: %s read GetItem write SetItem; default;" % p)
         w("  end;")
         w("")
@@ -449,6 +455,7 @@ const
         w("    { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an")
         w("      und liefert ihn. }")
         w("    function Add: %s;" % p)
+        w("    { The item at Index (0-based). DE: Der Eintrag an Index (ab 0). }")
         w("    property Items[Index: TLandrixEInvoiceListIndex]: %s read GetItem; default;" % p)
         w("  end;")
         w("")

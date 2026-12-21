@@ -51,10 +51,10 @@ uses
 
 const
   { Namespace URIs of CII. DE: Namensraum-URIs von CII. }
-  LandrixCIINamespaceQDT = 'urn:un:unece:uncefact:data:standard:QualifiedDataType:100';
-  LandrixCIINamespaceRAM = 'urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100';
-  LandrixCIINamespaceRSM = 'urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100';
-  LandrixCIINamespaceUDT = 'urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100';
+  LandrixCIINamespaceQDT = 'urn:un:unece:uncefact:data:standard:QualifiedDataType:100'; // prefix qdt. DE: Praefix qdt.
+  LandrixCIINamespaceRAM = 'urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100'; // prefix ram. DE: Praefix ram.
+  LandrixCIINamespaceRSM = 'urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100'; // prefix rsm. DE: Praefix rsm.
+  LandrixCIINamespaceUDT = 'urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100'; // prefix udt. DE: Praefix udt.
 
 type
   { Value of qdt:AllowanceChargeReasonCodeType: Value is the element text, the other fields
@@ -62,7 +62,7 @@ type
     DE: Wert von qdt:AllowanceChargeReasonCodeType: Value ist der Elementtext, die
     uebrigen Felder sind seine Attribute. }
   TLandrixCIIAllowanceChargeReasonCode = record
-    Value: TLandrixEInvoiceString;
+    Value: TLandrixEInvoiceString; // element text. DE: Elementtext.
     ListID: TLandrixEInvoiceString; // listID
   end;
 
@@ -71,7 +71,7 @@ type
     DE: Wert von udt:AmountType: Value ist der Elementtext, die
     uebrigen Felder sind seine Attribute. }
   TLandrixCIIAmount = record
-    Value: TLandrixEInvoiceString;
+    Value: TLandrixEInvoiceString; // element text. DE: Elementtext.
     CurrencyID: TLandrixEInvoiceString; // currencyID
   end;
 
@@ -80,7 +80,7 @@ type
     DE: Wert von udt:BinaryObjectType: Value ist der Elementtext, die
     uebrigen Felder sind seine Attribute. }
   TLandrixCIIBinaryObject = record
-    Value: TLandrixEInvoiceString;
+    Value: TLandrixEInvoiceString; // element text. DE: Elementtext.
     MimeCode: TLandrixEInvoiceString; // mimeCode (required)
     Filename: TLandrixEInvoiceString; // filename (required)
   end;
@@ -90,7 +90,7 @@ type
     DE: Wert von udt:CodeType: Value ist der Elementtext, die
     uebrigen Felder sind seine Attribute. }
   TLandrixCIICode = record
-    Value: TLandrixEInvoiceString;
+    Value: TLandrixEInvoiceString; // element text. DE: Elementtext.
     ListID: TLandrixEInvoiceString; // listID
     ListVersionID: TLandrixEInvoiceString; // listVersionID
   end;
@@ -100,7 +100,7 @@ type
     DE: Wert von udt:DateType (flattened DateString): Value ist der Elementtext, die
     uebrigen Felder sind seine Attribute. }
   TLandrixCIIDate = record
-    Value: TLandrixEInvoiceString;
+    Value: TLandrixEInvoiceString; // element text. DE: Elementtext.
     Format: TLandrixEInvoiceString; // format (required)
   end;
 
@@ -109,7 +109,7 @@ type
     DE: Wert von udt:DateTimeType (flattened DateTimeString): Value ist der Elementtext, die
     uebrigen Felder sind seine Attribute. }
   TLandrixCIIDateTime = record
-    Value: TLandrixEInvoiceString;
+    Value: TLandrixEInvoiceString; // element text. DE: Elementtext.
     Format: TLandrixEInvoiceString; // format (required)
   end;
 
@@ -118,7 +118,7 @@ type
     DE: Wert von qdt:FormattedDateTimeType (flattened DateTimeString): Value ist der Elementtext, die
     uebrigen Felder sind seine Attribute. }
   TLandrixCIIFormattedDateTime = record
-    Value: TLandrixEInvoiceString;
+    Value: TLandrixEInvoiceString; // element text. DE: Elementtext.
     Format: TLandrixEInvoiceString; // format (required)
   end;
 
@@ -127,7 +127,7 @@ type
     DE: Wert von udt:IDType: Value ist der Elementtext, die
     uebrigen Felder sind seine Attribute. }
   TLandrixCIIID = record
-    Value: TLandrixEInvoiceString;
+    Value: TLandrixEInvoiceString; // element text. DE: Elementtext.
     SchemeID: TLandrixEInvoiceString; // schemeID
   end;
 
@@ -136,7 +136,7 @@ type
     DE: Wert von udt:MeasureType: Value ist der Elementtext, die
     uebrigen Felder sind seine Attribute. }
   TLandrixCIIMeasure = record
-    Value: TLandrixEInvoiceString;
+    Value: TLandrixEInvoiceString; // element text. DE: Elementtext.
     UnitCode: TLandrixEInvoiceString; // unitCode
   end;
 
@@ -145,7 +145,7 @@ type
     DE: Wert von udt:QuantityType: Value ist der Elementtext, die
     uebrigen Felder sind seine Attribute. }
   TLandrixCIIQuantity = record
-    Value: TLandrixEInvoiceString;
+    Value: TLandrixEInvoiceString; // element text. DE: Elementtext.
     UnitCode: TLandrixEInvoiceString; // unitCode
   end;
 
@@ -212,10 +212,16 @@ type
     function GetItem(Index: TLandrixEInvoiceListIndex): TLandrixCIIAmount;
     procedure SetItem(Index: TLandrixEInvoiceListIndex; const AValue: TLandrixCIIAmount);
   public
+    { Appends AValue. DE: Haengt AValue an. }
     procedure Add(const AValue: TLandrixCIIAmount);
+    { Removes the value at Index (0-based). DE: Entfernt den Wert an Index
+      (ab 0). }
     procedure Delete(Index: TLandrixEInvoiceListIndex);
+    { Removes every value. DE: Entfernt alle Werte. }
     procedure Clear;
+    { The number of values. DE: Die Anzahl der Werte. }
     property Count: TLandrixEInvoiceListIndex read FCount;
+    { The value at Index (0-based). DE: Der Wert an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixCIIAmount read GetItem write SetItem; default;
   end;
 
@@ -228,10 +234,16 @@ type
     function GetItem(Index: TLandrixEInvoiceListIndex): TLandrixCIIID;
     procedure SetItem(Index: TLandrixEInvoiceListIndex; const AValue: TLandrixCIIID);
   public
+    { Appends AValue. DE: Haengt AValue an. }
     procedure Add(const AValue: TLandrixCIIID);
+    { Removes the value at Index (0-based). DE: Entfernt den Wert an Index
+      (ab 0). }
     procedure Delete(Index: TLandrixEInvoiceListIndex);
+    { Removes every value. DE: Entfernt alle Werte. }
     procedure Clear;
+    { The number of values. DE: Die Anzahl der Werte. }
     property Count: TLandrixEInvoiceListIndex read FCount;
+    { The value at Index (0-based). DE: Der Wert an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixCIIID read GetItem write SetItem; default;
   end;
 
@@ -244,6 +256,7 @@ type
     { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
       und liefert ihn. }
     function Add: TLandrixCIIAdvancePayment;
+    { The item at Index (0-based). DE: Der Eintrag an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixCIIAdvancePayment read GetItem; default;
   end;
 
@@ -256,6 +269,7 @@ type
     { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
       und liefert ihn. }
     function Add: TLandrixCIIFinancialAdjustment;
+    { The item at Index (0-based). DE: Der Eintrag an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixCIIFinancialAdjustment read GetItem; default;
   end;
 
@@ -268,6 +282,7 @@ type
     { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
       und liefert ihn. }
     function Add: TLandrixCIILogisticsServiceCharge;
+    { The item at Index (0-based). DE: Der Eintrag an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixCIILogisticsServiceCharge read GetItem; default;
   end;
 
@@ -280,6 +295,7 @@ type
     { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
       und liefert ihn. }
     function Add: TLandrixCIILogisticsTransportMovement;
+    { The item at Index (0-based). DE: Der Eintrag an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixCIILogisticsTransportMovement read GetItem; default;
   end;
 
@@ -292,6 +308,7 @@ type
     { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
       und liefert ihn. }
     function Add: TLandrixCIINote;
+    { The item at Index (0-based). DE: Der Eintrag an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixCIINote read GetItem; default;
   end;
 
@@ -304,6 +321,7 @@ type
     { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
       und liefert ihn. }
     function Add: TLandrixCIIProductCharacteristic;
+    { The item at Index (0-based). DE: Der Eintrag an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixCIIProductCharacteristic read GetItem; default;
   end;
 
@@ -316,6 +334,7 @@ type
     { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
       und liefert ihn. }
     function Add: TLandrixCIIProductClassification;
+    { The item at Index (0-based). DE: Der Eintrag an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixCIIProductClassification read GetItem; default;
   end;
 
@@ -328,6 +347,7 @@ type
     { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
       und liefert ihn. }
     function Add: TLandrixCIIReferencedDocument;
+    { The item at Index (0-based). DE: Der Eintrag an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixCIIReferencedDocument read GetItem; default;
   end;
 
@@ -340,6 +360,7 @@ type
     { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
       und liefert ihn. }
     function Add: TLandrixCIIReferencedProduct;
+    { The item at Index (0-based). DE: Der Eintrag an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixCIIReferencedProduct read GetItem; default;
   end;
 
@@ -352,6 +373,7 @@ type
     { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
       und liefert ihn. }
     function Add: TLandrixCIISupplyChainTradeLineItem;
+    { The item at Index (0-based). DE: Der Eintrag an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixCIISupplyChainTradeLineItem read GetItem; default;
   end;
 
@@ -364,6 +386,7 @@ type
     { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
       und liefert ihn. }
     function Add: TLandrixCIITaxRegistration;
+    { The item at Index (0-based). DE: Der Eintrag an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixCIITaxRegistration read GetItem; default;
   end;
 
@@ -376,6 +399,7 @@ type
     { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
       und liefert ihn. }
     function Add: TLandrixCIITradeAccountingAccount;
+    { The item at Index (0-based). DE: Der Eintrag an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixCIITradeAccountingAccount read GetItem; default;
   end;
 
@@ -388,6 +412,7 @@ type
     { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
       und liefert ihn. }
     function Add: TLandrixCIITradeAllowanceCharge;
+    { The item at Index (0-based). DE: Der Eintrag an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixCIITradeAllowanceCharge read GetItem; default;
   end;
 
@@ -400,6 +425,7 @@ type
     { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
       und liefert ihn. }
     function Add: TLandrixCIITradeContact;
+    { The item at Index (0-based). DE: Der Eintrag an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixCIITradeContact read GetItem; default;
   end;
 
@@ -412,6 +438,7 @@ type
     { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
       und liefert ihn. }
     function Add: TLandrixCIITradePaymentTerms;
+    { The item at Index (0-based). DE: Der Eintrag an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixCIITradePaymentTerms read GetItem; default;
   end;
 
@@ -424,6 +451,7 @@ type
     { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
       und liefert ihn. }
     function Add: TLandrixCIITradePrice;
+    { The item at Index (0-based). DE: Der Eintrag an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixCIITradePrice read GetItem; default;
   end;
 
@@ -436,6 +464,7 @@ type
     { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
       und liefert ihn. }
     function Add: TLandrixCIITradeProductInstance;
+    { The item at Index (0-based). DE: Der Eintrag an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixCIITradeProductInstance read GetItem; default;
   end;
 
@@ -448,6 +477,7 @@ type
     { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
       und liefert ihn. }
     function Add: TLandrixCIITradeSettlementPaymentMeans;
+    { The item at Index (0-based). DE: Der Eintrag an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixCIITradeSettlementPaymentMeans read GetItem; default;
   end;
 
@@ -460,6 +490,7 @@ type
     { Appends a new item and returns it. DE: Haengt einen neuen Eintrag an
       und liefert ihn. }
     function Add: TLandrixCIITradeTax;
+    { The item at Index (0-based). DE: Der Eintrag an Index (ab 0). }
     property Items[Index: TLandrixEInvoiceListIndex]: TLandrixCIITradeTax read GetItem; default;
   end;
 
