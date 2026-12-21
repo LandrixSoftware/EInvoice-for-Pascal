@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<validationReport xmlns="urn:landrix:einvoice:validation-report:2" version="2.2">
+<validationReport xmlns="urn:landrix:einvoice:validation-report:2" version="2.3">
   <generator name="EInvoice-for-Pascal" version="@VERSION@"/>
   <document name="invoice.pdf" source="pdf" rootName="CrossIndustryInvoice" syntax="cii" customizationId="urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0" profileId="urn:fdc:peppol.eu:2017:poacc:billing:01:1.0" sha256="bc327167ed5dff412d6b0f91041e091209a60cf74e6e4fec0f747b3e88a1b606">
     <specification standard="xrechnung" syntax="cii" version="3.0" libraryRelease="3.0.2"/>
@@ -14,16 +14,16 @@
       <part name="advisory" status="passed"/>
     </parts>
     <pdf hybridKind="xrechnung" factsChecked="true" profile="xrechnung" pdfVersion="1.7" invoiceFileName="xrechnung.xml" invoicePath="/Root/Names/EmbeddedFiles/Names[1]" relationship="Alternative" invoiceSha256="f7d2dcda9649ccc48e764e96bef75e1ff2f863cc46441d3e31f12671078bc56d"/>
-    <findings errors="2" warnings="0" infos="0" predicted="1" advisory="0" vatMapping="2026-12-21" vatFormat="0 0 0" vatPotential="0 0 0" vatUnrelated="3 0 0" vatUnknown="0 0 0">
-      <finding part="pdfMetadata" rule="LX-PDF-11" severity="error" vatRelevance="unrelated">
+    <findings errors="2" warnings="0" infos="0" predicted="1" advisory="0" vatMapping="2026-12-21" vatFormat="0 0 0" vatPotential="0 0 0" vatUnrelated="3 0 0" vatUnknown="0 0 0" groupMapping="2026-12-21">
+      <finding part="pdfMetadata" rule="LX-PDF-11" severity="error" vatRelevance="unrelated" group="file">
         <location>/Root/Metadata</location>
         <text>The PDF has no XMP metadata (/Metadata of the catalog)</text>
       </finding>
-      <finding part="pdfA" rule="PDFA-6.6.2.1-1" severity="error" vatRelevance="unrelated">
+      <finding part="pdfA" rule="PDFA-6.6.2.1-1" severity="error" vatRelevance="unrelated" group="file">
         <location>PDF/A object 1 0</location>
         <text>PDF/A-3b 6.6.2.1-1: The catalog has /Metadata, a stream with /Type /Metadata and /Subtype /XML; object 1: catalog without a metadata stream /Type /Metadata /Subtype /XML</text>
       </finding>
-      <finding part="modelCheck" rule="BR-DE-15" severity="error" predicted="true" terms="BT-10" vatRelevance="unrelated">
+      <finding part="modelCheck" rule="BR-DE-15" severity="error" predicted="true" terms="BT-10" vatRelevance="unrelated" group="references">
         <text>the buyer reference (BT-10) shall be provided</text>
       </finding>
     </findings>

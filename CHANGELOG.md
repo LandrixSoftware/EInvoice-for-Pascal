@@ -54,6 +54,22 @@ Supported invoice standards are documented per release.
   `vatPotential`, `vatUnrelated` and `vatUnknown` on `findings`; the HTML report shows a column and a section with the
   counts and the limits of the classification. The Workbench shows the class of each finding and the counts. KoSIT
   messages of the well-formedness step have `NotWellFormed`.
+- Finding groups for invoice recipients (a reading aid; never changes the verdict or the severity): every rule finding
+  has `Group`, the subject the rule checks: `efg_Tax` (VAT identifiers, categories, rates, exemption reasons, the VAT
+  breakdown, other taxes), `efg_Amounts`, `efg_Payment`, `efg_Parties`, `efg_References`, `efg_Lines`, `efg_Form` (how
+  the invoice is written: specification identifier, data types, code and syntax conventions, elements the format does
+  not use, an XML that is not well-formed or not schema-valid), `efg_File` (PDF, PDF/A, XMP, the embedded invoice),
+  `efg_Unknown`, and `efg_None` for a finding that is no rule finding; an open list. `efg_Tax` is a subject and
+  independent of `VatRelevance`. `GroupCount(Group, Severity)` counts like `VatCount`. The group of every rule comes
+  from reviewed decisions in `tools/vat/groups.json`: rule families (VAT category rules, PDF rules, elements outside
+  the EN 16931 core, data type rules, the Factur-X reports), the business terms a rule names (the group most of them
+  belong to), for a rule without terms the path it checks, and single decisions; `tools/vat/gen-vat-relevance.py`
+  writes it into `LandrixEInvoiceVatRelevance` (`LandrixEInvoiceRuleGroup`) and documents every rule in
+  `docs/finding-groups.md` (469 tax, 227 amounts, 122 payment, 567 parties, 195 references, 139 lines, 1889 form, 30
+  file). `tools/vat/extract-external.py` also records the checked path of the Peppol and Factur-X rules without terms.
+  The XML report (format version 2.3) writes `group` per finding and `groupMapping` on `findings`; the HTML report
+  shows a column and a table of the findings per group with one sentence on each group; the Workbench shows the group
+  of each finding and the counts.
 
 ### Changed
 

@@ -1788,7 +1788,7 @@ begin
     Xml := ReportUtf8(R, 'invoice.xml');
     Check(Pos(TLandrixXmlUtf8('rule="BR-CO-10" severity="error" predicted="true" terms="BT-106, BT-131" ' +
       'expected="100.00" found="99.00" calculation="sum of the invoice line net amounts (BT-131) of 1 line" ' +
-      'vatRelevance="potential" vatReferences="14(4) Nr. 7">'), Xml) > 0,
+      'vatRelevance="potential" vatReferences="14(4) Nr. 7" group="amounts">'), Xml) > 0,
       'BR-CO-10 details in the XML report: ' + LandrixXmlUtf8ToString(Xml));
     Check(Pos(TLandrixXmlUtf8('<location>LineAmount</location>'), Xml) > 0, 'BR-CO-10 model path as location');
     Check(Pos(TLandrixXmlUtf8('<td class="loc">LineAmount (BT-106, BT-131)</td>'), HtmlUtf8(R, 'invoice.xml',
@@ -2066,7 +2066,7 @@ begin
   { the VAT counters (2.2): three counts each; the class is an open
     enumeration. The tests below work on the findings without them. }
   Vat := ' vatMapping="' + LandrixEInvoiceVatMappingVersion + '" vatFormat="0 0 0" vatPotential="0 0 0" ' +
-    'vatUnrelated="0 0 0" vatUnknown="0 0 0"/>';
+    'vatUnrelated="0 0 0" vatUnknown="0 0 0" groupMapping="' + LandrixEInvoiceGroupMappingVersion + '"/>';
   Check(ReportSchemaErrors(Mutated(Xml, 'vatFormat="0 0 0"', 'vatFormat="0 0"')) <> '', 'two VAT counts invalid');
   Check(ReportSchemaErrors(Mutated(Xml, 'vatFormat="0 0 0"', 'vatFormat="0 x 0"')) <> '', 'VAT count x invalid');
   CheckEqualsStr('', ReportSchemaErrors(Mutated(Xml, Vat, '/>')), 'findings without VAT counters valid');
@@ -2077,7 +2077,14 @@ begin
   Check(ReportSchemaErrors(Mutated(Xml, '<findings errors="0" warnings="0" infos="0" predicted="0" advisory="0"/>',
     '<findings errors="1" warnings="0" infos="0" predicted="0" advisory="0"><finding part="kosit" severity="error" ' +
     'vatRelevance=""><text>t</text></finding></findings>')) <> '', 'empty VAT relevance invalid');
-  CheckEqualsStr('', ReportSchemaErrors(Mutated(Xml, '2" version="2.2"', '2" version="2.3" future="x"')),
+  { the group (2.3) is an open enumeration too }
+  CheckEqualsStr('', ReportSchemaErrors(Mutated(Xml, '<findings errors="0" warnings="0" infos="0" predicted="0" advisory="0"/>',
+    '<findings errors="1" warnings="0" infos="0" predicted="0" advisory="0"><finding part="kosit" severity="error" ' +
+    'group="authority"><text>t</text></finding></findings>')), 'unknown group valid');
+  Check(ReportSchemaErrors(Mutated(Xml, '<findings errors="0" warnings="0" infos="0" predicted="0" advisory="0"/>',
+    '<findings errors="1" warnings="0" infos="0" predicted="0" advisory="0"><finding part="kosit" severity="error" ' +
+    'group=""><text>t</text></finding></findings>')) <> '', 'empty group invalid');
+  CheckEqualsStr('', ReportSchemaErrors(Mutated(Xml, '2" version="2.3"', '2" version="2.4" future="x"')),
     'minor version with a new attribute');
   CheckEqualsStr('', ReportSchemaErrors(Mutated(Xml, '</validationReport>',
     '<future xmlns="urn:example:future"/></validationReport>')), 'minor version with a new element');
@@ -2091,8 +2098,8 @@ begin
     'foreign element before the verdict invalid');
   Check(ReportSchemaErrors(Mutated(Xml, '<part name="kosit"', '<part name="read"')) <> '',
     'a part twice invalid');
-  Check(ReportSchemaErrors(Mutated(Xml, '2" version="2.2"', '2" version="3.0"')) <> '', 'major version 3 invalid');
-  Check(ReportSchemaErrors(Mutated(Xml, '2" version="2.2"', '2" version="1.1"')) <> '', 'version 1 invalid');
+  Check(ReportSchemaErrors(Mutated(Xml, '2" version="2.3"', '2" version="3.0"')) <> '', 'major version 3 invalid');
+  Check(ReportSchemaErrors(Mutated(Xml, '2" version="2.3"', '2" version="1.1"')) <> '', 'version 1 invalid');
   { the classifying enumerations are open, the others closed }
   CheckEqualsStr('', ReportSchemaErrors(Mutated(Xml, '<part name="kosit" status="notRun"/>',
     '<part name="kosit" status="notRun" configurationChoice="byDate" configurationKind="einvoiceX"/>')),
@@ -2144,7 +2151,7 @@ begin
     'two documents with recipients valid');
   Check(ReportSchemaErrors(Mutated(Xml, '</document>', '</document>' +
     Mutated(Doc2, '<recipient name="a" status="failed"/>', ''))) <> '', 'recipient of another document invalid');
-  Check(ReportSchemaErrors(Mutated(Xml, '2" version="2.2"', '2" version="2.01"')) <> '', 'version 2.01 invalid');
+  Check(ReportSchemaErrors(Mutated(Xml, '2" version="2.3"', '2" version="2.01"')) <> '', 'version 2.01 invalid');
   Check(ReportSchemaErrors(Mutated(Xml, '<verdict>incomplete</verdict>', '<verdict>maybe</verdict>')) <> '',
     'unknown verdict invalid');
   Check(ReportSchemaErrors(Mutated(Xml, '<part name="read" status="notRun"/>', '')) <> '',
@@ -2215,6 +2222,11 @@ procedure TestVatRelevance;
     CheckEqualsStr(ARefs, string(Refs), ARuleID + ' references');
   end;
 
+  procedure CheckGroup(const ARuleID: string; AGroup: TLandrixEInvoiceRuleGroup);
+  begin
+    CheckEquals(Ord(AGroup), Ord(LandrixEInvoiceRuleGroup(TLandrixEInvoiceString(ARuleID))), ARuleID + ' group');
+  end;
+
   function HasVat(R: TLandrixEInvoiceDocumentValidation; APart: TLandrixEInvoiceValidationPart;
     ARelevance: TLandrixEInvoiceVatRelevance): Boolean;
   var
@@ -2267,6 +2279,27 @@ begin
   CheckRule('T-04', evrc_Unknown, '');
   CheckRule('', evrc_Unknown, '');
   CheckRule('PDFA-', evrc_Unknown, '');
+  { the finding groups (docs/finding-groups.md): by the terms a rule names
+    (the majority), by family, by the path it checks, by decision }
+  CheckGroup('BR-06', ergr_Parties);
+  CheckGroup('BR-CO-10', ergr_Amounts);
+  CheckGroup('BR-CO-14', ergr_Tax);
+  CheckGroup('BR-CO-25', ergr_Payment);
+  CheckGroup('BR-CL-16', ergr_Payment);
+  CheckGroup('BR-DE-15', ergr_References);
+  CheckGroup('BR-16', ergr_Lines);
+  CheckGroup('BR-S-08', ergr_Tax);
+  CheckGroup('UBL-CR-001', ergr_Form);
+  CheckGroup('CII-SR-003', ergr_Form);
+  CheckGroup('FX-SCH-A-000030', ergr_Parties);
+  CheckGroup('FX-SCH-R-001559', ergr_Form);
+  CheckGroup('BR-HYBRID-16', ergr_File);
+  CheckGroup('PDFA-6.1.2-1', ergr_File);
+  CheckGroup('LX-DE-01', ergr_Form);
+  CheckGroup('LX-PL-02', ergr_Payment);
+  CheckGroup('T-04', ergr_Unknown);
+  CheckGroup('', ergr_Unknown);
+  CheckGroup('PDFA-', ergr_Unknown);
   V := NewValidator;
   DV := NewDocumentValidator(V);
   R := TLandrixEInvoiceDocumentValidation.Create;
@@ -2276,17 +2309,24 @@ begin
     CheckEqualsStr('kosit:generic-error:error', Findings(R), 'broken findings');
     CheckEquals(Ord(evat_Format), Ord(R[0].VatRelevance), 'broken: format');
     CheckEquals(1, R.VatCount(evat_Format, eds_Error), 'broken: one format error');
+    CheckEquals(Ord(efg_Form), Ord(R[0].Group), 'broken: group form');
+    CheckEquals(1, R.GroupCount(efg_Form, eds_Error), 'broken: one form error');
     DV.ValidateFile(DataDir + 'doc-a-abc.xml', R);
     Check(R.FindingCount > 0, 'abc findings');
     for I := 0 to R.FindingCount - 1 do
       if R[I].Step = efs_XmlSchema then
+      begin
         CheckEquals(Ord(evat_Format), Ord(R[I].VatRelevance), 'abc: schema error ' + IntToStr(I) + ' format');
+        CheckEquals(Ord(efg_Form), Ord(R[I].Group), 'abc: schema error ' + IntToStr(I) + ' group');
+      end;
     CheckValidationReport(R, 'abc');
     { a rule the mapping does not know; reading is no rule finding }
     DV.ValidateFile(DataDir + 'doc-a-13.xml', R);
     CheckEqualsStr('kosit:T-04:error read::error', Findings(R), 'doc-a-13 findings');
     CheckEquals(Ord(evat_Unknown), Ord(R[0].VatRelevance), 'T-04 unknown');
     CheckEquals(Ord(evat_None), Ord(R[1].VatRelevance), 'reading: no class');
+    CheckEquals(Ord(efg_Unknown), Ord(R[0].Group), 'T-04 group unknown');
+    CheckEquals(Ord(efg_None), Ord(R[1].Group), 'reading: no group');
     CheckEquals(1, R.VatCount(evat_Unknown, eds_Error), 'doc-a-13: one unknown error');
   finally
     R.Free;

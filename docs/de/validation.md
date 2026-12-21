@@ -256,6 +256,32 @@ BR-HYBRID-16 bleibt `evat_Unknown`, den Formatfehler markiert der KoSIT-Schritt)
 XML-Bericht hat je Befund die Attribute `vatRelevance` und `vatReferences` und an `findings` die
 Zähler (siehe unten); der HTML-Bericht zeigt eine Spalte und den Hinweis auf die Grenzen.
 
+### Befundgruppen
+
+Jeder Regelbefund hat außerdem `Group`: das Sachthema, das die Regel prüft, eine Lesehilfe für den
+Empfänger (welcher Teil der Rechnung Aufmerksamkeit braucht). Die Gruppe ändert nie Urteil oder
+Schweregrad. Die Gruppe jeder Regel ist in [Finding groups](../finding-groups.md) dokumentiert
+(englisch).
+
+| `Group` | Sachthema |
+|---|---|
+| `efg_Tax` | USt-IdNr., Steuerkategorien, Steuersätze, Befreiungsgründe, die Aufschlüsselung der Umsatzsteuer und andere Steuern |
+| `efg_Amounts` | Preise, Mengen, Abschläge, Zuschläge, Summen und ihre Berechnung |
+| `efg_Payment` | Zahlungsart, Konten, Mandate, Zahlungsbedingungen, Fälligkeit |
+| `efg_Parties` | Verkäufer, Käufer, Zahlungsempfänger, Steuervertreter, Lieferempfänger |
+| `efg_References` | Rechnungsnummer, Daten, Rechnungsart, Bemerkungen, Bezüge auf andere Dokumente, Liefer- und Abrechnungszeitraum, Anhänge |
+| `efg_Lines` | Rechnungspositionen und Artikel |
+| `efg_Form` | wie die Rechnung geschrieben ist: Spezifikationskennung, Datentypen, Code- und Syntaxkonventionen, Elemente, die das Format nicht verwendet; auch eine XML, die nicht wohlgeformt oder nicht schemagültig ist (KoSIT-Schritte) |
+| `efg_File` | die Datei: PDF, PDF/A, XMP, die eingebettete Rechnung |
+| `efg_Unknown` | eine Regel ohne Entscheidung |
+| `efg_None` | kein Regelbefund (dieselben Befunde wie `evat_None`) |
+
+`efg_Tax` ist ein Sachthema und unabhängig von `VatRelevance`: BR-CO-10 (Summe der
+Positionsnettobeträge) gehört zu `efg_Amounts` und kann eine umsatzsteuerliche Pflichtangabe
+betreffen. Die Liste ist offen: `case` mit `else` verwenden. `Res.GroupCount(Group, Severity)` zählt
+wie `VatCount`. Der XML-Bericht hat je Befund `group` und an `findings` `groupMapping`; der
+HTML-Bericht zeigt eine Spalte und eine Tabelle der Befunde je Gruppe mit einem Satz zu jeder Gruppe.
+
 Berichte:
 
 ```pascal
@@ -278,7 +304,7 @@ finally
 end;
 ```
 
-Der XML-Bericht folgt `schemas/landrix-einvoice-validation-report-2.xsd` (Formatversion 2.2,
+Der XML-Bericht folgt `schemas/landrix-einvoice-validation-report-2.xsd` (Formatversion 2.3,
 Namespace `urn:landrix:einvoice:validation-report:2`). Unter dem Wurzelelement steht ein
 `document` mit Urteil, Teilen, PDF-Fakten und Befunden (das Schema erlaubt mehrere für einen
 späteren Bericht über mehrere Dokumente). Ein Befund hat seinen Pfad in `location` (XPath,
@@ -288,9 +314,11 @@ der Regelprüfung und `withoutSchematron` (neu in 2.1) einen, dessen Regel kein 
 in 2.2: je Befund `vatRelevance` (`format`, `potential`, `unrelated`, `unknown`; fehlt bei einem
 Befund, der kein Regelbefund ist) und `vatReferences`, an `findings` der Stand der Zuordnung
 `vatMapping` und je Klasse Fehler, Warnungen und Hinweise (`vatFormat="1 0 0"`, `vatPotential`,
-`vatUnrelated`, `vatUnknown`). Urteil, Status, Schweregrad und Teil
+`vatUnrelated`, `vatUnknown`). Neu in 2.3: je Befund `group` (`tax`, `amounts`, `payment`, `parties`,
+`references`, `lines`, `form`, `file`, `unknown`; fehlt bei einem Befund, der kein Regelbefund ist)
+und an `findings` `groupMapping`. Urteil, Status, Schweregrad und Teil
 sind geschlossene Listen: ein neuer Wert ist eine neue Hauptversion. Standard, Profil, hybride Art,
-Wahl und Art der Konfiguration sowie die umsatzsteuerliche Einordnung sind offen: einen unbekannten
+Wahl und Art der Konfiguration, die umsatzsteuerliche Einordnung und die Gruppe sind offen: einen unbekannten
 Wert als „sonstige“ behandeln.
 `document/@sha256` ist der SHA-256 der geprüften Bytes (die ganze Datei oder der Stream ab seiner
 Position), `pdf/@invoiceSha256` der der eingebetteten Rechnung, wie sie aus dem PDF dekodiert wurde

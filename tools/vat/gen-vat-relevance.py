@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""VAT relevance of rule findings: proposal and generated unit.
+"""VAT relevance and finding groups of rule findings: proposal and generated unit.
 
 The German VAT administration (BMF letter of 15.10.2025, Rn. 6a, 6b, 35a) tells format errors from business rule
 errors and counts a business rule error only when it concerns a mandatory VAT detail of sections 14(4), 14a UStG.
@@ -9,9 +9,10 @@ their table of 25.07.2025). This tool
   --propose   matches the business terms each rule names (the rule text of the schematron rule files, the terms of
               our rule tables) against that table and writes build/vat/proposal.json and proposal.txt, a proposal
               to review; it decides nothing.
-  (default)   reads the reviewed decisions (tools/vat/rules.json) and writes
-              source/LandrixEInvoiceVatRelevance.pas.
-  --check     fails when the unit is out of date or a known rule has no decision.
+  (default)   reads the reviewed decisions (tools/vat/rules.json for the VAT relevance, tools/vat/groups.json
+              for the finding groups of plan decision (c2): the subject each rule checks) and writes
+              source/LandrixEInvoiceVatRelevance.pas, docs/vat-relevance.md and docs/finding-groups.md.
+  --check     fails when an output is out of date or a decision names an unknown rule.
 
 Rule sources (all versioned): the schematron rule files of the LandrixXML submodule
 (external/landrix-xml/tests/data/schematron/rules), the rule tables of source/LandrixEInvoiceCheck.pas and
@@ -41,6 +42,8 @@ CII_RULES = [os.path.join(ROOT, "source", n) for n in ("LandrixEInvoiceCIICardin
 RULES_DOC = os.path.join(ROOT, "docs", "rules.md")
 # terms of the Peppol and Factur-X rules outside the repository (tools/vat/extract-external.py)
 EXTERNAL = os.path.join(ROOT, "tools", "vat", "external-rules.json")
+# reviewed decisions for the finding groups (plan decision (c2))
+GROUP_RULES = os.path.join(ROOT, "tools", "vat", "groups.json")
 OUT = os.path.join(ROOT, "build", "vat")
 
 # The groups of the EN 16931-1 semantic model and their direct members.
@@ -109,19 +112,29 @@ def read_text(path):
     return io.open(path, encoding="utf-8").read()
 
 
+def compact_path(path):
+    """An XPath without namespace prefixes and entity escapes, for the path families of the finding groups."""
+    path = path.replace("&quot;", '"').replace("&apos;", "'").replace("&lt;", "<").replace("&gt;", ">")
+    return re.sub(r"\b[a-z]+:(?=[A-Za-z*])", "", path.replace("&amp;", "&"))
+
+
 def schematron_rules():
-    """ID -> {'flag', 'text', 'files'} from the schematron rule files."""
+    """ID -> {'flag', 'text', 'path', 'files'} from the schematron rule files; path is the rule context and the
+    test of the assert."""
     rules = {}
     for name in sorted(os.listdir(SCHEMATRON)):
         if not name.endswith(".xml"):
             continue
         s = read_text(os.path.join(SCHEMATRON, name))
-        for m in re.finditer(r'<assert id="([^"]*)" flag="([^"]*)".*?<text>(.*?)</text>', s, re.S):
-            rid, flag, text = m.group(1), m.group(2), re.sub(r"\s+", " ", m.group(3)).strip()
-            if not rid:
-                continue
-            r = rules.setdefault(rid, {"flag": flag, "text": text, "files": []})
-            r["files"].append(name)
+        for rm in re.finditer(r'<rule context="([^"]*)"[^>]*>(.*?)</rule>', s, re.S):
+            for m in re.finditer(r'<assert id="([^"]*)" flag="([^"]*)"[^>]*?test="([^"]*)".*?<text>(.*?)</text>',
+                                 rm.group(2), re.S):
+                rid, flag, text = m.group(1), m.group(2), re.sub(r"\s+", " ", m.group(4)).strip()
+                if not rid:
+                    continue
+                r = rules.setdefault(rid, {"flag": flag, "text": text, "files": [],
+                                           "path": compact_path(rm.group(1) + " " + m.group(3))})
+                r["files"].append(name)
     return rules
 
 
@@ -216,7 +229,11 @@ def propose():
 
 PDF_CHECK = os.path.join(ROOT, "source", "LandrixEInvoicePdfCheck.pas")
 DOC = os.path.join(ROOT, "docs", "vat-relevance.md")
+GROUP_DOC = os.path.join(ROOT, "docs", "finding-groups.md")
 CLASSES = ("format", "potential", "unrelated", "unknown")
+PAS_GROUP = {"unknown": "ergr_Unknown", "tax": "ergr_Tax", "amounts": "ergr_Amounts", "payment": "ergr_Payment",
+             "parties": "ergr_Parties", "references": "ergr_References", "lines": "ergr_Lines", "form": "ergr_Form",
+             "file": "ergr_File"}
 PAS_CLASS = {"format": "evrc_Format", "potential": "evrc_Potential", "unrelated": "evrc_Unrelated",
              "unknown": "evrc_Unknown"}
 
@@ -276,6 +293,99 @@ class Classifier(object):
             if d.get("class") != "potential" and d.get("refs"):
                 fail("rules.json: %s has refs but is not potential" % rid)
         self.cache = {}
+        self.load_groups()
+
+    def load_groups(self):
+        g = json.load(io.open(GROUP_RULES, encoding="utf-8"))
+        self.groups = g
+        self.group_names = g["groups"]
+        for grp in self.group_names:
+            if grp not in PAS_GROUP or grp == "unknown" or not g["meanings"].get(grp):
+                fail("groups.json: group %s needs a Pascal name and a meaning" % grp)
+        self.term_group = {}
+        for grp, lst in g["terms"].items():
+            if grp not in self.group_names:
+                fail("groups.json: unknown group %s" % grp)
+            for t in lst:
+                m = re.match(r"(B[TG])-(\d+)\.\.(B[TG])-(\d+)$", t)
+                expanded = (["%s-%d" % (m.group(1), n) for n in range(int(m.group(2)), int(m.group(4)) + 1)]
+                            if m else [t])
+                for e in expanded:
+                    if e in self.term_group:
+                        fail("groups.json: %s is in %s and %s" % (e, self.term_group[e], grp))
+                    self.term_group[e] = grp
+        every = ["BT-%d" % n for n in range(1, 166) if n != 4] + ["BG-%d" % n for n in range(1, 33)]
+        missing = [t for t in every if t not in self.term_group]
+        if missing:
+            fail("groups.json: no group for %s" % ", ".join(missing))
+        for f in g["families"] + [g["unusedElements"]] + g["prefixes"] + g["paths"]:
+            if f["group"] not in self.group_names:
+                fail("groups.json: unknown group %s" % f["group"])
+        for rid, d in g["rules"].items():
+            if rid not in self.ids:
+                fail("groups.json: %s is no known rule" % rid)
+            if d.get("group") not in self.group_names + ["unknown"] or not d.get("reason"):
+                fail("groups.json: %s needs a known group and a reason" % rid)
+        self.group_cache = {}
+
+    def ordered_terms(self, rid):
+        """The business terms of a rule in the order its texts name them; a reviewed decision with terms
+        (rules.json) comes first."""
+        out = []
+        d = self.decisions["rules"].get(rid)
+        if d and "terms" in d:
+            out += d["terms"]
+        texts = []
+        if rid in self.sch:
+            texts.append(self.sch[rid]["text"])
+        for t in (self.own, self.peppol):
+            if rid in t:
+                texts.append(t[rid])
+        for tx in texts:
+            for x in re.findall(r"\b(B[TG]-\d+)\b", tx):
+                if x not in out:
+                    out.append(x)
+        if rid in self.external:
+            out += [x for x in self.external[rid]["terms"] if x not in out]
+        return out
+
+    def group(self, rid):
+        """(group, basis) of a rule identifier: decision, family, the business terms it names (the group most of
+        its BTs, else its BGs, belong to; on a tie the first named), the path it checks, else unknown."""
+        if rid in self.group_cache:
+            return self.group_cache[rid]
+        g = self.groups
+        result = None
+        d = g["rules"].get(rid)
+        if d is not None:
+            result = (d["group"], d["reason"])
+        if result is None:
+            text = self.sch.get(rid, {}).get("text", "")
+            for fam in g["families"]:
+                if re.match(fam["pattern"], rid) and re.search(fam.get("text", ""), text):
+                    result = (fam["group"], "family: " + fam["reason"])
+                    break
+        if result is None and self.external.get(rid, {}).get("unused"):
+            result = (g["unusedElements"]["group"], "not used: " + g["unusedElements"]["reason"])
+        if result is None:
+            terms = self.ordered_terms(rid)
+            bts = [self.term_group[t] for t in terms if t.startswith("BT-") and t in self.term_group]
+            use = bts or [self.term_group[t] for t in terms if t in self.term_group]
+            if use:
+                counts = dict((x, use.count(x)) for x in use)
+                best = max(counts.values())
+                grp = [x for x in use if counts[x] == best][0]
+                result = (grp, "names " + ", ".join(t for t in terms if t in self.term_group))
+        if result is None:
+            path = self.sch.get(rid, {}).get("path") or self.external.get(rid, {}).get("path", "")
+            for f in g["paths"]:
+                if path and re.search(f["path"], path):
+                    result = (f["group"], "checks " + path)
+                    break
+        if result is None:
+            result = ("unknown", "no decision, term or path")
+        self.group_cache[rid] = result
+        return result
 
     def named(self, rid):
         named = set()
@@ -376,25 +486,31 @@ HEADER = """{
 
 def generate_unit(c, rows):
     version = c.decisions["version"]
-    stored = [r for r in rows if r[1] != "unknown"]
+    stored = [r for r in rows if r[1] != "unknown" or c.group(r[0])[0] != "unknown"]
     refs = [""]
     for r in stored:
         key = "; ".join(r[2])
         if key not in refs:
             refs.append(key)
     prefixes = c.decisions["prefixes"]
+    group_prefixes = dict((p["prefix"], p["group"]) for p in c.groups["prefixes"])
+    if sorted(group_prefixes) != sorted(p["prefix"] for p in prefixes):
+        fail("groups.json and rules.json must list the same prefixes")
+    group_counts = dict((g, sum(1 for r in rows if c.group(r[0])[0] == g)) for g in c.group_names)
     out = []
     w = out.append
     w(HEADER.rstrip("\n"))
     w("")
-    w("{ GENERATED by tools/vat/gen-vat-relevance.py from tools/vat/rules.json")
-    w("  and tools/vat/ustg-table.json - do not edit; change the decisions and")
-    w("  run the generator again. The mapping is documented rule by rule in")
-    w("  docs/vat-relevance.md.")
-    w("  DE: ERZEUGT von tools/vat/gen-vat-relevance.py aus tools/vat/rules.json")
-    w("  und tools/vat/ustg-table.json - nicht von Hand aendern; die")
-    w("  Entscheidungen aendern und den Generator erneut ausfuehren. Die")
-    w("  Zuordnung ist Regel fuer Regel in docs/vat-relevance.md beschrieben.")
+    w("{ GENERATED by tools/vat/gen-vat-relevance.py from tools/vat/rules.json,")
+    w("  tools/vat/groups.json and tools/vat/ustg-table.json - do not edit;")
+    w("  change the decisions and run the generator again. The mappings are")
+    w("  documented rule by rule in docs/vat-relevance.md and")
+    w("  docs/finding-groups.md.")
+    w("  DE: ERZEUGT von tools/vat/gen-vat-relevance.py aus tools/vat/rules.json,")
+    w("  tools/vat/groups.json und tools/vat/ustg-table.json - nicht von Hand")
+    w("  aendern; die Entscheidungen aendern und den Generator erneut")
+    w("  ausfuehren. Die Zuordnungen sind Regel fuer Regel in")
+    w("  docs/vat-relevance.md und docs/finding-groups.md beschrieben.")
     w("")
     w("  Which rule findings can concern a mandatory VAT detail (sections 14(4),")
     w("  14(5), 14a, 22c UStG) as KoSIT and FeRD map those details to EN 16931")
@@ -417,6 +533,14 @@ def generate_unit(c, rows):
     w("  Peppol BIS 3.1.0 und Factur-X 1.10 ausserhalb des Repositorys werden")
     w("  nach den Begriffen von tools/vat/external-rules.json eingeordnet.")
     w("  Keine Steuerberatung. }")
+    w("")
+    w("{ The finding groups (plan decision (c2)): the subject each rule checks,")
+    w("  a reading aid for invoice recipients (%s); it never changes verdict or" % ", ".join(
+        "%s %d" % (g, group_counts[g]) for g in c.group_names))
+    w("  severity.")
+    w("  DE: Die Befundgruppen (Entscheidung (c2) im Plan): das Sachthema, das")
+    w("  jede Regel prueft, eine Lesehilfe fuer Rechnungsempfaenger; sie")
+    w("  aendert nie Urteil oder Schweregrad. }")
     w("")
     w("{ API: internal. May change in any release; use the facade LandrixEInvoice")
     w("  or the stable units instead.")
@@ -442,10 +566,22 @@ def generate_unit(c, rows):
     w("    E-Rechnung ist (Format). }")
     w("  TLandrixEInvoiceVatRuleClass = (evrc_Unknown, evrc_Potential, evrc_Unrelated, evrc_Format);")
     w("")
+    w("  { The group of a rule: not decided, or the subject it checks (see")
+    w("    docs/finding-groups.md).")
+    w("    DE: Die Gruppe einer Regel: nicht entschieden oder das Sachthema, das")
+    w("    sie prueft (siehe docs/finding-groups.md). }")
+    w("  TLandrixEInvoiceRuleGroup = (ergr_Unknown, %s);" % ", ".join(
+        PAS_GROUP[g] for g in c.group_names))
+    w("")
     w("const")
     w("  { Version of the mapping (date of the reviewed decisions).")
     w("    DE: Stand der Zuordnung (Datum der geprueften Entscheidungen). }")
     w("  LandrixEInvoiceVatMappingVersion = %s;" % pas_string(version))
+    w("")
+    w("  { Version of the group mapping (date of the reviewed decisions).")
+    w("    DE: Stand der Gruppenzuordnung (Datum der geprueften")
+    w("    Entscheidungen). }")
+    w("  LandrixEInvoiceGroupMappingVersion = %s;" % pas_string(c.groups["version"]))
     w("")
     w("{ The class of the rule ARuleID and, for evrc_Potential, the sections")
     w("  of the UStG it can concern in AReferences (e.g. '14(4) Nr. 7; 14(4)")
@@ -458,6 +594,12 @@ def generate_unit(c, rows):
     w("function LandrixEInvoiceVatRuleClass(const ARuleID: TLandrixEInvoiceString;")
     w("  out AReferences: TLandrixEInvoiceString): TLandrixEInvoiceVatRuleClass;")
     w("")
+    w("{ The group of the rule ARuleID; ergr_Unknown for an identifier the")
+    w("  mapping does not know.")
+    w("  DE: Die Gruppe der Regel ARuleID; ergr_Unknown fuer eine Kennung, die")
+    w("  die Zuordnung nicht kennt. }")
+    w("function LandrixEInvoiceRuleGroup(const ARuleID: TLandrixEInvoiceString): TLandrixEInvoiceRuleGroup;")
+    w("")
     w("implementation")
     w("")
     w("type")
@@ -465,11 +607,13 @@ def generate_unit(c, rows):
     w("    ID: string;")
     w("    RuleClass: TLandrixEInvoiceVatRuleClass;")
     w("    Refs: Integer;")
+    w("    Group: TLandrixEInvoiceRuleGroup;")
     w("  end;")
     w("")
     w("  TVatPrefix = record")
     w("    Prefix: string;")
     w("    RuleClass: TLandrixEInvoiceVatRuleClass;")
+    w("    Group: TLandrixEInvoiceRuleGroup;")
     w("  end;")
     w("")
     w("const")
@@ -480,9 +624,9 @@ def generate_unit(c, rows):
     w("")
     w("  Rules: array[0..%d] of TVatRule = (" % (len(stored) - 1))
     for i, r in enumerate(stored):
-        w("    (ID: %s; RuleClass: %s; Refs: %d)%s" % (
+        w("    (ID: %s; RuleClass: %s; Refs: %d; Group: %s)%s" % (
             pas_string(r[0]), PAS_CLASS[r[1]],
-            refs.index("; ".join(r[2])), "," if i < len(stored) - 1 else ""))
+            refs.index("; ".join(r[2])), PAS_GROUP[c.group(r[0])[0]], "," if i < len(stored) - 1 else ""))
     w("  );")
     w("")
     w("  { identifiers outside the rule files, by prefix }")
@@ -490,9 +634,9 @@ def generate_unit(c, rows):
     for i, p in enumerate(prefixes):
         if p["class"] == "potential":
             fail("a prefix cannot be potential (no references)")
-        w("    (Prefix: %s; RuleClass: %s)%s" % (
+        w("    (Prefix: %s; RuleClass: %s; Group: %s)%s" % (
             pas_string(p["prefix"]), "evrc_Unrelated" if p["class"] == "unrelated" else "evrc_Unknown",
-            "," if i < len(prefixes) - 1 else ""))
+            PAS_GROUP[group_prefixes[p["prefix"]]], "," if i < len(prefixes) - 1 else ""))
     w("  );")
     w("")
     w("{ ordinal comparison; the table is sorted by code point }")
@@ -512,12 +656,11 @@ def generate_unit(c, rows):
     w("  Result := Length(A) - Length(B);")
     w("end;")
     w("")
-    w("function LandrixEInvoiceVatRuleClass(const ARuleID: TLandrixEInvoiceString;")
-    w("  out AReferences: TLandrixEInvoiceString): TLandrixEInvoiceVatRuleClass;")
+    w("{ index of ARuleID in Rules, -1 when it is not there }")
+    w("function FindRule(const ARuleID: TLandrixEInvoiceString): Integer;")
     w("var")
-    w("  Lo, Hi, Mid, C, I: Integer;")
+    w("  Lo, Hi, Mid, C: Integer;")
     w("begin")
-    w("  AReferences := '';")
     w("  Lo := Low(Rules);")
     w("  Hi := High(Rules);")
     w("  while Lo <= Hi do")
@@ -526,8 +669,7 @@ def generate_unit(c, rows):
     w("    C := CompareID(ARuleID, Rules[Mid].ID);")
     w("    if C = 0 then")
     w("    begin")
-    w("      Result := Rules[Mid].RuleClass;")
-    w("      AReferences := TLandrixEInvoiceString(References[Rules[Mid].Refs]);")
+    w("      Result := Mid;")
     w("      Exit;")
     w("    end;")
     w("    if C < 0 then")
@@ -535,14 +677,59 @@ def generate_unit(c, rows):
     w("    else")
     w("      Lo := Mid + 1;")
     w("  end;")
+    w("  Result := -1;")
+    w("end;")
+    w("")
+    w("{ index of the prefix ARuleID starts with, -1 when there is none }")
+    w("function FindPrefix(const ARuleID: TLandrixEInvoiceString): Integer;")
+    w("var")
+    w("  I: Integer;")
+    w("begin")
     w("  for I := Low(Prefixes) to High(Prefixes) do")
     w("    if (Length(ARuleID) > Length(Prefixes[I].Prefix)) and")
     w("      (CompareID(Copy(ARuleID, 1, Length(Prefixes[I].Prefix)), Prefixes[I].Prefix) = 0) then")
     w("    begin")
-    w("      Result := Prefixes[I].RuleClass;")
+    w("      Result := I;")
     w("      Exit;")
     w("    end;")
-    w("  Result := evrc_Unknown;")
+    w("  Result := -1;")
+    w("end;")
+    w("")
+    w("function LandrixEInvoiceVatRuleClass(const ARuleID: TLandrixEInvoiceString;")
+    w("  out AReferences: TLandrixEInvoiceString): TLandrixEInvoiceVatRuleClass;")
+    w("var")
+    w("  I: Integer;")
+    w("begin")
+    w("  AReferences := '';")
+    w("  I := FindRule(ARuleID);")
+    w("  if I >= 0 then")
+    w("  begin")
+    w("    Result := Rules[I].RuleClass;")
+    w("    AReferences := TLandrixEInvoiceString(References[Rules[I].Refs]);")
+    w("    Exit;")
+    w("  end;")
+    w("  I := FindPrefix(ARuleID);")
+    w("  if I >= 0 then")
+    w("    Result := Prefixes[I].RuleClass")
+    w("  else")
+    w("    Result := evrc_Unknown;")
+    w("end;")
+    w("")
+    w("function LandrixEInvoiceRuleGroup(const ARuleID: TLandrixEInvoiceString): TLandrixEInvoiceRuleGroup;")
+    w("var")
+    w("  I: Integer;")
+    w("begin")
+    w("  I := FindRule(ARuleID);")
+    w("  if I >= 0 then")
+    w("  begin")
+    w("    Result := Rules[I].Group;")
+    w("    Exit;")
+    w("  end;")
+    w("  I := FindPrefix(ARuleID);")
+    w("  if I >= 0 then")
+    w("    Result := Prefixes[I].Group")
+    w("  else")
+    w("    Result := ergr_Unknown;")
     w("end;")
     w("")
     w("end.")
@@ -640,6 +827,74 @@ def generate_doc(c, rows):
     return text.encode("utf-8")
 
 
+def generate_group_doc(c, rows):
+    g = c.groups
+    groups = [(r[0],) + c.group(r[0]) for r in rows]
+    counts = dict((k, sum(1 for r in groups if r[1] == k)) for k in c.group_names + ["unknown"])
+    out = []
+    w = out.append
+    w("# Finding groups")
+    w("")
+    w("<!-- GENERATED by tools/vat/gen-vat-relevance.py from tools/vat/groups.json; do not edit. -->")
+    w("")
+    w("Mapping version %s. The validator marks each rule finding with the subject the rule checks (see" % g["version"])
+    w("[validation.md](validation.md#finding-groups)), a reading aid for invoice recipients: which part of the invoice")
+    w("needs attention. The group never changes the verdict or the severity. `tax` is a subject (VAT details and other")
+    w("taxes) and independent of the VAT relevance ([vat-relevance.md](vat-relevance.md)): an amount rule can concern a")
+    w("mandatory VAT detail without being in `tax`.")
+    w("")
+    w("| Group | Rules | Subject |")
+    w("|---|---:|---|")
+    for grp in c.group_names:
+        w("| `%s` | %d | %s |" % (grp, counts[grp], md_cell(g["meanings"][grp])))
+    w("| `unknown` | %d | no decision (also every identifier not listed here) |" % counts["unknown"])
+    w("")
+    w("## How a rule gets its group")
+    w("")
+    w("In this order: a decision for the rule (table below, basis without `names` or `checks`); a family of rule")
+    w("identifiers; the Factur-X reports of parts a profile does not use; the business terms the rule names (the group")
+    w("most of its BTs belong to, without BTs its BGs; on a tie the first named); the path a rule without terms checks")
+    w("(its schematron rule context and test, first matching pattern below); else `unknown`. Identifiers outside the")
+    w("rule files by prefix: %s." % ", ".join("`%s...` `%s`" % (p["prefix"], p["group"]) for p in g["prefixes"]))
+    w("")
+    w("Business terms per group (Factur-X terms above BT-165 from its field table):")
+    w("")
+    w("| Group | Terms |")
+    w("|---|---|")
+    for grp in c.group_names:
+        if grp in g["terms"]:
+            w("| `%s` | %s |" % (grp, ", ".join(x.replace("..", " to ") for x in g["terms"][grp])))
+    w("")
+    for f in g["families"]:
+        n = sum(1 for r in groups if r[2] == "family: " + f["reason"])
+        w("Family `%s`%s: `%s` (%d rules). %s" % (
+            f["pattern"], ", text matching `%s`" % f["text"] if f.get("text") else "", f["group"], n, f["reason"]))
+        w("")
+    w("Factur-X reports (`FX-SCH-R-...`): `%s` (%d rules). %s" % (
+        g["unusedElements"]["group"], sum(1 for r in groups if r[2].startswith("not used: ")),
+        g["unusedElements"]["reason"]))
+    w("")
+    w("Path patterns, first match wins:")
+    w("")
+    w("| Pattern | Group |")
+    w("|---|---|")
+    for f in g["paths"]:
+        w("| `%s` | `%s` |" % (md_cell(f["path"]), f["group"]))
+    w("")
+    w("## Rules")
+    w("")
+    w("Rules of a family and the Factur-X reports are not repeated here.")
+    w("")
+    w("| Rule | Group | Basis |")
+    w("|---|---|---|")
+    for rid, grp, basis in groups:
+        if basis.startswith("family: ") or basis.startswith("not used: "):
+            continue
+        w("| %s | %s | %s |" % (rid, grp, md_cell(basis)))
+    text = "\n".join(out) + "\n"
+    return text.encode("utf-8")
+
+
 def write_or_check(path, data, check, what):
     if check:
         try:
@@ -683,6 +938,9 @@ def main():
     counts = ", ".join("%s %d" % (k, sum(1 for r in rows if r[1] == k)) for k in CLASSES)
     ok = write_or_check(UNIT, generate_unit(c, rows), args.check, counts)
     ok = write_or_check(DOC, generate_doc(c, rows), args.check, counts) and ok
+    gcounts = ", ".join("%s %d" % (k, sum(1 for r in rows if c.group(r[0])[0] == k))
+                        for k in c.group_names + ["unknown"])
+    ok = write_or_check(GROUP_DOC, generate_group_doc(c, rows), args.check, gcounts) and ok
     return 0 if ok else 1
 
 

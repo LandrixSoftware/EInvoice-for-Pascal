@@ -96,6 +96,8 @@ const
   SeverityTokens: array[TLandrixEInvoiceDiagnosticSeverity] of string = ('info', 'warning', 'error');
   StepTokens: array[TLandrixEInvoiceFindingStep] of string = ('', 'wellformedness', 'xmlSchema', 'schematron');
   VatTokens: array[TLandrixEInvoiceVatRelevance] of string = ('', 'format', 'potential', 'unrelated', 'unknown');
+  GroupTokens: array[TLandrixEInvoiceFindingGroup] of string = ('', 'tax', 'amounts', 'payment', 'parties',
+    'references', 'lines', 'form', 'file', 'unknown');
   VatCountAttrs: array[TLandrixEInvoiceVatRelevance] of TLandrixXmlUtf8 = ('', 'vatFormat', 'vatPotential',
     'vatUnrelated', 'vatUnknown');
   SourceTokens: array[TLandrixEInvoiceSource] of string = ('xml', 'pdf');
@@ -201,6 +203,7 @@ begin
       Inc(Counts[AResult[I].VatRelevance, AResult[I].Severity]);
   end;
   CheckEqualsStr(LandrixEInvoiceVatMappingVersion, Attr(N, 'vatMapping'), AName + ': VAT mapping');
+  CheckEqualsStr(LandrixEInvoiceGroupMappingVersion, Attr(N, 'groupMapping'), AName + ': group mapping');
   for V := evat_Format to evat_Unknown do
   begin
     CheckEqualsStr(IntToStr(Counts[V, eds_Error]) + ' ' + IntToStr(Counts[V, eds_Warning]) + ' ' +
@@ -267,6 +270,12 @@ begin
         Check(AttrW(F, 'vatReferences') = Finding.VatReferences, What + ' VAT references');
       end;
       CheckEqualsStr(VatTokens[Finding.VatRelevance], Attr(F, 'vatRelevance'), What + ' VAT relevance');
+      CheckEqualsStr(GroupTokens[Finding.Group], Attr(F, 'group'), What + ' group');
+      { the same findings have neither a VAT relevance nor a group; a format
+        error of the KoSIT steps is in form, an unknown rule never in a group }
+      Check((Finding.Group = efg_None) = (Finding.VatRelevance = evat_None), What + ' group and VAT relevance');
+      Check(not (Finding.Step in [efs_Wellformedness, efs_XmlSchema]) or (Finding.Group in [efg_None, efg_Form,
+        efg_Unknown]), What + ' group of a KoSIT format step');
       { a rule finding has a class; format only from the KoSIT steps
         well-formedness and XML schema, BR-HYBRID-16 or the rules of the
         format class; references only for potential }
@@ -409,8 +418,8 @@ begin
       for I := 0 to AResult.FindingCount - 1 do
       begin
         Row := NthChild(Body, 'tr', I);
-        Check((Row <> nil) and (NthChild(Row, 'td', 5) <> nil), What + ': finding row ' + IntToStr(I));
-        if (Row = nil) or (NthChild(Row, 'td', 5) = nil) then
+        Check((Row <> nil) and (NthChild(Row, 'td', 6) <> nil), What + ': finding row ' + IntToStr(I));
+        if (Row = nil) or (NthChild(Row, 'td', 6) = nil) then
           Break;
         Finding := AResult[I];
         Check(Finding.Predicted = (Attr(Row, 'class') = 'predicted'), What + ': predicted ' + IntToStr(I));
@@ -418,15 +427,16 @@ begin
         CheckEqualsStr(SeverityClassTokens[Finding.Severity], Attr(NthChild(Row, 'td', 1), 'class'),
           What + ': severity ' + IntToStr(I));
         if Finding.VatRelevance = evat_None then
-          CheckEqualsStr('', Attr(NthChild(Row, 'td', 6), 'class'), What + ': no VAT class ' + IntToStr(I))
+          CheckEqualsStr('', Attr(NthChild(Row, 'td', 7), 'class'), What + ': no VAT class ' + IntToStr(I))
         else
-          CheckEqualsStr('vat-' + VatTokens[Finding.VatRelevance], Attr(NthChild(Row, 'td', 6), 'class'),
+          CheckEqualsStr('vat-' + VatTokens[Finding.VatRelevance], Attr(NthChild(Row, 'td', 7), 'class'),
             What + ': VAT class ' + IntToStr(I));
+        Check((NthChild(Row, 'td', 3).TextW = '') = (Finding.Group = efg_None), What + ': group ' + IntToStr(I));
         if not Sanitized then
         begin
           Cell := NthChild(Row, 'td', 2);
           Check(Cell.TextW = Finding.RuleID, What + ': rule ' + IntToStr(I));
-          Cell := NthChild(Row, 'td', 4);
+          Cell := NthChild(Row, 'td', 5);
           Shown := Cell.TextW;
           Wanted := Finding.Location;
           if Finding.Terms <> '' then
@@ -436,7 +446,7 @@ begin
               Wanted := Wanted + ' (' + Finding.Terms + ')';
           Check(Shown = Wanted, What + ': location ' + IntToStr(I) + ' "' + string(Shown) + '" <> "' +
             string(Wanted) + '"');
-          Cell := NthChild(Row, 'td', 5);
+          Cell := NthChild(Row, 'td', 6);
           { the details of the rule check follow the text
             DE: die Einzelheiten der Regelpruefung folgen dem Text }
           if (Finding.Expected = '') and (Finding.Found = '') and (Finding.Calculation = '') then
@@ -468,7 +478,7 @@ begin
     Doc.LoadFromUtf8(Xml);
     Root := Doc.Root;
     CheckEqualsStr(ReportNs, Root.NamespaceUri, AName + ': report namespace');
-    CheckEqualsStr('2.2', Attr(Root, 'version'), AName + ': report version');
+    CheckEqualsStr('2.3', Attr(Root, 'version'), AName + ': report version');
     Document := ChildElement(Root, 'document');
     Check((Document <> nil) and (Attr(Document, 'source') = SourceTokens[AResult.Info.Source]),
       AName + ': report source');

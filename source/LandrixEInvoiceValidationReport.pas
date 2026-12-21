@@ -13,7 +13,7 @@
 }
 
 { Writes the result of a validation (LandrixEInvoiceValidation) as an XML
-  report of format version 2.2, namespace
+  report of format version 2.3, namespace
   urn:landrix:einvoice:validation-report:2, schema
   schemas/landrix-einvoice-validation-report-2.xsd: the document and below
   it the verdict, every part with its status, the PDF facts and the flat
@@ -23,7 +23,7 @@
   sanitized, so the report never fails
   because of the document it describes.
   DE: Schreibt das Ergebnis einer Pruefung (LandrixEInvoiceValidation) als
-  XML-Bericht im Format 2.2, Namespace
+  XML-Bericht im Format 2.3, Namespace
   urn:landrix:einvoice:validation-report:2, Schema
   schemas/landrix-einvoice-validation-report-2.xsd: das Dokument und
   darunter das Urteil, jeden Teil mit seinem Status, die PDF-Fakten und
@@ -91,7 +91,7 @@ uses
 
 const
   ReportNamespace = 'urn:landrix:einvoice:validation-report:2';
-  ReportVersion = '2.2';
+  ReportVersion = '2.3';
   GeneratorName = 'EInvoice-for-Pascal';
 
   VerdictNames: array[TLandrixEInvoiceVerdict] of TLandrixXmlUtf8 = ('accepted', 'rejected', 'incomplete');
@@ -117,6 +117,8 @@ const
     'unknown');
   VatCountNames: array[TLandrixEInvoiceVatRelevance] of TLandrixXmlUtf8 = ('', 'vatFormat', 'vatPotential',
     'vatUnrelated', 'vatUnknown');
+  GroupNames: array[TLandrixEInvoiceFindingGroup] of TLandrixXmlUtf8 = ('', 'tax', 'amounts', 'payment', 'parties',
+    'references', 'lines', 'form', 'file', 'unknown');
 
 { An attribute with a value from outside (cleaned); omitted when empty. }
 procedure TextAttribute(W: TLandrixXmlWriter; const AName: TLandrixXmlUtf8; const AValue: TLandrixEInvoiceString;
@@ -275,6 +277,9 @@ begin
   for V := evat_Format to evat_Unknown do
     W.Attribute(VatCountNames[V], IntToStr(AResult.VatCount(V, eds_Error)) + ' ' +
       IntToStr(AResult.VatCount(V, eds_Warning)) + ' ' + IntToStr(AResult.VatCount(V, eds_Info)));
+  { the version of the group mapping (2.3)
+    DE: der Stand der Gruppenzuordnung (2.3) }
+  W.AttributeUtf8('groupMapping', LandrixEInvoiceGroupMappingVersion);
   for I := 0 to AResult.FindingCount - 1 do
   begin
     F := AResult[I];
@@ -312,6 +317,7 @@ begin
     TextAttribute(W, 'calculation', F.Calculation, Sanitized);
     TokenAttribute(W, 'vatRelevance', VatNames[F.VatRelevance]);
     TextAttribute(W, 'vatReferences', F.VatReferences, Sanitized);
+    TokenAttribute(W, 'group', GroupNames[F.Group]);
     Location := LandrixEInvoiceReportSanitize(F.Location, Sanitized);
     Text := LandrixEInvoiceReportSanitize(F.Text, Sanitized);
     SanitizedAttribute(W, Sanitized);

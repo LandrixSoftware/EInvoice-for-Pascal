@@ -277,6 +277,10 @@ const
   VatDE: array[TLandrixEInvoiceVatRelevance] of string = ('', 'kein zul#assiges E-Rechnungsformat',
     'kann eine umsatzsteuerliche Pflichtangabe betreffen', 'kein Bezug zu einer Pflichtangabe festgestellt',
     'umsatzsteuerlich nicht eingeordnet');
+  GroupEN: array[TLandrixEInvoiceFindingGroup] of string = ('', 'tax', 'amounts', 'payment', 'parties',
+    'references', 'lines', 'form', 'file', 'not classified');
+  GroupDE: array[TLandrixEInvoiceFindingGroup] of string = ('', 'Steuer', 'Betr#age', 'Zahlung', 'Parteien',
+    'Referenzen', 'Positionen', 'Form', 'Datei', 'nicht eingeordnet');
   StatusEN: array[TLandrixEInvoicePartStatus] of string = ('not run', 'passed', 'failed', 'incomplete');
   StatusDE: array[TLandrixEInvoicePartStatus] of string = (
     'nicht gelaufen', 'bestanden', 'nicht bestanden', 'unvollst#andig');
@@ -927,6 +931,7 @@ var
   P: TLandrixEInvoiceValidationPart;
   F: TLandrixEInvoiceFinding;
   V: TLandrixEInvoiceVatRelevance;
+  G: TLandrixEInvoiceFindingGroup;
   Sev: TLandrixEInvoiceDiagnosticSeverity;
   S: string;
   Lines: TStringList;
@@ -956,12 +961,30 @@ begin
       if N > 0 then
         Lines.Add('  ' + IntToStr(N) + ' ' + T(VatEN[V], VatDE[V]));
     end;
+    { findings per group (docs/finding-groups.md), a reading aid }
+    S := '';
+    for G := efg_Tax to efg_Unknown do
+    begin
+      N := 0;
+      for Sev := Low(TLandrixEInvoiceDiagnosticSeverity) to High(TLandrixEInvoiceDiagnosticSeverity) do
+        Inc(N, FValidation.GroupCount(G, Sev));
+      if N > 0 then
+      begin
+        if S <> '' then
+          S := S + ', ';
+        S := S + T(GroupEN[G], GroupDE[G]) + ' ' + IntToStr(N);
+      end;
+    end;
+    if S <> '' then
+      Lines.Add('  ' + T('by subject: ', 'nach Bereich: ') + S);
     for I := 0 to FValidation.FindingCount - 1 do
     begin
       F := FValidation.Findings[I];
       S := '[' + T(PartEN[F.Part], PartDE[F.Part]) + '] ' + T(SeverityEN[F.Severity], SeverityDE[F.Severity]);
       if F.RuleID <> '' then
         S := S + ' ' + UI(F.RuleID);
+      if F.Group <> efg_None then
+        S := S + ' <' + T(GroupEN[F.Group], GroupDE[F.Group]) + '>';
       if F.WithoutSchematron then
         S := S + T(' (specification, no schematron)', ' (Spezifikation, ohne Schematron)')
       else if F.Predicted then

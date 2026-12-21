@@ -100,7 +100,8 @@ type
     lbPredictedCount, lbPredicted,
     lbPredictedNote, lbLine, lbColumn, lbInInvoice, lbInXmp, lbSanitizedNote, lbGenerator, lbExpected, lbFound,
     lbCalculation, lbAdvisoryCount, lbAdvisory, lbAdvisoryNote, lbFoundAlone, lbWithoutSchematron,
-    lbWithoutSchematronNote, lbVat, lbVatHeading, lbVatCounted, lbVatNote, lbVatMapping);
+    lbWithoutSchematronNote, lbVat, lbVatHeading, lbVatCounted, lbVatNote, lbVatMapping, lbGroup, lbGroupHeading,
+    lbGroupNote, lbGroupMapping);
 
 const
   { HTML snippets, ASCII with character references; written as they are }
@@ -129,7 +130,9 @@ const
      'consider all facts and legal circumstances of the transaction. It makes no statement about whether the ' +
      'invoice is correct, entitles to input tax deduction or must be accepted. A wrong rate or amount that ' +
      'breaks no rule is not found; &#8220;not classified&#8221; does not mean harmless. The recipient still ' +
-     'has to check the invoice. No tax advice.', 'Mapping version'),
+     'has to check the invoice. No tax advice.', 'Mapping version', 'Subject', 'Findings by subject',
+     'Subject: which part of the invoice a rule checks, as a reading aid for the recipient. It changes neither ' +
+     'the verdict nor the severity. Counted like the notes on mandatory VAT details.', 'Group mapping'),
     ('Pr&#252;fbericht', 'Urteil', 'Dokument', 'Name', 'Herkunft', 'Wurzelelement', 'Syntax',
      'Spezifikationskennung (BT-24)', 'Gesch&#228;ftsprozess (BT-23)', 'Spezifikation', 'Stand der Bibliothek',
      'Nutzt die Extension', 'ja', 'nein', 'Teile', 'Teil', 'Status', 'Einzelheiten', 'Konfiguration', 'Szenario',
@@ -159,7 +162,11 @@ const
      'der Rechnung, die Berechtigung zum Vorsteuerabzug oder die Verpflichtung zur Annahme der Rechnung. Ein ' +
      'falscher Steuersatz oder Betrag, der gegen keine Regel verst&#246;&#223;t, wird nicht erkannt; ' +
      '&#8222;nicht eingeordnet&#8220; hei&#223;t nicht unbedenklich. Die Pr&#252;fung durch den ' +
-     'Rechnungsempf&#228;nger bleibt erforderlich. Keine Steuerberatung.', 'Stand der Zuordnung'));
+     'Rechnungsempf&#228;nger bleibt erforderlich. Keine Steuerberatung.', 'Stand der Zuordnung', 'Bereich',
+     'Befunde nach Bereich',
+     'Bereich: welchen Teil der Rechnung eine Regel pr&#252;ft, als Lesehilfe f&#252;r den Empf&#228;nger. Er ' +
+     '&#228;ndert weder das Urteil noch den Schweregrad. Gez&#228;hlt wie bei den Hinweisen zu ' +
+     'umsatzsteuerlichen Pflichtangaben.', 'Stand der Gruppenzuordnung'));
 
   VerdictLabels: array[TLandrixEInvoiceReportLanguage, TLandrixEInvoiceVerdict] of AnsiString = (
     ('Accepted', 'Rejected', 'Incomplete'),
@@ -203,6 +210,37 @@ const
      'Umsatzsteuerliche Bedeutung nicht eingeordnet'));
   VatClasses: array[TLandrixEInvoiceVatRelevance] of AnsiString = ('', 'format', 'potential', 'unrelated',
     'unknown');
+  GroupLabels: array[TLandrixEInvoiceReportLanguage, TLandrixEInvoiceFindingGroup] of AnsiString = (
+    ('', 'Tax', 'Amounts', 'Payment', 'Parties', 'References', 'Lines', 'Form', 'File', 'Not classified'),
+    ('', 'Steuer', 'Betr&#228;ge', 'Zahlung', 'Parteien', 'Referenzen', 'Positionen', 'Form', 'Datei',
+     'Nicht eingeordnet'));
+  { what each group covers (docs/finding-groups.md)
+    DE: was jede Gruppe umfasst (docs/finding-groups.md) }
+  GroupMeanings: array[TLandrixEInvoiceReportLanguage, TLandrixEInvoiceFindingGroup] of AnsiString = (
+    ('', 'VAT identifiers, VAT categories, rates, exemption reasons, the VAT breakdown and other taxes',
+     'prices, quantities, allowances, charges, totals and how they add up',
+     'means of payment, accounts, mandates, payment terms, due date',
+     'seller, buyer, payee, tax representative, delivery party: names, addresses, contacts, identifiers',
+     'invoice number, dates, type code, notes, references to orders, contracts and other documents, delivery ' +
+     'and invoicing period, attachments',
+     'invoice lines: item, line identifiers, line period, item attributes',
+     'how the invoice is written: specification and process identifiers, data types, code and syntax ' +
+     'conventions, elements the format does not use, well-formedness and XML schema',
+     'the file: PDF, PDF/A, XMP metadata, the embedded invoice',
+     'a rule without a decision'),
+    ('', 'USt-IdNr., Steuerkategorien, Steuers&#228;tze, Befreiungsgr&#252;nde, die Aufschl&#252;sselung der ' +
+     'Umsatzsteuer und andere Steuern',
+     'Preise, Mengen, Abschl&#228;ge, Zuschl&#228;ge, Summen und ihre Berechnung',
+     'Zahlungsart, Konten, Mandate, Zahlungsbedingungen, F&#228;lligkeit',
+     'Verk&#228;ufer, K&#228;ufer, Zahlungsempf&#228;nger, Steuervertreter, Lieferempf&#228;nger: Namen, ' +
+     'Anschriften, Kontakte, Kennungen',
+     'Rechnungsnummer, Daten, Rechnungsart, Bemerkungen, Bez&#252;ge auf Bestellungen, Vertr&#228;ge und ' +
+     'andere Dokumente, Liefer- und Abrechnungszeitraum, Anh&#228;nge',
+     'Rechnungspositionen: Artikel, Positionskennungen, Zeitraum, Artikelmerkmale',
+     'wie die Rechnung geschrieben ist: Spezifikations- und Prozesskennung, Datentypen, Code- und ' +
+     'Syntaxkonventionen, Elemente, die das Format nicht verwendet, Wohlgeformtheit und XML-Schema',
+     'die Datei: PDF, PDF/A, XMP-Metadaten, die eingebettete Rechnung',
+     'eine Regel ohne Entscheidung'));
   HybridKindLabels: array[TLandrixEInvoiceReportLanguage, TLandrixEInvoicePdfHybridKind] of AnsiString = (
     ('no invoice found', 'Factur-X / ZUGFeRD 2.1 or later', 'XRechnung', 'ZUGFeRD 2.0', 'ZUGFeRD 1.0'),
     ('keine Rechnung gefunden', 'Factur-X / ZUGFeRD ab 2.1', 'XRechnung', 'ZUGFeRD 2.0', 'ZUGFeRD 1.0'));
@@ -474,6 +512,51 @@ begin
   P.Raw(': ' + LandrixEInvoiceVatMappingVersion + '.</p></section>'#10);
 end;
 
+{ The findings per group, only the groups with a finding; nothing when no
+  finding has a group.
+  DE: Die Befunde je Gruppe, nur die Gruppen mit einem Befund; nichts, wenn
+  kein Befund eine Gruppe hat. }
+procedure WriteGroups(P: TPage; AResult: TLandrixEInvoiceDocumentValidation);
+var
+  G: TLandrixEInvoiceFindingGroup;
+  E, W, N: Integer;
+  Any: Boolean;
+begin
+  Any := False;
+  for G := efg_Tax to efg_Unknown do
+    if AResult.GroupCount(G, eds_Error) + AResult.GroupCount(G, eds_Warning) + AResult.GroupCount(G, eds_Info) > 0 then
+      Any := True;
+  if not Any then
+    Exit;
+  P.Raw('<section><h2>');
+  P.Lbl(lbGroupHeading);
+  P.Raw('</h2>'#10'<table class="groups"><tbody>'#10);
+  for G := efg_Tax to efg_Unknown do
+  begin
+    E := AResult.GroupCount(G, eds_Error);
+    W := AResult.GroupCount(G, eds_Warning);
+    N := AResult.GroupCount(G, eds_Info);
+    if E + W + N = 0 then
+      Continue;
+    P.Raw('<tr><th>');
+    P.Raw(GroupLabels[P.Language, G]);
+    P.Raw('</th><td>');
+    P.Count(E, lbError1, lbErrors);
+    P.Raw(', ');
+    P.Count(W, lbWarning1, lbWarnings);
+    P.Raw(', ');
+    P.Count(N, lbInfo1, lbInfos);
+    P.Raw('</td><td>');
+    P.Raw(GroupMeanings[P.Language, G]);
+    P.Raw('</td></tr>'#10);
+  end;
+  P.Raw('</tbody></table>'#10'<p class="note">');
+  P.Lbl(lbGroupNote);
+  P.Raw(' ');
+  P.Lbl(lbGroupMapping);
+  P.Raw(': ' + LandrixEInvoiceGroupMappingVersion + '.</p></section>'#10);
+end;
+
 procedure WriteFindings(P: TPage; AResult: TLandrixEInvoiceDocumentValidation);
 var
   I, Predicted, Advisory, WithoutSchematron: Integer;
@@ -528,6 +611,8 @@ begin
   P.Raw('</th><th>');
   P.Lbl(lbRule);
   P.Raw('</th><th>');
+  P.Lbl(lbGroup);
+  P.Raw('</th><th>');
   P.Lbl(lbPosition);
   P.Raw('</th><th>');
   P.Lbl(lbLocation);
@@ -575,6 +660,10 @@ begin
     end;
     P.Raw('</td><td>');
     P.Text(F.RuleID);
+    { the group; empty for a finding that is no rule finding
+      DE: die Gruppe; leer fuer einen Befund, der kein Regelbefund ist }
+    P.Raw('</td><td>');
+    P.Raw(GroupLabels[P.Language, F.Group]);
     P.Raw('</td><td>');
     if F.Line > 0 then
     begin
@@ -672,6 +761,7 @@ begin
   end;
   P.Raw('</section>'#10);
   WriteVat(P, AResult);
+  WriteGroups(P, AResult);
 end;
 
 { --- TLandrixEInvoiceValidationHtmlWriter -------------------------------- }

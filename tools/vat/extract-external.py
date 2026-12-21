@@ -13,7 +13,9 @@ the source, no rule text. The terms come from
     cii-codes.json) and the identifier of that path in the Factur-X 1.10.0 field table; an assert on an
     extension field (BT-X-..., BG-X-...) names no term of EN 16931 and is marked "extension";
   - the Factur-X reports FX-SCH-R-... (warnings that an element, element variant or attribute is not used in the
-    profile) name no term and are marked "unused"; a report with another text stops the tool.
+    profile) name no term and are marked "unused"; a report with another text stops the tool;
+  - for a rule without terms that the repository's schematron files do not hold, the path it checks (rule context
+    and test without namespace prefixes, no rule text), from which gen-vat-relevance.py takes its finding group.
 
 gen-vat-relevance.py uses these terms only for identifiers that no versioned source knows. Run it again for a new
 Peppol or Factur-X release; the SHA-256 of every input is recorded.
@@ -40,6 +42,8 @@ PEPPOL_DOCS = ["ubl-invoice.xml", "ubl-creditnote.xml"]
 FACTURX = os.path.join("zugferd26-facturx1010", "zugferd26de")
 FACTURX_SCH = "Schema/*/FACTUR-X_*.sch"
 FACTURX_TABLE = os.path.join("Dokumentation", "1_FACTUR-X 1.10.0 - EN FR.xlsx")
+# the schematron rules in the repository (their path comes from there)
+SCHEMATRON = os.path.join(ROOT, "external", "landrix-xml", "tests", "data", "schematron", "rules")
 CII_CARDS = os.path.join(ROOT, "tools", "syntaxmodel", "cii-cards.json")
 CII_CODES = os.path.join(ROOT, "tools", "syntaxmodel", "cii-codes.json")
 
@@ -64,6 +68,26 @@ def sch_rules(path):
         if idm:
             rules.setdefault(idm.group(1), set()).update(terms_in(re.sub(r"<[^>]+>", " ", m.group(2))))
     return rules
+
+
+def sch_paths(path):
+    """ID -> rule context and test of each assert of a schematron file, without namespace prefixes (the subject of
+    a rule that names no term, for the finding groups)."""
+    s = re.sub(r"<!--.*?-->", "", io.open(path, encoding="utf-8").read(), flags=re.S)
+    paths = {}
+    for rm in re.finditer(r"<(?:sch:)?rule\b([^>]*)>(.*?)</(?:sch:)?rule>", s, re.S):
+        cm = re.search(r'\bcontext="([^"]*)"', rm.group(1))
+        for m in re.finditer(r"<(?:sch:)?assert\b([^>]*)>", rm.group(2)):
+            idm = re.search(r'\bid="([^"]+)"', m.group(1))
+            tm = re.search(r'\btest="([^"]*)"', m.group(1))
+            if idm and cm and idm.group(1) not in paths:
+                paths[idm.group(1)] = compact_path(cm.group(1) + " " + (tm.group(1) if tm else ""))
+    return paths
+
+
+def compact_path(path):
+    path = path.replace("&quot;", '"').replace("&apos;", "'").replace("&lt;", "<").replace("&gt;", ">")
+    return " ".join(re.sub(r"\b[a-z]+:(?=[A-Za-z*])", "", path.replace("&amp;", "&")).split())
 
 
 UNUSED_TEXT = re.compile(r"^(Element|Element variant|Attribute) .* marked as not used in the given context\.$")
@@ -244,10 +268,13 @@ def main():
                         "sha256": sha256(path)})
 
     peppol = os.path.join(args.docs, PEPPOL)
+    xpaths = {}
     for name in PEPPOL_SCH:
         path = os.path.join(peppol, name)
         note(path, "Peppol BIS Billing 3.1.0 schematron")
         add(sch_rules(path), "Peppol BIS Billing 3.1.0")
+        for rid, xp in sch_paths(path).items():
+            xpaths.setdefault(rid, xp)
     folder = os.path.join(peppol, PEPPOL_STRUCTURE)
     for doc in PEPPOL_DOCS:
         note(os.path.join(folder, doc), "Peppol BIS Billing 3.1.0 syntax binding (tag 3.1.0, commit 35f81dfd97a0)")
@@ -258,6 +285,8 @@ def main():
     for path in sorted(glob.glob(os.path.join(facturx, FACTURX_SCH))):
         note(path, "Factur-X 1.10.0 schematron")
         add(sch_rules(path), "Factur-X 1.10.0")
+        for rid, xp in sch_paths(path).items():
+            xpaths.setdefault(rid, xp)
         unused = sch_reports(path)
         add(unused, "Factur-X 1.10.0")
         for rid in unused:
@@ -278,6 +307,11 @@ def main():
         lines.append("  %s: %s," % (json.dumps(k), json.dumps(v, indent=None)))
     lines.append('  "rules": {')
     ids = sorted(rules)
+    known = set()
+    for name in sorted(os.listdir(SCHEMATRON)):
+        if name.endswith(".xml"):
+            known |= set(re.findall(r'<assert id="([^"]+)"', io.open(os.path.join(SCHEMATRON, name),
+                                                                        encoding="utf-8").read()))
     for i, rid in enumerate(ids):
         r = rules[rid]
         terms = sorted(r["terms"], key=lambda t: (t[:2], int(t[3:])))
@@ -286,6 +320,8 @@ def main():
             rec["extension"] = True
         if r.get("unused"):
             rec["unused"] = True
+        elif not terms and rid in xpaths and rid not in known:
+            rec["path"] = xpaths[rid]
         lines.append("    %s: %s%s" % (json.dumps(rid), json.dumps(rec),
                                        "," if i < len(ids) - 1 else ""))
     lines += ["  }", "}"]

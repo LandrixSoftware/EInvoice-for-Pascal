@@ -23,7 +23,7 @@
     severity, part (and step, positionIn, source, syntax). A new value or a
     changed meaning is a new major version with a new namespace.
   - open, because they classify: standard, profile, hybridKind,
-    configurationChoice, configurationKind, vatRelevance. The schema lists the values
+    configurationChoice, configurationKind, vatRelevance, group. The schema lists the values
     known to this version and accepts any other token; a consumer treats a
     value it does not know as "other". A new value is a minor version.
   Consumers ignore what they do not know.
@@ -46,6 +46,10 @@
   a reading aid, no tax advice): finding/@vatRelevance and
   finding/@vatReferences, and the counters findings/@vatMapping,
   @vatFormat, @vatPotential, @vatUnrelated and @vatUnknown.
+
+  Version 2.3 adds the group of the findings (docs/finding-groups.md; a
+  reading aid for recipients, never a change of verdict or severity):
+  finding/@group and the mapping version findings/@groupMapping.
 -->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
     xmlns:r="urn:landrix:einvoice:validation-report:2"
@@ -249,6 +253,8 @@
     <xs:attribute name="vatPotential" type="r:VatCounts"/>
     <xs:attribute name="vatUnrelated" type="r:VatCounts"/>
     <xs:attribute name="vatUnknown" type="r:VatCounts"/>
+    <!-- 2.3: the version of the group mapping (docs/finding-groups.md) -->
+    <xs:attribute name="groupMapping" type="xs:string"/>
     <xs:anyAttribute namespace="##any" processContents="lax"/>
   </xs:complexType>
 
@@ -279,7 +285,10 @@
        vatRelevance (2.2): format, potential, unrelated or unknown (see
        docs/vat-relevance.md); absent for a finding that is no rule finding.
        vatReferences (2.2): for potential the sections of the UStG, separated
-       by "; ". -->
+       by "; ". group (2.3): the subject the rule checks: tax, amounts,
+       payment, parties, references, lines, form, file or unknown (see
+       docs/finding-groups.md); absent for a finding that is no rule
+       finding. -->
   <xs:complexType name="Finding">
     <xs:sequence>
       <xs:element name="location" type="xs:string" minOccurs="0"/>
@@ -302,6 +311,7 @@
     <xs:attribute name="calculation" type="xs:string"/>
     <xs:attribute name="vatRelevance" type="r:VatRelevance"/>
     <xs:attribute name="vatReferences" type="xs:string"/>
+    <xs:attribute name="group" type="r:FindingGroup"/>
     <xs:attribute name="sanitized" type="xs:boolean"/>
     <xs:anyAttribute namespace="##any" processContents="lax"/>
   </xs:complexType>
@@ -444,6 +454,24 @@
       <xs:enumeration value="format"/>
       <xs:enumeration value="potential"/>
       <xs:enumeration value="unrelated"/>
+      <xs:enumeration value="unknown"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="FindingGroup">
+    <xs:union memberTypes="r:KnownFindingGroup r:OtherToken"/>
+  </xs:simpleType>
+
+  <xs:simpleType name="KnownFindingGroup">
+    <xs:restriction base="xs:token">
+      <xs:enumeration value="tax"/>
+      <xs:enumeration value="amounts"/>
+      <xs:enumeration value="payment"/>
+      <xs:enumeration value="parties"/>
+      <xs:enumeration value="references"/>
+      <xs:enumeration value="lines"/>
+      <xs:enumeration value="form"/>
+      <xs:enumeration value="file"/>
       <xs:enumeration value="unknown"/>
     </xs:restriction>
   </xs:simpleType>

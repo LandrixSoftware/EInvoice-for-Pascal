@@ -247,6 +247,31 @@ other causes); the same holds for a PDF whose embedded invoice XML is not well-f
 finding stays `evat_Unknown`, the KoSIT step marks the format error). The XML report has the attributes `vatRelevance` and `vatReferences` per finding and
 the counters on `findings` (see below); the HTML report shows a column and the note on the limits.
 
+### Finding groups
+
+Each rule finding also carries `Group`: the subject the rule checks, a reading aid for the recipient
+(which part of the invoice needs attention). It never changes the verdict or the severity. The group
+of every rule is documented in [Finding groups](finding-groups.md).
+
+| `Group` | Subject |
+|---|---|
+| `efg_Tax` | VAT identifiers, VAT categories, rates, exemption reasons, the VAT breakdown and other taxes |
+| `efg_Amounts` | prices, quantities, allowances, charges, totals and how they add up |
+| `efg_Payment` | means of payment, accounts, mandates, payment terms, due date |
+| `efg_Parties` | seller, buyer, payee, tax representative, delivery party |
+| `efg_References` | invoice number, dates, type code, notes, references to other documents, delivery and invoicing period, attachments |
+| `efg_Lines` | invoice lines and items |
+| `efg_Form` | how the invoice is written: specification identifier, data types, code and syntax conventions, elements the format does not use; also an XML that is not well-formed or not schema-valid (KoSIT steps) |
+| `efg_File` | the file: PDF, PDF/A, XMP, the embedded invoice |
+| `efg_Unknown` | a rule without a decision |
+| `efg_None` | no rule finding (the same findings as `evat_None`) |
+
+`efg_Tax` is a subject and independent of `VatRelevance`: BR-CO-10 (sum of the line net amounts) is
+in `efg_Amounts` and can concern a mandatory VAT detail. The list is open: use `case` with `else`.
+`Res.GroupCount(Group, Severity)` counts like `VatCount`. The XML report has `group` per finding and
+`groupMapping` on `findings`; the HTML report shows a column and a table of the findings per group with
+one sentence on each group.
+
 Reports:
 
 ```pascal
@@ -269,7 +294,7 @@ finally
 end;
 ```
 
-The XML report follows `schemas/landrix-einvoice-validation-report-2.xsd` (format version 2.2,
+The XML report follows `schemas/landrix-einvoice-validation-report-2.xsd` (format version 2.3,
 namespace `urn:landrix:einvoice:validation-report:2`). Below the root element is one `document`
 with the verdict, the parts, the PDF facts and the findings (the schema allows several for a later
 report on several documents). A finding has its path in `location` (XPath, element path, model path
@@ -279,9 +304,11 @@ of the rule check or place in the PDF) and the details of the rule check in the 
 (`format`, `potential`, `unrelated`, `unknown`; absent for a finding that is no rule finding) and
 `vatReferences` per finding, and on `findings` the mapping version `vatMapping` and per class the
 errors, warnings and infos (`vatFormat="1 0 0"`, `vatPotential`, `vatUnrelated`, `vatUnknown`).
+New in 2.3: `group` per finding (`tax`, `amounts`, `payment`, `parties`, `references`, `lines`, `form`,
+`file`, `unknown`; absent for a finding that is no rule finding) and `groupMapping` on `findings`.
 Verdict, status, severity and part are closed lists: a new
 value is a new major version. Standard, profile, hybrid kind, the configuration choice and kind and
-the VAT relevance are open: treat a value you do not know as "other". `document/@sha256` is the SHA-256 of the bytes
+the VAT relevance and the group are open: treat a value you do not know as "other". `document/@sha256` is the SHA-256 of the bytes
 that were validated (the whole file, or the stream from its position), `pdf/@invoiceSha256` that of
 the embedded invoice as decoded from the PDF (the same values: `DocumentSha256` and `InvoiceSha256`
 of the result). Version 1 (`schemas/landrix-einvoice-validation-report-1.xsd`) is no longer written.

@@ -185,6 +185,45 @@ type
     das heisst nicht harmlos. }
   TLandrixEInvoiceVatRelevance = (evat_None, evat_Format, evat_Potential, evat_Unrelated, evat_Unknown);
 
+  { The group of a finding (docs/finding-groups.md): the subject the rule
+    checks, a reading aid for invoice recipients that never changes verdict
+    or severity. An open list: a later version can add values; use case
+    with else. efg_None: no rule finding (as evat_None). efg_Tax: VAT
+    identifiers, categories, rates, exemption reasons, the VAT breakdown and
+    other taxes. efg_Amounts: prices, quantities, allowances, charges,
+    totals. efg_Payment: means of payment, accounts, mandates, payment
+    terms, due date. efg_Parties: seller, buyer, payee, tax representative,
+    delivery party. efg_References: invoice number, dates, type code,
+    notes, references to other documents, delivery and invoicing period,
+    attachments. efg_Lines: invoice lines and items. efg_Form: how the
+    invoice is written (specification identifier, data types, code and
+    syntax conventions, elements the format does not use; also an XML that
+    is not well-formed or not schema-valid). efg_File: the file (PDF,
+    PDF/A, XMP, the embedded invoice). efg_Unknown: a rule without
+    decision. efg_Tax is a subject, independent of
+    TLandrixEInvoiceVatRelevance.
+    DE: Die Gruppe eines Befunds (docs/finding-groups.md): das Sachthema,
+    das die Regel prueft, eine Lesehilfe fuer Rechnungsempfaenger, die nie
+    Urteil oder Schweregrad aendert. Eine offene Liste: eine spaetere
+    Version kann Werte ergaenzen; case mit else verwenden. efg_None: kein
+    Regelbefund (wie evat_None). efg_Tax: Umsatzsteuer-Identifikationsnummern,
+    Kategorien, Saetze, Befreiungsgruende, die Aufschluesselung und andere
+    Steuern. efg_Amounts: Preise, Mengen, Abschlaege, Zuschlaege, Summen.
+    efg_Payment: Zahlungsart, Konten, Mandate, Zahlungsbedingungen,
+    Faelligkeit. efg_Parties: Verkaeufer, Kaeufer, Zahlungsempfaenger,
+    Steuervertreter, Lieferempfaenger. efg_References: Rechnungsnummer,
+    Daten, Rechnungsart, Bemerkungen, Bezuege auf andere Dokumente,
+    Liefer- und Abrechnungszeitraum, Anhaenge. efg_Lines: Rechnungspositionen
+    und Artikel. efg_Form: wie die Rechnung geschrieben ist
+    (Spezifikationskennung, Datentypen, Code- und Syntaxkonventionen,
+    Elemente, die das Format nicht verwendet; auch eine XML, die nicht
+    wohlgeformt oder nicht schemagueltig ist). efg_File: die Datei (PDF,
+    PDF/A, XMP, die eingebettete Rechnung). efg_Unknown: eine Regel ohne
+    Entscheidung. efg_Tax ist ein Sachthema, unabhaengig von
+    TLandrixEInvoiceVatRelevance. }
+  TLandrixEInvoiceFindingGroup = (efg_None, efg_Tax, efg_Amounts, efg_Payment, efg_Parties, efg_References,
+    efg_Lines, efg_Form, efg_File, efg_Unknown);
+
   { One finding. RuleID: the KoSIT code (cvc-..., generic-error or the id
     of the assert or report), the rule identifier of the own rule check
     (e.g. BR-DE-15), for reading the kind of the diagnostic (e.g.
@@ -231,6 +270,7 @@ type
     FCalculation: TLandrixEInvoiceString;
     FVatRelevance: TLandrixEInvoiceVatRelevance;
     FVatReferences: TLandrixEInvoiceString;
+    FGroup: TLandrixEInvoiceFindingGroup;
   public
     { The part that reported it. DE: Der Teil, der ihn gemeldet hat. }
     property Part: TLandrixEInvoiceValidationPart read FPart;
@@ -283,6 +323,9 @@ type
       '; ' (z. B. '14(4) Nr. 7; 14(4) Nr. 8'); sonst ''. }
     property VatRelevance: TLandrixEInvoiceVatRelevance read FVatRelevance;
     property VatReferences: TLandrixEInvoiceString read FVatReferences;
+    { The group (see TLandrixEInvoiceFindingGroup).
+      DE: Die Gruppe (siehe TLandrixEInvoiceFindingGroup). }
+    property Group: TLandrixEInvoiceFindingGroup read FGroup;
   end;
 
   { The result of a validation.
@@ -423,6 +466,12 @@ type
     { True if finding AIndex counts for VatCount.
       DE: True, wenn Befund AIndex fuer VatCount zaehlt. }
     function VatCounted(AIndex: Integer): Boolean;
+    { The number of findings of severity ASeverity in group AGroup, counted
+      as VatCount counts (efg_None and evat_None are the same findings).
+      DE: Die Zahl der Befunde der Schwere ASeverity in der Gruppe AGroup,
+      gezaehlt wie bei VatCount (efg_None und evat_None sind dieselben
+      Befunde). }
+    function GroupCount(AGroup: TLandrixEInvoiceFindingGroup; ASeverity: TLandrixEInvoiceDiagnosticSeverity): Integer;
   end;
 
   { The options of a validation.
@@ -708,8 +757,12 @@ begin
     technischen Formatfehler markiert der Aufrufer; eine KoSIT-Meldung mit
     dem Code generic-error nennt keine Regel }
   if (APart = evp_Read) or (ARuleID = '') or ((APart = evp_KoSIT) and (ARuleID = 'generic-error')) then
-    Result.FVatRelevance := evat_None
+  begin
+    Result.FVatRelevance := evat_None;
+    Result.FGroup := efg_None;
+  end
   else
+  begin
     case LandrixEInvoiceVatRuleClass(ARuleID, Result.FVatReferences) of
       evrc_Potential:
         Result.FVatRelevance := evat_Potential;
@@ -720,6 +773,27 @@ begin
     else
       Result.FVatRelevance := evat_Unknown;
     end;
+    case LandrixEInvoiceRuleGroup(ARuleID) of
+      ergr_Tax:
+        Result.FGroup := efg_Tax;
+      ergr_Amounts:
+        Result.FGroup := efg_Amounts;
+      ergr_Payment:
+        Result.FGroup := efg_Payment;
+      ergr_Parties:
+        Result.FGroup := efg_Parties;
+      ergr_References:
+        Result.FGroup := efg_References;
+      ergr_Lines:
+        Result.FGroup := efg_Lines;
+      ergr_Form:
+        Result.FGroup := efg_Form;
+      ergr_File:
+        Result.FGroup := efg_File;
+    else
+      Result.FGroup := efg_Unknown;
+    end;
+  end;
 end;
 
 { Marks a finding as a format error.
@@ -745,6 +819,17 @@ begin
       Result := False;
       Exit;
     end;
+end;
+
+function TLandrixEInvoiceDocumentValidation.GroupCount(AGroup: TLandrixEInvoiceFindingGroup;
+  ASeverity: TLandrixEInvoiceDiagnosticSeverity): Integer;
+var
+  I: Integer;
+begin
+  Result := 0;
+  for I := 0 to GetFindingCount - 1 do
+    if (GetFinding(I).FGroup = AGroup) and (GetFinding(I).FSeverity = ASeverity) and VatCounted(I) then
+      Inc(Result);
 end;
 
 function TLandrixEInvoiceDocumentValidation.VatCount(ARelevance: TLandrixEInvoiceVatRelevance;
@@ -1047,12 +1132,16 @@ begin
         M.Text);
       F.FStep := StepOf(M.Step);
       { format errors: not well-formed, or an error of the XML schema
-        (cvc-...; not the note that the list was cut)
+        (cvc-...; not the note that the list was cut); group form
         DE: Formatfehler: nicht wohlgeformt oder ein Fehler des XML-Schemas
-        (cvc-...; nicht der Hinweis, dass die Liste gekuerzt wurde) }
+        (cvc-...; nicht der Hinweis, dass die Liste gekuerzt wurde); Gruppe
+        Form }
       if ((M.Step = evs_Wellformedness) and M.NotWellFormed) or
          ((M.Step = evs_XmlSchema) and (Copy(M.Code, 1, 4) = 'cvc-') and not M.Cut) then
+      begin
         MarkFormat(F);
+        F.FGroup := efg_Form;
+      end;
     end;
     { KoSIT rejects without a message when no scenario is chosen (it
       chooses one when exactly one matches, whatever its name) }
