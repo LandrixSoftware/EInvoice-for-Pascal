@@ -2251,6 +2251,14 @@ begin
   CheckRule('PDFA-6.1.2-1', evrc_Unrelated, '');
   CheckRule('LX-PDF-11', evrc_Unrelated, '');
   CheckRule('BR-HYBRID-16', evrc_Unknown, '');
+  { rules outside the repository (external-rules.json): Peppol 3.1.0 with
+    its EN 16931 1.3.17 rules, the Factur-X asserts by the checked path, an
+    extension field, a Factur-X report }
+  CheckRule('UBL-SR-57', evrc_Potential, '14(4) Nr. 1');
+  CheckRule('PEPPOL-EN16931-R141', evrc_Potential, '14(4) Nr. 1; 14a(1) S. 3; 14a(3) S. 1, 2; 14a(7)');
+  CheckRule('FX-SCH-A-000030', evrc_Potential, '14(4) Nr. 1');
+  CheckRule('FX-SCH-A-000632', evrc_Unrelated, '');
+  CheckRule('FX-SCH-R-001559', evrc_Unrelated, '');
   { MINIMUM or BASIC WL between German parties: no permitted e-invoice }
   CheckRule('LX-DE-01', evrc_Format, '');
   CheckRule('BR-HYBRID-DE-01', evrc_Format, '');

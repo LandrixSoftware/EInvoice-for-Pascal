@@ -15,7 +15,9 @@ their table of 25.07.2025). This tool
 
 Rule sources (all versioned): the schematron rule files of the LandrixXML submodule
 (external/landrix-xml/tests/data/schematron/rules), the rule tables of source/LandrixEInvoiceCheck.pas and
-source/LandrixEInvoiceCheckPeppol.pas, the VAT category rules and the own rules of docs/rules.md.
+source/LandrixEInvoiceCheckPeppol.pas, the VAT category rules and the own rules of docs/rules.md, the BR-HYBRID
+rules of the PDF checker, the Factur-X rules of the generated CII rule units, and tools/vat/external-rules.json
+(the business terms of the Peppol and Factur-X rules outside the repository, written by extract-external.py).
 """
 
 import argparse
@@ -37,6 +39,8 @@ CHECK_PEPPOL = os.path.join(ROOT, "source", "LandrixEInvoiceCheckPeppol.pas")
 CII_RULES = [os.path.join(ROOT, "source", n) for n in ("LandrixEInvoiceCIICardinalityRules.pas",
                                                       "LandrixEInvoiceCIICodeRules.pas")]
 RULES_DOC = os.path.join(ROOT, "docs", "rules.md")
+# terms of the Peppol and Factur-X rules outside the repository (tools/vat/extract-external.py)
+EXTERNAL = os.path.join(ROOT, "tools", "vat", "external-rules.json")
 OUT = os.path.join(ROOT, "build", "vat")
 
 # The groups of the EN 16931-1 semantic model and their direct members.
@@ -245,6 +249,12 @@ class Classifier(object):
         self.peppol = table_rules(CHECK_PEPPOL)
         self.ids = (set(self.sch) | set(self.own) | set(self.peppol) | vat_rule_ids(self.sch) | set(own_rules())
                     | pdf_rules() | cii_rules())
+        # rules only the external files know
+        ext_file = json.load(io.open(EXTERNAL, encoding="utf-8"))
+        self.sources = ext_file["sources"]
+        external = ext_file["rules"]
+        self.external = dict((k, v) for k, v in external.items() if k not in self.ids)
+        self.ids |= set(self.external)
         self.order = []
         for r in self.table["rows"]:
             if r["ref"] not in self.order:
@@ -274,6 +284,8 @@ class Classifier(object):
         for t in (self.own, self.peppol):
             if rid in t:
                 named |= terms_in(t[rid])
+        if rid in self.external:
+            named |= set(self.external[rid]["terms"])
         return named
 
     def judge(self, terms):
@@ -321,6 +333,12 @@ class Classifier(object):
                 if re.match(fam["pattern"], rid) and re.search(fam["text"], text):
                     result = (fam["class"], [], "family: " + fam["reason"])
                     break
+        if result is None and self.external.get(rid, {}).get("extension"):
+            ext = self.decisions["extensionFields"]
+            result = (ext["class"], [], "extension field: " + ext["reason"])
+        if result is None and self.external.get(rid, {}).get("unused"):
+            unused = self.decisions["unusedElements"]
+            result = (unused["class"], [], "not used: " + unused["reason"])
         if result is None:
             cls, refs, judged = self.judge(self.named(rid))
             if cls == "unknown":
@@ -385,10 +403,9 @@ def generate_unit(c, rows):
         sum(1 for r in rows if r[1] == "unrelated")))
     w("  found, %d mean that the document is no permitted e-invoice (format);" % (
         sum(1 for r in rows if r[1] == "format")))
-    w("  every other identifier is not classified (among them rules of")
-    w("  the Peppol and Factur-X schematron the model check does not implement")
-    w("  (also EN 16931 1.3.17 rules only Peppol has, such as UBL-SR-57) and the")
-    w("  Factur-X code and cardinality asserts FX-SCH-A-...). No tax advice.")
+    w("  every other identifier is not classified. The rules of Peppol BIS 3.1.0")
+    w("  and Factur-X 1.10 outside the repository are classified by the terms")
+    w("  of tools/vat/external-rules.json. No tax advice.")
     w("  DE: Welche Regelbefunde eine umsatzsteuerliche Pflichtangabe (Paragraf")
     w("  14 Abs. 4, 14 Abs. 5, 14a, 22c UStG) betreffen koennen, wie KoSIT und")
     w("  FeRD diese Angaben EN 16931 zuordnen (Tabelle vom %s). %d Regeln" % (
@@ -396,12 +413,10 @@ def generate_unit(c, rows):
     w("  koennen eine betreffen, bei %d wurde kein Bezug festgestellt, %d" % (
         sum(1 for r in rows if r[1] == "unrelated"), sum(1 for r in rows if r[1] == "format")))
     w("  bedeuten, dass das Dokument keine zulaessige E-Rechnung ist (Format);")
-    w("  jede")
-    w("  andere Kennung ist nicht eingeordnet (darunter Schematron-Regeln von")
-    w("  Peppol und Factur-X, die die Modellpruefung nicht umsetzt (auch Regeln")
-    w("  von EN 16931 1.3.17, die nur Peppol hat, etwa UBL-SR-57), und die")
-    w("  Code- und Haeufigkeitsasserts FX-SCH-A-... von Factur-X). Keine")
-    w("  Steuerberatung. }")
+    w("  jede andere Kennung ist nicht eingeordnet. Schematron-Regeln von")
+    w("  Peppol BIS 3.1.0 und Factur-X 1.10 ausserhalb des Repositorys werden")
+    w("  nach den Begriffen von tools/vat/external-rules.json eingeordnet.")
+    w("  Keine Steuerberatung. }")
     w("")
     w("{ API: internal. May change in any release; use the facade LandrixEInvoice")
     w("  or the stable units instead.")
@@ -565,7 +580,7 @@ def generate_doc(c, rows):
     w("| `format` | %d | the rule's condition itself means the document is no permitted e-invoice (decided per rule) |" % counts["format"])
     w("| `potential` | %d | the finding can concern the mandatory VAT details named in column UStG |" % counts["potential"])
     w("| `unrelated` | %d | no mandatory VAT detail found among the business terms the rule checks |" % counts["unrelated"])
-    w("| `unknown` | %d | not classified (also every identifier not listed here, among them rules of the Peppol and Factur-X schematron the model check does not implement, also EN 16931 1.3.17 rules only Peppol has such as `UBL-SR-57`, and the Factur-X code and cardinality asserts `FX-SCH-A-...`) |" % counts["unknown"])
+    w("| `unknown` | %d | not classified (also every identifier not listed here) |" % counts["unknown"])
     w("")
     w("Technical format errors (not well-formed, schema invalid, invoice not extractable from the PDF) are no rule of")
     w("this table: the validator marks them `format` from the step that failed.")
@@ -587,6 +602,23 @@ def generate_doc(c, rows):
     w("")
     for p in c.decisions["prefixes"]:
         w("- `%s...`: `%s`. %s" % (p["prefix"], p["class"], p["reason"]))
+    w("")
+    ext = c.decisions["extensionFields"]
+    w("Rules outside the repository (Peppol BIS Billing 3.1.0 with its EN 16931 1.3.17 rules, Factur-X 1.10): "
+      "`tools/vat/extract-external.py` reads their business terms into `tools/vat/external-rules.json` (no rule "
+      "text): the BT and BG numbers of the rule text, the terms the Peppol syntax binding gives the element that "
+      "names the rule, and for the Factur-X asserts `FX-SCH-A-...` the identifier of the checked path in the "
+      "Factur-X field table. Those terms are judged like named terms. An assert on an extension field: `%s`, "
+      "%d rules. %s" % (ext["class"], sum(1 for r in rows if r[3].startswith("extension field: ")), ext["reason"]))
+    w("")
+    unused = c.decisions["unusedElements"]
+    w("A Factur-X report `FX-SCH-R-...` (a part not used in the profile): `%s`, %d rules. %s" % (
+        unused["class"], sum(1 for r in rows if r[3].startswith("not used: ")), unused["reason"]))
+    w("")
+    w("| Source | File | SHA-256 |")
+    w("|---|---|---|")
+    for src in c.sources:
+        w("| %s | `%s` | `%s` |" % (src["title"], src["file"], src["sha256"]))
     w("")
     fam = [r for r in rows if r[3].startswith("family: ")]
     for f in c.decisions["families"]:

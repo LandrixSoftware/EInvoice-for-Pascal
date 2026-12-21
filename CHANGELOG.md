@@ -42,14 +42,18 @@ Supported invoice standards are documented per release.
   (25.07.2025): `tools/vat/ustg-table.json` (transcription with source and SHA-256), the reviewed decisions in
   `tools/vat/rules.json`, the generator `tools/vat/gen-vat-relevance.py` (`--check`; `--propose` matches the rule
   texts) writes the internal unit `LandrixEInvoiceVatRelevance` and `docs/vat-relevance.md`, which documents every
-  rule of the EN 16931 and XRechnung schematron, of the model check (EN 16931, Peppol, Factur-X) and the library's own
-  rules and the Factur-X rules checked on the CII syntax model; rules of the Peppol and Factur-X schematron the model
-  check does not implement (also EN 16931 1.3.17 rules only Peppol has, such as `UBL-SR-57`) and the Factur-X code and
-  cardinality asserts `FX-SCH-A-...` stay unclassified (3 format, 427 can concern a mandatory detail, 1499 none found,
-  13 not classified). The XML report (format version 2.2) writes `vatRelevance` and `vatReferences` per finding and
-  `vatMapping`, `vatFormat`, `vatPotential`, `vatUnrelated` and `vatUnknown` on `findings`; the HTML report shows a
-  column and a section with the counts and the limits of the classification. The Workbench shows the class of each
-  finding and the counts. KoSIT messages of the well-formedness step have `NotWellFormed`.
+  rule of the EN 16931 and XRechnung schematron, of the model check (EN 16931, Peppol, Factur-X), the library's own
+  rules, the Factur-X rules checked on the CII syntax model and the Peppol BIS 3.1.0 and Factur-X 1.10 schematron (3
+  format, 748 can concern a mandatory detail, 2874 none found, 13 not classified). The rules outside the repository
+  are classified by `tools/vat/external-rules.json`, which `tools/vat/extract-external.py` (`--check`) writes from the
+  local Peppol and Factur-X files with their SHA-256: the BT and BG numbers of the rule text, the terms the Peppol
+  syntax binding gives the element that names a rule, and for the Factur-X asserts `FX-SCH-A-...` the field table
+  identifiers of the checked path, narrowed by the conditions of the assert; an assert on a Factur-X extension field
+  and a Factur-X report `FX-SCH-R-...` (a part the profile does not use) count as no mandatory detail found. The XML
+  report (format version 2.2) writes `vatRelevance` and `vatReferences` per finding and `vatMapping`, `vatFormat`,
+  `vatPotential`, `vatUnrelated` and `vatUnknown` on `findings`; the HTML report shows a column and a section with the
+  counts and the limits of the classification. The Workbench shows the class of each finding and the counts. KoSIT
+  messages of the well-formedness step have `NotWellFormed`.
 
 ### Changed
 
