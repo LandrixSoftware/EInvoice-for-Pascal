@@ -26,6 +26,12 @@ Supported invoice standards are documented per release.
 
 ### Changed
 
+- LandrixXML 0.6.3 (`453d0a6`, was 0.6.1): maps and arrays of XPath 3.1 in XPath, XSLT and Schematron, the json
+  and adaptive output methods, XSLT 3.0 static variables and parameters, `xsl:map`; the library needs no change
+  of its own code. `unparsed-text()`, which the XRechnung visualization uses for its CSS and scripts, now decodes
+  as the XPath evaluator does; the visualization oracle shows the same pages as before. When the submodule is
+  missing, `addons/kosit/install-kosit.ps1` fetches the rule files from tag `v0.6.3` (unchanged files, same
+  SHA-256). The KoSIT (all corpora, report input and report) and visualization oracles show no difference.
 - The preview units (`docs/validation.md`) stay a preview after 1.0: a minor release may change them, and the
   changelog lists every such change; the XML validation report keeps its own format version. The README says what
   counts as a compatible change of the stable API from 1.0 on (additions, new values of open lists such as
