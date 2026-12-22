@@ -128,6 +128,11 @@ The model:
 - `BaseQuantity` (BT-149) is written without a unit (BT-150) too (UBL reports the missing
   `unitCode`); the old writers wrote it only with a unit, so the price applied per item. Set it to 0
   or set the unit.
+- `UnitCodeText` and `BaseQuantityUnitCodeText` (XRechnung-for-Delphi since #106) do not exist:
+  `UnitCode` and `BaseQuantityUnitCode` know every code of UN/ECE Recommendations 20 and 21 (for
+  example `E48`, `XBX`). A code the list does not know is read into `UnitCodeOther` and
+  `BaseQuantityUnitCodeOther` with the enumeration value `iuc_None` (not `iuc_one`); a set
+  enumeration value wins when writing.
 - After `Load` a GTIN is in `GlobalID_EAN_GTIN` and in `StandardItemIdentifier` (scheme 0160); the
   latter wins when writing. To remove the GTIN, clear both.
 - Store enumerations by their code (`LandrixEInvoice...ToStr`), not by their ordinal value: the

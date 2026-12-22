@@ -3727,8 +3727,55 @@ begin
   end;
 end;
 
+{ Reading a payment terms text: a #SKONTO# line becomes a cash discount
+  only when its numbers can be read; otherwise it stays text, so no value is
+  made up (the KoSIT BR-DE-18 test documents hold such lines). }
+procedure TestReadPaymentTermsText;
+var
+  Invoice: TLandrixInvoice;
+
+  procedure Read(const AText: TLandrixEInvoiceString);
+  begin
+    Invoice.Clear;
+    LandrixEInvoiceReadPaymentTermsText(Invoice, AText);
+  end;
+
+begin
+  Invoice := TLandrixInvoice.Create;
+  try
+    Read('#SKONTO#TAGE=14#PROZENT=1.00#BASISBETRAG=-5.53#' + #10 + 'Net 30');
+    Check(Invoice.PaymentTermsType = iptt_CashDiscount1, 'a valid line is a cash discount');
+    CheckEquals(14, Invoice.PaymentTermCashDiscount1Days, 'days');
+    Check(Round(Invoice.PaymentTermCashDiscount1Base * 100) = -553, 'base');
+    CheckEqualsInvoiceStr('Net 30', Invoice.PaymentTermNetNote, 'note');
+    Read('#SKONTO#TAGE=14#PROZENT=2#');
+    Check(Invoice.PaymentTermsType = iptt_CashDiscount1, 'a readable percent without decimals still counts');
+    Check(Invoice.PaymentTermCashDiscount1Percent = 2, 'percent 2');
+    Read('#SKONTO#Tage=7#PROZENT=2.00#');
+    Check(Invoice.PaymentTermsType = iptt_Net, 'a misspelt keyword: no days, text');
+    CheckEqualsInvoiceStr('#SKONTO#Tage=7#PROZENT=2.00#', Invoice.PaymentTermNetNote, 'kept as text');
+    Read('#SKONTO#TAGE = 14#PROZENT=1.00#');
+    Check(Invoice.PaymentTermsType = iptt_Net, 'blanks around = : text');
+    Read('#SKONTO#TAGE=7#PROZENT=1,00#');
+    Check(Invoice.PaymentTermsType = iptt_Net, 'a decimal comma: text');
+    Read('#SKONTO#TAGE=7.5#PROZENT=1.00#');
+    Check(Invoice.PaymentTermsType = iptt_Net, 'days that are no whole number: text');
+    Read('#SKONTO#TAGE=2147483648#PROZENT=1.00#');
+    Check(Invoice.PaymentTermsType = iptt_Net, 'days beyond Integer: text');
+    Read('#SKONTO#TAGE=7#PROZENT=1.00#BASISBETRAG=x#');
+    Check(Invoice.PaymentTermsType = iptt_Net, 'an unreadable base: text');
+    Read('#SKONTO#TAGE=7#PROZENT=1.00#' + #10 + '#SKONTO#Tage=14#PROZENT=0.50#' + #10 + 'Net');
+    Check(Invoice.PaymentTermsType = iptt_CashDiscount1, 'the readable line counts');
+    CheckEqualsInvoiceStr('#SKONTO#Tage=14#PROZENT=0.50#' + #10 + 'Net', Invoice.PaymentTermNetNote,
+      'the unreadable line stays in the note');
+  finally
+    Invoice.Free;
+  end;
+end;
+
 procedure Register;
 begin
+  RegisterTest('Check.PaymentTermsText', TestReadPaymentTermsText);
   RegisterTest('Check.RuleDiagnostic', TestRuleDiagnostic);
   RegisterTest('Check.Applicability', TestApplicability);
   RegisterTest('Check.EmptySpec', TestEmptySpec);

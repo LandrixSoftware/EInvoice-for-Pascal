@@ -66,18 +66,22 @@ function LandrixEInvoiceLineStatusOf(ALine: TLandrixInvoiceLine;
 function LandrixEInvoicePaymentTermsText(AInvoice: TLandrixInvoice): TLandrixEInvoiceString;
 
 { Reads a payment terms text (BT-20): any text makes the terms net; lines
-  starting with '#SKONTO#' become cash discounts 1 to 3 (days, percent,
-  base amount), the other lines (and further discount lines, which become
-  plain text when written, '#' replaced) are the net note, without white
-  space at the edges (a text without discount line stays unchanged).
-  Unreadable numbers stay 0.
+  starting with '#SKONTO#' whose TAGE (a whole number) and PROZENT can be
+  read, and BASISBETRAG where the line has one, become cash discounts 1 to
+  3 (days, percent, base amount); the other lines (among them discount
+  lines with a missing or unreadable number, so that no value is made up,
+  and further discount lines, which become plain text when written, '#'
+  replaced) are the net note, without white space at the edges (a text
+  without discount line stays unchanged).
   DE: Liest einen Text fuer Zahlungsbedingungen (BT-20): jeder Text macht
-  die Bedingungen netto; Zeilen, die mit '#SKONTO#' beginnen, werden zu
-  Skonto 1 bis 3 (Tage, Prozent, Basisbetrag), die uebrigen Zeilen (und
-  weitere Skontozeilen, die beim Schreiben zu Text werden, '#' ersetzt)
-  sind der Nettohinweis, ohne Leerraum am Rand (ein Text ohne Skontozeile
-  bleibt unveraendert).
-  Unlesbare Zahlen bleiben 0. }
+  die Bedingungen netto; Zeilen, die mit '#SKONTO#' beginnen und deren
+  TAGE (eine ganze Zahl) und PROZENT sich lesen lassen, dazu BASISBETRAG,
+  wo die Zeile ihn hat, werden zu Skonto 1 bis 3 (Tage, Prozent,
+  Basisbetrag); die uebrigen Zeilen (darunter Skontozeilen mit fehlender
+  oder unlesbarer Zahl, damit kein Wert erfunden wird, und weitere
+  Skontozeilen, die beim Schreiben zu Text werden, '#' ersetzt) sind der
+  Nettohinweis, ohne Leerraum am Rand (ein Text ohne Skontozeile bleibt
+  unveraendert). }
 procedure LandrixEInvoiceReadPaymentTermsText(AInvoice: TLandrixInvoice;
   const AText: TLandrixEInvoiceString);
 
@@ -321,28 +325,32 @@ begin
   end;
 end;
 
-function TextToInt(const S: TLandrixEInvoiceString): Integer;
+{ The days, percent and base amount of a cash discount line; False if TAGE
+  or PROZENT is missing or unreadable, TAGE no whole number in the Integer
+  range, or a BASISBETRAG the line has unreadable (no base: 0).
+  DE: Tage, Prozent und Basisbetrag einer Skontozeile; False, wenn TAGE oder
+  PROZENT fehlt oder unlesbar ist, TAGE keine ganze Zahl im Integer-Bereich
+  ist oder ein vorhandener BASISBETRAG unlesbar ist (ohne Basis: 0). }
+function ReadDiscountLine(const ALine: TLandrixEInvoiceString; out ADays: Integer; out APercent: Double;
+  out ABase: Currency): Boolean;
 var
   D: Double;
-begin
-  if LandrixEInvoiceTryLexicalToDouble(S, D) and (D >= -MaxInt) and (D <= MaxInt) then
-    Result := Integer(Trunc(D))
-  else
-    Result := 0;
-end;
-
-function TextToDouble(const S: TLandrixEInvoiceString): Double;
-begin
-  if not LandrixEInvoiceTryLexicalToDouble(S, Result) then
-    Result := 0;
-end;
-
-function TextToCurrency(const S: TLandrixEInvoiceString): Currency;
-var
   Rounded: Boolean;
 begin
-  if not LandrixEInvoiceTryLexicalToCurrency(S, Result, Rounded) then
-    Result := 0;
+  Result := False;
+  ADays := 0;
+  APercent := 0;
+  ABase := 0;
+  if not LandrixEInvoiceTryLexicalToDouble(FieldValue(ALine, 'TAGE'), D) or (D < -MaxInt) or (D > MaxInt) or
+    (D <> Int(D)) then
+    Exit;
+  ADays := Integer(Trunc(D));
+  if not LandrixEInvoiceTryLexicalToDouble(FieldValue(ALine, 'PROZENT'), APercent) then
+    Exit;
+  if (Pos('#BASISBETRAG=', ALine) > 0) and
+    not LandrixEInvoiceTryLexicalToCurrency(FieldValue(ALine, 'BASISBETRAG'), ABase, Rounded) then
+    Exit;
+  Result := True;
 end;
 
 procedure LandrixEInvoiceReadPaymentTermsText(AInvoice: TLandrixInvoice;
@@ -369,7 +377,8 @@ begin
       Continue;
     Line := Copy(AText, Start, I - Start);
     Start := I + 1;
-    if (Count = 3) or (Pos('#SKONTO#', TrimText(Line)) <> 1) then
+    if (Count = 3) or (Pos('#SKONTO#', TrimText(Line)) <> 1) or
+      not ReadDiscountLine(TrimText(Line), Days, Percent, Base) then
     begin
       { CR LF counts as one line break }
       if (I > 1) and (I <= Length(AText)) and (AText[I] = #10) and (AText[I - 1] = #13) then
@@ -379,11 +388,7 @@ begin
       Note := Note + Line;
       Continue;
     end;
-    Line := TrimText(Line);
     Inc(Count);
-    Days := TextToInt(FieldValue(Line, 'TAGE'));
-    Percent := TextToDouble(FieldValue(Line, 'PROZENT'));
-    Base := TextToCurrency(FieldValue(Line, 'BASISBETRAG'));
     case Count of
       1:
         begin

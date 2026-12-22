@@ -131,6 +131,11 @@ Das Modell:
 - `BaseQuantity` (BT-149) wird auch ohne Einheit (BT-150) geschrieben (UBL meldet den fehlenden
   `unitCode`); die alten Writer schrieben sie nur mit Einheit, der Preis galt dann je Stück. Auf 0
   setzen oder die Einheit setzen.
+- `UnitCodeText` und `BaseQuantityUnitCodeText` (XRechnung-for-Delphi seit #106) gibt es nicht:
+  `UnitCode` und `BaseQuantityUnitCode` kennen jeden Code der UN/ECE-Empfehlungen 20 und 21 (zum
+  Beispiel `E48`, `XBX`). Einen Code, den die Liste nicht kennt, liest die Bibliothek in
+  `UnitCodeOther` und `BaseQuantityUnitCodeOther`, der Aufzählungswert ist dann `iuc_None` (nicht
+  `iuc_one`); ein gesetzter Aufzählungswert gewinnt beim Schreiben.
 - Nach `Load` steht eine GTIN in `GlobalID_EAN_GTIN` und in `StandardItemIdentifier` (Schema 0160);
   beim Schreiben hat Letzteres Vorrang. Um die GTIN zu entfernen, beide leeren.
 - Aufzählungen über ihren Code speichern (`LandrixEInvoice...ToStr`), nicht über ihren Ordinalwert:

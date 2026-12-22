@@ -9,6 +9,15 @@ Supported invoice standards are documented per release.
 
 ## [Unreleased]
 
+### Fixed
+
+- Reading payment terms text (BT-20): a `#SKONTO#` line becomes a cash discount only when its `TAGE` (a whole number)
+  and `PROZENT`, and a `BASISBETRAG` it has, can be read; a line with a missing or unreadable number (for example
+  `#SKONTO#Tage=7#PROZENT=2.00#` or a decimal comma) stays text in `PaymentTermNetNote`. Before, the number became 0, so
+  writing the invoice again produced a valid line with 0 days or 0 percent, or without its base amount, that the
+  source did not say. Lenient forms
+  with readable numbers (`PROZENT=2`) are still read.
+
 ## Releases
 
 - [0.9.0-beta.5](docs/changelog/0.9.0-beta.5.md) - 2026-12-21
