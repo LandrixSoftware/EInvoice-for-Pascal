@@ -114,9 +114,9 @@
     {
       "name": "qpdf",
       "platform": "windows-x64",
-      "url": "https://github.com/qpdf/qpdf/releases/download/v12.4.3/qpdf-12.4.3-msvc64.zip",
-      "file": "qpdf-12.4.3-msvc64.zip",
-      "sha256": "ca71e0cf021ba87613d791ac4c5ce735c10b6e21aee3ed1dae40a87f48cb7e30",
+      "url": "https://github.com/qpdf/qpdf/releases/download/v12.4.4/qpdf-12.4.4-msvc64.zip",
+      "file": "qpdf-12.4.4-msvc64.zip",
+      "sha256": "1923ff288877af3ed67dcf3cfa2ef17eebb7e7b230f6775beeb2aa85dbd6cdad",
       "dir": "qpdf/windows-x64",
       "unpack": true,
       "strip": 1
@@ -124,9 +124,9 @@
     {
       "name": "qpdf",
       "platform": "windows-aarch64",
-      "url": "https://github.com/qpdf/qpdf/releases/download/v12.4.3/qpdf-12.4.3-msvc-arm64.zip",
-      "file": "qpdf-12.4.3-msvc-arm64.zip",
-      "sha256": "b3dbb3a1e478b3cecdb9d0b35fefc5477e06eb3aeeede91443998c6885dc39b6",
+      "url": "https://github.com/qpdf/qpdf/releases/download/v12.4.4/qpdf-12.4.4-msvc-arm64.zip",
+      "file": "qpdf-12.4.4-msvc-arm64.zip",
+      "sha256": "8352ba7b6769ffdeadb8750b32d7e4a40003a92f4d88df995a4d8aaf92937ca0",
       "dir": "qpdf/windows-aarch64",
       "unpack": true,
       "strip": 1

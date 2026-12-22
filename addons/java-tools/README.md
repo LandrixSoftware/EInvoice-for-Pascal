@@ -27,7 +27,7 @@ platform, into the same folder if it is shared.
 | `validator-configuration-zugferd/` | configuration for ZUGFeRD 2.6 / Factur-X 1.10 |
 | `xrechnung-visualization/` | KoSIT XRechnung visualization 2026-12-03; its `xsl/*-xr.xsl` turn UBL and CII into the syntax-neutral XR form (`tools/testdata/xr-compare.py`) |
 | `jre/<os>-<arch>/` | Eclipse Temurin 21 JRE: `windows-x64`, `windows-aarch64`, `linux-x64`, `linux-aarch64`, `macos-aarch64` |
-| `qpdf/<os>-<arch>/` | qpdf 12.4.3 (`bin/qpdf.exe`), `windows-x64` and `windows-aarch64` for `tools/pdfcheck/pdf-oracle.py`; on Linux and macOS the oracle uses `qpdf` from the `PATH` (the release archives unpack there without the executable bit) |
+| `qpdf/<os>-<arch>/` | qpdf 12.4.4 (`bin/qpdf.exe`), `windows-x64` and `windows-aarch64` for `tools/pdfcheck/pdf-oracle.py`; on Linux and macOS the oracle uses `qpdf` from the `PATH` (the release archives unpack there without the executable bit) |
 | `commonmark/` | commonmark.js 0.31.2 (the CommonMark reference implementation, BSD license, one bundled file) for `tools/render/md-oracle.py`, run with Node.js |
 | `verapdf/` | veraPDF 1.30.4, command line only (`bin/cli-1.30.4.jar`; GPLv3+ or MPLv2+), the PDF/A reference for `tools/pdfcheck/verapdf-oracle.py`; the script runs its IzPack installer unattended with the Java runtime above |
 | `pasdoc/<os>-<arch>/` | PasDoc 1.0.4 (`bin/pasdoc`, GPL-2.0-or-later) for `tools/make-apidoc.py`; `windows-aarch64` uses the x64 build (emulated); on Windows the Linux archives are skipped like the JREs |

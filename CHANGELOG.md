@@ -9,6 +9,11 @@ Supported invoice standards are documented per release.
 
 ## [Unreleased]
 
+### Changed
+
+- Oracle tool in `addons/java-tools/tools.json`: qpdf 12.4.4 (was 12.4.3); the PDF oracle gives the same results. The
+  Temurin runtime stays at 21.0.12.1: 21.0.13 still has no Windows ARM64 build.
+
 ### Fixed
 
 - Reading payment terms text (BT-20): a `#SKONTO#` line becomes a cash discount only when its `TAGE` (a whole number)
