@@ -1,0 +1,79 @@
+# Known differences of tools/rulecheck/cen-oracle.py: version<TAB>file<TAB>missed RULE or extra RULE.
+# Every line needs a reason in the comment above it; '*' in the file name stands for any text,
+# 'all' as version for both; an unused line fails the run. The checks judge the invoice as the
+# mappers would write it.
+
+# The test expects an empty element or group to count as present (the schematron tests only its
+# existence); the model holds blank text and empty groups as absent and the writers leave them
+# out, so the rule on their content does not apply.
+all	*-BR-17-02.xml	missed BR-17
+all	*-BR-18-02.xml	missed BR-18
+all	*-BR-19-03.xml	missed BR-19
+all	*-BR-20-0[23].xml	missed BR-20
+all	*-BR-56-02.xml	missed BR-56
+all	*-BR-57-0[23].xml	missed BR-57
+# The other way round: an empty postal address counts as present for the schematron, so
+# BR-08 and BR-10 hold; the model holds it as absent, so the address is missing.
+all	*-BR-08-02.xml	extra BR-08
+all	*-BR-10-02.xml	extra BR-10
+
+# An identifier without text but with a scheme: the checks ignore the scheme of an empty
+# identifier and the writers leave the identifier out with its scheme.
+all	Invoice-unit-UBL-BR-CL-07-0[35].xml	missed BR-CL-07
+all	Invoice-unit-UBL-BR-CL-10-02.xml	missed BR-CL-10
+all	Invoice-unit-UBL-BR-CL-11-02.xml	missed BR-CL-11
+all	Invoice-unit-UBL-BR-CL-13-02.xml	missed BR-CL-13
+all	Invoice-unit-UBL-BR-CL-21-02.xml	missed BR-CL-21
+
+# An issue date that is no date ('123') cannot be held by the model: the reader reports it and
+# the date is missing (BR-03).
+all	*-BR-03-01.xml	extra BR-03
+
+# A credit note without type code: the reader assumes 381 (with a reading message), so the
+# invoice is written back as a credit note with BT-3.
+all	CreditNote-unit-UBL-BR-04-02.xml	missed BR-04
+
+# An electronic address without scheme: for XRechnung the writers add the scheme EM, so the
+# written address has one. The Peppol target forbids that default; there the rules fire as the
+# tests expect.
+1.3.16	*-BR-62-02.xml	missed BR-62
+1.3.16	*-BR-63-02.xml	missed BR-63
+
+# A card account in payment means without a card payment code (48, 54, 55): the reader does not
+# take it over (reported as not mapped), so there is no card number to check.
+all	*-BR-51-02.xml	missed BR-51
+
+# A tax representative whose only tax registration is in scheme COM: the reader does not take
+# the registration over (reported), the party is then empty and left out.
+all	*-BR-56-03.xml	missed BR-56
+
+# cac:InvoiceLine in a credit note is not part of the credit note schema; the reader reports it
+# and takes no line over.
+all	CreditNote-unit-UBL-BR-CL-18-02.xml	missed BR-CL-18
+
+# The amounts carry several currencies and there is no BT-5: the model holds amounts without
+# currency, the reader takes the currency of the VAT total as BT-6 and reports the currencies of
+# the amounts as not mapped; the writers write no other currency on an amount.
+all	Invoice-unit-UBL-BR-CL-03-02.xml	missed BR-CL-03
+
+# Category O with a VAT rate: the model counts category O with rate 0 and the writers leave the
+# rate out, so the written invoice meets the rule.
+all	Invoice-unit-UBL-BR-O-05-02.xml	missed BR-O-05
+all	Invoice-unit-UBL-BR-O-06-02.xml	missed BR-O-06
+all	Invoice-unit-UBL-BR-O-07-02.xml	missed BR-O-07
+
+# Several VAT totals (cac:TaxTotal, ram:TaxTotalAmount): the reader takes one (the first with a
+# breakdown, else the first in the invoice currency) and reports the others as not mapped, so the
+# written invoice has one VAT total (with the breakdown of that total, if it has one).
+all	*-BR-AE-01-06.xml	missed BR-AE-01
+all	*-BR-E-01-06.xml	missed BR-E-01
+all	*-BR-G-01-06.xml	missed BR-G-01
+all	*-BR-IC-01-06.xml	missed BR-IC-01
+all	*-BR-O-01-06.xml	missed BR-O-01
+all	*-BR-Z-01-06.xml	missed BR-Z-01
+all	*-BR-CO-15-08.xml	missed BR-CO-15
+1.3.16	cii-BR-CO-15-2-04.xml	missed BR-CO-15
+
+# The only VAT total is in another currency than BT-5 and there is no BT-6: the reader takes its
+# currency as BT-6 and the total as BT-110 (the model holds one VAT total per currency).
+1.3.16	cii-BR-CO-15-2-03.xml	missed BR-CO-15

@@ -19,6 +19,13 @@ Supported invoice standards are documented per release.
   short note replaces the invoice when there is none or it cannot be read. The CSS of the invoice is scoped to its
   section, its headings sit one level below the page. `examples/ValidateInvoice` passes the document it reads for
   `invoice.html` and `invoice.md` to the page; the Workbench shows the invoice on its validation page.
+- Oracle for the EN 16931 rules against the unit tests of CEN/TC 434 (`validation-1.3.16` and
+  `validation-1.3.17`): `tools/rulecheck/cen-oracle.py` checks the test fragments with `RuleCheckProbe` (new option
+  `-cen`: EN 16931 with the rules of 1.3.16, target XRechnung 3.0; the UBL tests of 1.3.17 through the Peppol BIS 3.1
+  target) and compares the verdict of every rule a test names that the target checks: 1,024 of 1,140 and 1,015 of
+  1,131 fragments, 173 rules each. The known differences, each with its reason, are in
+  `tools/rulecheck/cen-exceptions.txt` (empty elements the model holds as absent, values the reader does not take
+  over, defaults the writers add).
 
 ### Changed
 

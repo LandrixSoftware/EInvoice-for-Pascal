@@ -22,10 +22,13 @@ program RuleCheckProbe;
   edk_RuleViolation. Arguments are files or folders (every *.xml in it);
   -peppol checks every file against Peppol BIS Billing 3.1 instead of the
   detected specification (the OpenPEPPOL unit tests are fragments without
-  cbc:CustomizationID). -levels appends "(w)" to the RuleID of a
+  cbc:CustomizationID). -cen checks every file against EN 16931 with the
+  rules of 1.3.16 (the target XRechnung 3.0 in the syntax of the root
+  element; for the CEN unit tests, tools/rulecheck/cen-oracle.py).
+  -levels appends "(w)" to the RuleID of a
   warning and leaves information out (tools/rulecheck/fx-rule-oracle.py).
-  Used by tools/rulecheck/rule-oracle.py, tools/rulecheck/peppol-oracle.py
-  and tools/rulecheck/fx-rule-oracle.py. }
+  Used by tools/rulecheck/rule-oracle.py, tools/rulecheck/peppol-oracle.py,
+  tools/rulecheck/cen-oracle.py and tools/rulecheck/fx-rule-oracle.py. }
 
 {$I LandrixEInvoice.inc}
 {$IFDEF MSWINDOWS}
@@ -131,7 +134,7 @@ begin
 end;
 
 var
-  ForcePeppol, Levels: Boolean;
+  ForcePeppol, ForceCen, Levels: Boolean;
 
 procedure Probe(const AFileName: string);
 var
@@ -140,7 +143,7 @@ var
   Invoice: TLandrixInvoice;
   D: TLandrixEInvoiceDiagnostics;
   Spec: TLandrixEInvoiceSpec;
-  Ext: Boolean;
+  Ext, Found: Boolean;
   CustomizationID: TLandrixEInvoiceString;
   I: TLandrixEInvoiceListIndex;
 begin
@@ -155,6 +158,15 @@ begin
       begin
         if not LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.PeppolBIS('3.0'), Spec) then
           raise Exception.Create('no Peppol BIS specification');
+      end
+      else if ForceCen then
+      begin
+        if Root = 'CrossIndustryInvoice' then
+          Found := LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.XRechnung('3.0', esy_CII), Spec)
+        else
+          Found := LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.XRechnung('3.0', esy_UBL), Spec);
+        if not Found then
+          raise Exception.Create('no XRechnung 3.0 specification');
       end
       else if not LandrixEInvoiceDetectSpec(TLandrixEInvoiceString(Root), CustomizationID, Spec, Ext) then
       begin
@@ -191,10 +203,13 @@ var
   Dir: string;
 begin
   ForcePeppol := False;
+  ForceCen := False;
   Levels := False;
   for I := 1 to ParamCount do
     if ParamStr(I) = '-peppol' then
       ForcePeppol := True
+    else if ParamStr(I) = '-cen' then
+      ForceCen := True
     else if ParamStr(I) = '-levels' then
       Levels := True
     else if DirectoryExists(ParamStr(I)) then
