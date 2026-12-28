@@ -23,9 +23,9 @@ program RuleCheckProbe;
   -peppol checks every file against Peppol BIS Billing 3.1 instead of the
   detected specification (the OpenPEPPOL unit tests are fragments without
   cbc:CustomizationID). -cen checks every file against EN 16931 with the
-  rules of 1.3.16 (UBL: the target EN 16931, CII: XRechnung 3.0, the
-  library's only CII target with these rules; for the CEN unit tests,
-  tools/rulecheck/cen-oracle.py).
+  rules of 1.3.16 (the target XRechnung 3.0 in the syntax of the root
+  element), -en16931 against plain EN 16931 with the rules of 1.3.17 (UBL
+  only); both for the CEN unit tests, tools/rulecheck/cen-oracle.py.
   -levels appends "(w)" to the RuleID of a
   warning and leaves information out (tools/rulecheck/fx-rule-oracle.py).
   Used by tools/rulecheck/rule-oracle.py, tools/rulecheck/peppol-oracle.py,
@@ -135,7 +135,7 @@ begin
 end;
 
 var
-  ForcePeppol, ForceCen, Levels: Boolean;
+  ForcePeppol, ForceCen, ForceEN16931, Levels: Boolean;
 
 procedure Probe(const AFileName: string);
 var
@@ -165,8 +165,13 @@ begin
         if Root = 'CrossIndustryInvoice' then
           Found := LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.XRechnung('3.0', esy_CII), Spec)
         else
-          Found := LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.EN16931('2017.0'), Spec);
+          Found := LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.XRechnung('3.0', esy_UBL), Spec);
         if not Found then
+          raise Exception.Create('no XRechnung 3.0 specification');
+      end
+      else if ForceEN16931 then
+      begin
+        if not LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.EN16931('2017.0'), Spec) then
           raise Exception.Create('no EN 16931 specification');
       end
       else if not LandrixEInvoiceDetectSpec(TLandrixEInvoiceString(Root), CustomizationID, Spec, Ext) then
@@ -205,12 +210,15 @@ var
 begin
   ForcePeppol := False;
   ForceCen := False;
+  ForceEN16931 := False;
   Levels := False;
   for I := 1 to ParamCount do
     if ParamStr(I) = '-peppol' then
       ForcePeppol := True
     else if ParamStr(I) = '-cen' then
       ForceCen := True
+    else if ParamStr(I) = '-en16931' then
+      ForceEN16931 := True
     else if ParamStr(I) = '-levels' then
       Levels := True
     else if DirectoryExists(ParamStr(I)) then

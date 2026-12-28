@@ -25,6 +25,7 @@ platform, into the same folder if it is shared.
 | `validator-configuration-bis/` | KoSIT configuration for Peppol BIS Billing 3.0 (3.0.21); `tools/kosit/make-bis-config.py` builds a 3.1.0 variant from it |
 | `iso-schematron/` | ISO Schematron skeleton for XSLT 2 (`svrl/iso_svrl_for_xslt2.xsl`, `skeleton/iso_schematron_skeleton_for_saxon.xsl`; MIT license), compiles the Peppol BIS 3.1.0 Schematron for `tools/kosit/make-bis-config.py` |
 | `validator-configuration-zugferd/` | configuration for ZUGFeRD 2.6 / Factur-X 1.10 |
+| `validator-configuration-en16931/` | configuration for plain EN 16931 in UBL (CEN 1.3.17) |
 | `xrechnung-visualization/` | KoSIT XRechnung visualization 2026-12-03; its `xsl/*-xr.xsl` turn UBL and CII into the syntax-neutral XR form (`tools/testdata/xr-compare.py`) |
 | `jre/<os>-<arch>/` | Eclipse Temurin 21 JRE: `windows-x64`, `windows-aarch64`, `linux-x64`, `linux-aarch64`, `macos-aarch64` |
 | `qpdf/<os>-<arch>/` | qpdf 12.4.4 (`bin/qpdf.exe`), `windows-x64` and `windows-aarch64` for `tools/pdfcheck/pdf-oracle.py`; on Linux and macOS the oracle uses `qpdf` from the `PATH` (the release archives unpack there without the executable bit) |
@@ -41,9 +42,9 @@ script again (an entry is reinstalled when its checksum changes, or with `-Force
 
 `tools/validate.ps1` checks invoice files with these tools; `tools/build.ps1 -Validate` runs it
 on the scenario output of the test run. The configuration is chosen by file name
-(`-ubl-30x`, `-cii-30x`: XRechnung; `-ubl-peppol`: Peppol BIS; `-ciiEN16931-25`,
+(`-ubl-30x`, `-cii-30x`: XRechnung; `-ubl-en16931`: EN 16931; `-ubl-peppol`: Peppol BIS; `-ciiEN16931-25`,
 `-ciiextended-25`: ZUGFeRD). A file passes when the assessment in its report accepts it
-(`rep:accept`; for XRechnung and ZUGFeRD the scenarios' `acceptMatch`, for Peppol BIS the report
+(`rep:accept`; for XRechnung, EN 16931 and ZUGFeRD the scenarios' `acceptMatch`, for Peppol BIS the report
 stylesheet, which rejects only error-level messages); warnings are listed.
 
 Two pitfalls of the validator 1.6.3 the script works around:

@@ -25,7 +25,7 @@
   LandrixEInvoiceKositVisualization link it.
   The report's assessment (Accepted) comes from the stylesheet. It is the
   validator's verdict for the configurations with acceptMatch (XRechnung,
-  ZUGFeRD); a Peppol BIS scenario has none, and the validator then rejects
+  ZUGFeRD, EN 16931); a Peppol BIS scenario has none, and the validator then rejects
   any failed assert, also a warning, while the report may recommend to
   accept.
   The validation must keep the SVRL (TLandrixEInvoiceValidator.KeepSvrl).
@@ -42,7 +42,7 @@
   LandrixEInvoiceKositVisualization binden sie ein.
   Die Bewertung des Berichts (Accepted) kommt aus dem Stylesheet. Sie ist
   das Urteil des Validators bei den Konfigurationen mit acceptMatch
-  (XRechnung, ZUGFeRD); ein Szenario von Peppol BIS hat keines, der
+  (XRechnung, ZUGFeRD, EN 16931); ein Szenario von Peppol BIS hat keines, der
   Validator lehnt dann jedes fehlgeschlagene assert ab, auch eine Warnung,
   waehrend der Bericht die Annahme empfehlen kann.
   Die Pruefung muss das SVRL behalten (TLandrixEInvoiceValidator.KeepSvrl). }

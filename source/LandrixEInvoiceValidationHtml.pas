@@ -221,8 +221,8 @@ const
   ChoiceTail: array[TLandrixEInvoiceReportLanguage] of AnsiString = (' matching configurations',
     ' passenden Konfigurationen');
   KindLabels: array[TLandrixEInvoiceReportLanguage, TLandrixEInvoiceConfigurationKind] of AnsiString = (
-    ('other', 'XRechnung', 'ZUGFeRD', 'Peppol BIS'),
-    ('andere', 'XRechnung', 'ZUGFeRD', 'Peppol BIS'));
+    ('other', 'XRechnung', 'ZUGFeRD', 'Peppol BIS', 'EN 16931'),
+    ('andere', 'XRechnung', 'ZUGFeRD', 'Peppol BIS', 'EN 16931'));
   StatusLabels: array[TLandrixEInvoiceReportLanguage, TLandrixEInvoicePartStatus] of AnsiString = (
     ('not run', 'passed', 'failed', 'incomplete'),
     ('nicht gelaufen', 'bestanden', 'fehlgeschlagen', 'unvollst&#228;ndig'));

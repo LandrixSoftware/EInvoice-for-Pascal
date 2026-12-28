@@ -169,9 +169,11 @@ $X86Store = 'landrix-einvoice-data'
 # git-ignored folders the tests read; kept in the lasting copy on the x86 machine
 $X86DataDirs = @('tests/data/local',
   'addons/java-tools/validator-configuration-bis', 'addons/java-tools/validator-configuration-xrechnung',
-  'addons/java-tools/validator-configuration-zugferd', 'addons/java-tools/xrechnung-visualization',
+  'addons/java-tools/validator-configuration-zugferd', 'addons/java-tools/validator-configuration-en16931',
+  'addons/java-tools/xrechnung-visualization',
   'addons/kosit/validator-configuration-bis', 'addons/kosit/validator-configuration-xrechnung',
-  'addons/kosit/validator-configuration-zugferd', 'addons/kosit/xrechnung-visualization', 'addons/kosit/rules')
+  'addons/kosit/validator-configuration-zugferd', 'addons/kosit/validator-configuration-en16931',
+  'addons/kosit/xrechnung-visualization', 'addons/kosit/rules')
 # outputs of a test run the cross test, -Validate and a failed golden test need;
 # the rest stays there (a Delphi 6 runner writes file names tar cannot read)
 $X86Outputs = @('cross', 'profiles', 'cases', 'sweep', 'sweep-source', 'sweep-cross', 'sweep-invalid', 'sweep-source-invalid', 'reports', 'cardinality')

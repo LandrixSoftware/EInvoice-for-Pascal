@@ -129,19 +129,24 @@ type
 
   { The kind of a registered KoSIT configuration, declared by the caller
     (never guessed from its name); it decides the precedence when several
-    configurations match a document.
+    configurations match a document. eck_EN16931: plain EN 16931 in UBL
+    (CustomizationID urn:cen.eu:en16931:2017, CEN rules 1.3.17), the
+    configuration LandrixSoftware/validator-configuration-en16931.
     DE: Die Art einer registrierten KoSIT-Konfiguration, vom Aufrufer
     angegeben (nie aus ihrem Namen geraten); sie entscheidet den Vorrang,
-    wenn mehrere Konfigurationen zu einem Dokument passen. }
-  TLandrixEInvoiceConfigurationKind = (eck_Other, eck_XRechnung, eck_ZUGFeRD, eck_PeppolBIS);
+    wenn mehrere Konfigurationen zu einem Dokument passen. eck_EN16931:
+    reine EN 16931 in UBL (CustomizationID urn:cen.eu:en16931:2017,
+    CEN-Regeln 1.3.17), die Konfiguration
+    LandrixSoftware/validator-configuration-en16931. }
+  TLandrixEInvoiceConfigurationKind = (eck_Other, eck_XRechnung, eck_ZUGFeRD, eck_PeppolBIS, eck_EN16931);
 
   { How the KoSIT configuration of a validation was chosen. ecc_None: no
     KoSIT run (no configuration, or a document that is not well-formed:
     the first registered configuration reports that). ecc_Fixed:
     Options.Configuration. ecc_OnlyMatch: the one registered configuration
     with exactly one matching scenario. ecc_Precedence: several had one,
-    the precedence decided (eck_ZUGFeRD, eck_PeppolBIS, eck_XRechnung,
-    eck_Other; then the order of registration). ecc_NoMatch: none had
+    the precedence decided (eck_ZUGFeRD, eck_PeppolBIS, eck_EN16931,
+    eck_XRechnung, eck_Other; then the order of registration). ecc_NoMatch: none had
     exactly one, rejected as KoSIT does without a scenario.
     DE: Wie die KoSIT-Konfiguration einer Pruefung gewaehlt wurde.
     ecc_None: kein KoSIT-Lauf (keine Konfiguration, oder ein nicht
@@ -149,8 +154,8 @@ type
     Konfiguration). ecc_Fixed: Options.Configuration. ecc_OnlyMatch: die
     eine registrierte Konfiguration mit genau einem passenden Szenario.
     ecc_Precedence: mehrere hatten eines, der Vorrang entschied
-    (eck_ZUGFeRD, eck_PeppolBIS, eck_XRechnung, eck_Other; dann die
-    Reihenfolge der Registrierung). ecc_NoMatch: keine hatte genau eines,
+    (eck_ZUGFeRD, eck_PeppolBIS, eck_EN16931, eck_XRechnung, eck_Other;
+    dann die Reihenfolge der Registrierung). ecc_NoMatch: keine hatte genau eines,
     abgelehnt wie bei KoSIT ohne Szenario. }
   TLandrixEInvoiceConfigurationChoice = (ecc_None, ecc_Fixed, ecc_OnlyMatch, ecc_Precedence, ecc_NoMatch);
 
@@ -1181,11 +1186,15 @@ end;
 
 const
   { The precedence among several candidates: the specific schema first.
+    Plain EN 16931 in UBL matches the EN 16931 configuration and the EN16931
+    scenarios of the XRechnung configuration (CEN 1.3.16); EN 16931 wins.
     DE: Der Vorrang unter mehreren Kandidaten: das spezifische Schema
-    zuerst. }
-  KindRank: array[TLandrixEInvoiceConfigurationKind] of Integer = (3, 2, 0, 1);
+    zuerst. Reine EN 16931 in UBL passt zur EN-16931-Konfiguration und zu
+    den EN16931-Szenarien der XRechnung-Konfiguration (CEN 1.3.16);
+    EN 16931 gewinnt. }
+  KindRank: array[TLandrixEInvoiceConfigurationKind] of Integer = (4, 3, 0, 1, 2);
   KindTexts: array[TLandrixEInvoiceConfigurationKind] of string = ('other', 'XRechnung', 'ZUGFeRD',
-    'Peppol BIS');
+    'Peppol BIS', 'EN 16931');
 
 { The configuration for AData (read from its position; the position is
   restored): Options.Configuration (ecc_Fixed), else the registered
@@ -1320,11 +1329,8 @@ begin
       Expected := eck_ZUGFeRD;
     est_PeppolBIS:
       Expected := eck_PeppolBIS;
-    { the scenarios for EN 16931 without a CIUS are part of the XRechnung
-      configuration. DE: die Szenarien fuer EN 16931 ohne CIUS gehoeren zur
-      XRechnung-Konfiguration. }
     est_EN16931:
-      Expected := eck_XRechnung;
+      Expected := eck_EN16931;
   else
     Exit;
   end;

@@ -25,9 +25,11 @@
   tools/testdata/sync-local.py) or without the configuration.
   Validator.Outputs, registered last (RegisterLast), checks every XRechnung
   file the run wrote (*-ubl-30x.xml and *-cii-30x.xml in cross/, cases/ and
-  sweep/ next to the program, and the plain EN 16931 files *-ubl-en16931.xml,
-  which the same configuration checks) with that configuration: each must be
-  accepted. Validator.PeppolOutputs, registered last too, does the same for
+  sweep/ next to the program) with that configuration: each must be
+  accepted. Validator.EN16931Outputs, registered last too, does the same for
+  the plain EN 16931 files (*-ubl-en16931.xml) with the EN 16931 1.3.17
+  configuration of addons/java-tools (its own Schematron source mapped to
+  the XSLT step); skipped without it. Validator.PeppolOutputs does the same for
   the Peppol BIS files (*-peppol.xml) with the Peppol BIS configuration of
   addons/java-tools and the Peppol schematron of tests/data/local/kosit/peppol.
   Validator.ZugferdOutputs, registered last as well, checks the ZUGFeRD
@@ -607,7 +609,42 @@ begin
     Skip('no KoSIT configuration or rule files (addons/java-tools, tools/testdata/sync-local.py)')
   else
     { no known rejection ('' names no file) }
-    CheckOutputs(V, ['*-ubl-30x.xml', '*-cii-30x.xml', '*-ubl-en16931.xml'], [''], 'XRechnung');
+    CheckOutputs(V, ['*-ubl-30x.xml', '*-cii-30x.xml'], [''], 'XRechnung');
+end;
+
+{ the EN 16931 configuration with its own Schematron source; nil if the
+  configuration or the source is missing }
+function NewEN16931Validator: TLandrixEInvoiceValidator;
+var
+  Dir, Sch: string;
+begin
+  Result := nil;
+  Dir := RepositoryRoot + 'addons' + PathDelim + 'java-tools' + PathDelim + 'validator-configuration-en16931' +
+    PathDelim;
+  Sch := Dir + 'resources' + PathDelim + 'en16931' + PathDelim + '1.3.17' + PathDelim + 'schematron' + PathDelim +
+    'EN16931-UBL-validation-preprocessed.sch';
+  if not FileExists(Dir + 'scenarios.xml') or not FileExists(Sch) then
+    Exit;
+  Result := TLandrixEInvoiceValidator.Create;
+  try
+    Result.LoadConfiguration(Dir + 'scenarios.xml');
+    Result.RuleFiles.Values['EN16931-UBL-validation.xslt'] := Sch;
+  except
+    Result.Free;
+    raise;
+  end;
+end;
+
+procedure TestEN16931Outputs;
+var
+  V: TLandrixEInvoiceValidator;
+begin
+  V := NewEN16931Validator;
+  if V = nil then
+    Skip('no EN 16931 1.3.17 configuration (addons/java-tools)')
+  else
+    { no known rejection ('' names no file) }
+    CheckOutputs(V, ['*-ubl-en16931.xml'], [''], 'EN 16931');
 end;
 
 const
@@ -1464,6 +1501,17 @@ begin
     DV.Options.AddConfiguration(U, eck_PeppolBIS);
     DV.ValidateFile(DataDir + 'doc-a-5.xml', R);
     CheckChoice(R, ecc_Precedence, eck_PeppolBIS, 2, string(U.Name), 'Peppol before XRechnung');
+    { EN 16931 after Peppol BIS and before XRechnung }
+    DV.Options.ClearConfigurations;
+    DV.Options.AddConfiguration(V, eck_XRechnung);
+    DV.Options.AddConfiguration(U, eck_EN16931);
+    DV.ValidateFile(DataDir + 'doc-a-5.xml', R);
+    CheckChoice(R, ecc_Precedence, eck_EN16931, 2, string(U.Name), 'EN 16931 before XRechnung');
+    DV.Options.ClearConfigurations;
+    DV.Options.AddConfiguration(V, eck_EN16931);
+    DV.Options.AddConfiguration(U, eck_PeppolBIS);
+    DV.ValidateFile(DataDir + 'doc-a-5.xml', R);
+    CheckChoice(R, ecc_Precedence, eck_PeppolBIS, 2, string(U.Name), 'Peppol before EN 16931');
     { b matches V twice; registered twice it is still no candidate }
     DV.Options.ClearConfigurations;
     DV.Options.AddConfiguration(V, eck_XRechnung);
@@ -2530,6 +2578,7 @@ end;
 procedure RegisterLast;
 begin
   RegisterTest('Validator.Outputs', TestOutputs);
+  RegisterTest('Validator.EN16931Outputs', TestEN16931Outputs);
   RegisterTest('Validator.PeppolOutputs', TestPeppolOutputs);
   RegisterTest('Validator.ZugferdOutputs', TestZugferdOutputs);
 end;

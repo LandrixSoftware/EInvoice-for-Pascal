@@ -64,12 +64,16 @@ const
   ConfigXRechnung = 'validator-configuration-xrechnung';
   ConfigPeppol = 'validator-configuration-bis';
   ConfigZUGFeRD = 'validator-configuration-zugferd';
+  ConfigEN16931 = 'validator-configuration-en16931';
+  { the Schematron source of the XSLT step of the EN 16931 configuration }
+  EN16931Rules = 'resources/en16931/1.3.17/schematron/EN16931-UBL-validation-preprocessed.sch';
 
 function HasConfigurations(const AFolder: string): Boolean;
 begin
   Result := FileExists(AFolder + ConfigXRechnung + PathDelim + 'scenarios.xml') or
     FileExists(AFolder + ConfigPeppol + PathDelim + 'scenarios.xml') or
-    FileExists(AFolder + ConfigZUGFeRD + PathDelim + 'scenarios.xml');
+    FileExists(AFolder + ConfigZUGFeRD + PathDelim + 'scenarios.xml') or
+    FileExists(AFolder + ConfigEN16931 + PathDelim + 'scenarios.xml');
 end;
 
 { The KoSIT folder: kosit next to the program, else addons/kosit in the
@@ -139,12 +143,13 @@ const
   scenarios match the document runs. }
 function Validate(const AFileName, AKosit: string; AResult: TLandrixEInvoiceDocumentValidation): TLandrixEInvoiceVerdict;
 var
-  XRechnung, Peppol, ZUGFeRD: TLandrixEInvoiceValidator;
+  XRechnung, Peppol, ZUGFeRD, EN16931: TLandrixEInvoiceValidator;
   Validator: TLandrixEInvoiceDocumentValidator;
 begin
   XRechnung := TLandrixEInvoiceValidator.Create;
   Peppol := TLandrixEInvoiceValidator.Create;
   ZUGFeRD := TLandrixEInvoiceValidator.Create;
+  EN16931 := TLandrixEInvoiceValidator.Create;
   Validator := TLandrixEInvoiceDocumentValidator.Create;
   try
     { register only what is installed: LoadConfiguration raises for a
@@ -169,6 +174,13 @@ begin
         MapZUGFeRD(ZUGFeRD, AKosit + ConfigZUGFeRD + PathDelim);
         Validator.Options.AddConfiguration(ZUGFeRD, eck_ZUGFeRD);
       end;
+      if FileExists(AKosit + ConfigEN16931 + PathDelim + 'scenarios.xml') then
+      begin
+        EN16931.LoadConfiguration(AKosit + ConfigEN16931 + PathDelim + 'scenarios.xml');
+        EN16931.RuleFiles.Values['EN16931-UBL-validation.xslt'] := AKosit + ConfigEN16931 + PathDelim +
+          StringReplace(EN16931Rules, '/', PathDelim, [rfReplaceAll]);
+        Validator.Options.AddConfiguration(EN16931, eck_EN16931);
+      end;
     end;
     { schemas and rules are loaded on first use: the first document takes a
       few seconds; keep the validators for the next ones in a real program }
@@ -177,6 +189,7 @@ begin
     { the validators belong to the caller: free them after the document
       validator they are registered with }
     Validator.Free;
+    EN16931.Free;
     ZUGFeRD.Free;
     Peppol.Free;
     XRechnung.Free;

@@ -417,12 +417,12 @@ const
      RuleSet: ers_CEN1317;
      CanRead: True;
      CanWrite: True),
-    { EN 16931 without a CIUS: the rules of the CEN schematron 1.3.16, as in
-      the scenarios "EN16931 (UBL Invoice/CreditNote)" of the KoSIT XRechnung
-      configuration; no default business process (BT-23).
-      DE: EN 16931 ohne CIUS: die Regeln des CEN-Schematrons 1.3.16 wie in
-      den Szenarien "EN16931 (UBL Invoice/CreditNote)" der KoSIT-XRechnung-
-      Konfiguration; kein Standard-Geschaeftsprozess (BT-23). }
+    { EN 16931 without a CIUS: the rules of the CEN schematron 1.3.17, as in
+      the configuration LandrixSoftware/validator-configuration-en16931; no
+      default business process (BT-23).
+      DE: EN 16931 ohne CIUS: die Regeln des CEN-Schematrons 1.3.17 wie in
+      der Konfiguration LandrixSoftware/validator-configuration-en16931;
+      kein Standard-Geschaeftsprozess (BT-23). }
     (Target: (Standard: est_EN16931; Syntax: esy_UBL; Profile: epr_None; Version: '2017.0');
      ExactVersion: '2017.0';
      CustomizationID: 'urn:cen.eu:en16931:2017';
@@ -433,7 +433,7 @@ const
      AttachmentFileName: '';
      ZUGFeRDVersion: '';
      CodeLists: '';
-     RuleSet: ers_CEN1316;
+     RuleSet: ers_CEN1317;
      CanRead: True;
      CanWrite: True)
   );

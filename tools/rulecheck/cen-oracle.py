@@ -4,11 +4,13 @@
 test/CreditNote-unit-UBL and test/cii) hold one fragment per test with the
 expected outcome of the rules in its scope ('success': the rule holds,
 'error' or 'warning': it fires). Every fragment is written to
-build/cen-oracle/<version>/docs/ and read and checked with RuleCheckProbe:
-the tests of validation-1.3.16 with -cen (the rules of 1.3.16; UBL with the
-target EN 16931, CII with XRechnung 3.0), those of validation-1.3.17
+build/cen-oracle/<run>/docs/ and read and checked with RuleCheckProbe:
+the tests of validation-1.3.16 with -cen (the rules of 1.3.16, the target
+XRechnung 3.0 in the fragment's syntax), those of validation-1.3.17 twice
+(UBL only, the CII tests are left out there: no CII target has these rules):
+run 1.3.17 with -en16931 (the target plain EN 16931) and run 1.3.17-peppol
 with -peppol (Peppol BIS Billing 3.1, whose EN 16931 rules are those of
-1.3.17; UBL only, the CII tests are left out there). For every expected rule
+1.3.17). For every expected rule
 the target checks (its standard and syntax in the check table, the VAT
 category rules) the verdict must agree: 'missed' means the test
 expects the rule to fire and the library does not, 'extra' the other way
@@ -19,16 +21,16 @@ compared; expected rules the target does not check are counted
 (ALWAYS_MET, as the header of LandrixEInvoiceCheck names them).
 
 Known differences are listed in tools/rulecheck/cen-exceptions.txt
-('version<TAB>file<TAB>missed RULE' or '... extra RULE', each with a reason
+('run<TAB>file<TAB>missed RULE' or '... extra RULE', each with a reason
 in the comment above; '*' in the file name stands for any text, 'all' as
-version for both); an unused line is an error.
+run for every run); an unused line is an error.
 
 Needs the test sets (landrix-einvoice-docs, folder CEN EN16931 validation,
 see INHALT.md there) and the probe:
   ./tools/build.ps1 fpc322-win64 -Program tools/rulecheck/RuleCheckProbe.dpr -NoRun
 
 Usage:
-  python tools/rulecheck/cen-oracle.py [--version 1.3.16|1.3.17|all]
+  python tools/rulecheck/cen-oracle.py [--version 1.3.16|1.3.17|1.3.17-peppol|all]
       [--tests <folder with validation-*>] [--probe <RuleCheckProbe>] [--unimplemented]
 Exit code 0 = no unexpected difference.
 """
@@ -46,11 +48,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 TESTS = os.path.join(os.path.dirname(REPO), "landrix-einvoice-docs", "CEN EN16931 validation")
 VERSIONS = {
-    # version: (folder, probe option, test folders, {syntax: standard of the probe's target}, rule set)
+    # run: (folder, probe option, test folders, {syntax: standard of the probe's target}, rule set)
     "1.3.16": ("validation-1.3.16-b6c9e06", "-cen", ["Invoice-unit-UBL", "CreditNote-unit-UBL", "cii"],
-               {"esy_UBL": "est_EN16931", "esy_CII": "est_XRechnung"}, "1316"),
-    "1.3.17": ("validation-1.3.17-6e35e0a", "-peppol", ["Invoice-unit-UBL", "CreditNote-unit-UBL"],
-               {"esy_UBL": "est_PeppolBIS", "esy_CII": "est_PeppolBIS"}, "1317"),
+               {"esy_UBL": "est_XRechnung", "esy_CII": "est_XRechnung"}, "1316"),
+    "1.3.17": ("validation-1.3.17-6e35e0a", "-en16931", ["Invoice-unit-UBL", "CreditNote-unit-UBL"],
+               {"esy_UBL": "est_EN16931", "esy_CII": "est_EN16931"}, "1317"),
+    "1.3.17-peppol": ("validation-1.3.17-6e35e0a", "-peppol", ["Invoice-unit-UBL", "CreditNote-unit-UBL"],
+                      {"esy_UBL": "est_PeppolBIS", "esy_CII": "est_PeppolBIS"}, "1317"),
 }
 # the rules the mappers always meet (no row; the header of LandrixEInvoiceCheck names them); not compared
 ALWAYS_MET = set(["BR-01", "BR-12", "BR-13", "BR-14", "BR-15", "BR-22", "BR-24", "BR-26", "BR-31", "BR-36", "BR-41",

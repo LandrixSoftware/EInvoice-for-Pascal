@@ -113,7 +113,7 @@ const
   ChoiceNames: array[TLandrixEInvoiceConfigurationChoice] of TLandrixXmlUtf8 = ('', 'fixed', 'onlyMatch',
     'precedence', 'noMatch');
   KindNames: array[TLandrixEInvoiceConfigurationKind] of TLandrixXmlUtf8 = ('other', 'xrechnung', 'zugferd',
-    'peppolBIS');
+    'peppolBIS', 'en16931');
   VatNames: array[TLandrixEInvoiceVatRelevance] of TLandrixXmlUtf8 = ('', 'format', 'potential', 'unrelated',
     'unknown');
   VatCountNames: array[TLandrixEInvoiceVatRelevance] of TLandrixXmlUtf8 = ('', 'vatFormat', 'vatPotential',

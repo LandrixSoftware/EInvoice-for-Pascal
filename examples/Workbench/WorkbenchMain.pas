@@ -438,7 +438,8 @@ begin
   Result := (AFolder <> '') and
     (FileExists(AFolder + 'validator-configuration-xrechnung' + PathDelim + 'scenarios.xml') or
      FileExists(AFolder + 'validator-configuration-bis' + PathDelim + 'scenarios.xml') or
-     FileExists(AFolder + 'validator-configuration-zugferd' + PathDelim + 'scenarios.xml'));
+     FileExists(AFolder + 'validator-configuration-zugferd' + PathDelim + 'scenarios.xml') or
+     FileExists(AFolder + 'validator-configuration-en16931' + PathDelim + 'scenarios.xml'));
 end;
 
 function Slashes(const S: string): string;
@@ -579,9 +580,9 @@ begin
   cbTerms.Caption := T('Business terms', 'Business Terms (BT)');
   tsCheck.Caption := T('Check', 'Pr#ufung');
   tsInvoice.Caption := T('Invoice', 'Rechnung');
-  lbKositConfig.Caption := T('KoSIT folder (validator-configuration-xrechnung, -bis, -zugferd, rules and ' +
-    'xrechnung-visualization; filled by addons/kosit/install-kosit.ps1)',
-    'KoSIT-Ordner (validator-configuration-xrechnung, -bis, -zugferd, rules und xrechnung-visualization; ' +
+  lbKositConfig.Caption := T('KoSIT folder (validator-configuration-xrechnung, -bis, -zugferd, -en16931, rules ' +
+    'and xrechnung-visualization; filled by addons/kosit/install-kosit.ps1)',
+    'KoSIT-Ordner (validator-configuration-xrechnung, -bis, -zugferd, -en16931, rules und xrechnung-visualization; ' +
     'gef#ullt von addons/kosit/install-kosit.ps1)');
   btKositLoad.Caption := T('Load', 'Laden');
   odOpen.Filter := T('Invoices (*.xml;*.pdf)|*.xml;*.pdf|All files (*.*)|*.*',
@@ -1313,7 +1314,7 @@ end;
 
 { Loads the KoSIT configurations found below the configuration folder and
   registers them for the choice per document (precedence ZUGFeRD, Peppol
-  BIS, XRechnung). }
+  BIS, EN 16931, XRechnung). }
 procedure TWorkbenchForm.LoadKosit;
 var
   Root: string;
@@ -1332,6 +1333,8 @@ begin
   if LoadConfiguration(Root + 'validator-configuration-bis', eck_PeppolBIS) then
     Inc(Count);
   if LoadConfiguration(Root + 'validator-configuration-zugferd', eck_ZUGFeRD) then
+    Inc(Count);
+  if LoadConfiguration(Root + 'validator-configuration-en16931', eck_EN16931) then
     Inc(Count);
   mmKosit.Lines.Add(IntToStr(Count) + T(' configuration(s) loaded. The first check with a configuration ' +
     'loads its XML schemas and rules and takes a few seconds.',
@@ -1396,6 +1399,10 @@ begin
         FindClose(SR);
       end;
     end;
+    { the EN 16931 configuration ships the Schematron source of its XSLT step }
+    Xslt := Folder + Slashes('resources/en16931/1.3.17/schematron/EN16931-UBL-validation-preprocessed.sch');
+    if FileExists(Xslt) then
+      V.RuleFiles.Values['EN16931-UBL-validation.xslt'] := Xslt;
     { every rule file a scenario needs must exist, else its check raises }
     for I := 0 to V.ScenarioCount - 1 do
       for J := 0 to V.Scenarios[I].SchematronCount - 1 do

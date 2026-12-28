@@ -12,15 +12,23 @@ Supported invoice standards are documented per release.
 ### Added
 
 - Target plain EN 16931 without a CIUS: `est_EN16931`, `TLandrixEInvoiceTargets.EN16931('2017.0')` (UBL only,
-  `cbc:CustomizationID` `urn:cen.eu:en16931:2017`, rule set CEN 1.3.16, no default `cbc:ProfileID`). Such UBL
+  `cbc:CustomizationID` `urn:cen.eu:en16931:2017`, rule set CEN 1.3.17, no default `cbc:ProfileID`). Such UBL
   documents are now detected, read, checked and written; before, they had no specification and were only read
   with an unknown identifier. The check applies the EN 16931 rules, the code list rules (BR-CL-21 and BR-CL-23 as
   errors) and the UBL rules UBL-SR-29, -47, -54, -55 and UBL-DT-06, -07; no XRechnung, Peppol or Factur-X rules.
-  Sub lines are written flat, as for Peppol. The validator expects the XRechnung configuration for it (its
-  EN 16931 scenarios). The validation report names the standard `en16931` (an open enumeration, report version
-  2.3 unchanged). The sweep writes the 16 UBL examples of CEN as `*-ubl-en16931.xml`, which `tools/validate.ps1`
-  and `Validator.Outputs` check with the XRechnung configuration; `tools/rulecheck/cen-oracle.py` checks the UBL
-  tests of 1.3.16 against the new target. The Workbench offers the target EN 16931 (UBL).
+  Sub lines are written flat, as for Peppol. The validation report names the standard `en16931` (an open
+  enumeration, report version 2.3 unchanged). The sweep writes the 16 UBL examples of CEN as `*-ubl-en16931.xml`.
+  The Workbench offers the target EN 16931 (UBL).
+- Validation configuration for plain EN 16931 in UBL: `LandrixSoftware/validator-configuration-en16931` (CEN 1.3.17,
+  the official CEN XSLT for the KoSIT validator and its Schematron source for the native check; UBL 2.1 Invoice and
+  CreditNote with `urn:cen.eu:en16931:2017`), module `en16931` of `addons/kosit/install-kosit.ps1`. New
+  configuration kind `eck_EN16931` (report token `en16931`); the precedence is ZUGFeRD, Peppol BIS, EN 16931,
+  XRechnung, so a plain EN 16931 document goes to this configuration and no longer to the EN 16931 scenarios of
+  the XRechnung configuration (CEN 1.3.16); without it registered, the XRechnung configuration still checks it,
+  with a warning. `tools/validate.ps1`, the test `Validator.EN16931Outputs`, `examples/ValidateInvoice` and the
+  Workbench use it; `tools/kosit/kosit-oracle.py --corpus en16931` compares the KoSIT validator with the native
+  check on the CEN examples, mutants and the sweep outputs (also the report input and report), and
+  `--corpus auto` includes the fourth configuration.
 - Validation page with the invoice (preview API): `TLandrixEInvoiceValidationHtmlWriter.ShowInvoice` (default off;
   off, the page is byte for byte as before) adds the invoice after the findings, as `TLandrixEInvoiceRenderHtmlWriter`
   shows it, in the language of the page, with `ShowBusinessTerms` for the business terms. The writer reads the
@@ -31,9 +39,10 @@ Supported invoice standards are documented per release.
   `invoice.html` and `invoice.md` to the page; the Workbench shows the invoice on its validation page.
 - Oracle for the EN 16931 rules against the unit tests of CEN/TC 434 (`validation-1.3.16` and
   `validation-1.3.17`): `tools/rulecheck/cen-oracle.py` checks the test fragments with `RuleCheckProbe` (new option
-  `-cen`: EN 16931 with the rules of 1.3.16, target XRechnung 3.0; the UBL tests of 1.3.17 through the Peppol BIS 3.1
-  target) and compares the verdict of every rule a test names that the target checks: 1,028 of 1,140 and 1,019 of
-  1,131 fragments, 175 rules each. The known differences, each with its reason, are in
+  `-cen`: EN 16931 with the rules of 1.3.16, target XRechnung 3.0; option `-en16931`: the UBL tests of 1.3.17
+  through the target plain EN 16931, and a second run through the Peppol BIS 3.1 target) and compares the verdict
+  of every rule a test names that the target checks: 1,028 of 1,140 fragments (1.3.16) and 1,019 of 1,131 (1.3.17,
+  in each of its two runs), 175 rules each. The known differences, each with its reason, are in
   `tools/rulecheck/cen-exceptions.txt` (empty elements the model holds as absent, values the reader does not take
   over, defaults the writers add).
 - Rule check UBL-DT-06 and UBL-DT-07 (XRechnung and Peppol, UBL): an attached document the UBL writer writes

@@ -1,6 +1,6 @@
-# Known differences of tools/rulecheck/cen-oracle.py: version<TAB>file<TAB>missed RULE or extra RULE.
+# Known differences of tools/rulecheck/cen-oracle.py: run<TAB>file<TAB>missed RULE or extra RULE.
 # Every line needs a reason in the comment above it; '*' in the file name stands for any text,
-# 'all' as version for both; an unused line fails the run. The checks judge the invoice as the
+# 'all' as run for every run; an unused line fails the run. The checks judge the invoice as the
 # mappers would write it.
 
 # The test expects an empty element or group to count as present (the schematron tests only its
@@ -33,11 +33,13 @@ all	*-BR-03-01.xml	extra BR-03
 # invoice is written back as a credit note with BT-3.
 all	CreditNote-unit-UBL-BR-04-02.xml	missed BR-04
 
-# An electronic address without scheme: for XRechnung the writers add the scheme EM, so the
-# written address has one. The Peppol target forbids that default; there the rules fire as the
-# tests expect.
+# An electronic address without scheme: for XRechnung and plain EN 16931 the writers add the
+# scheme EM, so the written address has one. The Peppol target forbids that default; there the
+# rules fire as the tests expect.
 1.3.16	*-BR-62-02.xml	missed BR-62
 1.3.16	*-BR-63-02.xml	missed BR-63
+1.3.17	*-BR-62-02.xml	missed BR-62
+1.3.17	*-BR-63-02.xml	missed BR-63
 
 # A card account in payment means without a card payment code (48, 54, 55): the reader does not
 # take it over (reported as not mapped), so there is no card number to check.

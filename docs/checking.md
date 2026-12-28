@@ -32,8 +32,9 @@ Errors := TLandrixEInvoice.Check(Invoice, Target, [], Diagnostics);
   (XRechnung). Each violation is an entry of kind
   `edk_RuleViolation` with its rule identifier in `RuleID`.
 - The identifiers and tests follow the rule set of the target (`Spec.RuleSet`), as its official
-  configuration reports them: XRechnung and plain EN 16931 (`est_EN16931`, the EN 16931 scenarios
-  of the KoSIT XRechnung configuration) use CEN 1.3.16 (IGIC and IPSI: BR-AF-..., BR-AG-...), Peppol BIS 3.1.0 CEN 1.3.17 (BR-IG-..., BR-IP-...; its BR-CO-09 list lacks the
+  configuration reports them: XRechnung uses CEN 1.3.16 (IGIC and IPSI: BR-AF-..., BR-AG-...), Peppol BIS
+  3.1.0 and plain EN 16931 (`est_EN16931`, the configuration LandrixSoftware/validator-configuration-en16931)
+  CEN 1.3.17 (BR-IG-..., BR-IP-...; its BR-CO-09 list lacks the
   prefix EL of Greece, so an EL VAT identifier violates it there), Factur-X 1.10 its own rule set (BR-IG-..., BR-IP-..., BR-FXEXT-IG-01,
   BR-FXEXT-IP-01; BR-CO-25 a warning from BASIC WL on; BR-50 and BR-61 also without any account).
   `CheckRule` with an identifier of another rule set returns True (does not apply).
@@ -94,11 +95,11 @@ writer always meets, so `peppol-oracle.py --written` compares those with a row o
 the KoSIT validator.
 
 The code list rules BR-CL-01 to BR-CL-26 use the lists of the validators. Those of XRechnung 3.0.2
-and plain EN 16931 (CEN 1.3.16) are slightly older than the code lists of the library: the currency STD is accepted
+(CEN 1.3.16) are slightly older than the code lists of the library: the currency STD is accepted
 and STN is not, CII accepts the country AN and not SS, the EAS codes 0219 and 0220 are accepted
 and 9960 is not, the newest ICD codes (0249 to 0251) and the Spanish VAT exemption reason codes
 (VATEX-ES-...) are not, and in UBL the 18 newest note subject codes are not. Those of Peppol BIS
-3.1.0 (CEN 1.3.17) are the lists of the library. Both accept the VAT category B. Codes are compared case sensitively after removing blanks around them, the VAT
+3.1.0 and plain EN 16931 (CEN 1.3.17) are the lists of the library. Both accept the VAT category B. Codes are compared case sensitively after removing blanks around them, the VAT
 exemption reason code (BR-CL-22) after upper-casing it and the MIME code (BR-CL-24) exactly as
 written. XRechnung reports BR-CL-21 and BR-CL-23 as warnings, and when the invoice is written
 with the XRechnung extension it reports BR-DEX-04, 05, 06, 01, 07 and 08 instead of BR-CL-10, 11, 21, 24,

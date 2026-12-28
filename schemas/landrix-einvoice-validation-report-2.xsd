@@ -415,6 +415,9 @@
       <xs:enumeration value="xrechnung"/>
       <xs:enumeration value="zugferd"/>
       <xs:enumeration value="peppolBIS"/>
+      <!-- the configuration for plain EN 16931 (UBL); the enumeration is open,
+           so version 2.3 readers accept it -->
+      <xs:enumeration value="en16931"/>
     </xs:restriction>
   </xs:simpleType>
 

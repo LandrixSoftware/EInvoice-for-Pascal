@@ -9,7 +9,7 @@
   copied or unpacked into their folder. The folders are git-ignored.
 
   Installed by default: the KoSIT validator, its configurations for
-  XRechnung, Peppol BIS Billing and ZUGFeRD / Factur-X, the Java runtime
+  XRechnung, Peppol BIS Billing, ZUGFeRD / Factur-X and plain EN 16931, the Java runtime
   (Temurin 21) of the current platform under jre/<os>-<arch>, and qpdf for
   the PDF oracle (tools/pdfcheck/pdf-oracle.py; Windows only, elsewhere
   an installed qpdf is used), commonmark.js for the Markdown oracle

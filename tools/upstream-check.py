@@ -294,6 +294,8 @@ SOURCES = [
     ("peppol", "OpenPEPPOL/peppol-bis-invoice-3", pin_peppol, None, None),
     ("zugferd-config", "LandrixSoftware/validator-configuration-zugferd",
      pin_config("zugferd", "validator-configuration-zugferd"), None, None),
+    ("en16931-config", "LandrixSoftware/validator-configuration-en16931",
+     pin_config("en16931", "validator-configuration-en16931"), None, None),
     ("mustang", "ZUGFeRD/mustangproject", pin_tool("mustang"), None, None),
     # veraPDF publishes stable versions (even minor number) as tags only.
     ("verapdf", "veraPDF/veraPDF-apps", pin_verapdf,

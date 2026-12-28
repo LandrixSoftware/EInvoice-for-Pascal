@@ -27,8 +27,8 @@ each made to pass or fail one rule); most of them are rejected, so they test
 the rejecting side. They are copied to build/kosit-oracle/generated/ (some
 names are too long for MAX_PATH below the docs folder; the reports go to
 build/kosit-oracle/rep-gen/, the longest path has about 250 characters).
---corpus outputs runs the XRechnung and plain EN 16931 files this library wrote
-in a test run with the XRechnung configuration (*-ubl-30x.xml, *-cii-30x.xml, *-ubl-en16931.xml of build/<toolchain>/cross, cases and sweep;
+--corpus outputs runs the XRechnung files this library wrote in a test run
+with the XRechnung configuration (*-ubl-30x.xml, *-cii-30x.xml of build/<toolchain>/cross, cases and sweep;
 --toolchain, default fpc322-linux), copied to build/kosit-oracle/outputs/
 with the folder as prefix.
 --corpus peppol runs a Peppol BIS 3.1.0 configuration instead (KoSIT's
@@ -60,17 +60,27 @@ its Schema folder imports the XSLT of one profile, and the .sch next to that
 XSLT's folder is mapped to it and compiled. The configuration writes
 locations in the readable form /rsm:CrossIndustryInvoice/ram:x[1]; the
 oracle writes them as SchXslt does.
+--corpus en16931 runs the configuration for plain EN 16931 in UBL (CEN
+1.3.17) of addons/java-tools (validator-configuration-en16931, published as
+LandrixSoftware/validator-configuration-en16931): the CEN examples with the
+plain identifier urn:cen.eu:en16931:2017 (corpus cen of sync-local.py,
+copied to build/kosit-oracle/en16931-examples/), the plain EN 16931 files
+of a test run (*-ubl-en16931.xml) and mutants of ubl-tc434-example1.xml
+(build/kosit-oracle/en16931-mutants/: no scenario, not well-formed, an XML
+schema error, a fatal Schematron message, a seller VAT identifier with the
+prefix EL). KoSIT runs the CEN XSLT of the configuration, the probe the
+preprocessed Schematron source next to it.
 --corpus all runs every corpus; --update then needs all of them to be clean.
 
 --corpus auto checks the choice among several configurations
 (TLandrixEInvoiceDocumentValidator with registered configurations): the
-documents of the corpora suite, peppol and zugferd (without the unit test
-fragments and the outputs; copied with a prefix to build/kosit-oracle/auto/)
-run through each of the three configurations, in KoSIT and in the probe with
+documents of the corpora suite, peppol, zugferd and en16931 (without the unit
+test fragments and the outputs; copied with a prefix to build/kosit-oracle/auto/)
+run through each of the four configurations, in KoSIT and in the probe with
 -matches; a configuration is a candidate where KoSIT chose a scenario and
 where the probe counts exactly one match, and these must agree. The script
 then lists the documents with several candidates and the configuration the
-precedence picks (ZUGFeRD, Peppol BIS, XRechnung). It is not part of all.
+precedence picks (ZUGFeRD, Peppol BIS, EN 16931, XRechnung). It is not part of all.
 
 --report-input also compares the KoSIT report input of every document
 (in:createReportInput, which the KoSIT validator writes with
@@ -121,7 +131,8 @@ probe:
   ./tools/build.ps1 fpc322-win64 -Program tools/kosit/ValidatorProbe.dpr -NoRun
 
 Usage:
-  python tools/kosit/kosit-oracle.py [--corpus suite|generated|outputs|peppol|zugferd|all] [--toolchain <tc>]
+  python tools/kosit/kosit-oracle.py [--corpus suite|generated|outputs|peppol|zugferd|en16931|all|auto]
+      [--toolchain <tc>]
       [--probe <exe>] [--java <java>] [--keep] [--update] [--report-input] [--report]
 The KoSIT reports are kept in build/kosit-oracle/ (--keep reuses them).
 --update rewrites tests/data/kosit-expected.txt, the reference of the test
@@ -150,6 +161,12 @@ CONFIG = os.path.join(TOOLS, "validator-configuration-xrechnung")
 # KoSIT publishes no BIS configuration for Peppol BIS 3.1.0: tools/kosit/make-bis-config.py builds one
 CONFIG_BIS = os.path.join(REPO, "build", "kosit-bis-3.1.0")
 CONFIG_ZF = os.path.join(TOOLS, "validator-configuration-zugferd")
+# plain EN 16931 (UBL, CEN 1.3.17): the configuration of LandrixSoftware/validator-configuration-en16931
+CONFIG_EN = os.path.join(TOOLS, "validator-configuration-en16931")
+EN_SCH = os.path.join(CONFIG_EN, "resources", "en16931", "1.3.17", "schematron",
+                      "EN16931-UBL-validation-preprocessed.sch")
+CEN_EXAMPLES = os.path.join(REPO, "tests", "data", "local", "sweep", "cen")
+EN_CUSTOMIZATION = b"<cbc:CustomizationID>urn:cen.eu:en16931:2017</cbc:CustomizationID>"
 LOCAL = os.path.join(REPO, "tests", "data", "local", "kosit")
 INSTANCES = os.path.join(LOCAL, "instances")
 RULES = os.path.join(LOCAL, "rules", "rules")
@@ -225,6 +242,21 @@ NAME_STEP = re.compile(r"/(?:([A-Za-z_][\w.-]*):)?([A-Za-z_][\w.-]*)(\[\d+\])?")
 
 # the start tag of the root element after the XML declaration
 ROOT_TAG = re.compile(rb"<[A-Za-z][^>]*>")
+
+# the same for the EN 16931 configuration, from CEN_EXAMPLES
+EN_MUTANTS = [
+    ("m-noscenario-en.xml", "ubl-tc434-example1.xml",
+     [(EN_CUSTOMIZATION, b"<cbc:CustomizationID>urn:example:no-scenario</cbc:CustomizationID>")]),
+    ("m-notwellformed-en.xml", "ubl-tc434-example1.xml", [(b"</Invoice>", b"</Invoic>")]),
+    ("m-xsd-en.xml", "ubl-tc434-example1.xml",
+     [(b"<cbc:IssueDate>", b"<cbc:Unknown>x</cbc:Unknown><cbc:IssueDate>")]),
+    ("m-fatal-en.xml", "ubl-tc434-example1.xml",
+     [(b"<cbc:DocumentCurrencyCode>EUR</cbc:DocumentCurrencyCode>",
+       b"<cbc:DocumentCurrencyCode>XXX</cbc:DocumentCurrencyCode>")]),
+    # a seller VAT identifier with the prefix EL (Greece), which the rules of 1.3.17 treat differently from 1.3.16
+    ("m-el-en.xml", "ubl-tc434-example1.xml",
+     [(b"<cbc:CompanyID>NL8200.98.395.B.01</cbc:CompanyID>", b"<cbc:CompanyID>EL123456789</cbc:CompanyID>")]),
+]
 
 # the same for the Peppol configuration, from PEPPOL_EXAMPLES
 PEPPOL_MUTANTS = [
@@ -518,6 +550,8 @@ def zugferd_maps():
 
 
 def probe_args(config):
+    if config == CONFIG_EN:
+        return ["EN16931-UBL-validation.xslt=" + EN_SCH]
     return zugferd_maps() if config == CONFIG_ZF else []
 
 
@@ -582,14 +616,16 @@ def load_exceptions():
 
 
 # the configurations of --corpus auto in the order of precedence
-AUTO_CONFIGS = [("zugferd", CONFIG_ZF), ("peppol", CONFIG_BIS), ("xrechnung", CONFIG)]
+AUTO_CONFIGS = [("zugferd", CONFIG_ZF), ("peppol", CONFIG_BIS), ("en16931", CONFIG_EN), ("xrechnung", CONFIG)]
 
 
 def check_auto(args):
     """--corpus auto: the candidates of KoSIT and of the probe agree."""
     if not os.path.isfile(os.path.join(CONFIG_BIS, "scenarios.xml")):
         sys.exit("missing %s: run tools/kosit/make-bis-config.py" % CONFIG_BIS)
-    for path in (PEPPOL_EXAMPLES, ZF_EXAMPLES):
+    if not os.path.isfile(EN_SCH):
+        sys.exit("missing %s: run addons/java-tools/install-tools.ps1" % EN_SCH)
+    for path in (PEPPOL_EXAMPLES, ZF_EXAMPLES, CEN_EXAMPLES):
         if not os.path.isdir(path):
             sys.exit("missing examples: run tools/testdata/sync-local.py")
     docs = os.path.join(OUT, "auto")
@@ -597,7 +633,7 @@ def check_auto(args):
         if os.path.isdir(docs):
             shutil.rmtree(docs)
         os.makedirs(docs)
-        sources = [("suite", INSTANCES), ("peppol", PEPPOL_EXAMPLES), ("zugferd", ZF_EXAMPLES)]
+        sources = [("suite", INSTANCES), ("peppol", PEPPOL_EXAMPLES), ("zugferd", ZF_EXAMPLES), ("cen", CEN_EXAMPLES)]
         mutants = os.path.join(OUT, "mutants")
         make_mutants(mutants)
         sources.append(("suite-m", mutants))
@@ -607,6 +643,9 @@ def check_auto(args):
         mutants = os.path.join(OUT, "zugferd-mutants")
         make_mutants(mutants, ZF_MUTANTS, ZF_EXAMPLES)
         sources.append(("zugferd-m", mutants))
+        mutants = os.path.join(OUT, "en16931-mutants")
+        make_mutants(mutants, EN_MUTANTS, CEN_EXAMPLES)
+        sources.append(("en16931-m", mutants))
         sources += [(os.path.basename(d), d) for d in CII_EXAMPLES if os.path.isdir(d)]
         # the reports are found by file name: white space runs become "_" (as for --corpus zugferd)
         for prefix, folder in sources:
@@ -680,14 +719,15 @@ def main():
     ap.add_argument("--java")
     ap.add_argument("--keep", action="store_true", help="reuse the KoSIT reports in build/kosit-oracle")
     ap.add_argument("--update", action="store_true", help="rewrite tests/data/kosit-expected.txt")
-    ap.add_argument("--corpus", choices=("suite", "generated", "outputs", "peppol", "zugferd", "all", "auto"),
+    ap.add_argument("--corpus", choices=("suite", "generated", "outputs", "peppol", "zugferd", "en16931", "all",
+                                         "auto"),
                     default="suite")
     ap.add_argument("--report-input", action="store_true",
                     help="also compare the KoSIT report input of every document")
     ap.add_argument("--report", action="store_true",
                     help="also compare the KoSIT report and its HTML page")
     ap.add_argument("--toolchain", default="fpc322-linux",
-                    help="whose outputs the corpora outputs, peppol and zugferd take")
+                    help="whose outputs the corpora outputs, peppol, zugferd and en16931 take")
     args = ap.parse_args()
     if not os.path.isfile(os.path.join(INSTANCES, "MANIFEST.txt")) or not os.path.isdir(RULES):
         sys.exit("missing tests/data/local/kosit: run tools/testdata/sync-local.py")
@@ -756,9 +796,9 @@ def main():
         return copy
 
     if args.corpus in ("outputs", "all"):
-        copy = copy_outputs("outputs", "rep-out", ("*-ubl-30x.xml", "*-cii-30x.xml", "*-ubl-en16931.xml"))
+        copy = copy_outputs("outputs", "rep-out", ("*-ubl-30x.xml", "*-cii-30x.xml"))
         if not glob.glob(os.path.join(copy, "*.xml")):
-            sys.exit("no XRechnung or EN 16931 output in build/%s (run ./tools/build.ps1 first)" % args.toolchain)
+            sys.exit("no XRechnung output in build/%s (run ./tools/build.ps1 first)" % args.toolchain)
         runs.append(("rep-out", CONFIG, [copy]))
     if args.corpus in ("peppol", "all"):
         if not os.path.isfile(PEPPOL_RULES) or not os.path.isdir(PEPPOL_EXAMPLES):
@@ -801,6 +841,24 @@ def main():
             shutil.copyfile(f, os.path.join(examples, re.sub(r"\s+", "_", os.path.basename(f)[:-4].strip()) + ".xml"))
         runs.append(("rep-zugferd", CONFIG_ZF, [examples, mutants, copy, copy_extra("zugferd-extra", False)] +
                      [d for d in CII_EXAMPLES if os.path.isdir(d)]))
+    if args.corpus in ("en16931", "all"):
+        if not os.path.isdir(CEN_EXAMPLES):
+            sys.exit("missing CEN examples: run tools/testdata/sync-local.py")
+        if not os.path.isfile(EN_SCH):
+            sys.exit("missing %s: run addons/java-tools/install-tools.ps1" % EN_SCH)
+        mutants = os.path.join(OUT, "en16931-mutants")
+        make_mutants(mutants, EN_MUTANTS, CEN_EXAMPLES)
+        examples = os.path.join(OUT, "en16931-examples")
+        if os.path.isdir(examples):
+            shutil.rmtree(examples)
+        os.makedirs(examples)
+        for f in sorted(glob.glob(os.path.join(CEN_EXAMPLES, "*.xml"))):
+            if EN_CUSTOMIZATION in open(f, "rb").read():
+                shutil.copyfile(f, os.path.join(examples, os.path.basename(f)))
+        copy = copy_outputs("en16931-out", "rep-en16931", ("*-ubl-en16931.xml",))
+        if not glob.glob(os.path.join(copy, "*.xml")):
+            sys.exit("no EN 16931 output in build/%s (run ./tools/build.ps1 first)" % args.toolchain)
+        runs.append(("rep-en16931", CONFIG_EN, [examples, mutants, copy]))
     pairs = []
     ours = {}
     for sub, config, folders in runs:

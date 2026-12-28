@@ -92,7 +92,8 @@ const
     'verdict v-incomplete');
   ChoiceTokens: array[TLandrixEInvoiceConfigurationChoice] of string = ('', 'fixed', 'onlyMatch', 'precedence',
     'noMatch');
-  KindTokens: array[TLandrixEInvoiceConfigurationKind] of string = ('other', 'xrechnung', 'zugferd', 'peppolBIS');
+  KindTokens: array[TLandrixEInvoiceConfigurationKind] of string = ('other', 'xrechnung', 'zugferd', 'peppolBIS',
+    'en16931');
   StatusClassTokens: array[TLandrixEInvoicePartStatus] of string = ('s-notrun', 's-passed', 's-failed',
     's-incomplete');
   SeverityClassTokens: array[TLandrixEInvoiceDiagnosticSeverity] of string = ('sev-info', 'sev-warning',

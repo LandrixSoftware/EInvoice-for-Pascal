@@ -2,21 +2,20 @@
 <#
 .SYNOPSIS
   Validates invoice XML files with the KoSIT validator (XRechnung, Peppol BIS
-  Billing, ZUGFeRD / Factur-X).
+  Billing, ZUGFeRD / Factur-X, plain EN 16931).
 
 .DESCRIPTION
   The configuration follows the file name, as the scenario outputs name
   their files:
     *-ubl-30x.xml, *-cii-30x.xml                XRechnung 3.0.2
-    *-ubl-en16931.xml                           EN 16931 (scenarios of the
-                                                XRechnung configuration)
+    *-ubl-en16931.xml                           EN 16931 1.3.17 (UBL)
     *-ubl-peppol.xml                            Peppol BIS Billing 3.0
     *-ciiEN16931-25.xml, *-ciiextended-25.xml   ZUGFeRD 2.6 / Factur-X 1.10
     *-ciiminimum-25.xml, *-ciibasicwl-25.xml,
     *-ciibasic-25.xml                           the same, reduced profiles
   Other files fail the run. A file passes when the assessment in its report
-  accepts it (rep:assessment/rep:accept: the acceptMatch of the XRechnung
-  and ZUGFeRD scenarios; the BIS configuration has no acceptMatch, there its
+  accepts it (rep:assessment/rep:accept: the acceptMatch of the XRechnung,
+  EN 16931 and ZUGFeRD scenarios; the BIS configuration has no acceptMatch, there its
   report stylesheet rejects only error-level messages); warnings are listed.
   The level shown is the effective one: the report keeps the level of the
   Schematron, the configuration's customLevel for the matched scenario
@@ -53,7 +52,8 @@ $Root = Split-Path -Parent $PSScriptRoot
 $Tools = Join-Path $Root 'addons/java-tools'
 
 $Configurations = @(
-  @{ Name = 'XRechnung 3.0.2'; Dir = 'validator-configuration-xrechnung'; Patterns = @('*-ubl-30x.xml', '*-cii-30x.xml', '*-ubl-en16931.xml') },
+  @{ Name = 'XRechnung 3.0.2'; Dir = 'validator-configuration-xrechnung'; Patterns = @('*-ubl-30x.xml', '*-cii-30x.xml') },
+  @{ Name = 'EN 16931 1.3.17'; Dir = 'validator-configuration-en16931'; Patterns = @('*-ubl-en16931.xml') },
   @{ Name = 'Peppol BIS Billing 3.0'; Dir = 'validator-configuration-bis'; Patterns = @('*-ubl-peppol.xml') },
   @{ Name = 'ZUGFeRD 2.6'; Dir = 'validator-configuration-zugferd'; Patterns = @('*-ciiEN16931-25.xml', '*-ciiextended-25.xml',
     '*-ciiminimum-25.xml', '*-ciibasicwl-25.xml', '*-ciibasic-25.xml') }

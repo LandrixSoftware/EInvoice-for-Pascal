@@ -34,7 +34,7 @@ Repositorys geprüft). Das gilt, bis KoSIT eine neuere Konfiguration veröffentl
 ## Die KoSIT-Dateien besorgen
 
 ```powershell
-./addons/kosit/install-kosit.ps1                          # XRechnung, Peppol BIS, ZUGFeRD, Visualisierung
+./addons/kosit/install-kosit.ps1                          # XRechnung, Peppol BIS, ZUGFeRD, EN 16931, Visualisierung
 ./addons/kosit/install-kosit.ps1 -Modules xrechnung       # nur, was gebraucht wird
 ./addons/kosit/install-kosit.ps1 -Target C:\MyApp\kosit   # direkt in die eigene Anwendung
 ```
@@ -48,6 +48,7 @@ beim Herausgeber, prüft ihre SHA-256 (festgeschrieben in
 | `validator-configuration-xrechnung/` | KoSIT-Konfiguration XRechnung 3.0.2, Stand 2026-08-31 | `xrechnung` |
 | `validator-configuration-bis/` | KoSIT-Konfiguration Peppol BIS Billing 3.0.21 | `bis` |
 | `validator-configuration-zugferd/` | Konfiguration ZUGFeRD 2.6 / Factur-X 1.10, Stand 2027-01-04, mit ihren Schematron-Quellen | `zugferd` |
+| `validator-configuration-en16931/` | Konfiguration für reine EN 16931 in UBL (CEN 1.3.17, LandrixSoftware, 2026-12-28), mit ihrer Schematron-Quelle | `en16931` |
 | `rules/en16931-ubl.xml`, `en16931-cii.xml`, `xrechnung-ubl.xml`, `xrechnung-cii.xml` | die Schematron von EN 16931 und XRechnung, von LandrixXML übersetzt (aus dem Submodul kopiert oder vom LandrixXML-Release geladen) | `xrechnung` |
 | `rules/CEN-EN16931-UBL.sch`, `PEPPOL-EN16931-UBL.sch` | die Schematron von Peppol BIS Billing 3.1.0 (OpenPEPPOL, Dezember 2026; EN-16931-Regeln 1.3.17 und die Peppol-Regeln), von der Bibliothek beim Laden übersetzt | `bis` |
 | `rules/NOTICE.md` | Herkunft und Lizenzen der vier LandrixXML-Regeldateien (der Hinweis des LandrixXML-Ordners, aus dem sie kommen; seine übrigen Abschnitte gelten hier nicht) | `xrechnung` |
@@ -56,10 +57,10 @@ beim Herausgeber, prüft ihre SHA-256 (festgeschrieben in
 Warum Regeldateien: Die KoSIT-Konfigurationen enthalten die Schematron als XSLT, das die
 Validierung nicht ausführt (die XSLT-Maschine dient nur dem KoSIT-Prüfbericht und der
 Visualisierung). Jeder XSLT-Schritt einer Konfiguration wird einer Regeldatei mit
-denselben Regeln zugeordnet (siehe unten); die ZUGFeRD-Konfiguration bringt die
-Schematron-Quellen selbst mit, die Bibliothek übersetzt sie beim Laden.
+denselben Regeln zugeordnet (siehe unten); die ZUGFeRD- und die EN-16931-Konfiguration bringen
+die Schematron-Quellen selbst mit, die Bibliothek übersetzt sie beim Laden.
 
-Ohne PowerShell: die vier Archive und die beiden Peppol-Dateien von den URLs in `kosit.json` laden, jedes
+Ohne PowerShell: die fünf Archive und die beiden Peppol-Dateien von den URLs in `kosit.json` laden, jedes
 Archiv in seinen Ordner entpacken und die vier Regeldateien und `NOTICE.md` aus
 `external/landrix-xml/tests/data/schematron/` (Regeldateien unter `rules/`) nach `rules/` kopieren.
 
@@ -99,7 +100,7 @@ end;
 
 var
   Kosit: string;
-  XRechnung, Peppol, ZUGFeRD: TLandrixEInvoiceValidator;
+  XRechnung, Peppol, ZUGFeRD, EN16931: TLandrixEInvoiceValidator;
   Validator: TLandrixEInvoiceDocumentValidator;
   Res: TLandrixEInvoiceDocumentValidation;
   I: Integer;
@@ -108,6 +109,7 @@ begin
   XRechnung := TLandrixEInvoiceValidator.Create;
   Peppol := TLandrixEInvoiceValidator.Create;
   ZUGFeRD := TLandrixEInvoiceValidator.Create;
+  EN16931 := TLandrixEInvoiceValidator.Create;
   Validator := TLandrixEInvoiceDocumentValidator.Create;
   Res := TLandrixEInvoiceDocumentValidation.Create;
   try
@@ -117,11 +119,15 @@ begin
     MapRules(Peppol, Kosit + 'rules/');
     ZUGFeRD.LoadConfiguration(Kosit + 'validator-configuration-zugferd/scenarios.xml');
     MapZUGFeRD(ZUGFeRD, Kosit + 'validator-configuration-zugferd/');
+    EN16931.LoadConfiguration(Kosit + 'validator-configuration-en16931/scenarios.xml');
+    EN16931.RuleFiles.Values['EN16931-UBL-validation.xslt'] := Kosit +
+      'validator-configuration-en16931/resources/en16931/1.3.17/schematron/EN16931-UBL-validation-preprocessed.sch';
 
     { es läuft die Konfiguration, deren Szenarien zum Dokument passen }
     Validator.Options.AddConfiguration(XRechnung, eck_XRechnung);
     Validator.Options.AddConfiguration(Peppol, eck_PeppolBIS);
     Validator.Options.AddConfiguration(ZUGFeRD, eck_ZUGFeRD);
+    Validator.Options.AddConfiguration(EN16931, eck_EN16931);
 
     case Validator.ValidateFile('rechnung.xml', Res) of   { XML oder ZUGFeRD-/Factur-X-PDF }
       ev_Accepted: WriteLn('angenommen (', string(Res.ScenarioName), ')');
@@ -134,6 +140,7 @@ begin
   finally
     Res.Free;
     Validator.Free;
+    EN16931.Free;
     ZUGFeRD.Free;
     Peppol.Free;
     XRechnung.Free;
@@ -173,8 +180,11 @@ end.
   registriert sind.
 - Wahl: Eine Konfiguration ist Kandidat, wenn genau eines ihrer Szenarien zum Dokument passt (bei
   zwei oder mehr fällt sie heraus); unter mehreren Kandidaten hat ZUGFeRD Vorrang vor Peppol BIS,
-  Peppol BIS vor XRechnung (ein Factur-X-EN-16931-CII-Dokument passt zu ZUGFeRD und zu XRechnung).
-  Reine EN 16931 in UBL (`est_EN16931`) prüfen die EN-16931-Szenarien der XRechnung-Konfiguration.
+  Peppol BIS vor EN 16931, EN 16931 vor XRechnung (ein Factur-X-EN-16931-CII-Dokument passt zu
+  ZUGFeRD und zu XRechnung). Reine EN 16931 in UBL (`est_EN16931`) passt zur EN-16931-Konfiguration
+  mit den CEN-Regeln 1.3.17 und zu den EN-16931-Szenarien der XRechnung-Konfiguration mit 1.3.16. Ohne
+  EN-16931-Konfiguration prüft die XRechnung-Konfiguration, mit einer Warnung, dass keine EN-16931-Konfiguration
+  registriert ist.
   Ein Dokument, das keine registrierte Konfiguration nimmt, wird abgelehnt, wie der
   KoSIT-Validator ein Dokument ohne Szenario ablehnt (`Res.ConfigurationChoice = ecc_NoMatch`).
   `Options.Configuration := XRechnung` erzwingt eine Konfiguration. `Res.ConfigurationChoice` und
@@ -462,7 +472,8 @@ Lizenzen, die mit einer Anwendung ausgeliefert werden:
   nicht abdeckt: KoSIT-Konfigurationen und XRechnung-Schematron (Apache-2.0, KoSIT), die
   Validierungsartefakte der EN 16931 und die daraus übersetzten Regeldateien (EUPL-1.2, CEN/TC 434;
   siehe `rules/NOTICE.md`), die KoSIT-XRechnung-Visualisierung (Apache-2.0, KoSIT), die ZUGFeRD-Konfiguration (Apache-2.0; ihre Schemas und Schematron
-  unter den Bedingungen von FeRD und FNFE-MPE), die Peppol-Schematron (OpenPEPPOL; die Datei
+  unter den Bedingungen von FeRD und FNFE-MPE), die EN-16931-Konfiguration (Apache-2.0; die CEN-Artefakte darin
+  EUPL-1.2), die Peppol-Schematron (OpenPEPPOL; die Datei
   trägt nur einen Vermerk des CEN, keine Lizenz: vor dem Weitergeben die Bedingungen von OpenPEPPOL
   prüfen), die
   UBL-Schemas (OASIS) und die CII-Schemas (UN/CEFACT).

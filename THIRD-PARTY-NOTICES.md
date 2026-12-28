@@ -133,7 +133,9 @@ release v2026-08-31) and verifies them against the SHA-256 checksums in
 The native KoSIT check reads configuration and rule files that `addons/kosit/install-kosit.ps1`
 downloads (or copies from the LandrixXML submodule): the KoSIT validator configurations for
 XRechnung and Peppol BIS Billing (Apache License 2.0), the ZUGFeRD / Factur-X configuration
-(Apache License 2.0; schemas and Schematron under the terms of FeRD and FNFE-MPE), the EN 16931 and
+(Apache License 2.0; schemas and Schematron under the terms of FeRD and FNFE-MPE), the configuration for plain
+EN 16931 (https://github.com/LandrixSoftware/validator-configuration-en16931, Apache License 2.0; the CEN
+validation artefacts in it EUPL-1.2), the EN 16931 and
 XRechnung rule files compiled by LandrixXML (EUPL-1.2 and Apache License 2.0; see their
 `NOTICE.md`), the Peppol Schematron of OpenPEPPOL and the KoSIT XRechnung visualization
 (https://github.com/itplr-kosit/xrechnung-visualization, Apache License 2.0), whose stylesheets

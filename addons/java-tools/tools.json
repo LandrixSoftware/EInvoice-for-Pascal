@@ -54,6 +54,14 @@
       "unpack": true
     },
     {
+      "name": "validator-configuration-en16931",
+      "url": "https://github.com/LandrixSoftware/validator-configuration-en16931/releases/download/validation-configuration-en16931-1.3.17-2026-12-28/validation-configuration-en16931-1.3.17-2026-12-28.zip",
+      "file": "validation-configuration-en16931-1.3.17-2026-12-28.zip",
+      "sha256": "48e43d9a7d3089136b76f99331f8d781a5be6500ab7bddffb8104d5ae557da02",
+      "dir": "validator-configuration-en16931",
+      "unpack": true
+    },
+    {
       "name": "xrechnung-visualization",
       "url": "https://github.com/itplr-kosit/xrechnung-visualization/releases/download/v2026-12-03/xrechnung-3.0.2-visualization-2026-12-03.zip",
       "file": "xrechnung-3.0.2-visualization-2026-12-03.zip",

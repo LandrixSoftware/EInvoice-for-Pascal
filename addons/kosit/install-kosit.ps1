@@ -17,13 +17,17 @@
                Peppol BIS Billing 3.1.0 (OpenPEPPOL, December 2026)
     zugferd    ZUGFeRD 2.6 / Factur-X 1.10 configuration (2027-01-04);
                it ships its own Schematron sources
+    en16931    configuration for plain EN 16931 in UBL (CEN 1.3.17,
+               LandrixSoftware, 2026-12-28); it ships its own Schematron
+               source
     visualization
                KoSIT XRechnung visualization (2026-12-03) for
                LandrixEInvoiceKositVisualization; its xsl/ folder is used
 
-  Without -Modules all four are installed. The target folder then holds
+  Without -Modules all five are installed. The target folder then holds
   validator-configuration-xrechnung/, validator-configuration-bis/,
-  validator-configuration-zugferd/, xrechnung-visualization/ and rules/;
+  validator-configuration-zugferd/, validator-configuration-en16931/,
+  xrechnung-visualization/ and rules/;
   ship that folder with an application that runs the check or shows the
   visualization (see docs/validation.md). The LandrixXML
   rule files are copied from the submodule external/landrix-xml when it is
@@ -42,7 +46,7 @@
   ./addons/kosit/install-kosit.ps1 -Target C:\MyApp\kosit
 #>
 param(
-  [string[]]$Modules = @('xrechnung', 'bis', 'zugferd', 'visualization'),
+  [string[]]$Modules = @('xrechnung', 'bis', 'zugferd', 'en16931', 'visualization'),
   # folder to install into (default: this script's folder)
   [string]$Target = $PSScriptRoot,
   [switch]$Force
@@ -57,7 +61,7 @@ $Here = $PSScriptRoot
 $Repo = Split-Path -Parent (Split-Path -Parent $Here)
 $Manifest = Get-Content -Raw -LiteralPath (Join-Path $Here 'kosit.json') | ConvertFrom-Json
 $Modules = @(($Modules -join ',').Split(',') | ForEach-Object { $_.Trim().ToLower() } | Where-Object { $_ -ne '' })
-$Known = @('xrechnung', 'bis', 'zugferd', 'visualization')
+$Known = @('xrechnung', 'bis', 'zugferd', 'en16931', 'visualization')
 if ($Modules.Count -eq 0) { throw "No module given ($($Known -join ', '))" }
 foreach ($m in $Modules) {
   if ($Known -notcontains $m) { throw "Unknown module '$m' ($($Known -join ', '))" }
