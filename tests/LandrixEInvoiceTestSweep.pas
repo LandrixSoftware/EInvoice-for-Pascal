@@ -20,8 +20,11 @@
   Per file: read and map (model A), detect the specification from the root
   and BT-24, write in that specification to <program folder>/sweep/ (file
   names follow the patterns of tools/validate.ps1; the source goes under
-  the same name to <program folder>/sweep-source/, so that both are
-  validated alike), read the output and map
+  the same name to <program folder>/sweep-source/, so that tools/validate.ps1
+  checks both alike (build.ps1 -Validate checks sweep/, its XR comparison
+  reads both); a source with a check error or marked 'invalid' and its
+  output go to sweep-source-invalid/ and sweep-invalid/ instead), read the
+  output and map
   it again (model B), compare every field of A and B. Every finding is one
   line 'stage text'; findings of a complete specification (everything up to
   EN 16931, XRechnung without extension, Peppol) fail unless
@@ -64,7 +67,8 @@ uses
   LandrixEInvoiceTestInvoiceCompare;
 
 const
-  Corpora: array[0..3] of string = ('kosit-xr302', 'zugferd26', 'zugferd252', 'peppol');
+  Corpora: array[0..6] of string = ('kosit-xr302', 'zugferd26', 'zugferd252', 'peppol', 'peppol-national',
+    'peppol-snippets', 'cen');
 
 type
   TSweepException = class(TObject)
@@ -89,6 +93,20 @@ end;
 function SourceDir: string;
 begin
   Result := ExtractFilePath(ParamStr(0)) + 'sweep-source' + PathDelim;
+end;
+
+{ Sources the check reports an error for, or that
+  tests/data/sweep-exceptions.txt marks 'invalid' (the official configuration
+  rejects them for a reason the check does not see), and their outputs: kept
+  apart from sweep/ and sweep-source/, which tools/validate.ps1 checks. }
+function InvalidOutDir: string;
+begin
+  Result := ExtractFilePath(ParamStr(0)) + 'sweep-invalid' + PathDelim;
+end;
+
+function InvalidSourceDir: string;
+begin
+  Result := ExtractFilePath(ParamStr(0)) + 'sweep-source-invalid' + PathDelim;
 end;
 
 { XRechnung sources written in the other syntax, named '<source without
@@ -309,6 +327,27 @@ begin
   end;
 end;
 
+{ True if AName matches APattern, in which '*' stands for any text. }
+function WildMatch(const APattern, AName: string): Boolean;
+var
+  P: Integer;
+begin
+  P := Pos('*', APattern);
+  if P = 0 then
+    Result := APattern = AName
+  else if Copy(AName, 1, P - 1) <> Copy(APattern, 1, P - 1) then
+    Result := False
+  else
+  begin
+    Result := False;
+    while not Result and (P <= Length(AName) + 1) do
+    begin
+      Result := WildMatch(Copy(APattern, Pos('*', APattern) + 1, MaxInt), Copy(AName, P, MaxInt));
+      Inc(P);
+    end;
+  end;
+end;
+
 { Removes the findings of AFileName that an exception covers. }
 procedure ApplyExceptions(const AFileName: string; AFindings: TStrings; AExceptions: TObjectList);
 var
@@ -319,13 +358,31 @@ begin
     for J := 0 to Integer(AExceptions.Count) - 1 do
     begin
       E := TSweepException(AExceptions[J]);
-      if (E.FileName = AFileName) and (Copy(AFindings[I], 1, Length(E.Prefix)) = E.Prefix) then
+      if WildMatch(E.FileName, AFileName) and (Copy(AFindings[I], 1, Length(E.Prefix)) = E.Prefix) then
       begin
         E.Used := True;
         AFindings.Delete(I);
         Break;
       end;
     end;
+end;
+
+{ True if an exception 'invalid' names AFileName (and marks it used). }
+function MarkedInvalid(const AFileName: string; AExceptions: TObjectList): Boolean;
+var
+  J: Integer;
+  E: TSweepException;
+begin
+  Result := False;
+  for J := 0 to Integer(AExceptions.Count) - 1 do
+  begin
+    E := TSweepException(AExceptions[J]);
+    if (E.Prefix = 'invalid') and WildMatch(E.FileName, AFileName) then
+    begin
+      E.Used := True;
+      Result := True;
+    end;
+  end;
 end;
 
 procedure SweepFile(const ACorpus, AName: string; AExceptions: TObjectList; var AFiles, AFailed, ALost: Integer);
@@ -338,7 +395,7 @@ var
   Spec, Again, CrossSpec: TLandrixEInvoiceSpec;
   Other: TLandrixEInvoiceSyntax;
   K: TLandrixEInvoiceListIndex;
-  Ext, Complete: Boolean;
+  Ext, Complete, Invalid: Boolean;
   CustomizationID: TLandrixEInvoiceString;
   I: Integer;
 begin
@@ -358,7 +415,6 @@ begin
         Findings.Add('detect ' + string(CustomizationID))
       else
       begin
-        SaveFile(SourceDir + ACorpus + '_' + ChangeFileExt(AName, '') + Suffix(Spec), Xml);
         Complete := not Ext and not ((Spec.Target.Standard = est_FacturX) and (Spec.Target.Profile = epr_Extended));
         AddFindings(D, 'read', Findings, not Complete);
         if not Complete then
@@ -366,13 +422,24 @@ begin
         { the official examples are valid: no rule may report an error }
         D.Clear;
         LandrixEInvoiceCheckInvoice(A, Spec, D);
+        Invalid := MarkedInvalid(Key, AExceptions);
         for K := 0 to D.Count - 1 do
           if D[K].Severity = eds_Error then
+          begin
             Findings.Add('check ' + string(D[K].RuleID));
+            Invalid := True;
+          end;
+        if Invalid then
+          SaveFile(InvalidSourceDir + ACorpus + '_' + ChangeFileExt(AName, '') + Suffix(Spec), Xml)
+        else
+          SaveFile(SourceDir + ACorpus + '_' + ChangeFileExt(AName, '') + Suffix(Spec), Xml);
         D.Clear;
         Written := WriteModel(A, Spec, D);
         AddFindings(D, 'write', Findings, False);
-        SaveFile(OutDir + ACorpus + '_' + ChangeFileExt(AName, '') + Suffix(Spec), Written);
+        if Invalid then
+          SaveFile(InvalidOutDir + ACorpus + '_' + ChangeFileExt(AName, '') + Suffix(Spec), Written)
+        else
+          SaveFile(OutDir + ACorpus + '_' + ChangeFileExt(AName, '') + Suffix(Spec), Written);
         D.Clear;
         CustomizationID := ReadModel(Written, RootLocalName(Written), B, D);
         AddFindings(D, 'reread', Findings, False);
@@ -435,7 +502,8 @@ begin
     Skip('no local sweep corpora (tools/testdata/sync-local.py) in ' + LocalSweepDir);
     Exit;
   end;
-  Check(ForceDirectories(OutDir) and ForceDirectories(SourceDir) and ForceDirectories(CrossDir),
+  Check(ForceDirectories(OutDir) and ForceDirectories(SourceDir) and ForceDirectories(CrossDir) and
+    ForceDirectories(InvalidOutDir) and ForceDirectories(InvalidSourceDir),
     'sweep output folders');
   Exceptions := TObjectList.Create;
   Manifest := TStringList.Create;

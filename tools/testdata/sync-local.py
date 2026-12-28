@@ -16,6 +16,11 @@ Corpora:
   zugferd26     ZUGFeRD 2.6 / Factur-X 1.10 examples of every profile
   zugferd252    ZUGFeRD 2.5.2 / Factur-X 1.09.2 examples (still read: invoices of the old release arrive)
   peppol        Peppol BIS Billing 3.1.0 examples (December 2026), invoices only
+  peppol-national  the national examples of the same release (GR, NO)
+  peppol-snippets  the snippets of the same release (complete documents, each
+                showing one part of the syntax)
+  cen           CEN/TC 434 validation-1.3.17 (EUPL 1.2): the UBL and CII
+                examples and the test files (test/testfiles)
   kosit-suite   KoSIT XRechnung 3.0.2 testsuite 2026-08-31, the release that
                 matches validator configuration 2026-08-31 in
                 addons/java-tools/tools.json (tests/data/local/kosit/instances)
@@ -73,6 +78,22 @@ SOURCES = {
         "root": "Peppol BIS Billing 3.1.0/peppol-bis-invoice-3-35f81dfd97a0/rules/examples",
         "flatten": False,
         "exclude": ["sales-order-example.xml"],
+    },
+    "peppol-national": {
+        "root": "Peppol BIS Billing 3.1.0/peppol-bis-invoice-3-35f81dfd97a0/rules/national-examples",
+        "flatten": False,
+        "exclude": [],
+    },
+    "peppol-snippets": {
+        "root": "Peppol BIS Billing 3.1.0/peppol-bis-invoice-3-35f81dfd97a0/rules/snippets",
+        "flatten": False,
+        "exclude": [],
+    },
+    "cen": {
+        "root": "CEN EN16931 validation/validation-1.3.17-6e35e0a",
+        "include": ["ubl/examples/*.xml", "cii/examples/*.xml", "test/testfiles/*.xml"],
+        "flatten": False,
+        "exclude": [],
     },
     "kosit-suite": {
         "root": "XRechnung 3.0.2/xrechnung-3.0.2-testsuite-2026-08-31/instances",
@@ -133,7 +154,8 @@ def collect(docs, spec):
         for name in files:
             rel = os.path.relpath(os.path.join(dirpath, name), root).replace(os.sep, "/")
             if "include" in spec:
-                if not any(fnmatch.fnmatch(rel, x) for x in spec["include"]):
+                # case-insensitive everywhere (two CEN UBL examples end in .XML)
+                if not any(fnmatch.fnmatchcase(rel.lower(), x.lower()) for x in spec["include"]):
                     continue
             elif not name.lower().endswith(".xml"):
                 continue
@@ -143,6 +165,9 @@ def collect(docs, spec):
                 target = ascii_name(rel)
             else:
                 target = ascii_name(rel.replace("/", "_") if spec["flatten"] else name)
+                # the test runner lists *.xml, which is case-sensitive on Linux
+                if target.lower().endswith(".xml"):
+                    target = target[:-4] + ".xml"
             if target in out:
                 sys.exit("duplicate target name %s" % target)
             out[target] = os.path.join(dirpath, name)

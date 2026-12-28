@@ -41,3 +41,63 @@ zugferd26/X06_01_Fallschutz-Set_SubInvoiceLine_Bsp5.xml	totals refused
 # (EXTENDED counts the DETAIL lines, UBL the top level); not supported, refused.
 zugferd252/X18_01_SubInvoiceLines_Kaffee_Bundle_Set_Bsp4___.xml	totals refused
 zugferd26/X18_01_SubInvoiceLines_Kaffee_Bundle_Set_Bsp4___.xml	totals refused
+
+# CEN examples: the net price's base quantity (BT-149) equals the price (BT-146), so the unit price
+# is 1 and the helper's quantity x price / base quantity is not the line amount the source writes.
+cen/CII_business_example_01.xml	BT-131 line 1:
+cen/CII_business_example_01.xml	BT-131 line 2:
+cen/CII_business_example_01.xml	BT-131 line 3:
+cen/CII_business_example_01.xml	BT-131 line 4:
+cen/CII_business_example_01.xml	BT-131 line 5:
+cen/CII_example2.xml	BT-131 line 1:
+cen/CII_example2.xml	BT-131 line 2:
+cen/CII_example2.xml	BT-131 line 3:
+cen/CII_example2.xml	BT-131 line 4:
+cen/CII_example2.xml	BT-131 line 5:
+cen/CII_example8.xml	BT-131 line 1:
+cen/CII_example8.xml	BT-131 line 2:
+cen/CII_example8.xml	BT-131 line 3:
+cen/CII_example8.xml	BT-131 line 4:
+cen/CII_example8.xml	BT-131 line 5:
+cen/CII_example8.xml	BT-131 line 6:
+cen/CII_example8.xml	BT-131 line 7:
+cen/CII_example8.xml	BT-131 line 8:
+cen/CII_example8.xml	BT-131 line 9:
+cen/CII_example8.xml	BT-131 line 10:
+cen/CII_example9.xml	BT-131 line 1:
+
+# CEN examples whose line amount is no product of quantity and net price (quantity 2 at 1273 is
+# 1273, 2 at 800 is 400 or 800, 1 at 1.50 is 177.41); EN 16931 does not require BT-131 = BT-129 x BT-146.
+cen/guide-example2.xml	BT-131 line 1:
+cen/ubl-tc434-example2.xml	BT-131 line 1:
+cen/ubl-tc434-test-1.xml	BT-131 line 1:
+cen/guide-example3.xml	BT-131 line 1:
+cen/guide-example3.xml	BT-131 line 2:
+cen/ubl-tc434-example3.xml	BT-131 line 1:
+cen/ubl-tc434-example3.xml	BT-131 line 2:
+cen/CII_business_example_Z.xml	BT-131 line 16:
+
+# Line 20 of the CEN example 1 family: quantity 6 at 18.33 with the line amount -109.98 (the sign of
+# a return without a negative quantity).
+cen/CII_example1.xml	BT-131 line 20:
+cen/guide-example1.xml	BT-131 line 20:
+cen/ubl-tc434-example1.xml	BT-131 line 20:
+cen/ubl-tc434-example10.xml	BT-131 line 20:
+
+# The price is rounded: 486 x 4.9715 = 2416.149, the source writes 2416.16.
+cen/BIS_Billing_30-Rantefaktura_Enkel.xml	BT-131 line 1:
+
+# Forint amounts rounded to whole units (64 x 36109 / 100 + 330 = 23439.76, the source writes
+# 23440); the helper rounds to two decimals, and the totals follow.
+cen/huf_example_cii.xml	BT-131 line 1:
+cen/huf_example_cii.xml	BT-131 line 2:
+cen/huf_example_cii.xml	BT-131 line 3:
+cen/huf_example_cii.xml	BT-110:
+cen/huf_example_cii.xml	BT-112:
+cen/huf_example_cii.xml	BT-115:
+cen/huf_example_cii.xml	BG-23 S 27 BT-117:
+
+# The line charges (ChargeIndicator true) are subtracted from the line amount, as if they were
+# allowances (99548.42 - 15894.27 = 83654.15).
+cen/XRechnung-O.xml	BT-131 line 1:
+cen/XRechnung-O.xml	BT-131 line 2:

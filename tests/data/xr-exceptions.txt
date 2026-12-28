@@ -56,6 +56,18 @@ zugferd252_XRECHNUNG_Einfach-cii-30x.xml	lost BG-4[1]/BG-6[1]/BT-41 =
 zugferd252_XRECHNUNG_Elektron-cii-30x.xml	lost BG-4[1]/BG-6[1]/BT-41 =
 zugferd252_XRECHNUNG_Reisekostenabrechnung-cii-30x.xml	lost BG-4[1]/BG-6[1]/BT-41 =
 
+# Gross and net price with different base quantities: the model holds one base quantity
+# (BT-149), the output carries the net price's; Factur-X 1.10 forbids different ones (BR-FX-01).
+cen_CII_business_example_01-ciiEN16931-25.xml	lost BG-25[1]/BG-29[1]/BT-149 =
+cen_CII_business_example_01-ciiEN16931-25.xml	lost BG-25[3]/BG-29[1]/BT-149 =
+cen_CII_business_example_01-ciiEN16931-25.xml	added BG-25[1]/BG-29[1]/BT-149 =
+cen_CII_business_example_01-ciiEN16931-25.xml	added BG-25[3]/BG-29[1]/BT-149 =
+cen_CII_example2-ciiEN16931-25.xml	lost BG-25[1]/BG-29[1]/BT-149 =
+cen_CII_example2-ciiEN16931-25.xml	lost BG-25[3]/BG-29[1]/BT-149 =
+cen_CII_example2-ciiEN16931-25.xml	added BG-25[1]/BG-29[1]/BT-149 =
+cen_CII_example2-ciiEN16931-25.xml	added BG-25[3]/BG-29[1]/BT-149 =
+cen_CII_example5-ciiEN16931-25.xml	lost BG-25[1]/BG-29[1]/BT-149 =
+cen_CII_example5-ciiEN16931-25.xml	added BG-25[1]/BG-29[1]/BT-149 =
 # --- across syntaxes (sweep-cross: XRechnung written in the other syntax) ---
 # XRechnung CII has no sub lines (BG-DEX-01) and no third party payments (BG-DEX-09); without them
 # nothing is left that needs the extension, so the identifier (BT-24) differs. The sub lines are

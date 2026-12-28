@@ -41,7 +41,9 @@ build/kosit-oracle/peppol-unit/), the Peppol files of a test run
 (*-peppol.xml of build/<toolchain>/cross, cases and sweep) and mutants of
 base-example.xml (build/kosit-oracle/peppol-mutants/: no scenario, not
 well-formed, an XML schema error, a fatal and a warning-only Schematron
-message). Its scenarios have no acceptMatch; KoSIT then accepts a
+message), and the UBL files with the Peppol BIS customization of the sweep
+corpora peppol-national, peppol-snippets and cen (copied to
+build/kosit-oracle/peppol-extra/ as <corpus>_<file>). Its scenarios have no acceptMatch; KoSIT then accepts a
 schema-valid document without any failed assert (the report's valid
 attribute), not by the report's assessment, so that is the verdict there.
 --corpus zugferd runs the ZUGFeRD 2.6 / Factur-X 1.10 configuration of
@@ -50,7 +52,9 @@ addons/java-tools (validator-configuration-zugferd): the ZUGFeRD examples
 and cii-invalid, the ZUGFeRD files of a test run (*-cii*-25.xml of
 build/<toolchain>/cross, cases and sweep) and mutants of E05_01_Einfach.xml
 (build/kosit-oracle/zugferd-mutants/: no scenario, not well-formed, an XML
-schema error, a fatal Schematron message, the generic EN16931 scenario).
+schema error, a fatal Schematron message, the generic EN16931 scenario), and
+the CII files of the sweep corpora peppol-national, peppol-snippets and cen
+(build/kosit-oracle/zugferd-extra/).
 The configuration ships its own Schematron sources: each Factur-X-*.xslt of
 its Schema folder imports the XSLT of one profile, and the .sch next to that
 XSLT's folder is mapped to it and compiled. The configuration writes
@@ -152,6 +156,11 @@ RULES = os.path.join(LOCAL, "rules", "rules")
 PEPPOL_RULES = os.path.join(LOCAL, "peppol", "PEPPOL-EN16931-UBL.sch")
 PEPPOL_EXAMPLES = os.path.join(REPO, "tests", "data", "local", "sweep", "peppol")
 ZF_EXAMPLES = os.path.join(REPO, "tests", "data", "local", "sweep", "zugferd26")
+# further sweep corpora of sync-local.py: their UBL files with the Peppol BIS
+# customization go to the Peppol run, the CII files to the ZUGFeRD run
+EXTRA_CORPORA = [os.path.join(REPO, "tests", "data", "local", "sweep", c)
+                 for c in ("peppol-national", "peppol-snippets", "cen")]
+PEPPOL_CUSTOMIZATION = b"urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0"
 CII_EXAMPLES = [os.path.join(REPO, "tests", "data", "local", d) for d in ("cii", "cii-invalid")]
 EXCEPTIONS = os.path.join(HERE, "kosit-exceptions.txt")
 EXPECTED = os.path.join(REPO, "tests", "data", "kosit-expected.txt")
@@ -730,6 +739,22 @@ def main():
         fresh.add(sub)
         return copy
 
+    def copy_extra(name, peppol):
+        """the files of EXTRA_CORPORA for the Peppol run (UBL with the Peppol
+        customization) or the ZUGFeRD run (CII), named <corpus>_<file>"""
+        copy = os.path.join(OUT, name)
+        if os.path.isdir(copy):
+            shutil.rmtree(copy)
+        os.makedirs(copy)
+        for corpus in EXTRA_CORPORA:
+            for f in sorted(glob.glob(os.path.join(corpus, "*.xml"))):
+                data = open(f, "rb").read()
+                cii = b"CrossIndustryInvoice" in data[:2000]
+                if (peppol and not cii and PEPPOL_CUSTOMIZATION in data) or (not peppol and cii):
+                    target = os.path.basename(corpus) + "_" + re.sub(r"\s+", "_", os.path.basename(f))
+                    shutil.copyfile(f, os.path.join(copy, target))
+        return copy
+
     if args.corpus in ("outputs", "all"):
         copy = copy_outputs("outputs", "rep-out", ("*-ubl-30x.xml", "*-cii-30x.xml"))
         if not glob.glob(os.path.join(copy, "*.xml")):
@@ -759,7 +784,8 @@ def main():
                     data = data[:start.end()] + tag + data[start.end():]
                     open(os.path.join(unit, "id-" + os.path.basename(f)), "wb").write(data)
         copy = copy_outputs("peppol-out", "rep-peppol", ("*-peppol.xml",))
-        runs.append(("rep-peppol", CONFIG_BIS, [PEPPOL_EXAMPLES, mutants, unit, copy]))
+        runs.append(("rep-peppol", CONFIG_BIS, [PEPPOL_EXAMPLES, mutants, unit, copy,
+                                                copy_extra("peppol-extra", True)]))
     if args.corpus in ("zugferd", "all"):
         if not os.path.isdir(ZF_EXAMPLES):
             sys.exit("missing ZUGFeRD examples: run tools/testdata/sync-local.py")
@@ -773,7 +799,7 @@ def main():
         os.makedirs(examples)
         for f in sorted(glob.glob(os.path.join(ZF_EXAMPLES, "*.xml"))):
             shutil.copyfile(f, os.path.join(examples, re.sub(r"\s+", "_", os.path.basename(f)[:-4].strip()) + ".xml"))
-        runs.append(("rep-zugferd", CONFIG_ZF, [examples, mutants, copy] +
+        runs.append(("rep-zugferd", CONFIG_ZF, [examples, mutants, copy, copy_extra("zugferd-extra", False)] +
                      [d for d in CII_EXAMPLES if os.path.isdir(d)]))
     pairs = []
     ours = {}

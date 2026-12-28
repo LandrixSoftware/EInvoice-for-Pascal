@@ -1,4 +1,72 @@
 {
+ "cen": {
+  "files": {
+   "BIS3_Invoice_negativ.xml": "8563b0537944baa16b85980e6bf95cb95c22df71cde946952d22c2a90e7315a7",
+   "BIS3_Invoice_positive.xml": "97f41a92907521c354945658707ca1cd4209b31489399051e75797ab59c4851b",
+   "BIS_Billing_30-DataIT.xml": "3b4947185d13cd03b2daaa742cc000a05c6fb8d6296d0b9cf6599436124b9725",
+   "BIS_Billing_30-Elhandel.xml": "db61deb8bbf70bbf71d06bbbac6690c2927f48c3871310e9a970dcdad4dc4eb6",
+   "BIS_Billing_30-Elnat.xml": "1e8bc45ac461148d24911aa7add77598fadf75227108ae6d8395041bf1a63754",
+   "BIS_Billing_30-Factoring.xml": "55f68ea35c4b3ba66b21498f51ceab2abc3c1740ac75ba84755db25646270dfb",
+   "BIS_Billing_30-Forskott_(ej moms).xml": "73c75eec81ec5d9a6a399bc97cbdf92e39cd0deb0e464438ad8673b82014e749",
+   "BIS_Billing_30-Forskott_slutreglering.xml": "3c7d6df30c9ec21b35d997563ba3a4ba554db7ef21649c50240d80759e6d892f",
+   "BIS_Billing_30-Hyrbil.xml": "0bd72a2dd36f95a6884c9e7846c0a29ea08ae57ea47a1f2e59beb47b3d5eeb70",
+   "BIS_Billing_30-Inkopskort.xml": "b879f57fdb770c2a4680f44ef5d348ba5828d57b240c42441906b09c6181cf29",
+   "BIS_Billing_30-InomstatligFakturering.xml": "51e7575b751185227474f15207d223d1b0198533d44d4ea7c158ecb7db6db352",
+   "BIS_Billing_30-Kreditering_(urspr_faktura).xml": "2c35e4fd7910bd69a9a55434f41272d092e2b9abcac36ebcdfb4a74bf105c528",
+   "BIS_Billing_30-Kreditering_med_kreditnota.xml": "1bb7636a2b1f750f56258417f144614799b2d91e1520d8201d9cb4b03181adff",
+   "BIS_Billing_30-Kreditering_med_negativ_faktura.xml": "f5638c78fb6df33c2548d62da0150e87c8fa7457580101e2a173b516bf6119d0",
+   "BIS_Billing_30-OmvandSkattskyldighet.xml": "9596eb22d10cd31b2ea2115a458406edca2f227136ce50c20904b0eca42e57e5",
+   "BIS_Billing_30-Rabatter_och_avgifter.xml": "15f37946e33bd0557aa85895a871d82f59eba21106cba7d028cc384bcd3ee792",
+   "BIS_Billing_30-Rantefaktura_Enkel.xml": "9760d76d9b2aa3b186b9fce07cd55cb5ffd8776ad438d7dee7fe5a9835c83c65",
+   "BIS_Billing_30-Rantefaktura_Saml.xml": "de5db4bf791b37ed3573cb50ba91bbb67c1bda3b64a5bc9e122fda7b78c5623b",
+   "BIS_Billing_30-Resor_Bokning.xml": "34bef590255eb28a6d4d1f3729942b8991bf029d2b446e923ea891b1b1962c38",
+   "BIS_Billing_30-Resor_Taxi.xml": "d15ecc554e13e1821bca0d2371daa96fb09603ac25b9b401972b37a9f73ee6a7",
+   "BIS_Billing_30-Telefoni.xml": "1a4422b7dbf37fbb47bd08268bfd7090aaa94abe9f9293008820f91f7e000301",
+   "BIS_Billing_30-Tjanster_Bevakning.xml": "4acc8759bba9d0b103e756feaa69aed9e8dffd357bba70bd0e75d02125714888",
+   "BIS_Billing_30-Tjanster_Kopiering.xml": "77cde2658483e8ce71f66c521a261706cf57b7c81f8e797bf194965736684974",
+   "BIS_Billing_30-Valutor i faktura.xml": "3336b819b280b93cbebcd8e9ab230a0545e86b5495ddd77443542dd793ddb82c",
+   "CII-BR-CO-10-RoundingIssue.xml": "04711e7a649e3f28bf4e54cff901fd8cab5e6fdc91141c60a0553b9f0784a998",
+   "CII_business_example_01.xml": "2ce8286333f4c2019166c505642963e1222f54c18558ae4210fd41fd5d526b2f",
+   "CII_business_example_02.xml": "53a636ac10592aa6fdc280190a366955380a64883519a4d58926b96802eb7163",
+   "CII_business_example_Z.xml": "68222346e14dfff673ae32b349f4efef054bd8e55f10370d0fcba1ec55262d56",
+   "CII_example1.xml": "0c12e3ca9aab58299e6271b89d061274694c62159510ca2d848f13d287ee4f99",
+   "CII_example2.xml": "2ce8286333f4c2019166c505642963e1222f54c18558ae4210fd41fd5d526b2f",
+   "CII_example3.xml": "5c2e9de624dc72fcc7249cb82924fd443aa140b04b30da2a8549775d39caa377",
+   "CII_example4.xml": "deb7101f27855d21f9b7678cc1ab713c5fa34f7471a68ff78601d77517dc872b",
+   "CII_example5.xml": "473b2f9bd47b807804db7f8729eecbdd4b404c6232aca31262897bd5371d802b",
+   "CII_example6.xml": "23ef86c42478edd7f8cb57da6637a6588f3c80546e2ba64149b21172c502eea8",
+   "CII_example7.xml": "0f3ccc7dd0f96e871099f6bab84d6c80cb39e7cd87512d09a76b670338a9fd7f",
+   "CII_example8.xml": "28af1d24e201be9c48fcef2091881bebe8b5323a2c6889abce9cdc1a613b37e2",
+   "CII_example9.xml": "e43f32e9307d79772575d5d78d949879938a631f9d3ed0a7a6406115e1206433",
+   "CreditNote-Max_content.xml": "063ac35966a5a71bee384b7f0422c9fa4cfef72dd22264f11b84e178ccc3636d",
+   "CreditNote-Min_content_with_VAT.xml": "e10faa7861b7169714923c2b2620cc002bec9fde591f5347dc2289bd9b048625",
+   "CreditNote-Min_content_without_VAT.xml": "4f26875c2487cb1d055a467de213e41ac56ec51eef77b7f034d5c2ebeac7d8bf",
+   "FT G2G_TD01 con Allegato, Bonifico e Split Payment.xml": "b789ae1942994ac2cf4aba8387023c36e815906e2938fafaabd2e052eede6806",
+   "Invoice-Max_content.xml": "d08eec25d92f85fb9e0f6494104c48fa4b88a84fa2b41ee840b8b159e33023b4",
+   "Invoice-Min_content_with_VAT.xml": "e59ac9fc83a904ae7f2394c6aa85041f8b0a2834f4925ce5d96fc410640f1720",
+   "Invoice-Min_content_without_VAT.xml": "dde0bbebcb442e2df1af35db27b34bdafe11b49aa331270fd4f076ab1bea5e1c",
+   "XRechnung-O.xml": "399acf31a9c7ce4722b1362fe429f8326a132a0a9c01e5792e4f6bc266c982bb",
+   "guide-example1.xml": "8cf298f82ccc0b1e0a3fd57d07dd39f4c174ee6739e147020f22c8aebb364ca5",
+   "guide-example2.xml": "7c073be56039d35d1caad07ecc407ff85910925b206a59a92fa5e3048bb891b5",
+   "guide-example3.xml": "488de75282bc39b4a556b9ac8b704d04f4de07aefc5e5f9a52b8ed719848929f",
+   "huf_example_cii.xml": "fad73604fc1ff6ac4c762687bdf394d1f4fe14b5b8830d607abf1c1cdfc68758",
+   "issue116.xml": "5de9cf220c7101735a337c99697a26758d449f59a13cc6ac6c9c3e9fd8749810",
+   "sample-discount-price.xml": "b12ea8b5c01e3e5b251880473d30c8ad2b74e18c7a84fbdde94076f570905a4f",
+   "ubl-tc434-creditnote1.xml": "911d7ac2cb4fa72d21331c76914468e7d94eda03629e0def75c64ab18e3e9dce",
+   "ubl-tc434-example1.xml": "507a03e3c45761c435cf81e4a32097bedb3cb9b724572a9989028a4dfc2c7b51",
+   "ubl-tc434-example10.xml": "4536beda542547229ea93976cce538a182fb48a20428c9322f487bf10d213a9e",
+   "ubl-tc434-example2.xml": "1137eccac470c19b67706d6d9c568450ebb9e5596487e73f50f5c8164fc13506",
+   "ubl-tc434-example3.xml": "535c56d810c19776f18083df792e4ebad0c93a71dec38c62b6812de07a4ec5ed",
+   "ubl-tc434-example4.xml": "e7ba00c5d844de27d32a4cab259844260b2574563334ea5c6a520d18eb3397f7",
+   "ubl-tc434-example5.xml": "6e27a93287a9866cebb2560d0028602a0984f1402b5b577332ce43e99bb83098",
+   "ubl-tc434-example6.xml": "60623574b3ed54621f0d350150b5b148653e6b6f7f286921d948215c8699098d",
+   "ubl-tc434-example7.xml": "2cde5675a74214cb995ed99830a1150b00fa14758ebc76ac1f9786bd28b49039",
+   "ubl-tc434-example8.xml": "ebb536db6e7578a5bc51928420c1c04a6d04eb808d2bc2d3d30eb6c89c025f7e",
+   "ubl-tc434-example9.xml": "3085f61ef73cde90e1d6ea020c6991b365729c1e3f0409388ae61d1c9a747d1e",
+   "ubl-tc434-test-1.xml": "4fb568717fc05004710d4db73c77879ba1e72c9ee5b5c375255fe803bf0d52f8"
+  },
+  "root": "CEN EN16931 validation/validation-1.3.17-6e35e0a"
+ },
  "kosit-peppol": {
   "files": {
    "CEN-EN16931-UBL.sch": "a292cf3f33688432e37aa66da1d03aaacb4eaecbdd8ad6040f30e6310d4634d5",
@@ -216,6 +284,35 @@
    "vat-category-Z.xml": "fed3f3f393591e1c628f2da4a3aa77e8c66e4ed8ed4368e18837782beab60daa"
   },
   "root": "Peppol BIS Billing 3.1.0/peppol-bis-invoice-3-35f81dfd97a0/rules/examples"
+ },
+ "peppol-national": {
+  "files": {
+   "GR-base-example-TaxRepresentative.xml": "a92a329dcd84539fd553fa4871ce6b08f213a8b78574e7c7a5707c88a2e81f62",
+   "GR-base-example-correct.xml": "fba8bb37d6bd4e0349e0b7dbbcd10906f62ee02abbec71a2e335c36605ec39b2",
+   "Norwegian-example-1.xml": "a010c23fb221907eee7d80a7feb1575ce9989fd8b491a473e91069562a5780aa"
+  },
+  "root": "Peppol BIS Billing 3.1.0/peppol-bis-invoice-3-35f81dfd97a0/rules/national-examples"
+ },
+ "peppol-snippets": {
+  "files": {
+   "Calc.xml": "5ba5f3f2685e872a4965a4e9c8b9fee314b0266be6b1ba889a0158fc4195711c",
+   "CreditNote-snippets.xml": "a0c39e479e60dd01de8a6da4d3184c99cd8268215d912d2a21f3a02b8bbc8c04",
+   "Snippet-cn.xml": "9a3f565742956f965c260ec1a63172d6854be8e5240e60f95372e36a3234da87",
+   "Snippet-full-profile-02.xml": "7fe8ac997d2079ccc6b62ff4c5850aa9e26fa4731f551ec69c7fb2e29761c064",
+   "Snippet-full.xml": "cc48300217696a06a26e1063ee60f3a4cd892606e079b76d14fc0f0a2e33dac0",
+   "Snippet-refs.xml": "e00412fb9a85b2c5656a7ce2c6281669c9081f42aa84ff2ac15e19bb22d86ada",
+   "base-creditnote-correction.xml": "75ccf756138c7665d47949fe0d2ce97876d7420dbfa75b618a3fcd5b56b189b2",
+   "base-example.xml": "778530a5d8e58defb792117f92e5cce8cab83407c3a8d6def012159fb8c44ff3",
+   "base-negative-inv-correction.xml": "d1a8b886d48265c49e976886643c2faac0ef0eeb8a3a9daef204e0804c8993b4",
+   "direct-debit.xml": "78bc61558e9c88735d7e7383ab8570aec26fa4a8df62da57a9b2afb15bbaded4",
+   "giro.xml": "2b825104df4a78ece384c34dddac8a26f66967bd4b381dd82cef7b30635e83ae",
+   "item.xml": "f1aa851937cef4b4f59a384edc2a3a3570fd2e18ccb855cc1500fb09e44d3e39",
+   "payment-credit.xml": "5529b2177fb0fb96396402a5333286a0f14b73e4125605c129d4358e71935e6e",
+   "payment1.xml": "04057bc7709b21b35e39844fdf392198a27cc9a27d91cd96f9e8e82b641f980b",
+   "price.xml": "4822b9f9dfb14c6242684eccef72b27db1516a4a13957d1d604954721c469e5c",
+   "vat-calc.xml": "480f1ca1f8212def17ce7584d8d3db6e0bf077e4ec649f4076cb9fc2a042b34c"
+  },
+  "root": "Peppol BIS Billing 3.1.0/peppol-bis-invoice-3-35f81dfd97a0/rules/snippets"
  },
  "verapdf": {
   "files": {

@@ -1393,8 +1393,16 @@ end;
 
 { --- Render.Corpus ------------------------------------------------------------ }
 
-{ ANoMissing: the files are valid examples, nothing may be marked missing }
-procedure RenderFolder(const ADir: string; ANoMissing: Boolean; var AFiles, AFailed: Integer);
+const
+  { a sweep source the official material ships without a mandatory field: the
+    Greek national example with a tax representative has no seller name
+    (BT-27, check BR-06 in tests/data/sweep-exceptions.txt) }
+  IncompleteName = 'GR-base-example-TaxRepresentative.xml';
+  IncompleteMissing = ' AccountingSupplierParty.RegistrationName';
+
+{ ANoMissing: the files are valid examples, nothing may be marked missing
+  (except IncompleteMissing for IncompleteName, counted in AIncomplete) }
+procedure RenderFolder(const ADir: string; ANoMissing: Boolean; var AFiles, AFailed, AIncomplete: Integer);
 var
   SR: TSearchRec;
   Document: TLandrixEInvoiceDocument;
@@ -1408,7 +1416,7 @@ begin
           Continue;
         Name := ADir + SR.Name;
         if (SR.Attr and faDirectory) <> 0 then
-          RenderFolder(Name + PathDelim, ANoMissing, AFiles, AFailed)
+          RenderFolder(Name + PathDelim, ANoMissing, AFiles, AFailed, AIncomplete)
         else if LowerCase(ExtractFileExt(SR.Name)) = '.xml' then
         begin
           try
@@ -1427,7 +1435,9 @@ begin
               CheckPage(Html, Name + ' en');
               CheckPage(DocumentPageOf(Document, eln_German), Name + ' de');
               Missing := MissingFields(Html);
-              if ANoMissing and (Missing <> '') then
+              if ANoMissing and (SR.Name = IncompleteName) and (Missing = IncompleteMissing) then
+                Inc(AIncomplete)
+              else if ANoMissing and (Missing <> '') then
               begin
                 Inc(AFailed);
                 WriteLn('  ', Name, ': marked missing:', Missing);
@@ -1456,7 +1466,7 @@ const
   Valid: array[0..3] of Boolean = (True, False, False, True);
 var
   Local: string;
-  I, Files, Failed: Integer;
+  I, Files, Failed, Incomplete: Integer;
 begin
   Local := RepositoryRoot + 'tests' + PathDelim + 'data' + PathDelim + 'local' + PathDelim;
   if not DirectoryExists(Local) then
@@ -1466,9 +1476,12 @@ begin
   end;
   Files := 0;
   Failed := 0;
+  Incomplete := 0;
   for I := Low(Folders) to High(Folders) do
     if DirectoryExists(Local + Folders[I]) then
-      RenderFolder(Local + Folders[I] + PathDelim, Valid[I], Files, Failed);
+      RenderFolder(Local + Folders[I] + PathDelim, Valid[I], Files, Failed, Incomplete);
+  if DirectoryExists(Local + 'sweep') then
+    CheckEquals(1, Incomplete, IncompleteName + ' marks' + IncompleteMissing + ' missing');
   WriteLn('  rendered: ', Files, ' files in two languages');
   Check(Files > 0, 'local files');
   CheckEquals(0, Failed, 'files that could not be rendered');

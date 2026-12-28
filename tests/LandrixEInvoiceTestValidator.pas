@@ -667,8 +667,11 @@ begin
   if V = nil then
     Skip('no Peppol BIS configuration or rule files (addons/java-tools, tools/testdata/sync-local.py)')
   else
-    { no known rejection ('' names no file) }
-    CheckOutputs(V, ['*-peppol.xml'], [''], 'Peppol BIS');
+    { the Norwegian seller's "Foretaksregisteret" (BT-32) is written with the
+      tax scheme FC, the sources have TAX, which NO-R-002 (warning) asks for;
+      the model holds no tax scheme of BT-32 }
+    CheckOutputs(V, ['*-peppol.xml'], ['sweep/peppol-national_Norwegian-example-1-ubl-peppol.xml',
+      'sweep/peppol-snippets_price-ubl-peppol.xml'], 'Peppol BIS');
 end;
 
 { --- LandrixEInvoiceValidation ------------------------------------------- }

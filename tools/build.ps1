@@ -174,7 +174,7 @@ $X86DataDirs = @('tests/data/local',
   'addons/kosit/validator-configuration-zugferd', 'addons/kosit/xrechnung-visualization', 'addons/kosit/rules')
 # outputs of a test run the cross test, -Validate and a failed golden test need;
 # the rest stays there (a Delphi 6 runner writes file names tar cannot read)
-$X86Outputs = @('cross', 'profiles', 'cases', 'sweep', 'sweep-source', 'sweep-cross', 'reports', 'cardinality')
+$X86Outputs = @('cross', 'profiles', 'cases', 'sweep', 'sweep-source', 'sweep-cross', 'sweep-invalid', 'sweep-source-invalid', 'reports', 'cardinality')
 # -n: the parallel ssh processes must not read the console's keyboard input (scp has no -n)
 $X86SshN = @('-n')
 $X86Ssh = @('-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15', '-o', 'ServerAliveInterval=15', '-o', 'ServerAliveCountMax=8')
@@ -489,6 +489,8 @@ function Invoke-Toolchain([string]$Name) {
   Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "$out/sweep"
   Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "$out/sweep-source"
   Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "$out/sweep-cross"
+  Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "$out/sweep-invalid"
+  Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "$out/sweep-source-invalid"
   Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "$out/cases"
   Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "$out/cardinality"
   $exe = $null

@@ -765,7 +765,7 @@ begin
     WriteLn('  calculate oracle: ', Files, ' invoices with lines');
     { the sweep corpora are pinned (tools/testdata/corpora.json); fewer
       means invoices were skipped }
-    CheckEquals(213, Files, 'invoices with lines compared');
+    CheckEquals(295, Files, 'invoices with lines compared');
     Check(Files > 0, 'invoices recalculated');
     CheckEquals(0, Failed, 'deviations from the sweep invoices (tests/data/calc-exceptions.txt)');
   finally

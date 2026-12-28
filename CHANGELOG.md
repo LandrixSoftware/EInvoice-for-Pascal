@@ -32,6 +32,19 @@ Supported invoice standards are documented per release.
   missing element of the writer). The other rules of the CEN unit tests the check has no row for are those the
   writers always meet; the header of `LandrixEInvoiceCheck` now also names UBL-DT-01, UBL-SR-12, UBL-SR-18,
   UBL-SR-42, UBL-SR-43 and UBL-SR-44.
+- Sweep corpora (`tools/testdata/sync-local.py`, test `Sweep.Official`): `cen` (the UBL and CII examples and the
+  test files of CEN/TC 434 `validation-1.3.17`, 63 files), `peppol-national` (the national examples of Peppol BIS
+  3.1.0, 3 files) and `peppol-snippets` (its snippets, 16 files). A line of `tests/data/sweep-exceptions.txt` may
+  use `*` in the file name, and the finding `invalid` marks a source `tools/validate.ps1` rejects with an error the
+  check does not see. A source with a check error or such a mark goes, with its outputs, to `sweep-source-invalid/` and
+  `sweep-invalid/` instead of `sweep-source/` and `sweep/` (`build.ps1 -Validate` runs `tools/validate.ps1` on
+  `sweep/`, where a warning alone is no rejection, and compares both folders in the XR form). The file names of
+  `sync-local.py` end in lower case `.xml` (two CEN UBL examples end in `.XML`). `tools/kosit/kosit-oracle.py --corpus
+  peppol` and `--corpus zugferd` also run the new corpora (UBL files with the Peppol BIS customization, CII files);
+  KoSIT rejects the CEN Peppol test files the check rejects for PEPPOL-COMMON-R040/-R049 and SE-R-013 for the same
+  rules. `Calculate.SweepOracle` recalculates the new invoices too (exceptions in `tests/data/calc-exceptions.txt`);
+  the Norwegian Peppol examples are known rejections of `Validator.PeppolOutputs`: BT-32 "Foretaksregisteret" is
+  written with the tax scheme FC, the sources have TAX, which NO-R-002 (warning) asks for.
 
 ### Changed
 
