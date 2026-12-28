@@ -26,7 +26,8 @@ Errors := TLandrixEInvoice.Check(Invoice, Target, [], Diagnostics);
   carry it: BR-FX-DE-05, MINIMUM and BASIC WL use the type code 751, and BR-FX-DE-06, BASIC to
   EXTENDED do not use it),
   the syntax rules on several payment instructions (CII-SR-467, CII-SR-468, UBL-SR-47, UBL-SR-54,
-  UBL-SR-55; the UBL writer writes BT-82 once, so UBL-SR-46 always holds), BR-DEC-15 (CII),
+  UBL-SR-55; the UBL writer writes BT-82 once, so UBL-SR-46 always holds), the MIME code and file name
+  of an attached document in UBL (UBL-DT-06, UBL-DT-07), BR-DEC-15 (CII),
   BR-TMP-2, BR-DEX-14 and the code lists of the extension (BR-DEX-01, BR-DEX-04 to BR-DEX-08)
   (XRechnung). Each violation is an entry of kind
   `edk_RuleViolation` with its rule identifier in `RuleID`.

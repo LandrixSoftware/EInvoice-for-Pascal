@@ -459,6 +459,13 @@ begin
     AddPdf(Invoice, 'A-1', 'a.pdf');
     AddPdf(Invoice, 'A-2', 'a.pdf');
   end
+  else if AID = 'UBL-DT-06' then
+  begin
+    AddPdf(Invoice, 'A-1', 'a.pdf');
+    Invoice.Attachments[Invoice.Attachments.Count - 1].AttachmentType := iat_application_None;
+  end
+  else if AID = 'UBL-DT-07' then
+    AddPdf(Invoice, 'A-1', '')
   else if (AID = 'BR-DE-23-b') or (AID = 'BR-DE-24-b') then
   begin
     if AID = 'BR-DE-24-b' then
@@ -686,7 +693,7 @@ type
   end;
 
 const
-  RuleCases: array[0..167] of TRuleCase = (
+  RuleCases: array[0..169] of TRuleCase = (
     (ID: 'BR-02'; Target: tk_FXMinimum; NotApplicable: tk_None),
     (ID: 'BR-03'; Target: tk_XRUBL; NotApplicable: tk_None),
     (ID: 'BR-04'; Target: tk_XRCII; NotApplicable: tk_None),
@@ -854,6 +861,8 @@ const
     (ID: 'UBL-SR-47'; Target: tk_Peppol; NotApplicable: tk_FXEN16931),
     (ID: 'UBL-SR-54'; Target: tk_XRUBL; NotApplicable: tk_XRCII),
     (ID: 'UBL-SR-55'; Target: tk_XRUBL; NotApplicable: tk_XRCII),
+    (ID: 'UBL-DT-06'; Target: tk_XRUBL; NotApplicable: tk_XRCII),
+    (ID: 'UBL-DT-07'; Target: tk_Peppol; NotApplicable: tk_FXEN16931),
     (ID: 'BR-TMP-2'; Target: tk_XRUBL; NotApplicable: tk_Peppol),
     (ID: 'BR-DEX-14'; Target: tk_XRUBL; NotApplicable: tk_XRCII));
 

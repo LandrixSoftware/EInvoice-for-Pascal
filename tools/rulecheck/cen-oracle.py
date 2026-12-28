@@ -15,7 +15,8 @@ expects the rule to fire and the library does not, 'extra' the other way
 round. Only the rules a test names are compared, so the national rules of
 the target do not matter. Fragments the probe cannot read are listed, not
 compared; expected rules the target does not check are counted
-(--unimplemented lists them).
+(--unimplemented lists them), except those the mappers always meet
+(ALWAYS_MET, as the header of LandrixEInvoiceCheck names them).
 
 Known differences are listed in tools/rulecheck/cen-exceptions.txt
 ('version<TAB>file<TAB>missed RULE' or '... extra RULE', each with a reason
@@ -51,6 +52,10 @@ VERSIONS = {
     "1.3.17": ("validation-1.3.17-6e35e0a", "-peppol", ["Invoice-unit-UBL", "CreditNote-unit-UBL"],
                "est_PeppolBIS", "1317"),
 }
+# the rules the mappers always meet (no row; the header of LandrixEInvoiceCheck names them); not compared
+ALWAYS_MET = set(["BR-01", "BR-12", "BR-13", "BR-14", "BR-15", "BR-22", "BR-24", "BR-26", "BR-31", "BR-36", "BR-41",
+                  "BR-43", "BR-45", "BR-46", "BR-48", "BR-49", "BR-CO-19", "BR-CO-20", "UBL-DT-01", "UBL-SR-12",
+                  "UBL-SR-18", "UBL-SR-42", "UBL-SR-43", "UBL-SR-44"])
 EXCEPTIONS = os.path.join(HERE, "cen-exceptions.txt")
 OUT = os.path.join(REPO, "build", "cen-oracle")
 VEFA = "{http://difi.no/xsd/vefa/validator/1.0}"
@@ -166,6 +171,8 @@ def run(version, args, exceptions):
         if rules & (expected["success"] | expected["fire"]):
             compared += 1
         for rid in sorted(expected["success"] | expected["fire"]):
+            if rid in ALWAYS_MET:
+                continue
             if rid not in rules:
                 lacking[rid] = lacking.get(rid, 0) + 1
                 continue

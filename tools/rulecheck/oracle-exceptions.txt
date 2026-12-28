@@ -39,6 +39,10 @@ cii-peppol-en16931-r008-1027-empty.xml	missed BR-CL-18
 # empty IBAN element, which the writer leaves out (BR-DE-23-a above takes its place).
 cii-br-de-19-iban-tests-895-empty.xml	missed BR-50
 
+# An empty MIME code attribute (mimeCode="") exists for UBL-DT-06, so KoSIT accepts it; the model holds
+# the empty code as absent and the UBL writer leaves the attribute out, so the written document lacks it.
+ubl-inv-br-dex-01-extension_mime_code_test-206-empty.xml	extra UBL-DT-06
+
 # An empty electronic address container (ram:URIUniversalCommunication without ram:URIID) is
 # no address and is not written; KoSIT reports BR-62/BR-63 for the empty container, both sides
 # report PEPPOL-EN16931-R010/R020.

@@ -22,10 +22,16 @@ Supported invoice standards are documented per release.
 - Oracle for the EN 16931 rules against the unit tests of CEN/TC 434 (`validation-1.3.16` and
   `validation-1.3.17`): `tools/rulecheck/cen-oracle.py` checks the test fragments with `RuleCheckProbe` (new option
   `-cen`: EN 16931 with the rules of 1.3.16, target XRechnung 3.0; the UBL tests of 1.3.17 through the Peppol BIS 3.1
-  target) and compares the verdict of every rule a test names that the target checks: 1,024 of 1,140 and 1,015 of
-  1,131 fragments, 173 rules each. The known differences, each with its reason, are in
+  target) and compares the verdict of every rule a test names that the target checks: 1,028 of 1,140 and 1,019 of
+  1,131 fragments, 175 rules each. The known differences, each with its reason, are in
   `tools/rulecheck/cen-exceptions.txt` (empty elements the model holds as absent, values the reader does not take
   over, defaults the writers add).
+- Rule check UBL-DT-06 and UBL-DT-07 (XRechnung and Peppol, UBL): an attached document the UBL writer writes
+  without MIME code or file name. The writer leaves an empty file name out, which the UBL schema allows and the
+  EN 16931 schematron rejects; before, `Check` and `SaveTo*` did not report it (a missing MIME code only as a
+  missing element of the writer). The other rules of the CEN unit tests the check has no row for are those the
+  writers always meet; the header of `LandrixEInvoiceCheck` now also names UBL-DT-01, UBL-SR-12, UBL-SR-18,
+  UBL-SR-42, UBL-SR-43 and UBL-SR-44.
 
 ### Changed
 

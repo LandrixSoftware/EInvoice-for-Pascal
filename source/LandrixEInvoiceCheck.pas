@@ -25,8 +25,10 @@
   always meet has no row (BR-01, BR-12 to BR-15, BR-22, BR-24, BR-26,
   BR-31, BR-36, BR-41, BR-43, BR-45, BR-46, BR-48, BR-49, BR-50, BR-CO-05
   to BR-CO-08 (their schematron test is true), BR-CO-19, BR-CO-20 (an empty
-  period is not written), BR-DE-14, BR-DE-21,
-  PEPPOL-EN16931-R001, R008 (no empty elements), R043, R044 (the charge
+  period is not written), BR-DE-14, BR-DE-21, UBL-DT-01 (amounts with two
+  decimals), UBL-SR-12, UBL-SR-18 (one VAT identifier), UBL-SR-42 (VAT and
+  tax registration), UBL-SR-43 (a scheme only for type 130), UBL-SR-44 (one
+  remittance information), PEPPOL-EN16931-R001, R008 (no empty elements), R043, R044 (the charge
   indicator), R053 in CII, R101 (a line document reference has type 130)),
   and where the syntaxes differ
   the row follows the validator of each syntax (e.g. BR-DE-23-b, BR-DE-30).
@@ -83,7 +85,10 @@
   (BR-01, BR-12 bis BR-15, BR-22, BR-24, BR-26, BR-31, BR-36, BR-41,
   BR-43, BR-45, BR-46, BR-48, BR-49, BR-50, BR-CO-05 bis BR-CO-08 (ihr
   Schematron-Test ist true), BR-CO-19, BR-CO-20 (ein leerer Zeitraum wird
-  nicht geschrieben), BR-DE-14, BR-DE-21, PEPPOL-EN16931-R001,
+  nicht geschrieben), BR-DE-14, BR-DE-21, UBL-DT-01 (Betraege mit zwei
+  Nachkommastellen), UBL-SR-12, UBL-SR-18 (eine USt-IdNr.), UBL-SR-42
+  (USt-IdNr. und Steuernummer), UBL-SR-43 (ein Schema nur fuer Art 130),
+  UBL-SR-44 (ein Verwendungszweck), PEPPOL-EN16931-R001,
   R008 (keine leeren Elemente), R043, R044 (das Zuschlagskennzeichen), R053
   in CII, R101 (ein Dokumentverweis der Position hat die Art 130)),
   und wo die Syntaxen sich unterscheiden, folgt die
@@ -334,7 +339,7 @@ type
     cr_BR23, cr_BR25, cr_BR27, cr_BR28, cr_BR29, cr_BR30, cr_BR32, cr_BR33,
     cr_BR37, cr_BR38, cr_BR42, cr_BR44, cr_BR47, cr_BR51UBL, cr_BR51CII, cr_BR52, cr_BR53, cr_BRDEC15, cr_BR54,
     cr_BR55, cr_BR56, cr_BR57, cr_BR61, cr_BR50FX, cr_BR61FX, cr_BR62, cr_BR63, cr_BR64, cr_BR65, cr_BRB01, cr_BRB02, cr_UBLSR29,
-    cr_CIISR467, cr_CIISR468, cr_UBLSR47, cr_UBLSR54, cr_UBLSR55,
+    cr_CIISR467, cr_CIISR468, cr_UBLSR47, cr_UBLSR54, cr_UBLSR55, cr_UBLDT06, cr_UBLDT07,
     cr_BRDE01, cr_BRDE02, cr_BRDE03, cr_BRDE04, cr_BRDE05, cr_BRDE06,
     cr_BRDE07, cr_BRDE08, cr_BRDE09, cr_BRDE10, cr_BRDE11, cr_BRDE15,
     cr_BRDE16, cr_BRDE17, cr_BRDE18, cr_BRDE19, cr_BRDE20, cr_BRDE22, cr_BRDE23a, cr_BRDE23b, cr_BRDE24a, cr_BRDE24b,
@@ -726,6 +731,22 @@ const
     (ID: 'UBL-SR-55'; Standards: [est_XRechnung, est_PeppolBIS]; Syntaxes: [esy_UBL];
      Profiles: AllProfiles; Severity: eds_Error; Legacy: False; Terms: 'BG-19';
      Message: 'the direct debit information (BG-19) shall occur at most once';
+     Source: EN16931Source),
+    { the UBL writer leaves an empty MIME code or file name of an attached
+      document out: the MIME code it also reports as missing (the UBL schema
+      requires it), the file name not (optional in the UBL schema, required
+      by the EN 16931 schematron). DE: der UBL-Writer laesst einen leeren
+      MIME-Code oder Dateinamen eines angehaengten Dokuments weg: den
+      MIME-Code meldet er auch als fehlend (das UBL-Schema verlangt ihn), den
+      Dateinamen nicht (im UBL-Schema optional, vom EN-16931-Schematron
+      verlangt). }
+    (ID: 'UBL-DT-06'; Standards: [est_XRechnung, est_PeppolBIS]; Syntaxes: [esy_UBL];
+     Profiles: AllProfiles; Severity: eds_Error; Legacy: False; Terms: 'BT-125';
+     Message: 'an attached document (BT-125) shall have a MIME code';
+     Source: EN16931Source),
+    (ID: 'UBL-DT-07'; Standards: [est_XRechnung, est_PeppolBIS]; Syntaxes: [esy_UBL];
+     Profiles: AllProfiles; Severity: eds_Error; Legacy: False; Terms: 'BT-125';
+     Message: 'an attached document (BT-125) shall have a file name';
      Source: EN16931Source),
     (ID: 'BR-DE-1'; Standards: [est_XRechnung]; Syntaxes: AllSyntaxes;
      Profiles: AllProfiles; Severity: eds_Error; Legacy: False; Terms: 'BG-16';
@@ -1922,6 +1943,35 @@ begin
       if AInvoice.Attachments[K].ContainsBinaryObject and (AInvoice.Attachments[K].Filename = A.Filename) and
          AttachmentWritten(AInvoice, K, ASpec) then
         Exit;
+  end;
+  Result := False;
+end;
+
+{ UBL-DT-06 (AMime) or UBL-DT-07: an attached document the UBL writer
+  writes without @mimeCode or @filename (it writes an attribute that is not
+  empty).
+  DE: UBL-DT-06 (AMime) oder UBL-DT-07: ein angehaengtes Dokument, das der
+  UBL-Writer ohne @mimeCode oder @filename schreibt (er schreibt ein
+  Attribut, das nicht leer ist). }
+function BinaryAttributeMissing(AInvoice: TLandrixInvoice; const ASpec: TLandrixEInvoiceSpec;
+  AMime: Boolean): Boolean;
+var
+  I: TLandrixEInvoiceListIndex;
+  A: TLandrixInvoiceAttachment;
+begin
+  Result := True;
+  for I := 0 to AInvoice.Attachments.Count - 1 do
+  begin
+    A := AInvoice.Attachments[I];
+    if not A.ContainsBinaryObject or not AttachmentWritten(AInvoice, I, ASpec) then
+      Continue;
+    if AMime then
+    begin
+      if WrittenCode(LandrixEInvoiceAttachmentTypeToStr(A.AttachmentType), A.AttachmentTypeOther) = '' then
+        Exit;
+    end
+    else if A.Filename = '' then
+      Exit;
   end;
   Result := False;
 end;
@@ -5238,6 +5288,8 @@ begin
       Result := SEPAIdentifierCount(AInvoice) > 1;
     cr_CIISR467, cr_CIISR468, cr_UBLSR47, cr_UBLSR54, cr_UBLSR55:
       Result := PaymentMeansMixed(AIndex, AInvoice);
+    cr_UBLDT06, cr_UBLDT07:
+      Result := BinaryAttributeMissing(AInvoice, ASpec, AIndex = cr_UBLDT06);
     { BR-DE-18: the lines as written; the second part of the test (a line
       break after the last cash discount line) always holds, as the text
       ends every line with LF and replaces # in the free text.

@@ -28,7 +28,8 @@ Fehler, bei denen `SaveTo*` verweigern würde. Überladungen gibt es für die dr
   den Typcode 751, und BR-FX-DE-06, BASIC bis EXTENDED verwenden ihn nicht), die
   Syntaxregeln zu mehreren Zahlungsanweisungen (CII-SR-467, CII-SR-468,
   UBL-SR-47, UBL-SR-54, UBL-SR-55; der UBL-Writer schreibt BT-82 einmal, UBL-SR-46 hält daher
-  immer), BR-DEC-15 (CII), BR-TMP-2, BR-DEX-14 und die Codelisten der Extension (BR-DEX-01,
+  immer), MIME-Code und Dateiname eines angehängten Dokuments in UBL (UBL-DT-06, UBL-DT-07),
+  BR-DEC-15 (CII), BR-TMP-2, BR-DEX-14 und die Codelisten der Extension (BR-DEX-01,
   BR-DEX-04 bis BR-DEX-08) (XRechnung). Jeder Verstoß ist ein Eintrag der Art
   `edk_RuleViolation` mit der Regelkennung in `RuleID`.
 - Kennungen und Prüfungen folgen dem Regelstand des Ziels (`Spec.RuleSet`), so wie seine offizielle
