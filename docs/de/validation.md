@@ -157,13 +157,14 @@ end.
   einer Sperre). Jedes laufende Dokument braucht ein eigenes Ergebnisobjekt und einen eigenen
   Stream; ein Ergebnis wird geleert, wenn die nächste Validierung hinein beginnt. Paralleles Prüfen
   ist noch nicht getestet.
-- Ein Schritt behält höchstens 10.000 XML-Schema-Fehler und 10.000 Schematron-Befunde (die zweite
-  Grenze ist einstellbar: `TLandrixEInvoiceValidator.MaxSchematronResults`, 0 = ohne Grenze), damit
-  ein präpariertes Dokument die Befundliste nicht unbegrenzt wachsen lassen kann (mit `KeepSvrl`
-  wächst das SVRL weiter mit dem Dokument). Jenseits der Grenze bekommt das Ergebnis eine
-  Fehlermeldung dazu; ein abgebrochener Schematron-Schritt hat den Rest seiner Regeln nicht geprüft,
-  daher wird das Dokument nie angenommen, und der KoSIT-Bericht verweigert ein solches Ergebnis. Der
-  KoSIT-Validator listet alles; echte Rechnungen bleiben weit unter diesen Zahlen.
+- Ein Schritt behält höchstens 10.000 XML-Schema-Fehler und 10.000 Schematron-Befunde (die zweite Grenze ist
+  einstellbar: `TLandrixEInvoiceValidator.MaxSchematronResults`, 0 = ohne Grenze), damit ein präpariertes Dokument
+  die Befundliste nicht unbegrenzt wachsen lassen kann; auch der behaltene Text ist begrenzt: Meldungen und ihre
+  Pfade bzw. Orte zusammen höchstens 64 KB mal die Grenze, der erste Befund bleibt immer (mit `KeepSvrl` wächst das
+  SVRL weiter mit dem Dokument). Jenseits der Grenze bekommt das Ergebnis eine Fehlermeldung dazu; ein
+  abgebrochener Schematron-Schritt hat den Rest seiner Regeln nicht geprüft, daher wird das Dokument nie
+  angenommen, und der KoSIT-Bericht verweigert ein solches Ergebnis. Der KoSIT-Validator listet alles; echte
+  Rechnungen bleiben weit unter diesen Zahlen.
 - Eine fehlende Regeldatei oder ein Schema, das nicht lädt, löst `ELandrixEInvoiceError` aus: ein
   Problem der Einrichtung, nicht des Dokuments. Eine Konfiguration, die diese Bibliothek nicht
   ausführen kann (anderes `acceptMatch`, Szenario ohne match-Ausdruck oder mit mehreren

@@ -148,11 +148,15 @@ type
     property Column: Integer read FColumn;
     property Text: TLandrixEInvoiceString read FText;
     { the message says that the step stopped at its limit (more schema
-      errors than listed, more Schematron results than MaxSchematronResults);
+      errors than listed, more Schematron results than MaxSchematronResults,
+      or more text of messages and locations than that many results may
+      take: 64 KB times the limit, together);
       always an error.
       DE: die Meldung sagt, dass der Schritt an seiner Grenze abbrach (mehr
       Schemafehler als aufgefuehrt, mehr Schematron-Ergebnisse als
-      MaxSchematronResults); immer ein Fehler. }
+      MaxSchematronResults oder mehr Text aus Meldungen und Orten, als so
+      viele Ergebnisse haben duerfen: 64 KB mal die Grenze, zusammen); immer
+      ein Fehler. }
     property Cut: Boolean read FCut;
     { a well-formedness message that says the document is not well-formed
       XML (syntax, character, encoding or namespace error); False for a
@@ -256,18 +260,21 @@ type
       DE: die Bewertung: annehmen (True) oder abweisen (False). }
     property Accepted: Boolean read FAccepted;
     { a step stopped at its limit (more XML Schema errors than listed, more
-      Schematron results than MaxSchematronResults, also with a dynamic
+      Schematron results than MaxSchematronResults or too much text of
+      messages and locations, also with a dynamic
       error after the limit); the document is rejected and the KoSIT report
       refuses the result.
       DE: ein Schritt brach an seiner Grenze ab (mehr XML-Schema-Fehler als
-      aufgefuehrt, mehr Schematron-Ergebnisse als MaxSchematronResults, auch
+      aufgefuehrt, mehr Schematron-Ergebnisse als MaxSchematronResults oder
+      zu viel Text aus Meldungen und Orten, auch
       mit einem dynamischen Fehler nach der Grenze); das Dokument wird
       abgewiesen und der KoSIT-Bericht verweigert das Ergebnis. }
     property Cut: Boolean read FCut;
-    { a Schematron step stopped at MaxSchematronResults: the check is not
-      complete.
-      DE: ein Schematron-Schritt brach bei MaxSchematronResults ab: die
-      Pruefung ist nicht vollstaendig. }
+    { a Schematron step stopped at MaxSchematronResults (or at the text of
+      messages and locations that many results may take): the check is not complete.
+      DE: ein Schematron-Schritt brach bei MaxSchematronResults (oder beim
+      Text aus Meldungen und Orten, den so viele Ergebnisse haben duerfen) ab: die Pruefung
+      ist nicht vollstaendig. }
     property SchematronCut: Boolean read FSchematronCut;
     property MessageCount: Integer read GetMessageCount;
     property Messages[AIndex: Integer]: TLandrixEInvoiceValidationMessage read GetMessage; default;
@@ -1507,7 +1514,7 @@ begin
           Msg.FCut := True;
           AResult.FCut := True;
           Msg.FText := 'more than ' + TLandrixEInvoiceString(IntToStr(XsdValidator.MaxErrors)) +
-            ' schema errors; the rest is not listed';
+            ' schema errors, or more message and path text than they may take; the rest is not listed';
         end;
         AResult.FXmlSchemaValid := XsdValidator.ErrorCount = 0;
       finally
@@ -1593,7 +1600,7 @@ begin
                 Msg := AResult.Add(evs_Schematron, I + 1, 'generic-error', evl_Error);
                 Msg.FCut := True;
                 Msg.FText := 'more than ' + TLandrixEInvoiceString(IntToStr(SchValidator.MaxResults)) +
-                  ' Schematron results; the rest of the step is not checked';
+                  ' Schematron results, or more message and location text than they may take; the rest of the step is not checked';
               end;
             end;
           finally

@@ -11,6 +11,13 @@ Supported invoice standards are documented per release.
 
 ### Changed
 
+- LandrixXML 0.7.0 (`f1e75d2`, was 0.6.3): an XSLT 3.0 processor (0.6.4) and, in 0.7.0, more XPath 3.1 functions,
+  HTML 4 output, more formats and encodings and much less time and memory for large documents. The library uses
+  neither of the two names 0.7.0 removed. 0.7.0 also stops an XML Schema or Schematron step when the text it keeps
+  (messages with their paths or locations) exceeds 64 KB times the limit of findings; the validator's message for a
+  cut step (`Cut`) and `docs/validation.md` now name that limit as well. When the submodule is missing,
+  `addons/kosit/install-kosit.ps1` fetches the rule files from tag `v0.7.0` (unchanged files, same SHA-256). The
+  KoSIT (all corpora, report input and report) and visualization oracles show no difference.
 - Oracle tool in `addons/java-tools/tools.json`: qpdf 12.4.4 (was 12.4.3); the PDF oracle gives the same results. The
   Temurin runtime stays at 21.0.12.1: 21.0.13 still has no Windows ARM64 build.
 
