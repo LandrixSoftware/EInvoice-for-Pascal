@@ -3,8 +3,8 @@
 A unified electronic invoicing library for Delphi and Free Pascal supporting XRechnung,
 ZUGFeRD / Factur-X, Peppol BIS Billing, UBL and CII.
 
-> **Status:** beta, version 0.9.0-beta.5. Reading, writing and checking work for XRechnung 3.0,
-> ZUGFeRD 2.6 / Factur-X 1.10 and Peppol BIS Billing 3.1, and documents are validated against the
+> **Status:** beta, version 0.9.0-beta.6. Reading, writing and checking work for XRechnung 3.0,
+> ZUGFeRD 2.6 / Factur-X 1.10, Peppol BIS Billing 3.1 and plain EN 16931 (UBL), and documents are validated against the
 > KoSIT configurations without Java. The API may still change until 1.0; see the
 > [CHANGELOG](CHANGELOG.md).
 
@@ -63,9 +63,10 @@ would write. Each family is compared with an official reference:
 
 | Target | Rules | Compared with |
 |---|---|---|
-| all EN 16931 targets | BR-01 to BR-65 (except those the writers always meet, see [Checking](docs/checking.md)), BR-CO-..., the VAT category rules BR-S-... to BR-AG-... (Factur-X 1.10 and Peppol BIS 3.1.0: BR-IG-..., BR-IP-...) | KoSIT XRechnung test suite |
+| all EN 16931 targets | BR-01 to BR-65 (except those the writers always meet, see [Checking](docs/checking.md)), BR-CO-..., the VAT category rules BR-S-... to BR-AG-... (Factur-X 1.10, Peppol BIS 3.1.0 and plain EN 16931: BR-IG-..., BR-IP-...) | KoSIT XRechnung test suite, CEN/TC 434 unit tests |
 | XRechnung 3.0 | BR-DE-..., BR-DEX-09, the code lists BR-CL-01 to BR-CL-26 (with the extension BR-DEX-01, BR-DEX-04 to BR-DEX-08), the PEPPOL-EN16931 rules of its schematron; CII: the 48 count rules among the CII syntax rules CII-SR-... and CII-SR-465/466 | KoSIT XRechnung test suite (CII-SR: KoSIT validator on the CII examples and mutants) |
 | ZUGFeRD 2.6 / Factur-X 1.10 | the EN 16931 rules per profile, BR-FXEXT-... (EXTENDED), the 375 code asserts and the 557 cardinality asserts FX-SCH-A-..., the CII-SR rules of its schematrons that the cardinality table holds (CII-SR-465, -466, -469, -472 to -476), BR-FXEXT-27 (code list by `@listID`); BR-FX-01, BR-FX-02, BR-FX-07 and BR-FX-DE-04 to BR-FX-DE-06 of the specification (no schematron) | KoSIT validator on the ZUGFeRD examples and mutants (the specification rules: tests only) |
+| plain EN 16931 (UBL) | the EN 16931 rules of CEN 1.3.17, no CIUS rules | CEN/TC 434 unit tests 1.3.17 |
 | Peppol BIS 3.1.0 | the whole Peppol schematron: PEPPOL-EN16931-..., PEPPOL-COMMON-... (identifier check digits), the national rules of DE, DK, GR, IS, IT, NL, NO, SE and SK | OpenPEPPOL unit tests |
 
 In all about 380 rule identifiers, the 932 Factur-X code and cardinality asserts and 50 CII-SR rules. The check does not replace
