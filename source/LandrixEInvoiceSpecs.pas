@@ -159,6 +159,11 @@ type
     { Peppol BIS Billing (always UBL), e.g. PeppolBIS('3.0').
       DE: Peppol BIS Billing (immer UBL), z. B. PeppolBIS('3.0'). }
     class function PeppolBIS(const AVersion: TLandrixEInvoiceString): TLandrixEInvoiceTarget;
+    { EN 16931 without a CIUS (always UBL), version '2017.0'
+      (EN 16931-1:2017), e.g. EN16931('2017.0').
+      DE: EN 16931 ohne CIUS (immer UBL), Version '2017.0'
+      (EN 16931-1:2017), z. B. EN16931('2017.0'). }
+    class function EN16931(const AVersion: TLandrixEInvoiceString): TLandrixEInvoiceTarget;
   end;
 
 { True if both targets have the same standard, syntax and profile and the
@@ -297,7 +302,7 @@ const
     'urn:xoev-de:kosit:codeliste:vatex_1 ' +
     'urn:xoev-de:xrechnung:codeliste:untdid.4461_3';
 
-  SpecCount = 8;
+  SpecCount = 9;
 
   { Factur-X MINIMUM and BASIC WL have no invoice lines; in Germany they do
     not count as e-invoices since 2025 (BMF letter of 15 October 2024), in
@@ -410,6 +415,25 @@ const
      ZUGFeRDVersion: '';
      CodeLists: '';
      RuleSet: ers_CEN1317;
+     CanRead: True;
+     CanWrite: True),
+    { EN 16931 without a CIUS: the rules of the CEN schematron 1.3.16, as in
+      the scenarios "EN16931 (UBL Invoice/CreditNote)" of the KoSIT XRechnung
+      configuration; no default business process (BT-23).
+      DE: EN 16931 ohne CIUS: die Regeln des CEN-Schematrons 1.3.16 wie in
+      den Szenarien "EN16931 (UBL Invoice/CreditNote)" der KoSIT-XRechnung-
+      Konfiguration; kein Standard-Geschaeftsprozess (BT-23). }
+    (Target: (Standard: est_EN16931; Syntax: esy_UBL; Profile: epr_None; Version: '2017.0');
+     ExactVersion: '2017.0';
+     CustomizationID: 'urn:cen.eu:en16931:2017';
+     ExtensionCustomizationID: '';
+     ProfileID: '';
+     SyntaxVersion: 'UBL 2.1';
+     NormVersion: CNorm2017;
+     AttachmentFileName: '';
+     ZUGFeRDVersion: '';
+     CodeLists: '';
+     RuleSet: ers_CEN1316;
      CanRead: True;
      CanWrite: True)
   );
@@ -578,6 +602,11 @@ begin
   Result := MakeTarget(est_PeppolBIS, esy_UBL, epr_None, AVersion);
 end;
 
+class function TLandrixEInvoiceTargets.EN16931(const AVersion: TLandrixEInvoiceString): TLandrixEInvoiceTarget;
+begin
+  Result := MakeTarget(est_EN16931, esy_UBL, epr_None, AVersion);
+end;
+
 { --- functions ---------------------------------------------------------- }
 
 function LandrixEInvoiceSameTarget(const A, B: TLandrixEInvoiceTarget): Boolean;
@@ -598,7 +627,7 @@ end;
 function LandrixEInvoiceTargetToStr(const ATarget: TLandrixEInvoiceTarget): TLandrixEInvoiceString;
 const
   StandardNames: array[TLandrixEInvoiceStandard] of string = (
-    '(no standard)', 'XRechnung', 'Factur-X', 'Peppol BIS');
+    '(no standard)', 'XRechnung', 'Factur-X', 'Peppol BIS', 'EN 16931');
   SyntaxNames: array[TLandrixEInvoiceSyntax] of string = (
     '', 'UBL', 'CII');
   ProfileNames: array[TLandrixEInvoiceProfile] of string = (
@@ -609,7 +638,7 @@ begin
     Result := Result + ' ' + ATarget.Version;
   { the syntax is part of the name only where the standard allows both }
   if (ATarget.Standard <> est_FacturX) and (ATarget.Standard <> est_PeppolBIS) and
-     (ATarget.Syntax <> esy_None) then
+     (ATarget.Standard <> est_EN16931) and (ATarget.Syntax <> esy_None) then
     Result := Result + ' ' + TLandrixEInvoiceString(SyntaxNames[ATarget.Syntax]);
   if ATarget.Profile <> epr_None then
     Result := Result + ' ' + TLandrixEInvoiceString(ProfileNames[ATarget.Profile]);

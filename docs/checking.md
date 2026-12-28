@@ -15,7 +15,7 @@ Errors := TLandrixEInvoice.Check(Invoice, Target, [], Diagnostics);
   BR-CO-17), the VAT category rules (BR-S-..., BR-Z-..., BR-E-..., BR-AE-..., BR-IC-...,
   BR-G-..., BR-O-..., BR-AF-... and BR-AG-... or BR-IG-... and BR-IP-..., BR-B-01, BR-B-02, BR-CO-03, BR-CO-04, BR-CO-09,
   BR-CO-18), the other BR-CO rules (reasons, seller identifier, payment terms), XRechnung
-  (BR-DE-...), Peppol (PEPPOL-EN16931-...), the code list rules of XRechnung and Peppol (BR-CL-...)
+  (BR-DE-...), Peppol (PEPPOL-EN16931-...), the code list rules of XRechnung, Peppol and plain EN 16931 (BR-CL-...)
   the rules of Factur-X EXTENDED (BR-FXEXT-...), rules of the Factur-X 1.10 specification that
   no schematron checks (BASIC to EXTENDED: BR-FX-02, a base quantity BT-149 needs the unit of the
   invoiced quantity BT-130; BR-FX-07, information: a base quantity used as a divisor is above zero;
@@ -32,8 +32,8 @@ Errors := TLandrixEInvoice.Check(Invoice, Target, [], Diagnostics);
   (XRechnung). Each violation is an entry of kind
   `edk_RuleViolation` with its rule identifier in `RuleID`.
 - The identifiers and tests follow the rule set of the target (`Spec.RuleSet`), as its official
-  configuration reports them: XRechnung uses CEN 1.3.16 (IGIC and IPSI: BR-AF-...,
-  BR-AG-...), Peppol BIS 3.1.0 CEN 1.3.17 (BR-IG-..., BR-IP-...; its BR-CO-09 list lacks the
+  configuration reports them: XRechnung and plain EN 16931 (`est_EN16931`, the EN 16931 scenarios
+  of the KoSIT XRechnung configuration) use CEN 1.3.16 (IGIC and IPSI: BR-AF-..., BR-AG-...), Peppol BIS 3.1.0 CEN 1.3.17 (BR-IG-..., BR-IP-...; its BR-CO-09 list lacks the
   prefix EL of Greece, so an EL VAT identifier violates it there), Factur-X 1.10 its own rule set (BR-IG-..., BR-IP-..., BR-FXEXT-IG-01,
   BR-FXEXT-IP-01; BR-CO-25 a warning from BASIC WL on; BR-50 and BR-61 also without any account).
   `CheckRule` with an identifier of another rule set returns True (does not apply).
@@ -94,7 +94,7 @@ writer always meets, so `peppol-oracle.py --written` compares those with a row o
 the KoSIT validator.
 
 The code list rules BR-CL-01 to BR-CL-26 use the lists of the validators. Those of XRechnung 3.0.2
-(CEN 1.3.16) are slightly older than the code lists of the library: the currency STD is accepted
+and plain EN 16931 (CEN 1.3.16) are slightly older than the code lists of the library: the currency STD is accepted
 and STN is not, CII accepts the country AN and not SS, the EAS codes 0219 and 0220 are accepted
 and 9960 is not, the newest ICD codes (0249 to 0251) and the Spanish VAT exemption reason codes
 (VATEX-ES-...) are not, and in UBL the 18 newest note subject codes are not. Those of Peppol BIS

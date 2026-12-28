@@ -61,9 +61,9 @@ wird als Kennung mit Schema gelesen und als `ram:GlobalID` zurückgeschrieben. W
 Die Spezifikation entscheidet BT-24 (`cbc:CustomizationID`,
 `ram:GuidelineSpecifiedDocumentContextParameter/ram:ID`), nie der Inhalt. `Info.SpecFound` ist
 True, wenn die Bibliothek die Kennung kennt; `Info.Spec` ist dann der Eintrag. Eine unbekannte
-Kennung (z. B. XRechnung 2.x oder reines EN 16931 in UBL) wird trotzdem gelesen, mit einer
-Warnung, und `Info.SpecFound` ist False. In CII ist reines EN 16931 (`urn:cen.eu:en16931:2017`)
-die Kennung von Factur-X EN 16931 und wird als solche erkannt. Die ZUGFeRD-Kennungen `urn:zugferd.de:2p0:...`, die Factur-X
+Kennung (z. B. XRechnung 2.x) wird trotzdem gelesen, mit einer Warnung, und `Info.SpecFound` ist
+False. Reines EN 16931 (`urn:cen.eu:en16931:2017`) wird in UBL als reines EN 16931 (`est_EN16931`)
+erkannt und in CII als Factur-X EN 16931, dessen Kennung es ist. Die ZUGFeRD-Kennungen `urn:zugferd.de:2p0:...`, die Factur-X
 annimmt, werden erkannt.
 
 ## Fehler

@@ -39,7 +39,7 @@ var
   Ext: Boolean;
   Root: TLandrixEInvoiceString;
 begin
-  Check(LandrixEInvoiceSpecCount = 8, 'eight entries');
+  Check(LandrixEInvoiceSpecCount = 9, 'nine entries');
   for I := 0 to LandrixEInvoiceSpecCount - 1 do
   begin
     Spec := LandrixEInvoiceSpec(I);
@@ -186,7 +186,11 @@ begin
   Check(not LandrixEInvoiceDetectSpec('invoice', 'urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0',
     Spec, Ext), 'root name is case-sensitive');
   Check(Spec.Target.Standard = est_None, 'empty entry when not detected');
-  Check(not LandrixEInvoiceDetectSpec('Invoice', 'urn:cen.eu:en16931:2017', Spec, Ext), 'CII identifier in UBL');
+  Check(LandrixEInvoiceDetectSpec('Invoice', 'urn:cen.eu:en16931:2017', Spec, Ext) and
+    (Spec.Target.Standard = est_EN16931) and (Spec.Target.Syntax = esy_UBL), 'EN 16931 in UBL');
+  Check(LandrixEInvoiceSameTarget(Spec.Target, TLandrixEInvoiceTargets.EN16931('2017.0')), 'EN 16931 factory');
+  CheckEqualsInvoiceStr('EN 16931 2017.0', LandrixEInvoiceTargetToStr(Spec.Target), 'EN 16931 name');
+  Check(Spec.ProfileID = '', 'EN 16931 without a default profile');
   Check(not LandrixEInvoiceDetectSpec('Order', 'urn:cen.eu:en16931:2017', Spec, Ext), 'unknown root');
   Check(not LandrixEInvoiceDetectSpec('Invoice',
     'urn:cen.eu:en16931:2017#compliant#urn:xoev-de:kosit:standard:xrechnung_2.3', Spec, Ext), 'XRechnung 2.3 not yet');

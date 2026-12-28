@@ -427,6 +427,9 @@
       <xs:enumeration value="xrechnung"/>
       <xs:enumeration value="facturX"/>
       <xs:enumeration value="peppolBis"/>
+      <!-- plain EN 16931 without a CIUS (UBL); the enumeration is open, so
+           version 2.3 readers accept it -->
+      <xs:enumeration value="en16931"/>
     </xs:restriction>
   </xs:simpleType>
 

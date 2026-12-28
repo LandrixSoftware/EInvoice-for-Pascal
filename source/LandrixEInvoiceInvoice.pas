@@ -655,8 +655,8 @@ type
         sub-lines must be complete lines (quantity, net price, VAT
         category).
       - XRechnung CII and the Factur-X profiles below EXTENDED do not
-        support sub-lines; there, in Peppol and in a UBL credit note they
-        are written flat:
+        support sub-lines; there, in Peppol, in plain EN 16931 and in a UBL
+        credit note they are written flat:
         the lines of a group instead of the group (LandrixEInvoiceSubLines).
       DE: Unterpositionen, z. B. Titel/Positionsgruppen (gehoeren dem
       Objekt).
@@ -669,8 +669,8 @@ type
         GROUP-Unterpositionen tragen (BR-FXEXT-08); Unterpositionen muessen
         vollstaendige Positionen sein (Menge, Nettopreis, Steuerkategorie).
       - XRechnung CII und die Factur-X-Profile unter EXTENDED kennen keine
-        Unterpositionen; dort, in Peppol und in einer UBL-Gutschrift werden
-        sie flach
+        Unterpositionen; dort, in Peppol, in reiner EN 16931 und in einer
+        UBL-Gutschrift werden sie flach
         geschrieben: die Positionen einer Gruppe statt der Gruppe
         (LandrixEInvoiceSubLines). }
     SubInvoiceLines: TLandrixInvoiceLines;

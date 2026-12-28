@@ -58,6 +58,7 @@ TLandrixEInvoiceTargets.XRechnung('3.0', esy_CII)
 TLandrixEInvoiceTargets.FacturX('1.10', epr_EN16931)    // auch epr_Minimum ... epr_Extended
 TLandrixEInvoiceTargets.ZUGFeRD('2.6', epr_Extended)
 TLandrixEInvoiceTargets.PeppolBIS('3.0')
+TLandrixEInvoiceTargets.EN16931('2017.0')          // reine EN 16931 in UBL, ohne CIUS
 ```
 
 Die Version darf einen Patch-Stand tragen (`'3.0.2'`); es zählen nur Haupt- und Nebenversion.

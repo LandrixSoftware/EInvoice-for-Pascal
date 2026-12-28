@@ -374,7 +374,7 @@ const
     ('XML', 'PDF (hybride Rechnung)'));
   SyntaxNames: array[TLandrixEInvoiceSyntax] of AnsiString = ('', 'UBL', 'CII');
   StandardNames: array[TLandrixEInvoiceStandard] of AnsiString = ('', 'XRechnung', 'Factur-X / ZUGFeRD',
-    'Peppol BIS');
+    'Peppol BIS', 'EN 16931');
   ProfileNames: array[TLandrixEInvoiceProfile] of AnsiString = ('', 'MINIMUM', 'BASIC WL', 'BASIC', 'EN 16931',
     'EXTENDED', 'XRECHNUNG');
 

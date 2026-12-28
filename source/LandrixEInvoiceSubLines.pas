@@ -13,8 +13,8 @@
 }
 
 { Sub invoice lines (BG-DEX-01, line groups) for a target that does not
-  write them nested. Only Factur-X EXTENDED (CII) and UBL invoices outside
-  Peppol keep the structure; everywhere else the invoice is written flat:
+  write them nested. Only Factur-X EXTENDED (CII) and XRechnung UBL
+  invoices keep the structure; everywhere else the invoice is written flat:
   a group line is replaced by its lines, depth-first, so the sum of the
   written lines (BT-106) stays the same (a group carries the sum of its
   DETAIL and GROUP sub lines). The group lines themselves (title text,
@@ -24,7 +24,7 @@
 
   DE: Unterpositionen (BG-DEX-01, Positionsgruppen) fuer ein Ziel, das sie
   nicht verschachtelt schreibt. Nur Factur-X EXTENDED (CII) und
-  UBL-Rechnungen ausserhalb von Peppol behalten die Struktur; ueberall
+  XRechnung-UBL-Rechnungen behalten die Struktur; ueberall
   sonst wird die Rechnung flach geschrieben: eine Gruppenposition wird
   durch ihre Positionen ersetzt, der Tiefe nach, so dass die Summe der
   geschriebenen Positionen (BT-106) gleich bleibt (eine Gruppe traegt die

@@ -449,8 +449,20 @@ begin
     'xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">' +
     '<cbc:CustomizationID>urn:cen.eu:en16931:2017</cbc:CustomizationID><cbc:ID>X-1</cbc:ID></Invoice>');
   try
-    Check(not Doc.Info.SpecFound, 'plain EN 16931 has no entry');
-    CheckEqualsInvoiceStr('urn:cen.eu:en16931:2017', Doc.Info.CustomizationID, 'BT-24 as read');
+    Check(Doc.Info.SpecFound and (Doc.Info.Spec.Target.Standard = est_EN16931), 'plain EN 16931 in UBL');
+    CheckEquals(0, Doc.Diagnostics.CountOf(edk_UnknownCode), 'plain EN 16931 identifier known');
+  finally
+    Doc.Free;
+  end;
+  Doc := TLandrixEInvoice.LoadFromUtf8(
+    '<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" ' +
+    'xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">' +
+    '<cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:example.com:unknown</cbc:CustomizationID>' +
+    '<cbc:ID>X-1</cbc:ID></Invoice>');
+  try
+    Check(not Doc.Info.SpecFound, 'unknown CIUS has no entry');
+    CheckEqualsInvoiceStr('urn:cen.eu:en16931:2017#compliant#urn:example.com:unknown', Doc.Info.CustomizationID,
+      'BT-24 as read');
     CheckEquals(1, Doc.Diagnostics.CountOf(edk_UnknownCode), 'unknown identifier reported');
     CheckEqualsInvoiceStr('X-1', Doc.Invoice.InvoiceNumber, 'read anyway');
   finally

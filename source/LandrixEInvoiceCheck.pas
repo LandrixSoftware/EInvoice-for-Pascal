@@ -54,7 +54,7 @@
   specification that its schematron does not check (source FacturXSpecSource). The format rules
   BR-DE-17, BR-DE-19, BR-DE-20, BR-DE-27, BR-DE-28 (warnings) and BR-51
   (UBL warning, CII error) follow the KoSIT functions and patterns. The code list rules
-  BR-CL-01 to BR-CL-26 apply to XRechnung and Peppol (the Factur-X
+  BR-CL-01 to BR-CL-26 apply to XRechnung, Peppol and plain EN 16931 (the Factur-X
   schematron checks codes with rules of its own, FX-SCH-A-..., which
   LandrixEInvoiceCIICodeRules checks on the CII syntax model, see
   LandrixEInvoiceCheckCII); they use the lists of the validators, which
@@ -116,8 +116,8 @@
   Schematron nicht prueft (Herkunft FacturXSpecSource). Die Formatregeln BR-DE-17, BR-DE-19, BR-DE-20,
   BR-DE-27, BR-DE-28 (Warnungen) und BR-51 (UBL Warnung, CII Fehler)
   folgen den Funktionen und Mustern der KoSIT.
-  Die Codelistenregeln BR-CL-01 bis BR-CL-26 gelten fuer XRechnung und
-  Peppol (das Factur-X-Schematron prueft Codes mit eigenen Regeln,
+  Die Codelistenregeln BR-CL-01 bis BR-CL-26 gelten fuer XRechnung,
+  Peppol und reines EN 16931 (das Factur-X-Schematron prueft Codes mit eigenen Regeln,
   FX-SCH-A-..., die LandrixEInvoiceCIICodeRules auf dem CII-Syntaxmodell
   prueft, siehe LandrixEInvoiceCheckCII); sie verwenden die Listen der
   Validatoren, die geringfuegig von den Codelisten der Bibliothek abweichen
@@ -384,7 +384,7 @@ const
   { The specifications with published rules; the empty entry has none.
     DE: Die Spezifikationen mit veroeffentlichten Regeln; der leere Eintrag
     hat keine. }
-  EN16931Standards = [est_XRechnung, est_FacturX, est_PeppolBIS];
+  EN16931Standards = [est_XRechnung, est_FacturX, est_PeppolBIS, est_EN16931];
   EN16931Source = 'EN 16931 (CEN/TS 16931-3 schematron)';
   XRechnungSource = 'XRechnung 3.0 (KoSIT schematron 2.5.0)';
   PeppolSource = 'Peppol BIS Billing 3.1';
@@ -402,13 +402,14 @@ const
   FacturXSpecSource = 'Factur-X 1.10 specification (no schematron)';
 
   { Factur-X 1.10 profiles by the EN 16931 rules their schematron contains
-    (XRechnung and Peppol have epr_None and get every rule): MINIMUM has
+    (XRechnung, Peppol and plain EN 16931 have epr_None and get every rule): MINIMUM has
     BR-01 to BR-09 and BR-13 to BR-15, BASIC WL adds the document level
     rules, BASIC the line rules; BR-51 and BR-52 start with EN 16931, and
     EXTENDED leaves out BR-22 to BR-24, BR-26 to BR-28, BR-38, BR-44 and
     BR-54.
     DE: Factur-X-1.10-Profile nach den EN-16931-Regeln, die ihr Schematron
-    enthaelt (XRechnung und Peppol haben epr_None und bekommen jede Regel):
+    enthaelt (XRechnung, Peppol und reine EN 16931 haben epr_None und
+    bekommen jede Regel):
     MINIMUM hat BR-01 bis BR-09 und BR-13 bis BR-15, BASIC WL kommt mit den
     Regeln der Dokumentebene hinzu, BASIC mit den Positionsregeln; BR-51 und
     BR-52 beginnen mit EN 16931, und EXTENDED laesst BR-22 bis BR-24, BR-26
@@ -419,11 +420,17 @@ const
   FromBasicNoExtended = FromBasic - [epr_Extended];
   FromEN16931 = FromBasic - [epr_Basic];
 
-  { The BR-CL rules belong to the CEN schematron of XRechnung and Peppol;
-    Factur-X checks codes with rules of its own (FX-SCH-A-...).
-    DE: Die BR-CL-Regeln gehoeren zum CEN-Schematron von XRechnung und
-    Peppol; Factur-X prueft Codes mit eigenen Regeln (FX-SCH-A-...). }
-  CodeListStandards = [est_XRechnung, est_PeppolBIS];
+  { The BR-CL rules belong to the CEN schematron of XRechnung, Peppol and
+    EN 16931 itself; Factur-X checks codes with rules of its own
+    (FX-SCH-A-...).
+    DE: Die BR-CL-Regeln gehoeren zum CEN-Schematron von XRechnung, Peppol
+    und EN 16931 selbst; Factur-X prueft Codes mit eigenen Regeln
+    (FX-SCH-A-...). }
+  CodeListStandards = [est_XRechnung, est_PeppolBIS, est_EN16931];
+  { The UBL rules of the CEN schematron (UBL-SR, UBL-DT) the check has rows
+    for. DE: Die UBL-Regeln des CEN-Schematrons (UBL-SR, UBL-DT), fuer die
+    die Pruefung Zeilen hat. }
+  CENUBLStandards = [est_XRechnung, est_PeppolBIS, est_EN16931];
   { XRechnung lowers BR-CL-21 and BR-CL-23 to warnings (scenarios.xml).
     DE: XRechnung stuft BR-CL-21 und BR-CL-23 zu Warnungen herab
     (scenarios.xml). }
@@ -702,7 +709,7 @@ const
      Profiles: FromBasic; Severity: eds_Error; Legacy: False; Terms: 'BT-118, BT-151, BT-95, BT-102';
      Message: 'an invoice with VAT category B (split payment) shall not contain VAT category S';
      Source: EN16931Source),
-    (ID: 'UBL-SR-29'; Standards: [est_XRechnung, est_PeppolBIS]; Syntaxes: [esy_UBL];
+    (ID: 'UBL-SR-29'; Standards: CENUBLStandards; Syntaxes: [esy_UBL];
      Profiles: AllProfiles; Severity: eds_Error; Legacy: False; Terms: 'BT-29, BT-46, BT-60, BT-90';
      Message: 'the document shall contain at most one party identifier with scheme SEPA (bank assigned ' +
        'creditor reference)';
@@ -720,15 +727,15 @@ const
      Profiles: FromEN16931; Severity: eds_Error; Legacy: False; Terms: 'BT-82';
      Message: 'all payment means texts (BT-82) shall have the same value';
      Source: EN16931Source),
-    (ID: 'UBL-SR-47'; Standards: [est_XRechnung, est_PeppolBIS]; Syntaxes: [esy_UBL];
+    (ID: 'UBL-SR-47'; Standards: CENUBLStandards; Syntaxes: [esy_UBL];
      Profiles: AllProfiles; Severity: eds_Error; Legacy: False; Terms: 'BT-81';
      Message: 'all payment means codes (BT-81) shall be the same';
      Source: EN16931Source),
-    (ID: 'UBL-SR-54'; Standards: [est_XRechnung, est_PeppolBIS]; Syntaxes: [esy_UBL];
+    (ID: 'UBL-SR-54'; Standards: CENUBLStandards; Syntaxes: [esy_UBL];
      Profiles: AllProfiles; Severity: eds_Error; Legacy: False; Terms: 'BG-18';
      Message: 'the payment card information (BG-18) shall occur at most once';
      Source: EN16931Source),
-    (ID: 'UBL-SR-55'; Standards: [est_XRechnung, est_PeppolBIS]; Syntaxes: [esy_UBL];
+    (ID: 'UBL-SR-55'; Standards: CENUBLStandards; Syntaxes: [esy_UBL];
      Profiles: AllProfiles; Severity: eds_Error; Legacy: False; Terms: 'BG-19';
      Message: 'the direct debit information (BG-19) shall occur at most once';
      Source: EN16931Source),
@@ -740,11 +747,11 @@ const
       MIME-Code meldet er auch als fehlend (das UBL-Schema verlangt ihn), den
       Dateinamen nicht (im UBL-Schema optional, vom EN-16931-Schematron
       verlangt). }
-    (ID: 'UBL-DT-06'; Standards: [est_XRechnung, est_PeppolBIS]; Syntaxes: [esy_UBL];
+    (ID: 'UBL-DT-06'; Standards: CENUBLStandards; Syntaxes: [esy_UBL];
      Profiles: AllProfiles; Severity: eds_Error; Legacy: False; Terms: 'BT-125';
      Message: 'an attached document (BT-125) shall have a MIME code';
      Source: EN16931Source),
-    (ID: 'UBL-DT-07'; Standards: [est_XRechnung, est_PeppolBIS]; Syntaxes: [esy_UBL];
+    (ID: 'UBL-DT-07'; Standards: CENUBLStandards; Syntaxes: [esy_UBL];
      Profiles: AllProfiles; Severity: eds_Error; Legacy: False; Terms: 'BT-125';
      Message: 'an attached document (BT-125) shall have a file name';
      Source: EN16931Source),
@@ -1186,7 +1193,7 @@ const
      Profiles: AllProfiles; Severity: eds_Warning; Legacy: False; Terms: 'BT-157';
      Message: 'the scheme of the item standard identifier (BT-157) shall be coded with ISO 6523 ICD';
      Source: XRechnungLevelSource),
-    (ID: 'BR-CL-21'; Standards: [est_PeppolBIS]; Syntaxes: AllSyntaxes;
+    (ID: 'BR-CL-21'; Standards: [est_PeppolBIS, est_EN16931]; Syntaxes: AllSyntaxes;
      Profiles: AllProfiles; Severity: eds_Error; Legacy: False; Terms: 'BT-157';
      Message: 'the scheme of the item standard identifier (BT-157) shall be coded with ISO 6523 ICD';
      Source: EN16931Source),
@@ -1198,7 +1205,7 @@ const
      Profiles: AllProfiles; Severity: eds_Warning; Legacy: False; Terms: 'BT-130, BT-150';
      Message: 'a unit of measure (BT-130, BT-150) shall be coded with UN/ECE Recommendation 20 or 21';
      Source: XRechnungLevelSource),
-    (ID: 'BR-CL-23'; Standards: [est_PeppolBIS]; Syntaxes: AllSyntaxes;
+    (ID: 'BR-CL-23'; Standards: [est_PeppolBIS, est_EN16931]; Syntaxes: AllSyntaxes;
      Profiles: AllProfiles; Severity: eds_Error; Legacy: False; Terms: 'BT-130, BT-150';
      Message: 'a unit of measure (BT-130, BT-150) shall be coded with UN/ECE Recommendation 20 or 21';
      Source: EN16931Source),

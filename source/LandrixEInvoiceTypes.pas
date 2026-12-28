@@ -165,7 +165,12 @@ type
     est_FacturX,
     { Peppol BIS Billing.
       DE: Peppol BIS Billing. }
-    est_PeppolBIS
+    est_PeppolBIS,
+    { EN 16931 itself, without a CIUS (BT-24 urn:cen.eu:en16931:2017), in
+      UBL; in CII the same identifier is Factur-X EN16931.
+      DE: EN 16931 selbst, ohne CIUS (BT-24 urn:cen.eu:en16931:2017), in
+      UBL; in CII ist dieselbe Kennung Factur-X EN16931. }
+    est_EN16931
   );
 
   { Syntax of an e-invoice: UBL or UN/CEFACT CII.
@@ -183,14 +188,17 @@ type
   );
 
   { Profile of a Factur-X/ZUGFeRD target. epr_None is used for standards
-    without a profile axis (XRechnung, Peppol BIS); epr_XRechnung is the
+    without a profile axis (XRechnung, Peppol BIS, plain EN 16931; epr_EN16931
+    is the Factur-X profile); epr_XRechnung is the
     ZUGFeRD profile XRECHNUNG, whose XML is an XRechnung CII invoice.
     DE: Profil eines Factur-X/ZUGFeRD-Ziels. epr_None gilt fuer Standards
-    ohne Profilachse (XRechnung, Peppol BIS); epr_XRechnung ist das
+    ohne Profilachse (XRechnung, Peppol BIS, reine EN 16931; epr_EN16931
+    ist das Factur-X-Profil); epr_XRechnung ist das
     ZUGFeRD-Profil XRECHNUNG, dessen XML eine XRechnung in CII ist. }
   TLandrixEInvoiceProfile = (
-    { No profile (XRechnung, Peppol BIS, an empty target).
-      DE: Kein Profil (XRechnung, Peppol BIS, leere Zielangabe). }
+    { No profile (XRechnung, Peppol BIS, plain EN 16931, an empty target).
+      DE: Kein Profil (XRechnung, Peppol BIS, reine EN 16931, leere
+      Zielangabe). }
     epr_None,
     { Factur-X profile MINIMUM.
       DE: Factur-X-Profil MINIMUM. }

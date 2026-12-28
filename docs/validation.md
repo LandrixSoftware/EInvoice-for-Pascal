@@ -169,7 +169,8 @@ end.
   registered.
 - Choice: a configuration is a candidate when exactly one of its scenarios matches the document
   (with two or more it is skipped); among several candidates ZUGFeRD wins over Peppol BIS, Peppol
-  BIS over XRechnung (a Factur-X EN 16931 CII document matches both ZUGFeRD and XRechnung). A
+  BIS over XRechnung (a Factur-X EN 16931 CII document matches both ZUGFeRD and XRechnung). Plain
+  EN 16931 in UBL (`est_EN16931`) is checked by the EN 16931 scenarios of the XRechnung configuration. A
   document no registered configuration takes is rejected, as the KoSIT validator rejects a document
   without scenario (`Res.ConfigurationChoice = ecc_NoMatch`). `Options.Configuration := XRechnung`
   forces one configuration. `Res.ConfigurationChoice` and `Res.CandidateCount` tell how it was

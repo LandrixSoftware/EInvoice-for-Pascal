@@ -207,21 +207,26 @@ function LandrixEInvoiceRule(AIndex: Integer): TLandrixEInvoiceRule;
 implementation
 
 const
-  AnyStandard = [est_XRechnung, est_FacturX, est_PeppolBIS];
+  AnyStandard = [est_XRechnung, est_FacturX, est_PeppolBIS, est_EN16931];
   AnySyntax = [esy_UBL, esy_CII];
   AnyProfile = [Low(TLandrixEInvoiceProfile)..High(TLandrixEInvoiceProfile)];
 
   Rules: array[0..37] of TLandrixEInvoiceRule = (
     { sub lines: CII only in Factur-X EXTENDED; UBL XRechnung extension;
-      Peppol only a warning of the EN 16931 rules. Where the level is not
-      erl_Allowed they are written flat (LandrixEInvoiceSubLines). }
+      Peppol and EN 16931 itself only a warning of the EN 16931 rules. Where
+      the level is not erl_Allowed they are written flat
+      (LandrixEInvoiceSubLines).
+      DE: Unterpositionen: CII nur in Factur-X EXTENDED; UBL in der
+      XRechnung-Extension; Peppol und EN 16931 selbst nur eine Warnung der
+      EN-16931-Regeln. Wo die Stufe nicht erl_Allowed ist, werden sie flach
+      geschrieben (LandrixEInvoiceSubLines). }
     (Key: LandrixEInvoiceRuleLineSubLines; Standards: [est_FacturX]; Syntaxes: [esy_CII];
      Profiles: [epr_Extended]; Level: erl_Allowed; Terms: 'BT-X-304, BT-X-8';
      Source: 'Factur-X 1.10 EXTENDED'),
     (Key: LandrixEInvoiceRuleLineSubLines; Standards: AnyStandard; Syntaxes: [esy_CII];
      Profiles: AnyProfile; Level: erl_Forbidden; Terms: 'BG-DEX-01';
      Source: 'not in the CII syntax of EN 16931 and XRechnung'),
-    (Key: LandrixEInvoiceRuleLineSubLines; Standards: [est_PeppolBIS]; Syntaxes: [esy_UBL];
+    (Key: LandrixEInvoiceRuleLineSubLines; Standards: [est_PeppolBIS, est_EN16931]; Syntaxes: [esy_UBL];
      Profiles: AnyProfile; Level: erl_Discouraged; Terms: 'BG-DEX-01';
      Source: 'UBL-CR-646 (warning)'),
     { EXTENDED-only content; UBL has no element for it }

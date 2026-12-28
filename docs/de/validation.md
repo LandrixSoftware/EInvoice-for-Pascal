@@ -174,6 +174,7 @@ end.
 - Wahl: Eine Konfiguration ist Kandidat, wenn genau eines ihrer Szenarien zum Dokument passt (bei
   zwei oder mehr fällt sie heraus); unter mehreren Kandidaten hat ZUGFeRD Vorrang vor Peppol BIS,
   Peppol BIS vor XRechnung (ein Factur-X-EN-16931-CII-Dokument passt zu ZUGFeRD und zu XRechnung).
+  Reine EN 16931 in UBL (`est_EN16931`) prüfen die EN-16931-Szenarien der XRechnung-Konfiguration.
   Ein Dokument, das keine registrierte Konfiguration nimmt, wird abgelehnt, wie der
   KoSIT-Validator ein Dokument ohne Szenario ablehnt (`Res.ConfigurationChoice = ecc_NoMatch`).
   `Options.Configuration := XRechnung` erzwingt eine Konfiguration. `Res.ConfigurationChoice` und

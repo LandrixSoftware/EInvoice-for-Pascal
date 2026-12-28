@@ -23,8 +23,9 @@ program RuleCheckProbe;
   -peppol checks every file against Peppol BIS Billing 3.1 instead of the
   detected specification (the OpenPEPPOL unit tests are fragments without
   cbc:CustomizationID). -cen checks every file against EN 16931 with the
-  rules of 1.3.16 (the target XRechnung 3.0 in the syntax of the root
-  element; for the CEN unit tests, tools/rulecheck/cen-oracle.py).
+  rules of 1.3.16 (UBL: the target EN 16931, CII: XRechnung 3.0, the
+  library's only CII target with these rules; for the CEN unit tests,
+  tools/rulecheck/cen-oracle.py).
   -levels appends "(w)" to the RuleID of a
   warning and leaves information out (tools/rulecheck/fx-rule-oracle.py).
   Used by tools/rulecheck/rule-oracle.py, tools/rulecheck/peppol-oracle.py,
@@ -164,9 +165,9 @@ begin
         if Root = 'CrossIndustryInvoice' then
           Found := LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.XRechnung('3.0', esy_CII), Spec)
         else
-          Found := LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.XRechnung('3.0', esy_UBL), Spec);
+          Found := LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.EN16931('2017.0'), Spec);
         if not Found then
-          raise Exception.Create('no XRechnung 3.0 specification');
+          raise Exception.Create('no EN 16931 specification');
       end
       else if not LandrixEInvoiceDetectSpec(TLandrixEInvoiceString(Root), CustomizationID, Spec, Ext) then
       begin

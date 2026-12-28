@@ -8,6 +8,8 @@
   The configuration follows the file name, as the scenario outputs name
   their files:
     *-ubl-30x.xml, *-cii-30x.xml                XRechnung 3.0.2
+    *-ubl-en16931.xml                           EN 16931 (scenarios of the
+                                                XRechnung configuration)
     *-ubl-peppol.xml                            Peppol BIS Billing 3.0
     *-ciiEN16931-25.xml, *-ciiextended-25.xml   ZUGFeRD 2.6 / Factur-X 1.10
     *-ciiminimum-25.xml, *-ciibasicwl-25.xml,
@@ -51,7 +53,7 @@ $Root = Split-Path -Parent $PSScriptRoot
 $Tools = Join-Path $Root 'addons/java-tools'
 
 $Configurations = @(
-  @{ Name = 'XRechnung 3.0.2'; Dir = 'validator-configuration-xrechnung'; Patterns = @('*-ubl-30x.xml', '*-cii-30x.xml') },
+  @{ Name = 'XRechnung 3.0.2'; Dir = 'validator-configuration-xrechnung'; Patterns = @('*-ubl-30x.xml', '*-cii-30x.xml', '*-ubl-en16931.xml') },
   @{ Name = 'Peppol BIS Billing 3.0'; Dir = 'validator-configuration-bis'; Patterns = @('*-ubl-peppol.xml') },
   @{ Name = 'ZUGFeRD 2.6'; Dir = 'validator-configuration-zugferd'; Patterns = @('*-ciiEN16931-25.xml', '*-ciiextended-25.xml',
     '*-ciiminimum-25.xml', '*-ciibasicwl-25.xml', '*-ciibasic-25.xml') }

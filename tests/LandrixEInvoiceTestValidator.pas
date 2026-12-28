@@ -25,7 +25,8 @@
   tools/testdata/sync-local.py) or without the configuration.
   Validator.Outputs, registered last (RegisterLast), checks every XRechnung
   file the run wrote (*-ubl-30x.xml and *-cii-30x.xml in cross/, cases/ and
-  sweep/ next to the program) with that configuration: each must be
+  sweep/ next to the program, and the plain EN 16931 files *-ubl-en16931.xml,
+  which the same configuration checks) with that configuration: each must be
   accepted. Validator.PeppolOutputs, registered last too, does the same for
   the Peppol BIS files (*-peppol.xml) with the Peppol BIS configuration of
   addons/java-tools and the Peppol schematron of tests/data/local/kosit/peppol.
@@ -606,7 +607,7 @@ begin
     Skip('no KoSIT configuration or rule files (addons/java-tools, tools/testdata/sync-local.py)')
   else
     { no known rejection ('' names no file) }
-    CheckOutputs(V, ['*-ubl-30x.xml', '*-cii-30x.xml'], [''], 'XRechnung');
+    CheckOutputs(V, ['*-ubl-30x.xml', '*-cii-30x.xml', '*-ubl-en16931.xml'], [''], 'XRechnung');
 end;
 
 const

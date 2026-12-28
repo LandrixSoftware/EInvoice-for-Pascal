@@ -54,7 +54,7 @@ In UBL a credit note (BT-3 = 381) is written as `CreditNote`, every other invoic
 
 Sub lines are written nested where the target has them: XRechnung UBL (as `cac:SubInvoiceLine`,
 with the extension identifier) and Factur-X / ZUGFeRD EXTENDED (`ParentLineID`). Everywhere else
-(XRechnung CII, the Factur-X profiles below EXTENDED, Peppol BIS, a UBL credit note) the invoice is
+(XRechnung CII, the Factur-X profiles below EXTENDED, Peppol BIS, plain EN 16931, a UBL credit note) the invoice is
 written **flat**: a group is replaced by its lines, depth-first, so the sum of the lines (BT-106)
 stays the same. The group lines themselves (title, subtotal) and INFORMATION sub lines are left
 out; each top-level group is reported as a warning (`edk_NotAllowed`, an error with

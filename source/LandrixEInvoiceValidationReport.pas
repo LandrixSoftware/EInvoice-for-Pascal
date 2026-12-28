@@ -104,7 +104,8 @@ const
     'schematron');
   SourceNames: array[TLandrixEInvoiceSource] of TLandrixXmlUtf8 = ('xml', 'pdf');
   SyntaxNames: array[TLandrixEInvoiceSyntax] of TLandrixXmlUtf8 = ('', 'ubl', 'cii');
-  StandardNames: array[TLandrixEInvoiceStandard] of TLandrixXmlUtf8 = ('', 'xrechnung', 'facturX', 'peppolBis');
+  StandardNames: array[TLandrixEInvoiceStandard] of TLandrixXmlUtf8 = ('', 'xrechnung', 'facturX', 'peppolBis',
+    'en16931');
   ProfileNames: array[TLandrixEInvoiceProfile] of TLandrixXmlUtf8 = ('', 'minimum', 'basicWL', 'basic',
     'en16931', 'extended', 'xrechnung');
   HybridKindNames: array[TLandrixEInvoicePdfHybridKind] of TLandrixXmlUtf8 = ('none', 'facturX', 'xrechnung',

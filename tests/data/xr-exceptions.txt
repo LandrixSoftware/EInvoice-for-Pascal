@@ -99,3 +99,12 @@ cross kosit-xr302_technical-cases_cius_01.01_comprehensive_test_uncefact-cii-30x
 cross zugferd252_XRECHNUNG_Einfach-cii-30x-x-ubl-30x.xml	lost BG-4[1]/BG-6[1]/BT-41 =
 cross zugferd252_XRECHNUNG_Elektron-cii-30x-x-ubl-30x.xml	lost BG-4[1]/BG-6[1]/BT-41 =
 cross zugferd252_XRECHNUNG_Reisekostenabrechnung-cii-30x-x-ubl-30x.xml	lost BG-4[1]/BG-6[1]/BT-41 =
+# Plain EN 16931 UBL examples of CEN: an empty cbc:LineID (BT-132) is held as absent; the
+# XR form of the source has no BG-20 for cbc:ChargeIndicator 0, the writer writes false; BT-6 and
+# the tax total in it (BT-111) equal to BT-5 are not written.
+cen_guide-example2-ubl-en16931.xml	lost BG-25[2]/BT-132 =
+cen_ubl-tc434-example2-ubl-en16931.xml	lost BG-25[2]/BT-132 =
+cen_ubl-tc434-test-1-ubl-en16931.xml	lost BG-25[2]/BT-132 =
+cen_ubl-tc434-example2-ubl-en16931.xml	added BG-20[1]/
+cen_sample-discount-price-ubl-en16931.xml	lost BG-22[1]/BT-111 =
+cen_sample-discount-price-ubl-en16931.xml	lost BT-6 =

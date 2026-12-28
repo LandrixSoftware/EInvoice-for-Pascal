@@ -11,7 +11,8 @@ ZUGFeRD / Factur-X, Peppol BIS Billing, UBL and CII.
 ## Goals
 
 - One library for reading and writing electronic invoices according to EN 16931:
-  XRechnung (UBL and CII), ZUGFeRD / Factur-X (MINIMUM to EXTENDED) and Peppol BIS Billing.
+  XRechnung (UBL and CII), ZUGFeRD / Factur-X (MINIMUM to EXTENDED), Peppol BIS Billing and
+  plain EN 16931 without a CIUS (UBL).
   MINIMUM and BASIC WL carry no invoice lines; in Germany they do not count as e-invoices
   since 2025, in France they serve as booking aid. The library writes them on request and
   leaves the legal judgement to the application.

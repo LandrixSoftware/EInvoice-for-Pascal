@@ -56,12 +56,14 @@ kosit-xr302/extension_05.01a-INVOICE_ubl.xml	cross NotAllowed /rsm:CrossIndustry
 cen/*	check PEPPOL-COMMON-R049
 cen/*	check PEPPOL-COMMON-R040
 cen/*	check SE-R-013
-# UBL examples of plain EN 16931 (no CIUS): the library has no UBL specification with this
-# customization identifier (Factur-X EN 16931 uses it in CII only).
-cen/*	detect urn:cen.eu:en16931:2017
 # ZUGFeRD 1.0 (urn:ferd:CrossIndustryDocument:invoice:1p0) is no specification of the library;
 # KoSIT's ZUGFeRD configuration has no scenario for it either.
 cen/CII*	detect urn:ferd:CrossIndustryDocument:invoice:1p0:comfort
+# Plain EN 16931 UBL examples (target est_EN16931): BT-6 equal to BT-5 is not written (the UBL
+# writer writes the tax currency only when it differs), and a line document reference without
+# DocumentTypeCode 130 is no BT-128 in the UBL binding.
+cen/sample-discount-price.xml	compare TaxCurrencyCode
+cen/ubl-tc434-example5.xml	read NotMapped /Invoice/cac:InvoiceLine/cac:DocumentReference
 # The two Greek examples are not schema-valid (cac:AdditionalDocumentReference out of order;
 # KoSIT stops at the XML schema). The 1.3.17 rules of Peppol BIS 3.1.0 lack the prefix EL of
 # Greece in BR-CO-09 (docs/checking.md); GR-base-example-TaxRepresentative also has a seller

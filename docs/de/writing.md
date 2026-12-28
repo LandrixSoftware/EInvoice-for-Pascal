@@ -54,7 +54,7 @@ In UBL wird eine Gutschrift (BT-3 = 381) als `CreditNote` geschrieben, jede ande
 
 Unterpositionen werden verschachtelt geschrieben, wo das Ziel sie kennt: XRechnung UBL (als
 `cac:SubInvoiceLine`, mit der Kennung der Erweiterung) und Factur-X / ZUGFeRD EXTENDED
-(`ParentLineID`). Überall sonst (XRechnung CII, die Factur-X-Profile unter EXTENDED, Peppol BIS,
+(`ParentLineID`). Überall sonst (XRechnung CII, die Factur-X-Profile unter EXTENDED, Peppol BIS, reine EN 16931,
 eine UBL-Gutschrift) wird die Rechnung **flach** geschrieben: eine Gruppe wird durch ihre
 Positionen ersetzt, der Tiefe nach, so dass die Summe der Positionen (BT-106) gleich bleibt. Die
 Gruppenpositionen selbst (Titel, Zwischensumme) und INFORMATION-Unterpositionen entfallen; je

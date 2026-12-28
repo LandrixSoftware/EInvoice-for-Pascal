@@ -59,9 +59,9 @@ changes.
 The specification is decided by BT-24 (`cbc:CustomizationID`,
 `ram:GuidelineSpecifiedDocumentContextParameter/ram:ID`), never by the content.
 `Info.SpecFound` is True when the library knows the identifier; `Info.Spec` is the entry
-then. An unknown identifier (e.g. XRechnung 2.x, or plain EN 16931 in UBL) is read anyway,
-with a warning, and `Info.SpecFound` is False. In CII, plain EN 16931 (`urn:cen.eu:en16931:2017`)
-is the identifier of Factur-X EN 16931 and is recognised as such. The ZUGFeRD identifiers `urn:zugferd.de:2p0:...`
+then. An unknown identifier (e.g. XRechnung 2.x) is read anyway, with a warning, and
+`Info.SpecFound` is False. Plain EN 16931 (`urn:cen.eu:en16931:2017`) is recognised in UBL as plain
+EN 16931 (`est_EN16931`) and in CII as Factur-X EN 16931, whose identifier it is. The ZUGFeRD identifiers `urn:zugferd.de:2p0:...`
 that Factur-X accepts are recognised.
 
 ## Errors

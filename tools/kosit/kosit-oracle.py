@@ -27,8 +27,8 @@ each made to pass or fail one rule); most of them are rejected, so they test
 the rejecting side. They are copied to build/kosit-oracle/generated/ (some
 names are too long for MAX_PATH below the docs folder; the reports go to
 build/kosit-oracle/rep-gen/, the longest path has about 250 characters).
---corpus outputs runs the XRechnung files this library wrote in a test run
-(*-ubl-30x.xml, *-cii-30x.xml of build/<toolchain>/cross, cases and sweep;
+--corpus outputs runs the XRechnung and plain EN 16931 files this library wrote
+in a test run with the XRechnung configuration (*-ubl-30x.xml, *-cii-30x.xml, *-ubl-en16931.xml of build/<toolchain>/cross, cases and sweep;
 --toolchain, default fpc322-linux), copied to build/kosit-oracle/outputs/
 with the folder as prefix.
 --corpus peppol runs a Peppol BIS 3.1.0 configuration instead (KoSIT's
@@ -756,9 +756,9 @@ def main():
         return copy
 
     if args.corpus in ("outputs", "all"):
-        copy = copy_outputs("outputs", "rep-out", ("*-ubl-30x.xml", "*-cii-30x.xml"))
+        copy = copy_outputs("outputs", "rep-out", ("*-ubl-30x.xml", "*-cii-30x.xml", "*-ubl-en16931.xml"))
         if not glob.glob(os.path.join(copy, "*.xml")):
-            sys.exit("no XRechnung output in build/%s (run ./tools/build.ps1 first)" % args.toolchain)
+            sys.exit("no XRechnung or EN 16931 output in build/%s (run ./tools/build.ps1 first)" % args.toolchain)
         runs.append(("rep-out", CONFIG, [copy]))
     if args.corpus in ("peppol", "all"):
         if not os.path.isfile(PEPPOL_RULES) or not os.path.isdir(PEPPOL_EXAMPLES):

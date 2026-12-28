@@ -1320,6 +1320,11 @@ begin
       Expected := eck_ZUGFeRD;
     est_PeppolBIS:
       Expected := eck_PeppolBIS;
+    { the scenarios for EN 16931 without a CIUS are part of the XRechnung
+      configuration. DE: die Szenarien fuer EN 16931 ohne CIUS gehoeren zur
+      XRechnung-Konfiguration. }
+    est_EN16931:
+      Expected := eck_XRechnung;
   else
     Exit;
   end;
@@ -1329,8 +1334,9 @@ begin
   for I := 0 to FOptions.ConfigurationCount - 1 do
     if FOptions.FKinds[I] = Expected then
       Registered := True;
-  Text := 'The document is ' + string(LandrixEInvoiceTargetToStr(AResult.FInfo.Spec.Target)) + ', a ' +
-    KindTexts[Expected] + ' document, but the ' + KindTexts[AResult.FConfigurationKind] + ' configuration ran: ';
+  Text := 'The document is ' + string(LandrixEInvoiceTargetToStr(AResult.FInfo.Spec.Target)) + ', which the ' +
+    KindTexts[Expected] + ' configuration checks, but the ' + KindTexts[AResult.FConfigurationKind] +
+    ' configuration ran: ';
   if Expected in AResult.FCandidateKinds then
     Text := Text + 'the ' + KindTexts[Expected] + ' configuration matched too, the precedence chose ' +
       KindTexts[AResult.FConfigurationKind]

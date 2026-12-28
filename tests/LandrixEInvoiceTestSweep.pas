@@ -298,6 +298,8 @@ begin
         Result := '-cii-30x.xml';
     est_PeppolBIS:
       Result := '-ubl-peppol.xml';
+    est_EN16931:
+      Result := '-ubl-en16931.xml';
   else
     case ASpec.Target.Profile of
       epr_Minimum: Result := '-ciiminimum-25.xml';

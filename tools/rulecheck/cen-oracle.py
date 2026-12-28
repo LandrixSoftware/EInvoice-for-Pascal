@@ -5,8 +5,8 @@ test/CreditNote-unit-UBL and test/cii) hold one fragment per test with the
 expected outcome of the rules in its scope ('success': the rule holds,
 'error' or 'warning': it fires). Every fragment is written to
 build/cen-oracle/<version>/docs/ and read and checked with RuleCheckProbe:
-the tests of validation-1.3.16 with -cen (the rules of 1.3.16, target
-XRechnung 3.0 in the syntax of the fragment), those of validation-1.3.17
+the tests of validation-1.3.16 with -cen (the rules of 1.3.16; UBL with the
+target EN 16931, CII with XRechnung 3.0), those of validation-1.3.17
 with -peppol (Peppol BIS Billing 3.1, whose EN 16931 rules are those of
 1.3.17; UBL only, the CII tests are left out there). For every expected rule
 the target checks (its standard and syntax in the check table, the VAT
@@ -46,11 +46,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 TESTS = os.path.join(os.path.dirname(REPO), "landrix-einvoice-docs", "CEN EN16931 validation")
 VERSIONS = {
-    # version: (folder, probe option, test folders, standard of the probe's target, rule set)
+    # version: (folder, probe option, test folders, {syntax: standard of the probe's target}, rule set)
     "1.3.16": ("validation-1.3.16-b6c9e06", "-cen", ["Invoice-unit-UBL", "CreditNote-unit-UBL", "cii"],
-               "est_XRechnung", "1316"),
+               {"esy_UBL": "est_EN16931", "esy_CII": "est_XRechnung"}, "1316"),
     "1.3.17": ("validation-1.3.17-6e35e0a", "-peppol", ["Invoice-unit-UBL", "CreditNote-unit-UBL"],
-               "est_PeppolBIS", "1317"),
+               {"esy_UBL": "est_PeppolBIS", "esy_CII": "est_PeppolBIS"}, "1317"),
 }
 # the rules the mappers always meet (no row; the header of LandrixEInvoiceCheck names them); not compared
 ALWAYS_MET = set(["BR-01", "BR-12", "BR-13", "BR-14", "BR-15", "BR-22", "BR-24", "BR-26", "BR-31", "BR-36", "BR-41",
@@ -92,14 +92,14 @@ def extract(folder, subfolders, docs):
     return cases
 
 
-def applicable_rules(standard, ruleset):
-    """{syntax: set of rule IDs} the library checks for a target of the
-    standard: the non-legacy rows of LandrixEInvoiceCheck whose standards and
+def applicable_rules(standards, ruleset):
+    """{syntax: set of rule IDs} the library checks for the target of each
+    syntax (standards: {syntax: standard}): the non-legacy rows of LandrixEInvoiceCheck whose standards and
     syntaxes include it, and the VAT category rules (rule-oracle's list, with
     the group names of the rule set: CEN 1.3.17 names AF and AG IG and IP)."""
     text = open(oracle.CHECK_UNIT, encoding="utf-8").read()
     consts = {
-        "AllStandards": {"est_XRechnung", "est_FacturX", "est_PeppolBIS"},
+        "AllStandards": {"est_XRechnung", "est_FacturX", "est_PeppolBIS", "est_EN16931"},
         "AllSyntaxes": {"esy_CII", "esy_UBL"},
     }
     for name, items in re.findall(r"^\s+(\w+Standards) = \[([^\]]*)\];", text, re.M):
@@ -124,7 +124,7 @@ def applicable_rules(standard, ruleset):
     result = {}
     for syntax in ("esy_CII", "esy_UBL"):
         ids = set(rid for rid, std, syn, legacy in rows
-                  if legacy == "False" and rid in implemented and standard in members(std) and
+                  if legacy == "False" and rid in implemented and standards[syntax] in members(std) and
                   syntax in members(syn))
         result[syntax] = ids | vat
     return result
@@ -145,8 +145,8 @@ def load_exceptions():
 
 
 def run(version, args, exceptions):
-    folder, option, subfolders, standard, ruleset = VERSIONS[version]
-    applicable = applicable_rules(standard, ruleset)
+    folder, option, subfolders, standards, ruleset = VERSIONS[version]
+    applicable = applicable_rules(standards, ruleset)
     folder = os.path.join(args.tests, folder)
     if not os.path.isdir(folder):
         sys.exit("test sets not found: %s" % folder)
