@@ -48,6 +48,12 @@ Supported invoice standards are documented per release.
 
 ### Changed
 
+- Reading CII: a header `ram:AdditionalReferencedDocument` without `ram:TypeCode` is no longer an attachment without
+  type code in `Invoice.Attachments`. EN 16931 binds these references only by type code (916 BG-24, 50 BT-17,
+  130 BT-18), so such a reference has no business term; the reader reports it as not mapped and leaves it in the CII
+  model. Before, the CII writer reported the missing `ram:TypeCode` (required by the Factur-X profiles EN16931 and
+  EXTENDED, optional in the schema), and the UBL writer wrote it as an additional document reference (BG-24). The
+  CEN examples carry e.g. a tender reference (BT-17 in their UBL counterpart) that way.
 - LandrixXML 0.7.0 (`f1e75d2`, was 0.6.3): an XSLT 3.0 processor (0.6.4) and, in 0.7.0, more XPath 3.1 functions,
   HTML 4 output, more formats and encodings and much less time and memory for large documents. The library uses
   neither of the two names 0.7.0 removed. 0.7.0 also stops an XML Schema or Schematron step when the text it keeps

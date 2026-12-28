@@ -794,6 +794,58 @@ begin
   end;
 end;
 
+{ A header document reference without type code (as in the CEN examples) is
+  no attachment and is reported; one with 916 stays BG-24. }
+procedure TestReferenceWithoutTypeCode;
+const
+  Xml =
+    '<rsm:CrossIndustryInvoice ' + Ns + '>' +
+    '<rsm:ExchangedDocumentContext><ram:GuidelineSpecifiedDocumentContextParameter>' +
+    '<ram:ID>urn:cen.eu:en16931:2017</ram:ID>' +
+    '</ram:GuidelineSpecifiedDocumentContextParameter></rsm:ExchangedDocumentContext>' +
+    '<rsm:ExchangedDocument><ram:ID>R-1</ram:ID><ram:TypeCode>380</ram:TypeCode>' +
+    '<ram:IssueDateTime><udt:DateTimeString format="102">20261019</udt:DateTimeString></ram:IssueDateTime>' +
+    '</rsm:ExchangedDocument>' +
+    '<rsm:SupplyChainTradeTransaction>' +
+    '<ram:ApplicableHeaderTradeAgreement>' +
+    '<ram:AdditionalReferencedDocument><ram:IssuerAssignedID>Lot567</ram:IssuerAssignedID>' +
+    '</ram:AdditionalReferencedDocument>' +
+    '<ram:AdditionalReferencedDocument><ram:IssuerAssignedID>DOC-1</ram:IssuerAssignedID>' +
+    '<ram:TypeCode>916</ram:TypeCode></ram:AdditionalReferencedDocument>' +
+    '</ram:ApplicableHeaderTradeAgreement><ram:ApplicableHeaderTradeDelivery/>' +
+    '<ram:ApplicableHeaderTradeSettlement><ram:InvoiceCurrencyCode>EUR</ram:InvoiceCurrencyCode>' +
+    '<ram:SpecifiedTradeSettlementHeaderMonetarySummation><ram:DuePayableAmount>0.00</ram:DuePayableAmount>' +
+    '</ram:SpecifiedTradeSettlementHeaderMonetarySummation></ram:ApplicableHeaderTradeSettlement>' +
+    '</rsm:SupplyChainTradeTransaction></rsm:CrossIndustryInvoice>';
+var
+  CII: TLandrixCIIInvoice;
+  Invoice: TLandrixInvoice;
+  D: TLandrixEInvoiceDiagnostics;
+begin
+  D := TLandrixEInvoiceDiagnostics.Create;
+  Invoice := TLandrixInvoice.Create;
+  try
+    CII := ReadCII(Xml, D);
+    try
+      LandrixEInvoiceCIIToInvoice(CII, Invoice, D);
+      CheckEquals(2,
+        Integer(CII.SupplyChainTradeTransaction.ApplicableHeaderTradeAgreement.AdditionalReferencedDocument.Count),
+        'both kept in the CII model');
+    finally
+      CII.Free;
+    end;
+    CheckEquals(1, Integer(Invoice.Attachments.Count), 'only the typed reference is an attachment');
+    CheckEqualsInvoiceStr('DOC-1', Invoice.Attachments[0].ID, 'BG-24 kept');
+    Check(Invoice.Attachments[0].TypeCode = iatc_916, 'type code 916');
+    CheckEquals(1, CountKind(D, edk_NotMapped, '/ram:ApplicableHeaderTradeAgreement/ram:AdditionalReferencedDocument'),
+      'untyped reference reported: ' + string(D.ToText));
+    CheckEquals(1, D.CountOf(edk_NotMapped), 'nothing else lost: ' + string(D.ToText));
+  finally
+    Invoice.Free;
+    D.Free;
+  end;
+end;
+
 { CII with the given payment terms, issued on AIssue (none when empty). }
 function PaymentTermsXml(const AIssue, ATerms: string): string;
 begin
@@ -1887,6 +1939,7 @@ begin
   RegisterTest('MapCII.Phase2Extended', TestPhase2Extended);
   RegisterTest('MapCII.Phase2EN16931', TestPhase2EN16931);
   RegisterTest('MapCII.PaymentTermsOrder', TestPaymentTermsOrder);
+  RegisterTest('MapCII.ReferenceWithoutTypeCode', TestReferenceWithoutTypeCode);
   RegisterTest('MapCII.PaymentTermsNetDueBesideDiscount', TestPaymentTermsNetDueBesideDiscount);
   RegisterTest('MapCII.PaymentTermsSecondNetTerm', TestPaymentTermsSecondNetTerm);
   RegisterTest('MapCII.PaymentTermsTextBesideStructured', TestPaymentTermsTextBesideStructured);

@@ -2700,8 +2700,14 @@ begin
     'ram:PostalTradeAddress', 'ram:SpecifiedTaxRegistration']);
 end;
 
-{ BG-24 attachments and BT-17/BT-18 references.
-  DE: BG-24 Anlagen und BT-17/BT-18 Referenzen. }
+{ BG-24 attachments and BT-17/BT-18 references. EN 16931 binds them only by
+  the type code (916, 50, 130); a reference without ram:TypeCode is none of
+  them and becomes no attachment: reported as not mapped, kept in the CII
+  model (the CEN examples carry e.g. a tender reference that way).
+  DE: BG-24 Anlagen und BT-17/BT-18 Referenzen. EN 16931 bindet sie nur ueber
+  den Typcode (916, 50, 130); eine Referenz ohne ram:TypeCode ist keins davon
+  und wird keine Anlage: als nicht abgebildet gemeldet, bleibt im CII-Modell
+  (die CEN-Beispiele tragen so z. B. eine Ausschreibungsreferenz). }
 procedure TCIIReadMapper.ReadAttachments;
 var
   I: TLandrixEInvoiceListIndex;
@@ -2713,6 +2719,11 @@ begin
   for I := 0 to FCII.SupplyChainTradeTransaction.ApplicableHeaderTradeAgreement.AdditionalReferencedDocument.Count - 1 do
   begin
     Source := FCII.SupplyChainTradeTransaction.ApplicableHeaderTradeAgreement.AdditionalReferencedDocument[I];
+    if LandrixEInvoiceTrimXml(Source.TypeCode) = '' then
+    begin
+      NotMapped(Path, 'document reference ' + Source.IssuerAssignedID.Value + ' without type code');
+      Continue;
+    end;
     Attachment := FInvoice.Attachments.AddAttachment(iat_application_None);
     Attachment.ID := IDValue(Source.IssuerAssignedID, Path + '/ram:IssuerAssignedID');
     Attachment.DocumentDescription := Source.Name;
