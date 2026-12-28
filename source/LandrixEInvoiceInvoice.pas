@@ -918,6 +918,19 @@ type
     { BT-32 tax registration identifier (seller). DE: BT-32 Steuernummer
       (Verkaeufer). }
     VATCompanyNumber: TLandrixEInvoiceString;
+    { UBL tax scheme of VATCompanyNumber (cac:TaxScheme/cbc:ID), optional,
+      no business term of its own: the binding requires only a scheme other
+      than VAT for the tax registration. Empty means FC; Peppol's Norwegian
+      rule NO-R-002 asks for TAX. The UBL reader keeps the scheme of the
+      source (FC becomes empty); CII always writes FC. See
+      WrittenVATCompanyNumberSchemeID.
+      DE: UBL-Steuerschema von VATCompanyNumber (cac:TaxScheme/cbc:ID),
+      optional, ohne eigenen Geschaeftsbegriff: die Bindung verlangt fuer die
+      Steuernummer nur ein anderes Schema als VAT. Leer heisst FC; die
+      norwegische Peppol-Regel NO-R-002 verlangt TAX. Der UBL-Leser
+      uebernimmt das Schema der Quelle (FC wird leer); CII schreibt immer FC.
+      Siehe WrittenVATCompanyNumberSchemeID. }
+    VATCompanyNumberSchemeID: TLandrixEInvoiceString;
 
     { BT-41/BT-56 contact point. DE: BT-41/BT-56 Kontaktstelle. }
     ContactName: TLandrixEInvoiceString;
@@ -970,6 +983,15 @@ type
       DE: Macht dieses Objekt zu einer tiefen Kopie von ASource (eigene
       Unterobjekte und Listen werden kopiert, nicht geteilt). }
     procedure Assign(ASource: TLandrixInvoiceAccountingParty);
+    { The tax scheme the UBL writer writes for VATCompanyNumber:
+      VATCompanyNumberSchemeID without surrounding white space, FC when it
+      is empty or VAT (VAT would make the tax number a VAT identifier; the
+      writer reports that).
+      DE: Das Steuerschema, das der UBL-Writer fuer VATCompanyNumber
+      schreibt: VATCompanyNumberSchemeID ohne umgebenden Leerraum, FC, wenn
+      es leer oder VAT ist (VAT machte die Steuernummer zur
+      USt-IdNr.; der Writer meldet das). }
+    function WrittenVATCompanyNumberSchemeID: TLandrixEInvoiceString;
   end;
 
   { A further party of the invoice: payee (BG-10), seller tax
@@ -2511,6 +2533,7 @@ begin
   BankAssignedCreditorIdentifier := '';
   VATCompanyID := '';
   VATCompanyNumber := '';
+  VATCompanyNumberSchemeID := '';
   ContactName := '';
   ContactDepartment := '';
   ContactTelephone := '';
@@ -3088,6 +3111,7 @@ begin
   BankAssignedCreditorIdentifier := ASource.BankAssignedCreditorIdentifier;
   VATCompanyID := ASource.VATCompanyID;
   VATCompanyNumber := ASource.VATCompanyNumber;
+  VATCompanyNumberSchemeID := ASource.VATCompanyNumberSchemeID;
   ContactName := ASource.ContactName;
   ContactDepartment := ASource.ContactDepartment;
   ContactTelephone := ASource.ContactTelephone;
@@ -3095,6 +3119,22 @@ begin
   AdditionalLegalInformationSeller := ASource.AdditionalLegalInformationSeller;
   ElectronicAddressSellerBuyer := ASource.ElectronicAddressSellerBuyer;
   ElectronicAddressSellerBuyerSchemeID := ASource.ElectronicAddressSellerBuyerSchemeID;
+end;
+
+function TLandrixInvoiceAccountingParty.WrittenVATCompanyNumberSchemeID: TLandrixEInvoiceString;
+var
+  First, Last: Integer;
+begin
+  First := 1;
+  Last := Length(VATCompanyNumberSchemeID);
+  while (First <= Last) and (VATCompanyNumberSchemeID[First] <= ' ') do
+    Inc(First);
+  while (Last >= First) and (VATCompanyNumberSchemeID[Last] <= ' ') do
+    Dec(Last);
+  Result := Copy(VATCompanyNumberSchemeID, First, Last - First + 1);
+  if (Result = '') or ((Length(Result) = 3) and (AsciiUpper(Result[1]) = 'V') and (AsciiUpper(Result[2]) = 'A') and
+    (AsciiUpper(Result[3]) = 'T')) then
+    Result := 'FC';
 end;
 
 procedure TLandrixInvoiceParty.Assign(ASource: TLandrixInvoiceParty);

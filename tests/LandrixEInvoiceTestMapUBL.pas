@@ -1534,6 +1534,50 @@ end;
   instruction, BT-82 once, no card account without card number, BT-147
   without BT-148, codes and the VAT scheme as normalize-space reads them,
   a credit note without type code. }
+{ The UBL tax scheme of the tax registration (BT-32): kept on reading (FC
+  becomes empty), FC when empty, VAT refused (the Norwegian Peppol examples
+  use TAX). }
+procedure TestTaxNumberScheme;
+var
+  Invoice, Back: TLandrixInvoice;
+  D: TLandrixEInvoiceDiagnostics;
+  Spec: TLandrixEInvoiceSpec;
+  Text, Root: string;
+begin
+  D := TLandrixEInvoiceDiagnostics.Create;
+  Invoice := TLandrixInvoice.Create;
+  Back := TLandrixInvoice.Create;
+  try
+    FillInvoice(Invoice);
+    Check(LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.PeppolBIS('3.0'), Spec), 'Peppol spec');
+    Invoice.AccountingSupplierParty.VATCompanyNumber := 'Foretaksregisteret';
+    Text := LandrixXmlUtf8ToString(MapAndWrite(Invoice, Spec, D));
+    CheckEquals(1, CountText('<cbc:ID>FC</cbc:ID>', Text), 'empty scheme: FC');
+    ReadAndMap(LandrixXmlStringToUtf8(Text), Back, D, Root);
+    CheckEqualsInvoiceStr('', Back.AccountingSupplierParty.VATCompanyNumberSchemeID, 'FC read as empty');
+    Invoice.AccountingSupplierParty.VATCompanyNumberSchemeID := 'TAX';
+    D.Clear;
+    Text := LandrixXmlUtf8ToString(MapAndWrite(Invoice, Spec, D));
+    CheckEquals(1, CountText('<cbc:ID>TAX</cbc:ID>', Text), 'scheme TAX written');
+    Text := StringReplace(Text, '<cbc:ID>TAX</cbc:ID>', '<cbc:ID> TAX </cbc:ID>', []);
+    Back.Clear;
+    D.Clear;
+    ReadAndMap(LandrixXmlStringToUtf8(Text), Back, D, Root);
+    CheckEqualsInvoiceStr('Foretaksregisteret', Back.AccountingSupplierParty.VATCompanyNumber, 'tax number');
+    CheckEqualsInvoiceStr('TAX', Back.AccountingSupplierParty.VATCompanyNumberSchemeID, 'scheme TAX kept');
+    CheckEquals(0, D.CountOf(edk_NotMapped), 'nothing lost: ' + string(D.ToText));
+    Invoice.AccountingSupplierParty.VATCompanyNumberSchemeID := 'vat';
+    D.Clear;
+    Text := LandrixXmlUtf8ToString(MapAndWrite(Invoice, Spec, D));
+    CheckEquals(1, CountText('<cbc:ID>FC</cbc:ID>', Text), 'scheme VAT refused, FC written');
+    CheckEquals(1, CountKind(D, edk_NotAllowed, '/cac:PartyTaxScheme/cac:TaxScheme/cbc:ID'), 'scheme VAT reported');
+  finally
+    Back.Free;
+    Invoice.Free;
+    D.Free;
+  end;
+end;
+
 procedure TestReviewCases;
 var
   Invoice, Back: TLandrixInvoice;
@@ -1663,6 +1707,7 @@ begin
   RegisterTest('MapUBL.Periods', TestPeriods);
   RegisterTest('MapUBL.BlankValues', TestBlankValues);
   RegisterTest('MapUBL.ReviewCases', TestReviewCases);
+  RegisterTest('MapUBL.TaxNumberScheme', TestTaxNumberScheme);
   RegisterTest('MapUBL.SubLinesThreeLevels', TestSubLinesThreeLevels);
 end;
 

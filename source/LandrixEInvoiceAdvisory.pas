@@ -626,6 +626,7 @@ begin
   V.Visit(P + '.BankAssignedCreditorIdentifier', A.BankAssignedCreditorIdentifier, fk_Ascii);
   V.Visit(P + '.VATCompanyID', A.VATCompanyID, fk_Ascii);
   V.Visit(P + '.VATCompanyNumber', A.VATCompanyNumber, fk_Identifier);
+  V.Visit(P + '.VATCompanyNumberSchemeID', A.VATCompanyNumberSchemeID, fk_Identifier);
   V.Visit(P + '.ContactName', A.ContactName, fk_Text);
   V.Visit(P + '.ContactDepartment', A.ContactDepartment, fk_Text);
   V.Visit(P + '.ContactTelephone', A.ContactTelephone, fk_Identifier);

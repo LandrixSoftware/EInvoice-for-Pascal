@@ -97,6 +97,7 @@
     "TLandrixInvoiceAccountingParty.BankAssignedCreditorIdentifier": {"en": "Creditor identifier", "de": "Gl\u00e4ubiger-Identifikationsnummer"},
     "TLandrixInvoiceAccountingParty.VATCompanyID": {"en": "VAT identifier", "de": "Umsatzsteuer-Identifikationsnummer"},
     "TLandrixInvoiceAccountingParty.VATCompanyNumber": {"en": "Tax number", "de": "Steuernummer"},
+    "TLandrixInvoiceAccountingParty.VATCompanyNumberSchemeID": {"en": "Tax number scheme", "de": "Schema der Steuernummer"},
     "TLandrixInvoiceAccountingParty.ContactName": {"en": "Contact", "de": "Ansprechpartner"},
     "TLandrixInvoiceAccountingParty.ContactDepartment": {"en": "Department", "de": "Abteilung"},
     "TLandrixInvoiceAccountingParty.ContactTelephone": {"en": "Telephone", "de": "Telefon"},

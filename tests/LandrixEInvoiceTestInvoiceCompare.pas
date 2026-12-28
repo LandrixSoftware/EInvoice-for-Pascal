@@ -528,6 +528,8 @@ begin
     Diff(ADiffs, APath + 'VATCompanyID (BT-31/BT-48)', '"' + string(A.VATCompanyID) + '"', '"' + string(B.VATCompanyID) + '"');
   if A.VATCompanyNumber <> B.VATCompanyNumber then
     Diff(ADiffs, APath + 'VATCompanyNumber (BT-32)', '"' + string(A.VATCompanyNumber) + '"', '"' + string(B.VATCompanyNumber) + '"');
+  if A.VATCompanyNumberSchemeID <> B.VATCompanyNumberSchemeID then
+    Diff(ADiffs, APath + 'VATCompanyNumberSchemeID', '"' + string(A.VATCompanyNumberSchemeID) + '"', '"' + string(B.VATCompanyNumberSchemeID) + '"');
   if A.ContactName <> B.ContactName then
     Diff(ADiffs, APath + 'ContactName (BT-41/BT-56)', '"' + string(A.ContactName) + '"', '"' + string(B.ContactName) + '"');
   if A.ContactDepartment <> B.ContactDepartment then
@@ -567,6 +569,8 @@ begin
     ALines.Add(APath + 'VATCompanyID (BT-31/BT-48) = ' + '"' + string(A.VATCompanyID) + '"');
   if A.VATCompanyNumber <> '' then
     ALines.Add(APath + 'VATCompanyNumber (BT-32) = ' + '"' + string(A.VATCompanyNumber) + '"');
+  if A.VATCompanyNumberSchemeID <> '' then
+    ALines.Add(APath + 'VATCompanyNumberSchemeID = ' + '"' + string(A.VATCompanyNumberSchemeID) + '"');
   if A.ContactName <> '' then
     ALines.Add(APath + 'ContactName (BT-41/BT-56) = ' + '"' + string(A.ContactName) + '"');
   if A.ContactDepartment <> '' then
@@ -1251,306 +1255,308 @@ begin
   AInvoice.AccountingSupplierParty.BankAssignedCreditorIdentifier := 'f48';
   AInvoice.AccountingSupplierParty.VATCompanyID := 'f49';
   AInvoice.AccountingSupplierParty.VATCompanyNumber := 'f50';
-  AInvoice.AccountingSupplierParty.ContactName := 'f51';
-  AInvoice.AccountingSupplierParty.ContactDepartment := 'f52';
-  AInvoice.AccountingSupplierParty.ContactTelephone := 'f53';
-  AInvoice.AccountingSupplierParty.ContactElectronicMail := 'f54';
-  AInvoice.AccountingSupplierParty.AdditionalLegalInformationSeller := 'f55';
-  AInvoice.AccountingSupplierParty.ElectronicAddressSellerBuyer := 'f56';
-  AInvoice.AccountingSupplierParty.ElectronicAddressSellerBuyerSchemeID := 'f57';
-  AInvoice.AccountingCustomerParty.Name := 'f59';
-  AInvoice.AccountingCustomerParty.RegistrationName := 'f60';
-  AInvoice.AccountingCustomerParty.CompanyID := 'f61';
-  AInvoice.AccountingCustomerParty.CompanyIDSchemeID := 'f62';
-  AInvoice.AccountingCustomerParty.Address.StreetName := 'f64';
-  AInvoice.AccountingCustomerParty.Address.AdditionalStreetName := 'f65';
-  AInvoice.AccountingCustomerParty.Address.City := 'f66';
-  AInvoice.AccountingCustomerParty.Address.PostalZone := 'f67';
-  AInvoice.AccountingCustomerParty.Address.CountrySubentity := 'f68';
-  AInvoice.AccountingCustomerParty.Address.AddressLine := 'f69';
-  AInvoice.AccountingCustomerParty.Address.CountryCode := 'f70';
-  AInvoice.AccountingCustomerParty.IdentifierSellerBuyer := 'f71';
-  AInvoice.AccountingCustomerParty.GlobalIdentifierSellerBuyer := 'f72';
-  AInvoice.AccountingCustomerParty.GlobalIdentifierSellerBuyerSchemeID := 'f73';
-  AInvoice.AccountingCustomerParty.BankAssignedCreditorIdentifier := 'f74';
-  AInvoice.AccountingCustomerParty.VATCompanyID := 'f75';
-  AInvoice.AccountingCustomerParty.VATCompanyNumber := 'f76';
-  AInvoice.AccountingCustomerParty.ContactName := 'f77';
-  AInvoice.AccountingCustomerParty.ContactDepartment := 'f78';
-  AInvoice.AccountingCustomerParty.ContactTelephone := 'f79';
-  AInvoice.AccountingCustomerParty.ContactElectronicMail := 'f80';
-  AInvoice.AccountingCustomerParty.AdditionalLegalInformationSeller := 'f81';
-  AInvoice.AccountingCustomerParty.ElectronicAddressSellerBuyer := 'f82';
-  AInvoice.AccountingCustomerParty.ElectronicAddressSellerBuyerSchemeID := 'f83';
-  AInvoice.DeliveryInformation.Name := 'f85';
-  AInvoice.DeliveryInformation.LocationIdentifier := 'f86';
-  AInvoice.DeliveryInformation.LocationIdentifierSchemeID := 'f87';
-  AInvoice.DeliveryInformation.Address.StreetName := 'f89';
-  AInvoice.DeliveryInformation.Address.AdditionalStreetName := 'f90';
-  AInvoice.DeliveryInformation.Address.City := 'f91';
-  AInvoice.DeliveryInformation.Address.PostalZone := 'f92';
-  AInvoice.DeliveryInformation.Address.CountrySubentity := 'f93';
-  AInvoice.DeliveryInformation.Address.AddressLine := 'f94';
-  AInvoice.DeliveryInformation.Address.CountryCode := 'f95';
-  AInvoice.DeliveryInformation.ActualDeliveryDate := 40096;
-  AInvoice.DeliveryInformation.ContactName := 'f97';
-  AInvoice.DeliveryInformation.ContactTelephone := 'f98';
-  AInvoice.DeliveryInformation.ContactElectronicMail := 'f99';
-  AInvoice.PayeeParty.Name := 'f101';
-  AInvoice.PayeeParty.Identifier := 'f102';
-  AInvoice.PayeeParty.IdentifierSchemeID := 'f103';
-  AInvoice.PayeeParty.CompanyID := 'f104';
-  AInvoice.PayeeParty.CompanyIDSchemeID := 'f105';
-  AInvoice.PayeeParty.VATCompanyID := 'f106';
-  AInvoice.PayeeParty.Address.StreetName := 'f108';
-  AInvoice.PayeeParty.Address.AdditionalStreetName := 'f109';
-  AInvoice.PayeeParty.Address.City := 'f110';
-  AInvoice.PayeeParty.Address.PostalZone := 'f111';
-  AInvoice.PayeeParty.Address.CountrySubentity := 'f112';
-  AInvoice.PayeeParty.Address.AddressLine := 'f113';
-  AInvoice.PayeeParty.Address.CountryCode := 'f114';
-  AInvoice.PayeeParty.ContactName := 'f115';
-  AInvoice.PayeeParty.ContactDepartment := 'f116';
-  AInvoice.PayeeParty.ContactTelephone := 'f117';
-  AInvoice.PayeeParty.ContactElectronicMail := 'f118';
-  AInvoice.TaxRepresentativeParty.Name := 'f120';
-  AInvoice.TaxRepresentativeParty.Identifier := 'f121';
-  AInvoice.TaxRepresentativeParty.IdentifierSchemeID := 'f122';
-  AInvoice.TaxRepresentativeParty.CompanyID := 'f123';
-  AInvoice.TaxRepresentativeParty.CompanyIDSchemeID := 'f124';
-  AInvoice.TaxRepresentativeParty.VATCompanyID := 'f125';
-  AInvoice.TaxRepresentativeParty.Address.StreetName := 'f127';
-  AInvoice.TaxRepresentativeParty.Address.AdditionalStreetName := 'f128';
-  AInvoice.TaxRepresentativeParty.Address.City := 'f129';
-  AInvoice.TaxRepresentativeParty.Address.PostalZone := 'f130';
-  AInvoice.TaxRepresentativeParty.Address.CountrySubentity := 'f131';
-  AInvoice.TaxRepresentativeParty.Address.AddressLine := 'f132';
-  AInvoice.TaxRepresentativeParty.Address.CountryCode := 'f133';
-  AInvoice.TaxRepresentativeParty.ContactName := 'f134';
-  AInvoice.TaxRepresentativeParty.ContactDepartment := 'f135';
-  AInvoice.TaxRepresentativeParty.ContactTelephone := 'f136';
-  AInvoice.TaxRepresentativeParty.ContactElectronicMail := 'f137';
-  AInvoice.InvoiceeParty.Name := 'f139';
-  AInvoice.InvoiceeParty.Identifier := 'f140';
-  AInvoice.InvoiceeParty.IdentifierSchemeID := 'f141';
-  AInvoice.InvoiceeParty.CompanyID := 'f142';
-  AInvoice.InvoiceeParty.CompanyIDSchemeID := 'f143';
-  AInvoice.InvoiceeParty.VATCompanyID := 'f144';
-  AInvoice.InvoiceeParty.Address.StreetName := 'f146';
-  AInvoice.InvoiceeParty.Address.AdditionalStreetName := 'f147';
-  AInvoice.InvoiceeParty.Address.City := 'f148';
-  AInvoice.InvoiceeParty.Address.PostalZone := 'f149';
-  AInvoice.InvoiceeParty.Address.CountrySubentity := 'f150';
-  AInvoice.InvoiceeParty.Address.AddressLine := 'f151';
-  AInvoice.InvoiceeParty.Address.CountryCode := 'f152';
-  AInvoice.InvoiceeParty.ContactName := 'f153';
-  AInvoice.InvoiceeParty.ContactDepartment := 'f154';
-  AInvoice.InvoiceeParty.ContactTelephone := 'f155';
-  AInvoice.InvoiceeParty.ContactElectronicMail := 'f156';
-  AInvoice.PaymentID := 'f157';
+  AInvoice.AccountingSupplierParty.VATCompanyNumberSchemeID := 'f51';
+  AInvoice.AccountingSupplierParty.ContactName := 'f52';
+  AInvoice.AccountingSupplierParty.ContactDepartment := 'f53';
+  AInvoice.AccountingSupplierParty.ContactTelephone := 'f54';
+  AInvoice.AccountingSupplierParty.ContactElectronicMail := 'f55';
+  AInvoice.AccountingSupplierParty.AdditionalLegalInformationSeller := 'f56';
+  AInvoice.AccountingSupplierParty.ElectronicAddressSellerBuyer := 'f57';
+  AInvoice.AccountingSupplierParty.ElectronicAddressSellerBuyerSchemeID := 'f58';
+  AInvoice.AccountingCustomerParty.Name := 'f60';
+  AInvoice.AccountingCustomerParty.RegistrationName := 'f61';
+  AInvoice.AccountingCustomerParty.CompanyID := 'f62';
+  AInvoice.AccountingCustomerParty.CompanyIDSchemeID := 'f63';
+  AInvoice.AccountingCustomerParty.Address.StreetName := 'f65';
+  AInvoice.AccountingCustomerParty.Address.AdditionalStreetName := 'f66';
+  AInvoice.AccountingCustomerParty.Address.City := 'f67';
+  AInvoice.AccountingCustomerParty.Address.PostalZone := 'f68';
+  AInvoice.AccountingCustomerParty.Address.CountrySubentity := 'f69';
+  AInvoice.AccountingCustomerParty.Address.AddressLine := 'f70';
+  AInvoice.AccountingCustomerParty.Address.CountryCode := 'f71';
+  AInvoice.AccountingCustomerParty.IdentifierSellerBuyer := 'f72';
+  AInvoice.AccountingCustomerParty.GlobalIdentifierSellerBuyer := 'f73';
+  AInvoice.AccountingCustomerParty.GlobalIdentifierSellerBuyerSchemeID := 'f74';
+  AInvoice.AccountingCustomerParty.BankAssignedCreditorIdentifier := 'f75';
+  AInvoice.AccountingCustomerParty.VATCompanyID := 'f76';
+  AInvoice.AccountingCustomerParty.VATCompanyNumber := 'f77';
+  AInvoice.AccountingCustomerParty.VATCompanyNumberSchemeID := 'f78';
+  AInvoice.AccountingCustomerParty.ContactName := 'f79';
+  AInvoice.AccountingCustomerParty.ContactDepartment := 'f80';
+  AInvoice.AccountingCustomerParty.ContactTelephone := 'f81';
+  AInvoice.AccountingCustomerParty.ContactElectronicMail := 'f82';
+  AInvoice.AccountingCustomerParty.AdditionalLegalInformationSeller := 'f83';
+  AInvoice.AccountingCustomerParty.ElectronicAddressSellerBuyer := 'f84';
+  AInvoice.AccountingCustomerParty.ElectronicAddressSellerBuyerSchemeID := 'f85';
+  AInvoice.DeliveryInformation.Name := 'f87';
+  AInvoice.DeliveryInformation.LocationIdentifier := 'f88';
+  AInvoice.DeliveryInformation.LocationIdentifierSchemeID := 'f89';
+  AInvoice.DeliveryInformation.Address.StreetName := 'f91';
+  AInvoice.DeliveryInformation.Address.AdditionalStreetName := 'f92';
+  AInvoice.DeliveryInformation.Address.City := 'f93';
+  AInvoice.DeliveryInformation.Address.PostalZone := 'f94';
+  AInvoice.DeliveryInformation.Address.CountrySubentity := 'f95';
+  AInvoice.DeliveryInformation.Address.AddressLine := 'f96';
+  AInvoice.DeliveryInformation.Address.CountryCode := 'f97';
+  AInvoice.DeliveryInformation.ActualDeliveryDate := 40098;
+  AInvoice.DeliveryInformation.ContactName := 'f99';
+  AInvoice.DeliveryInformation.ContactTelephone := 'f100';
+  AInvoice.DeliveryInformation.ContactElectronicMail := 'f101';
+  AInvoice.PayeeParty.Name := 'f103';
+  AInvoice.PayeeParty.Identifier := 'f104';
+  AInvoice.PayeeParty.IdentifierSchemeID := 'f105';
+  AInvoice.PayeeParty.CompanyID := 'f106';
+  AInvoice.PayeeParty.CompanyIDSchemeID := 'f107';
+  AInvoice.PayeeParty.VATCompanyID := 'f108';
+  AInvoice.PayeeParty.Address.StreetName := 'f110';
+  AInvoice.PayeeParty.Address.AdditionalStreetName := 'f111';
+  AInvoice.PayeeParty.Address.City := 'f112';
+  AInvoice.PayeeParty.Address.PostalZone := 'f113';
+  AInvoice.PayeeParty.Address.CountrySubentity := 'f114';
+  AInvoice.PayeeParty.Address.AddressLine := 'f115';
+  AInvoice.PayeeParty.Address.CountryCode := 'f116';
+  AInvoice.PayeeParty.ContactName := 'f117';
+  AInvoice.PayeeParty.ContactDepartment := 'f118';
+  AInvoice.PayeeParty.ContactTelephone := 'f119';
+  AInvoice.PayeeParty.ContactElectronicMail := 'f120';
+  AInvoice.TaxRepresentativeParty.Name := 'f122';
+  AInvoice.TaxRepresentativeParty.Identifier := 'f123';
+  AInvoice.TaxRepresentativeParty.IdentifierSchemeID := 'f124';
+  AInvoice.TaxRepresentativeParty.CompanyID := 'f125';
+  AInvoice.TaxRepresentativeParty.CompanyIDSchemeID := 'f126';
+  AInvoice.TaxRepresentativeParty.VATCompanyID := 'f127';
+  AInvoice.TaxRepresentativeParty.Address.StreetName := 'f129';
+  AInvoice.TaxRepresentativeParty.Address.AdditionalStreetName := 'f130';
+  AInvoice.TaxRepresentativeParty.Address.City := 'f131';
+  AInvoice.TaxRepresentativeParty.Address.PostalZone := 'f132';
+  AInvoice.TaxRepresentativeParty.Address.CountrySubentity := 'f133';
+  AInvoice.TaxRepresentativeParty.Address.AddressLine := 'f134';
+  AInvoice.TaxRepresentativeParty.Address.CountryCode := 'f135';
+  AInvoice.TaxRepresentativeParty.ContactName := 'f136';
+  AInvoice.TaxRepresentativeParty.ContactDepartment := 'f137';
+  AInvoice.TaxRepresentativeParty.ContactTelephone := 'f138';
+  AInvoice.TaxRepresentativeParty.ContactElectronicMail := 'f139';
+  AInvoice.InvoiceeParty.Name := 'f141';
+  AInvoice.InvoiceeParty.Identifier := 'f142';
+  AInvoice.InvoiceeParty.IdentifierSchemeID := 'f143';
+  AInvoice.InvoiceeParty.CompanyID := 'f144';
+  AInvoice.InvoiceeParty.CompanyIDSchemeID := 'f145';
+  AInvoice.InvoiceeParty.VATCompanyID := 'f146';
+  AInvoice.InvoiceeParty.Address.StreetName := 'f148';
+  AInvoice.InvoiceeParty.Address.AdditionalStreetName := 'f149';
+  AInvoice.InvoiceeParty.Address.City := 'f150';
+  AInvoice.InvoiceeParty.Address.PostalZone := 'f151';
+  AInvoice.InvoiceeParty.Address.CountrySubentity := 'f152';
+  AInvoice.InvoiceeParty.Address.AddressLine := 'f153';
+  AInvoice.InvoiceeParty.Address.CountryCode := 'f154';
+  AInvoice.InvoiceeParty.ContactName := 'f155';
+  AInvoice.InvoiceeParty.ContactDepartment := 'f156';
+  AInvoice.InvoiceeParty.ContactTelephone := 'f157';
+  AInvoice.InvoiceeParty.ContactElectronicMail := 'f158';
+  AInvoice.PaymentID := 'f159';
   AInvoice.PaymentTypes.AddPaymentType;
   AInvoice.PaymentTypes[0].PaymentMeansCode := TLandrixInvoicePaymentMeansCode(1 mod (Ord(High(TLandrixInvoicePaymentMeansCode)) + 1));
-  AInvoice.PaymentTypes[0].PaymentMeansCodeOther := 'f160';
-  AInvoice.PaymentTypes[0].PaymentMeansInformation := 'f161';
-  AInvoice.PaymentTypes[0].FinancialAccount := 'f162';
-  AInvoice.PaymentTypes[0].FinancialAccountName := 'f163';
-  AInvoice.PaymentTypes[0].FinancialInstitutionBranch := 'f164';
-  AInvoice.PaymentMandateID := 'f165';
+  AInvoice.PaymentTypes[0].PaymentMeansCodeOther := 'f162';
+  AInvoice.PaymentTypes[0].PaymentMeansInformation := 'f163';
+  AInvoice.PaymentTypes[0].FinancialAccount := 'f164';
+  AInvoice.PaymentTypes[0].FinancialAccountName := 'f165';
+  AInvoice.PaymentTypes[0].FinancialInstitutionBranch := 'f166';
+  AInvoice.PaymentMandateID := 'f167';
   AInvoice.PaymentTermsType := TLandrixInvoicePaymentTermsType(1 mod (Ord(High(TLandrixInvoicePaymentTermsType)) + 1));
-  AInvoice.PaymentTermNetNote := 'f167';
-  AInvoice.PaymentTermCashDiscount1Days := 168;
-  AInvoice.PaymentTermCashDiscount1Percent := 169.5;
-  AInvoice.PaymentTermCashDiscount1Base := 170;
-  AInvoice.PaymentTermCashDiscount1ActualAmount := 171;
-  AInvoice.PaymentTermCashDiscount2Days := 172;
-  AInvoice.PaymentTermCashDiscount2Percent := 173.5;
-  AInvoice.PaymentTermCashDiscount2Base := 174;
-  AInvoice.PaymentTermCashDiscount2ActualAmount := 175;
-  AInvoice.PaymentTermCashDiscount3Days := 176;
-  AInvoice.PaymentTermCashDiscount3Percent := 177.5;
-  AInvoice.PaymentTermCashDiscount3Base := 178;
-  AInvoice.PaymentTermCashDiscount3ActualAmount := 179;
-  AInvoice.PaymentTermCashDiscount1Note := 'f180';
-  AInvoice.PaymentTermCashDiscount2Note := 'f181';
-  AInvoice.PaymentTermCashDiscount3Note := 'f182';
+  AInvoice.PaymentTermNetNote := 'f169';
+  AInvoice.PaymentTermCashDiscount1Days := 170;
+  AInvoice.PaymentTermCashDiscount1Percent := 171.5;
+  AInvoice.PaymentTermCashDiscount1Base := 172;
+  AInvoice.PaymentTermCashDiscount1ActualAmount := 173;
+  AInvoice.PaymentTermCashDiscount2Days := 174;
+  AInvoice.PaymentTermCashDiscount2Percent := 175.5;
+  AInvoice.PaymentTermCashDiscount2Base := 176;
+  AInvoice.PaymentTermCashDiscount2ActualAmount := 177;
+  AInvoice.PaymentTermCashDiscount3Days := 178;
+  AInvoice.PaymentTermCashDiscount3Percent := 179.5;
+  AInvoice.PaymentTermCashDiscount3Base := 180;
+  AInvoice.PaymentTermCashDiscount3ActualAmount := 181;
+  AInvoice.PaymentTermCashDiscount1Note := 'f182';
+  AInvoice.PaymentTermCashDiscount2Note := 'f183';
+  AInvoice.PaymentTermCashDiscount3Note := 'f184';
   AInvoice.InvoiceLines.AddInvoiceLine;
-  AInvoice.InvoiceLines[0].ID := 'f184';
-  AInvoice.InvoiceLines[0].GlobalID_EAN_GTIN := 'f185';
-  AInvoice.InvoiceLines[0].StandardItemIdentifier := 'f186';
-  AInvoice.InvoiceLines[0].StandardItemIdentifierSchemeID := 'f187';
-  AInvoice.InvoiceLines[0].Note := 'f188';
-  AInvoice.InvoiceLines[0].ObjectIdentifier := 'f189';
-  AInvoice.InvoiceLines[0].ObjectIdentifierSchemeID := 'f190';
-  AInvoice.InvoiceLines[0].Name := 'f191';
-  AInvoice.InvoiceLines[0].Description := 'f192';
-  AInvoice.InvoiceLines[0].Quantity := 193.5;
+  AInvoice.InvoiceLines[0].ID := 'f186';
+  AInvoice.InvoiceLines[0].GlobalID_EAN_GTIN := 'f187';
+  AInvoice.InvoiceLines[0].StandardItemIdentifier := 'f188';
+  AInvoice.InvoiceLines[0].StandardItemIdentifierSchemeID := 'f189';
+  AInvoice.InvoiceLines[0].Note := 'f190';
+  AInvoice.InvoiceLines[0].ObjectIdentifier := 'f191';
+  AInvoice.InvoiceLines[0].ObjectIdentifierSchemeID := 'f192';
+  AInvoice.InvoiceLines[0].Name := 'f193';
+  AInvoice.InvoiceLines[0].Description := 'f194';
+  AInvoice.InvoiceLines[0].Quantity := 195.5;
   AInvoice.InvoiceLines[0].UnitCode := TLandrixInvoiceUnitCode(1 mod (Ord(High(TLandrixInvoiceUnitCode)) + 1));
-  AInvoice.InvoiceLines[0].UnitCodeOther := 'f195';
-  AInvoice.InvoiceLines[0].SellersItemIdentification := 'f196';
-  AInvoice.InvoiceLines[0].BuyersItemIdentification := 'f197';
-  AInvoice.InvoiceLines[0].OrderNumber := 'f198';
-  AInvoice.InvoiceLines[0].OrderDate.SetValue(40199);
-  AInvoice.InvoiceLines[0].OrderLineReference := 'f200';
-  AInvoice.InvoiceLines[0].BuyerAccountingReference := 'f201';
-  AInvoice.InvoiceLines[0].TaxPercent := 202.5;
+  AInvoice.InvoiceLines[0].UnitCodeOther := 'f197';
+  AInvoice.InvoiceLines[0].SellersItemIdentification := 'f198';
+  AInvoice.InvoiceLines[0].BuyersItemIdentification := 'f199';
+  AInvoice.InvoiceLines[0].OrderNumber := 'f200';
+  AInvoice.InvoiceLines[0].OrderDate.SetValue(40201);
+  AInvoice.InvoiceLines[0].OrderLineReference := 'f202';
+  AInvoice.InvoiceLines[0].BuyerAccountingReference := 'f203';
+  AInvoice.InvoiceLines[0].TaxPercent := 204.5;
   AInvoice.InvoiceLines[0].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode(1 mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
-  AInvoice.InvoiceLines[0].TaxCategoryOther := 'f204';
-  AInvoice.InvoiceLines[0].TaxExemptionReason := 'f205';
-  AInvoice.InvoiceLines[0].TaxExemptionReasonCode := 'f206';
-  AInvoice.InvoiceLines[0].GrossPriceAmount := 207.5;
-  AInvoice.InvoiceLines[0].DiscountOnTheGrossPrice := 208.5;
-  AInvoice.InvoiceLines[0].NetPriceAmount := 209.5;
-  AInvoice.InvoiceLines[0].BaseQuantity := 210.5;
+  AInvoice.InvoiceLines[0].TaxCategoryOther := 'f206';
+  AInvoice.InvoiceLines[0].TaxExemptionReason := 'f207';
+  AInvoice.InvoiceLines[0].TaxExemptionReasonCode := 'f208';
+  AInvoice.InvoiceLines[0].GrossPriceAmount := 209.5;
+  AInvoice.InvoiceLines[0].DiscountOnTheGrossPrice := 210.5;
+  AInvoice.InvoiceLines[0].NetPriceAmount := 211.5;
+  AInvoice.InvoiceLines[0].BaseQuantity := 212.5;
   AInvoice.InvoiceLines[0].BaseQuantityUnitCode := TLandrixInvoiceUnitCode(1 mod (Ord(High(TLandrixInvoiceUnitCode)) + 1));
-  AInvoice.InvoiceLines[0].BaseQuantityUnitCodeOther := 'f212';
-  AInvoice.InvoiceLines[0].LineAmount := 213;
+  AInvoice.InvoiceLines[0].BaseQuantityUnitCodeOther := 'f214';
+  AInvoice.InvoiceLines[0].LineAmount := 215;
   AInvoice.InvoiceLines[0].AllowanceCharges.AddAllowanceCharge;
   AInvoice.InvoiceLines[0].AllowanceCharges[0].ChargeIndicator := True;
   AInvoice.InvoiceLines[0].AllowanceCharges[0].ReasonCodeAllowance := TLandrixInvoiceAllowanceOrChargeIdentCode(1 mod (Ord(High(TLandrixInvoiceAllowanceOrChargeIdentCode)) + 1));
-  AInvoice.InvoiceLines[0].AllowanceCharges[0].ReasonCodeAllowanceOther := 'f217';
+  AInvoice.InvoiceLines[0].AllowanceCharges[0].ReasonCodeAllowanceOther := 'f219';
   AInvoice.InvoiceLines[0].AllowanceCharges[0].ReasonCodeCharge := TLandrixInvoiceSpecialServiceDescriptionCode(1 mod (Ord(High(TLandrixInvoiceSpecialServiceDescriptionCode)) + 1));
-  AInvoice.InvoiceLines[0].AllowanceCharges[0].ReasonCodeChargeOther := 'f219';
-  AInvoice.InvoiceLines[0].AllowanceCharges[0].Reason := 'f220';
-  AInvoice.InvoiceLines[0].AllowanceCharges[0].BaseAmount := 221;
-  AInvoice.InvoiceLines[0].AllowanceCharges[0].MultiplierFactorNumeric := 222.5;
-  AInvoice.InvoiceLines[0].AllowanceCharges[0].Amount := 223;
-  AInvoice.InvoiceLines[0].AllowanceCharges[0].TaxPercent := 224.5;
+  AInvoice.InvoiceLines[0].AllowanceCharges[0].ReasonCodeChargeOther := 'f221';
+  AInvoice.InvoiceLines[0].AllowanceCharges[0].Reason := 'f222';
+  AInvoice.InvoiceLines[0].AllowanceCharges[0].BaseAmount := 223;
+  AInvoice.InvoiceLines[0].AllowanceCharges[0].MultiplierFactorNumeric := 224.5;
+  AInvoice.InvoiceLines[0].AllowanceCharges[0].Amount := 225;
+  AInvoice.InvoiceLines[0].AllowanceCharges[0].TaxPercent := 226.5;
   AInvoice.InvoiceLines[0].AllowanceCharges[0].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode(1 mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
-  AInvoice.InvoiceLines[0].AllowanceCharges[0].TaxCategoryOther := 'f226';
-  AInvoice.InvoiceLines[0].AllowanceCharges[0].TaxExemptionReason := 'f227';
-  AInvoice.InvoiceLines[0].AllowanceCharges[0].TaxExemptionReasonCode := 'f228';
-  AInvoice.InvoiceLines[0].InvoiceLinePeriodStartDate := 40229;
-  AInvoice.InvoiceLines[0].InvoiceLinePeriodEndDate := 40230;
+  AInvoice.InvoiceLines[0].AllowanceCharges[0].TaxCategoryOther := 'f228';
+  AInvoice.InvoiceLines[0].AllowanceCharges[0].TaxExemptionReason := 'f229';
+  AInvoice.InvoiceLines[0].AllowanceCharges[0].TaxExemptionReasonCode := 'f230';
+  AInvoice.InvoiceLines[0].InvoiceLinePeriodStartDate := 40231;
+  AInvoice.InvoiceLines[0].InvoiceLinePeriodEndDate := 40232;
   AInvoice.InvoiceLines[0].ItemClassifications.AddItemClassification;
-  AInvoice.InvoiceLines[0].ItemClassifications[0].ClassCode := 'f232';
-  AInvoice.InvoiceLines[0].ItemClassifications[0].ListID := 'f233';
-  AInvoice.InvoiceLines[0].ItemClassifications[0].ListVersionID := 'f234';
-  AInvoice.InvoiceLines[0].ItemClassifications[0].ClassificationName := 'f235';
-  AInvoice.InvoiceLines[0].OriginTradeCountry := 'f236';
+  AInvoice.InvoiceLines[0].ItemClassifications[0].ClassCode := 'f234';
+  AInvoice.InvoiceLines[0].ItemClassifications[0].ListID := 'f235';
+  AInvoice.InvoiceLines[0].ItemClassifications[0].ListVersionID := 'f236';
+  AInvoice.InvoiceLines[0].ItemClassifications[0].ClassificationName := 'f237';
+  AInvoice.InvoiceLines[0].OriginTradeCountry := 'f238';
   AInvoice.InvoiceLines[0].ItemAttributes.AddItemAttribute;
-  AInvoice.InvoiceLines[0].ItemAttributes[0].Name := 'f238';
-  AInvoice.InvoiceLines[0].ItemAttributes[0].Value := 'f239';
-  AInvoice.InvoiceLines[0].DeliveryNoteNumber := 'f240';
-  AInvoice.InvoiceLines[0].DeliveryNoteLineID := 'f241';
-  AInvoice.InvoiceLines[0].DeliveryNoteDate := 40242;
-  AInvoice.InvoiceLines[0].ActualDeliveryDate := 40243;
+  AInvoice.InvoiceLines[0].ItemAttributes[0].Name := 'f240';
+  AInvoice.InvoiceLines[0].ItemAttributes[0].Value := 'f241';
+  AInvoice.InvoiceLines[0].DeliveryNoteNumber := 'f242';
+  AInvoice.InvoiceLines[0].DeliveryNoteLineID := 'f243';
+  AInvoice.InvoiceLines[0].DeliveryNoteDate := 40244;
+  AInvoice.InvoiceLines[0].ActualDeliveryDate := 40245;
   AInvoice.InvoiceLines[0].SubInvoiceLines.AddInvoiceLine;
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ID := 'f245';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].GlobalID_EAN_GTIN := 'f246';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].StandardItemIdentifier := 'f247';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].StandardItemIdentifierSchemeID := 'f248';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].Note := 'f249';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ObjectIdentifier := 'f250';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ObjectIdentifierSchemeID := 'f251';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].Name := 'f252';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].Description := 'f253';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].Quantity := 254.5;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ID := 'f247';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].GlobalID_EAN_GTIN := 'f248';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].StandardItemIdentifier := 'f249';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].StandardItemIdentifierSchemeID := 'f250';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].Note := 'f251';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ObjectIdentifier := 'f252';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ObjectIdentifierSchemeID := 'f253';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].Name := 'f254';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].Description := 'f255';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].Quantity := 256.5;
   AInvoice.InvoiceLines[0].SubInvoiceLines[0].UnitCode := TLandrixInvoiceUnitCode(1 mod (Ord(High(TLandrixInvoiceUnitCode)) + 1));
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].UnitCodeOther := 'f256';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].SellersItemIdentification := 'f257';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].BuyersItemIdentification := 'f258';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].OrderNumber := 'f259';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].OrderDate.SetValue(40260);
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].OrderLineReference := 'f261';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].BuyerAccountingReference := 'f262';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].TaxPercent := 263.5;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].UnitCodeOther := 'f258';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].SellersItemIdentification := 'f259';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].BuyersItemIdentification := 'f260';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].OrderNumber := 'f261';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].OrderDate.SetValue(40262);
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].OrderLineReference := 'f263';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].BuyerAccountingReference := 'f264';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].TaxPercent := 265.5;
   AInvoice.InvoiceLines[0].SubInvoiceLines[0].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode(1 mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].TaxCategoryOther := 'f265';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].TaxExemptionReason := 'f266';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].TaxExemptionReasonCode := 'f267';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].GrossPriceAmount := 268.5;
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].DiscountOnTheGrossPrice := 269.5;
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].NetPriceAmount := 270.5;
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].BaseQuantity := 271.5;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].TaxCategoryOther := 'f267';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].TaxExemptionReason := 'f268';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].TaxExemptionReasonCode := 'f269';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].GrossPriceAmount := 270.5;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].DiscountOnTheGrossPrice := 271.5;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].NetPriceAmount := 272.5;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].BaseQuantity := 273.5;
   AInvoice.InvoiceLines[0].SubInvoiceLines[0].BaseQuantityUnitCode := TLandrixInvoiceUnitCode(1 mod (Ord(High(TLandrixInvoiceUnitCode)) + 1));
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].BaseQuantityUnitCodeOther := 'f273';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].LineAmount := 274;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].BaseQuantityUnitCodeOther := 'f275';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].LineAmount := 276;
   AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges.AddAllowanceCharge;
   AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].ChargeIndicator := True;
   AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeAllowance := TLandrixInvoiceAllowanceOrChargeIdentCode(1 mod (Ord(High(TLandrixInvoiceAllowanceOrChargeIdentCode)) + 1));
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeAllowanceOther := 'f278';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeAllowanceOther := 'f280';
   AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeCharge := TLandrixInvoiceSpecialServiceDescriptionCode(1 mod (Ord(High(TLandrixInvoiceSpecialServiceDescriptionCode)) + 1));
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeChargeOther := 'f280';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].Reason := 'f281';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].BaseAmount := 282;
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].MultiplierFactorNumeric := 283.5;
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].Amount := 284;
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxPercent := 285.5;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeChargeOther := 'f282';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].Reason := 'f283';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].BaseAmount := 284;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].MultiplierFactorNumeric := 285.5;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].Amount := 286;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxPercent := 287.5;
   AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode(1 mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxCategoryOther := 'f287';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxExemptionReason := 'f288';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxExemptionReasonCode := 'f289';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].InvoiceLinePeriodStartDate := 40290;
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].InvoiceLinePeriodEndDate := 40291;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxCategoryOther := 'f289';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxExemptionReason := 'f290';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxExemptionReasonCode := 'f291';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].InvoiceLinePeriodStartDate := 40292;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].InvoiceLinePeriodEndDate := 40293;
   AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications.AddItemClassification;
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[0].ClassCode := 'f293';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[0].ListID := 'f294';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[0].ListVersionID := 'f295';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[0].ClassificationName := 'f296';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].OriginTradeCountry := 'f297';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[0].ClassCode := 'f295';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[0].ListID := 'f296';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[0].ListVersionID := 'f297';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[0].ClassificationName := 'f298';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].OriginTradeCountry := 'f299';
   AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemAttributes.AddItemAttribute;
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemAttributes[0].Name := 'f299';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemAttributes[0].Value := 'f300';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].DeliveryNoteNumber := 'f301';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].DeliveryNoteLineID := 'f302';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].DeliveryNoteDate := 40303;
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ActualDeliveryDate := 40304;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemAttributes[0].Name := 'f301';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemAttributes[0].Value := 'f302';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].DeliveryNoteNumber := 'f303';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].DeliveryNoteLineID := 'f304';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].DeliveryNoteDate := 40305;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ActualDeliveryDate := 40306;
   AInvoice.InvoiceLines[0].SubInvoiceLines[0].LineStatusReasonCode := TLandrixInvoiceLineStatusReasonCode(1 mod (Ord(High(TLandrixInvoiceLineStatusReasonCode)) + 1));
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].LineStatusReasonCodeOther := 'f307';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].LineStatusReasonCodeOther := 'f309';
   AInvoice.InvoiceLines[0].LineStatusReasonCode := TLandrixInvoiceLineStatusReasonCode(1 mod (Ord(High(TLandrixInvoiceLineStatusReasonCode)) + 1));
-  AInvoice.InvoiceLines[0].LineStatusReasonCodeOther := 'f309';
+  AInvoice.InvoiceLines[0].LineStatusReasonCodeOther := 'f311';
   AInvoice.Attachments.AddAttachment(TLandrixInvoiceAttachmentType(1));
-  AInvoice.Attachments[0].ID := 'f311';
-  AInvoice.Attachments[0].DocumentDescription := 'f312';
-  AInvoice.Attachments[0].Filename := 'f313';
+  AInvoice.Attachments[0].ID := 'f313';
+  AInvoice.Attachments[0].DocumentDescription := 'f314';
+  AInvoice.Attachments[0].Filename := 'f315';
   AInvoice.Attachments[0].TypeCode := TLandrixInvoiceAttachmentTypeCode(1 mod (Ord(High(TLandrixInvoiceAttachmentTypeCode)) + 1));
-  AInvoice.Attachments[0].TypeCodeOther := 'f315';
+  AInvoice.Attachments[0].TypeCodeOther := 'f317';
   AInvoice.Attachments[0].AttachmentType := TLandrixInvoiceAttachmentType(1 mod (Ord(High(TLandrixInvoiceAttachmentType)) + 1));
-  AInvoice.Attachments[0].AttachmentTypeOther := 'f317';
+  AInvoice.Attachments[0].AttachmentTypeOther := 'f319';
   AppendData(AInvoice.Attachments[0].Data, 3);
-  AInvoice.Attachments[0].ExternalReference := 'f319';
-  AInvoice.Attachments[0].SchemeID := 'f320';
+  AInvoice.Attachments[0].ExternalReference := 'f321';
+  AInvoice.Attachments[0].SchemeID := 'f322';
   AInvoice.PrepaidPayments.AddPrepaidPayment;
-  AInvoice.PrepaidPayments[0].ID := 'f322';
-  AInvoice.PrepaidPayments[0].PaidAmount := 323;
-  AInvoice.PrepaidPayments[0].PaidAmountCurrencyID := 'f324';
-  AInvoice.PrepaidPayments[0].InstructionID := 'f325';
+  AInvoice.PrepaidPayments[0].ID := 'f324';
+  AInvoice.PrepaidPayments[0].PaidAmount := 325;
+  AInvoice.PrepaidPayments[0].PaidAmountCurrencyID := 'f326';
+  AInvoice.PrepaidPayments[0].InstructionID := 'f327';
   AInvoice.AllowanceCharges.AddAllowanceCharge;
   AInvoice.AllowanceCharges[0].ChargeIndicator := True;
   AInvoice.AllowanceCharges[0].ReasonCodeAllowance := TLandrixInvoiceAllowanceOrChargeIdentCode(1 mod (Ord(High(TLandrixInvoiceAllowanceOrChargeIdentCode)) + 1));
-  AInvoice.AllowanceCharges[0].ReasonCodeAllowanceOther := 'f329';
+  AInvoice.AllowanceCharges[0].ReasonCodeAllowanceOther := 'f331';
   AInvoice.AllowanceCharges[0].ReasonCodeCharge := TLandrixInvoiceSpecialServiceDescriptionCode(1 mod (Ord(High(TLandrixInvoiceSpecialServiceDescriptionCode)) + 1));
-  AInvoice.AllowanceCharges[0].ReasonCodeChargeOther := 'f331';
-  AInvoice.AllowanceCharges[0].Reason := 'f332';
-  AInvoice.AllowanceCharges[0].BaseAmount := 333;
-  AInvoice.AllowanceCharges[0].MultiplierFactorNumeric := 334.5;
-  AInvoice.AllowanceCharges[0].Amount := 335;
-  AInvoice.AllowanceCharges[0].TaxPercent := 336.5;
+  AInvoice.AllowanceCharges[0].ReasonCodeChargeOther := 'f333';
+  AInvoice.AllowanceCharges[0].Reason := 'f334';
+  AInvoice.AllowanceCharges[0].BaseAmount := 335;
+  AInvoice.AllowanceCharges[0].MultiplierFactorNumeric := 336.5;
+  AInvoice.AllowanceCharges[0].Amount := 337;
+  AInvoice.AllowanceCharges[0].TaxPercent := 338.5;
   AInvoice.AllowanceCharges[0].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode(1 mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
-  AInvoice.AllowanceCharges[0].TaxCategoryOther := 'f338';
-  AInvoice.AllowanceCharges[0].TaxExemptionReason := 'f339';
-  AInvoice.AllowanceCharges[0].TaxExemptionReasonCode := 'f340';
+  AInvoice.AllowanceCharges[0].TaxCategoryOther := 'f340';
+  AInvoice.AllowanceCharges[0].TaxExemptionReason := 'f341';
+  AInvoice.AllowanceCharges[0].TaxExemptionReasonCode := 'f342';
   AInvoice.PrecedingInvoiceReferences.AddPrecedingInvoiceReference;
-  AInvoice.PrecedingInvoiceReferences[0].ID := 'f342';
-  AInvoice.PrecedingInvoiceReferences[0].IssueDate := 40343;
-  AInvoice.TaxAmountTotal := 344;
-  AInvoice.TaxAmountTotalInTaxCurrency.SetValue(345);
+  AInvoice.PrecedingInvoiceReferences[0].ID := 'f344';
+  AInvoice.PrecedingInvoiceReferences[0].IssueDate := 40345;
+  AInvoice.TaxAmountTotal := 346;
+  AInvoice.TaxAmountTotalInTaxCurrency.SetValue(347);
   AInvoice.TaxAmountSubtotals.AddTaxAmount;
-  AInvoice.TaxAmountSubtotals[0].TaxableAmount := 347;
-  AInvoice.TaxAmountSubtotals[0].TaxAmount := 348;
-  AInvoice.TaxAmountSubtotals[0].TaxPercent := 349.5;
+  AInvoice.TaxAmountSubtotals[0].TaxableAmount := 349;
+  AInvoice.TaxAmountSubtotals[0].TaxAmount := 350;
+  AInvoice.TaxAmountSubtotals[0].TaxPercent := 351.5;
   AInvoice.TaxAmountSubtotals[0].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode(1 mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
-  AInvoice.TaxAmountSubtotals[0].TaxCategoryOther := 'f351';
-  AInvoice.TaxAmountSubtotals[0].TaxExemptionReason := 'f352';
-  AInvoice.TaxAmountSubtotals[0].TaxExemptionReasonCode := 'f353';
-  AInvoice.LineAmount := 354;
-  AInvoice.TaxExclusiveAmount := 355;
-  AInvoice.TaxInclusiveAmount := 356;
-  AInvoice.AllowanceTotalAmount := 357;
-  AInvoice.ChargeTotalAmount := 358;
-  AInvoice.PrepaidAmount := 359;
-  AInvoice.PayableRoundingAmount := 360;
-  AInvoice.PayableAmount := 361;
+  AInvoice.TaxAmountSubtotals[0].TaxCategoryOther := 'f353';
+  AInvoice.TaxAmountSubtotals[0].TaxExemptionReason := 'f354';
+  AInvoice.TaxAmountSubtotals[0].TaxExemptionReasonCode := 'f355';
+  AInvoice.LineAmount := 356;
+  AInvoice.TaxExclusiveAmount := 357;
+  AInvoice.TaxInclusiveAmount := 358;
+  AInvoice.AllowanceTotalAmount := 359;
+  AInvoice.ChargeTotalAmount := 360;
+  AInvoice.PrepaidAmount := 361;
+  AInvoice.PayableRoundingAmount := 362;
+  AInvoice.PayableAmount := 363;
 end;
 
 procedure Mutate1(AInvoice: TLandrixInvoice; AIndex: Integer; out APath: string);
@@ -1798,1505 +1804,1515 @@ begin
       end;
     48:
       begin
+        APath := 'AccountingSupplierParty.VATCompanyNumberSchemeID';
+        AInvoice.AccountingSupplierParty.VATCompanyNumberSchemeID := AInvoice.AccountingSupplierParty.VATCompanyNumberSchemeID + 'x';
+      end;
+    49:
+      begin
         APath := 'AccountingSupplierParty.ContactName (BT-41/BT-56)';
         AInvoice.AccountingSupplierParty.ContactName := AInvoice.AccountingSupplierParty.ContactName + 'x';
       end;
-    49:
+    50:
       begin
         APath := 'AccountingSupplierParty.ContactDepartment (BT-41-0/BT-56-0)';
         AInvoice.AccountingSupplierParty.ContactDepartment := AInvoice.AccountingSupplierParty.ContactDepartment + 'x';
       end;
-    50:
+    51:
       begin
         APath := 'AccountingSupplierParty.ContactTelephone (BT-42/BT-57)';
         AInvoice.AccountingSupplierParty.ContactTelephone := AInvoice.AccountingSupplierParty.ContactTelephone + 'x';
       end;
-    51:
+    52:
       begin
         APath := 'AccountingSupplierParty.ContactElectronicMail (BT-43/BT-58)';
         AInvoice.AccountingSupplierParty.ContactElectronicMail := AInvoice.AccountingSupplierParty.ContactElectronicMail + 'x';
       end;
-    52:
+    53:
       begin
         APath := 'AccountingSupplierParty.AdditionalLegalInformationSeller (BT-33)';
         AInvoice.AccountingSupplierParty.AdditionalLegalInformationSeller := AInvoice.AccountingSupplierParty.AdditionalLegalInformationSeller + 'x';
       end;
-    53:
+    54:
       begin
         APath := 'AccountingSupplierParty.ElectronicAddressSellerBuyer (BT-34/BT-49)';
         AInvoice.AccountingSupplierParty.ElectronicAddressSellerBuyer := AInvoice.AccountingSupplierParty.ElectronicAddressSellerBuyer + 'x';
       end;
-    54:
+    55:
       begin
         APath := 'AccountingSupplierParty.ElectronicAddressSellerBuyerSchemeID (BT-34-1/BT-49-1)';
         AInvoice.AccountingSupplierParty.ElectronicAddressSellerBuyerSchemeID := AInvoice.AccountingSupplierParty.ElectronicAddressSellerBuyerSchemeID + 'x';
       end;
-    55:
+    56:
       begin
         APath := 'AccountingCustomerParty.Name (BT-28/BT-45)';
         AInvoice.AccountingCustomerParty.Name := AInvoice.AccountingCustomerParty.Name + 'x';
       end;
-    56:
+    57:
       begin
         APath := 'AccountingCustomerParty.RegistrationName (BT-27/BT-44)';
         AInvoice.AccountingCustomerParty.RegistrationName := AInvoice.AccountingCustomerParty.RegistrationName + 'x';
       end;
-    57:
+    58:
       begin
         APath := 'AccountingCustomerParty.CompanyID (BT-30/BT-47)';
         AInvoice.AccountingCustomerParty.CompanyID := AInvoice.AccountingCustomerParty.CompanyID + 'x';
       end;
-    58:
+    59:
       begin
         APath := 'AccountingCustomerParty.CompanyIDSchemeID (BT-30-1/BT-47-1)';
         AInvoice.AccountingCustomerParty.CompanyIDSchemeID := AInvoice.AccountingCustomerParty.CompanyIDSchemeID + 'x';
       end;
-    59:
+    60:
       begin
         APath := 'AccountingCustomerParty.Address.StreetName (BT-35/BT-50/BT-75)';
         AInvoice.AccountingCustomerParty.Address.StreetName := AInvoice.AccountingCustomerParty.Address.StreetName + 'x';
       end;
-    60:
+    61:
       begin
         APath := 'AccountingCustomerParty.Address.AdditionalStreetName (BT-36/BT-51/BT-76)';
         AInvoice.AccountingCustomerParty.Address.AdditionalStreetName := AInvoice.AccountingCustomerParty.Address.AdditionalStreetName + 'x';
       end;
-    61:
+    62:
       begin
         APath := 'AccountingCustomerParty.Address.City (BT-37/BT-52/BT-77)';
         AInvoice.AccountingCustomerParty.Address.City := AInvoice.AccountingCustomerParty.Address.City + 'x';
       end;
-    62:
+    63:
       begin
         APath := 'AccountingCustomerParty.Address.PostalZone (BT-38/BT-53/BT-78)';
         AInvoice.AccountingCustomerParty.Address.PostalZone := AInvoice.AccountingCustomerParty.Address.PostalZone + 'x';
       end;
-    63:
+    64:
       begin
         APath := 'AccountingCustomerParty.Address.CountrySubentity (BT-39/BT-54/BT-79)';
         AInvoice.AccountingCustomerParty.Address.CountrySubentity := AInvoice.AccountingCustomerParty.Address.CountrySubentity + 'x';
       end;
-    64:
+    65:
       begin
         APath := 'AccountingCustomerParty.Address.AddressLine (BT-162/BT-163/BT-165)';
         AInvoice.AccountingCustomerParty.Address.AddressLine := AInvoice.AccountingCustomerParty.Address.AddressLine + 'x';
       end;
-    65:
+    66:
       begin
         APath := 'AccountingCustomerParty.Address.CountryCode (BT-40/BT-55/BT-80)';
         AInvoice.AccountingCustomerParty.Address.CountryCode := AInvoice.AccountingCustomerParty.Address.CountryCode + 'x';
       end;
-    66:
+    67:
       begin
         APath := 'AccountingCustomerParty.IdentifierSellerBuyer (BT-29/BT-46/BT-90)';
         AInvoice.AccountingCustomerParty.IdentifierSellerBuyer := AInvoice.AccountingCustomerParty.IdentifierSellerBuyer + 'x';
       end;
-    67:
+    68:
       begin
         APath := 'AccountingCustomerParty.GlobalIdentifierSellerBuyer (BT-29-0/BT-46-0)';
         AInvoice.AccountingCustomerParty.GlobalIdentifierSellerBuyer := AInvoice.AccountingCustomerParty.GlobalIdentifierSellerBuyer + 'x';
       end;
-    68:
+    69:
       begin
         APath := 'AccountingCustomerParty.GlobalIdentifierSellerBuyerSchemeID (BT-29-1/BT-46-1)';
         AInvoice.AccountingCustomerParty.GlobalIdentifierSellerBuyerSchemeID := AInvoice.AccountingCustomerParty.GlobalIdentifierSellerBuyerSchemeID + 'x';
       end;
-    69:
+    70:
       begin
         APath := 'AccountingCustomerParty.BankAssignedCreditorIdentifier (BT-90)';
         AInvoice.AccountingCustomerParty.BankAssignedCreditorIdentifier := AInvoice.AccountingCustomerParty.BankAssignedCreditorIdentifier + 'x';
       end;
-    70:
+    71:
       begin
         APath := 'AccountingCustomerParty.VATCompanyID (BT-31/BT-48)';
         AInvoice.AccountingCustomerParty.VATCompanyID := AInvoice.AccountingCustomerParty.VATCompanyID + 'x';
       end;
-    71:
+    72:
       begin
         APath := 'AccountingCustomerParty.VATCompanyNumber (BT-32)';
         AInvoice.AccountingCustomerParty.VATCompanyNumber := AInvoice.AccountingCustomerParty.VATCompanyNumber + 'x';
       end;
-    72:
+    73:
+      begin
+        APath := 'AccountingCustomerParty.VATCompanyNumberSchemeID';
+        AInvoice.AccountingCustomerParty.VATCompanyNumberSchemeID := AInvoice.AccountingCustomerParty.VATCompanyNumberSchemeID + 'x';
+      end;
+    74:
       begin
         APath := 'AccountingCustomerParty.ContactName (BT-41/BT-56)';
         AInvoice.AccountingCustomerParty.ContactName := AInvoice.AccountingCustomerParty.ContactName + 'x';
       end;
-    73:
+    75:
       begin
         APath := 'AccountingCustomerParty.ContactDepartment (BT-41-0/BT-56-0)';
         AInvoice.AccountingCustomerParty.ContactDepartment := AInvoice.AccountingCustomerParty.ContactDepartment + 'x';
       end;
-    74:
+    76:
       begin
         APath := 'AccountingCustomerParty.ContactTelephone (BT-42/BT-57)';
         AInvoice.AccountingCustomerParty.ContactTelephone := AInvoice.AccountingCustomerParty.ContactTelephone + 'x';
       end;
-    75:
+    77:
       begin
         APath := 'AccountingCustomerParty.ContactElectronicMail (BT-43/BT-58)';
         AInvoice.AccountingCustomerParty.ContactElectronicMail := AInvoice.AccountingCustomerParty.ContactElectronicMail + 'x';
       end;
-    76:
+    78:
       begin
         APath := 'AccountingCustomerParty.AdditionalLegalInformationSeller (BT-33)';
         AInvoice.AccountingCustomerParty.AdditionalLegalInformationSeller := AInvoice.AccountingCustomerParty.AdditionalLegalInformationSeller + 'x';
       end;
-    77:
+    79:
       begin
         APath := 'AccountingCustomerParty.ElectronicAddressSellerBuyer (BT-34/BT-49)';
         AInvoice.AccountingCustomerParty.ElectronicAddressSellerBuyer := AInvoice.AccountingCustomerParty.ElectronicAddressSellerBuyer + 'x';
       end;
-    78:
+    80:
       begin
         APath := 'AccountingCustomerParty.ElectronicAddressSellerBuyerSchemeID (BT-34-1/BT-49-1)';
         AInvoice.AccountingCustomerParty.ElectronicAddressSellerBuyerSchemeID := AInvoice.AccountingCustomerParty.ElectronicAddressSellerBuyerSchemeID + 'x';
       end;
-    79:
+    81:
       begin
         APath := 'DeliveryInformation.Name (BT-70)';
         AInvoice.DeliveryInformation.Name := AInvoice.DeliveryInformation.Name + 'x';
       end;
-    80:
+    82:
       begin
         APath := 'DeliveryInformation.LocationIdentifier (BT-71/BT-71-0)';
         AInvoice.DeliveryInformation.LocationIdentifier := AInvoice.DeliveryInformation.LocationIdentifier + 'x';
       end;
-    81:
+    83:
       begin
         APath := 'DeliveryInformation.LocationIdentifierSchemeID (BT-71-1)';
         AInvoice.DeliveryInformation.LocationIdentifierSchemeID := AInvoice.DeliveryInformation.LocationIdentifierSchemeID + 'x';
       end;
-    82:
+    84:
       begin
         APath := 'DeliveryInformation.Address.StreetName (BT-35/BT-50/BT-75)';
         AInvoice.DeliveryInformation.Address.StreetName := AInvoice.DeliveryInformation.Address.StreetName + 'x';
       end;
-    83:
+    85:
       begin
         APath := 'DeliveryInformation.Address.AdditionalStreetName (BT-36/BT-51/BT-76)';
         AInvoice.DeliveryInformation.Address.AdditionalStreetName := AInvoice.DeliveryInformation.Address.AdditionalStreetName + 'x';
       end;
-    84:
+    86:
       begin
         APath := 'DeliveryInformation.Address.City (BT-37/BT-52/BT-77)';
         AInvoice.DeliveryInformation.Address.City := AInvoice.DeliveryInformation.Address.City + 'x';
       end;
-    85:
+    87:
       begin
         APath := 'DeliveryInformation.Address.PostalZone (BT-38/BT-53/BT-78)';
         AInvoice.DeliveryInformation.Address.PostalZone := AInvoice.DeliveryInformation.Address.PostalZone + 'x';
       end;
-    86:
+    88:
       begin
         APath := 'DeliveryInformation.Address.CountrySubentity (BT-39/BT-54/BT-79)';
         AInvoice.DeliveryInformation.Address.CountrySubentity := AInvoice.DeliveryInformation.Address.CountrySubentity + 'x';
       end;
-    87:
+    89:
       begin
         APath := 'DeliveryInformation.Address.AddressLine (BT-162/BT-163/BT-165)';
         AInvoice.DeliveryInformation.Address.AddressLine := AInvoice.DeliveryInformation.Address.AddressLine + 'x';
       end;
-    88:
+    90:
       begin
         APath := 'DeliveryInformation.Address.CountryCode (BT-40/BT-55/BT-80)';
         AInvoice.DeliveryInformation.Address.CountryCode := AInvoice.DeliveryInformation.Address.CountryCode + 'x';
       end;
-    89:
+    91:
       begin
         APath := 'DeliveryInformation.ActualDeliveryDate (BT-72)';
         AInvoice.DeliveryInformation.ActualDeliveryDate := AInvoice.DeliveryInformation.ActualDeliveryDate + 1;
       end;
-    90:
+    92:
       begin
         APath := 'DeliveryInformation.ContactName (BG-X-26)';
         AInvoice.DeliveryInformation.ContactName := AInvoice.DeliveryInformation.ContactName + 'x';
       end;
-    91:
+    93:
       begin
         APath := 'DeliveryInformation.ContactTelephone';
         AInvoice.DeliveryInformation.ContactTelephone := AInvoice.DeliveryInformation.ContactTelephone + 'x';
       end;
-    92:
+    94:
       begin
         APath := 'DeliveryInformation.ContactElectronicMail';
         AInvoice.DeliveryInformation.ContactElectronicMail := AInvoice.DeliveryInformation.ContactElectronicMail + 'x';
       end;
-    93:
+    95:
       begin
         APath := 'PayeeParty.Name (BT-59/BT-62)';
         AInvoice.PayeeParty.Name := AInvoice.PayeeParty.Name + 'x';
       end;
-    94:
+    96:
       begin
         APath := 'PayeeParty.Identifier (BT-60)';
         AInvoice.PayeeParty.Identifier := AInvoice.PayeeParty.Identifier + 'x';
       end;
-    95:
+    97:
       begin
         APath := 'PayeeParty.IdentifierSchemeID (BT-60-1)';
         AInvoice.PayeeParty.IdentifierSchemeID := AInvoice.PayeeParty.IdentifierSchemeID + 'x';
       end;
-    96:
+    98:
       begin
         APath := 'PayeeParty.CompanyID (BT-61)';
         AInvoice.PayeeParty.CompanyID := AInvoice.PayeeParty.CompanyID + 'x';
       end;
-    97:
+    99:
       begin
         APath := 'PayeeParty.CompanyIDSchemeID (BT-61-1)';
         AInvoice.PayeeParty.CompanyIDSchemeID := AInvoice.PayeeParty.CompanyIDSchemeID + 'x';
       end;
-    98:
+    100:
       begin
         APath := 'PayeeParty.VATCompanyID (BT-63)';
         AInvoice.PayeeParty.VATCompanyID := AInvoice.PayeeParty.VATCompanyID + 'x';
       end;
-    99:
+    101:
       begin
         APath := 'PayeeParty.Address.StreetName (BT-35/BT-50/BT-75)';
         AInvoice.PayeeParty.Address.StreetName := AInvoice.PayeeParty.Address.StreetName + 'x';
       end;
-    100:
+    102:
       begin
         APath := 'PayeeParty.Address.AdditionalStreetName (BT-36/BT-51/BT-76)';
         AInvoice.PayeeParty.Address.AdditionalStreetName := AInvoice.PayeeParty.Address.AdditionalStreetName + 'x';
       end;
-    101:
+    103:
       begin
         APath := 'PayeeParty.Address.City (BT-37/BT-52/BT-77)';
         AInvoice.PayeeParty.Address.City := AInvoice.PayeeParty.Address.City + 'x';
       end;
-    102:
+    104:
       begin
         APath := 'PayeeParty.Address.PostalZone (BT-38/BT-53/BT-78)';
         AInvoice.PayeeParty.Address.PostalZone := AInvoice.PayeeParty.Address.PostalZone + 'x';
       end;
-    103:
+    105:
       begin
         APath := 'PayeeParty.Address.CountrySubentity (BT-39/BT-54/BT-79)';
         AInvoice.PayeeParty.Address.CountrySubentity := AInvoice.PayeeParty.Address.CountrySubentity + 'x';
       end;
-    104:
+    106:
       begin
         APath := 'PayeeParty.Address.AddressLine (BT-162/BT-163/BT-165)';
         AInvoice.PayeeParty.Address.AddressLine := AInvoice.PayeeParty.Address.AddressLine + 'x';
       end;
-    105:
+    107:
       begin
         APath := 'PayeeParty.Address.CountryCode (BT-40/BT-55/BT-80)';
         AInvoice.PayeeParty.Address.CountryCode := AInvoice.PayeeParty.Address.CountryCode + 'x';
       end;
-    106:
+    108:
       begin
         APath := 'PayeeParty.ContactName';
         AInvoice.PayeeParty.ContactName := AInvoice.PayeeParty.ContactName + 'x';
       end;
-    107:
+    109:
       begin
         APath := 'PayeeParty.ContactDepartment';
         AInvoice.PayeeParty.ContactDepartment := AInvoice.PayeeParty.ContactDepartment + 'x';
       end;
-    108:
+    110:
       begin
         APath := 'PayeeParty.ContactTelephone';
         AInvoice.PayeeParty.ContactTelephone := AInvoice.PayeeParty.ContactTelephone + 'x';
       end;
-    109:
+    111:
       begin
         APath := 'PayeeParty.ContactElectronicMail';
         AInvoice.PayeeParty.ContactElectronicMail := AInvoice.PayeeParty.ContactElectronicMail + 'x';
       end;
-    110:
+    112:
       begin
         APath := 'TaxRepresentativeParty.Name (BT-59/BT-62)';
         AInvoice.TaxRepresentativeParty.Name := AInvoice.TaxRepresentativeParty.Name + 'x';
       end;
-    111:
+    113:
       begin
         APath := 'TaxRepresentativeParty.Identifier (BT-60)';
         AInvoice.TaxRepresentativeParty.Identifier := AInvoice.TaxRepresentativeParty.Identifier + 'x';
       end;
-    112:
+    114:
       begin
         APath := 'TaxRepresentativeParty.IdentifierSchemeID (BT-60-1)';
         AInvoice.TaxRepresentativeParty.IdentifierSchemeID := AInvoice.TaxRepresentativeParty.IdentifierSchemeID + 'x';
       end;
-    113:
+    115:
       begin
         APath := 'TaxRepresentativeParty.CompanyID (BT-61)';
         AInvoice.TaxRepresentativeParty.CompanyID := AInvoice.TaxRepresentativeParty.CompanyID + 'x';
       end;
-    114:
+    116:
       begin
         APath := 'TaxRepresentativeParty.CompanyIDSchemeID (BT-61-1)';
         AInvoice.TaxRepresentativeParty.CompanyIDSchemeID := AInvoice.TaxRepresentativeParty.CompanyIDSchemeID + 'x';
       end;
-    115:
+    117:
       begin
         APath := 'TaxRepresentativeParty.VATCompanyID (BT-63)';
         AInvoice.TaxRepresentativeParty.VATCompanyID := AInvoice.TaxRepresentativeParty.VATCompanyID + 'x';
       end;
-    116:
+    118:
       begin
         APath := 'TaxRepresentativeParty.Address.StreetName (BT-35/BT-50/BT-75)';
         AInvoice.TaxRepresentativeParty.Address.StreetName := AInvoice.TaxRepresentativeParty.Address.StreetName + 'x';
       end;
-    117:
+    119:
       begin
         APath := 'TaxRepresentativeParty.Address.AdditionalStreetName (BT-36/BT-51/BT-76)';
         AInvoice.TaxRepresentativeParty.Address.AdditionalStreetName := AInvoice.TaxRepresentativeParty.Address.AdditionalStreetName + 'x';
       end;
-    118:
+    120:
       begin
         APath := 'TaxRepresentativeParty.Address.City (BT-37/BT-52/BT-77)';
         AInvoice.TaxRepresentativeParty.Address.City := AInvoice.TaxRepresentativeParty.Address.City + 'x';
       end;
-    119:
+    121:
       begin
         APath := 'TaxRepresentativeParty.Address.PostalZone (BT-38/BT-53/BT-78)';
         AInvoice.TaxRepresentativeParty.Address.PostalZone := AInvoice.TaxRepresentativeParty.Address.PostalZone + 'x';
       end;
-    120:
+    122:
       begin
         APath := 'TaxRepresentativeParty.Address.CountrySubentity (BT-39/BT-54/BT-79)';
         AInvoice.TaxRepresentativeParty.Address.CountrySubentity := AInvoice.TaxRepresentativeParty.Address.CountrySubentity + 'x';
       end;
-    121:
+    123:
       begin
         APath := 'TaxRepresentativeParty.Address.AddressLine (BT-162/BT-163/BT-165)';
         AInvoice.TaxRepresentativeParty.Address.AddressLine := AInvoice.TaxRepresentativeParty.Address.AddressLine + 'x';
       end;
-    122:
+    124:
       begin
         APath := 'TaxRepresentativeParty.Address.CountryCode (BT-40/BT-55/BT-80)';
         AInvoice.TaxRepresentativeParty.Address.CountryCode := AInvoice.TaxRepresentativeParty.Address.CountryCode + 'x';
       end;
-    123:
+    125:
       begin
         APath := 'TaxRepresentativeParty.ContactName';
         AInvoice.TaxRepresentativeParty.ContactName := AInvoice.TaxRepresentativeParty.ContactName + 'x';
       end;
-    124:
+    126:
       begin
         APath := 'TaxRepresentativeParty.ContactDepartment';
         AInvoice.TaxRepresentativeParty.ContactDepartment := AInvoice.TaxRepresentativeParty.ContactDepartment + 'x';
       end;
-    125:
+    127:
       begin
         APath := 'TaxRepresentativeParty.ContactTelephone';
         AInvoice.TaxRepresentativeParty.ContactTelephone := AInvoice.TaxRepresentativeParty.ContactTelephone + 'x';
       end;
-    126:
+    128:
       begin
         APath := 'TaxRepresentativeParty.ContactElectronicMail';
         AInvoice.TaxRepresentativeParty.ContactElectronicMail := AInvoice.TaxRepresentativeParty.ContactElectronicMail + 'x';
       end;
-    127:
+    129:
       begin
         APath := 'InvoiceeParty.Name (BT-59/BT-62)';
         AInvoice.InvoiceeParty.Name := AInvoice.InvoiceeParty.Name + 'x';
       end;
-    128:
+    130:
       begin
         APath := 'InvoiceeParty.Identifier (BT-60)';
         AInvoice.InvoiceeParty.Identifier := AInvoice.InvoiceeParty.Identifier + 'x';
       end;
-    129:
+    131:
       begin
         APath := 'InvoiceeParty.IdentifierSchemeID (BT-60-1)';
         AInvoice.InvoiceeParty.IdentifierSchemeID := AInvoice.InvoiceeParty.IdentifierSchemeID + 'x';
       end;
-    130:
+    132:
       begin
         APath := 'InvoiceeParty.CompanyID (BT-61)';
         AInvoice.InvoiceeParty.CompanyID := AInvoice.InvoiceeParty.CompanyID + 'x';
       end;
-    131:
+    133:
       begin
         APath := 'InvoiceeParty.CompanyIDSchemeID (BT-61-1)';
         AInvoice.InvoiceeParty.CompanyIDSchemeID := AInvoice.InvoiceeParty.CompanyIDSchemeID + 'x';
       end;
-    132:
+    134:
       begin
         APath := 'InvoiceeParty.VATCompanyID (BT-63)';
         AInvoice.InvoiceeParty.VATCompanyID := AInvoice.InvoiceeParty.VATCompanyID + 'x';
       end;
-    133:
+    135:
       begin
         APath := 'InvoiceeParty.Address.StreetName (BT-35/BT-50/BT-75)';
         AInvoice.InvoiceeParty.Address.StreetName := AInvoice.InvoiceeParty.Address.StreetName + 'x';
       end;
-    134:
+    136:
       begin
         APath := 'InvoiceeParty.Address.AdditionalStreetName (BT-36/BT-51/BT-76)';
         AInvoice.InvoiceeParty.Address.AdditionalStreetName := AInvoice.InvoiceeParty.Address.AdditionalStreetName + 'x';
       end;
-    135:
+    137:
       begin
         APath := 'InvoiceeParty.Address.City (BT-37/BT-52/BT-77)';
         AInvoice.InvoiceeParty.Address.City := AInvoice.InvoiceeParty.Address.City + 'x';
       end;
-    136:
+    138:
       begin
         APath := 'InvoiceeParty.Address.PostalZone (BT-38/BT-53/BT-78)';
         AInvoice.InvoiceeParty.Address.PostalZone := AInvoice.InvoiceeParty.Address.PostalZone + 'x';
       end;
-    137:
+    139:
       begin
         APath := 'InvoiceeParty.Address.CountrySubentity (BT-39/BT-54/BT-79)';
         AInvoice.InvoiceeParty.Address.CountrySubentity := AInvoice.InvoiceeParty.Address.CountrySubentity + 'x';
       end;
-    138:
+    140:
       begin
         APath := 'InvoiceeParty.Address.AddressLine (BT-162/BT-163/BT-165)';
         AInvoice.InvoiceeParty.Address.AddressLine := AInvoice.InvoiceeParty.Address.AddressLine + 'x';
       end;
-    139:
+    141:
       begin
         APath := 'InvoiceeParty.Address.CountryCode (BT-40/BT-55/BT-80)';
         AInvoice.InvoiceeParty.Address.CountryCode := AInvoice.InvoiceeParty.Address.CountryCode + 'x';
       end;
-    140:
+    142:
       begin
         APath := 'InvoiceeParty.ContactName';
         AInvoice.InvoiceeParty.ContactName := AInvoice.InvoiceeParty.ContactName + 'x';
       end;
-    141:
+    143:
       begin
         APath := 'InvoiceeParty.ContactDepartment';
         AInvoice.InvoiceeParty.ContactDepartment := AInvoice.InvoiceeParty.ContactDepartment + 'x';
       end;
-    142:
+    144:
       begin
         APath := 'InvoiceeParty.ContactTelephone';
         AInvoice.InvoiceeParty.ContactTelephone := AInvoice.InvoiceeParty.ContactTelephone + 'x';
       end;
-    143:
+    145:
       begin
         APath := 'InvoiceeParty.ContactElectronicMail';
         AInvoice.InvoiceeParty.ContactElectronicMail := AInvoice.InvoiceeParty.ContactElectronicMail + 'x';
       end;
-    144:
+    146:
       begin
         APath := 'PaymentID (BT-83)';
         AInvoice.PaymentID := AInvoice.PaymentID + 'x';
       end;
-    145:
+    147:
       begin
         APath := 'PaymentTypes (BG-16).Count';
         AInvoice.PaymentTypes.AddPaymentType;
       end;
-    146:
+    148:
       begin
         APath := 'PaymentTypes[0].PaymentMeansCode (BT-81)';
         AInvoice.PaymentTypes[0].PaymentMeansCode := TLandrixInvoicePaymentMeansCode((Ord(AInvoice.PaymentTypes[0].PaymentMeansCode) + 1) mod (Ord(High(TLandrixInvoicePaymentMeansCode)) + 1));
       end;
-    147:
+    149:
       begin
         APath := 'PaymentTypes[0].PaymentMeansCodeOther';
         AInvoice.PaymentTypes[0].PaymentMeansCodeOther := AInvoice.PaymentTypes[0].PaymentMeansCodeOther + 'x';
       end;
-    148:
+    150:
       begin
         APath := 'PaymentTypes[0].PaymentMeansInformation (BT-82)';
         AInvoice.PaymentTypes[0].PaymentMeansInformation := AInvoice.PaymentTypes[0].PaymentMeansInformation + 'x';
       end;
-    149:
+    151:
       begin
         APath := 'PaymentTypes[0].FinancialAccount (BT-84/BT-91/BT-87)';
         AInvoice.PaymentTypes[0].FinancialAccount := AInvoice.PaymentTypes[0].FinancialAccount + 'x';
       end;
-    150:
+    152:
       begin
         APath := 'PaymentTypes[0].FinancialAccountName (BT-85/BT-88)';
         AInvoice.PaymentTypes[0].FinancialAccountName := AInvoice.PaymentTypes[0].FinancialAccountName + 'x';
       end;
-    151:
+    153:
       begin
         APath := 'PaymentTypes[0].FinancialInstitutionBranch (BT-86)';
         AInvoice.PaymentTypes[0].FinancialInstitutionBranch := AInvoice.PaymentTypes[0].FinancialInstitutionBranch + 'x';
       end;
-    152:
+    154:
       begin
         APath := 'PaymentMandateID (BT-89)';
         AInvoice.PaymentMandateID := AInvoice.PaymentMandateID + 'x';
       end;
-    153:
+    155:
       begin
         APath := 'PaymentTermsType (BT-20)';
         AInvoice.PaymentTermsType := TLandrixInvoicePaymentTermsType((Ord(AInvoice.PaymentTermsType) + 1) mod (Ord(High(TLandrixInvoicePaymentTermsType)) + 1));
       end;
-    154:
+    156:
       begin
         APath := 'PaymentTermNetNote';
         AInvoice.PaymentTermNetNote := AInvoice.PaymentTermNetNote + 'x';
       end;
-    155:
+    157:
       begin
         APath := 'PaymentTermCashDiscount1Days';
         AInvoice.PaymentTermCashDiscount1Days := AInvoice.PaymentTermCashDiscount1Days + 1;
       end;
-    156:
+    158:
       begin
         APath := 'PaymentTermCashDiscount1Percent';
         AInvoice.PaymentTermCashDiscount1Percent := AInvoice.PaymentTermCashDiscount1Percent + 1;
       end;
-    157:
+    159:
       begin
         APath := 'PaymentTermCashDiscount1Base';
         AInvoice.PaymentTermCashDiscount1Base := AInvoice.PaymentTermCashDiscount1Base + 1;
       end;
-    158:
+    160:
       begin
         APath := 'PaymentTermCashDiscount1ActualAmount';
         AInvoice.PaymentTermCashDiscount1ActualAmount := AInvoice.PaymentTermCashDiscount1ActualAmount + 1;
       end;
-    159:
+    161:
       begin
         APath := 'PaymentTermCashDiscount2Days';
         AInvoice.PaymentTermCashDiscount2Days := AInvoice.PaymentTermCashDiscount2Days + 1;
       end;
-    160:
+    162:
       begin
         APath := 'PaymentTermCashDiscount2Percent';
         AInvoice.PaymentTermCashDiscount2Percent := AInvoice.PaymentTermCashDiscount2Percent + 1;
       end;
-    161:
+    163:
       begin
         APath := 'PaymentTermCashDiscount2Base';
         AInvoice.PaymentTermCashDiscount2Base := AInvoice.PaymentTermCashDiscount2Base + 1;
       end;
-    162:
+    164:
       begin
         APath := 'PaymentTermCashDiscount2ActualAmount';
         AInvoice.PaymentTermCashDiscount2ActualAmount := AInvoice.PaymentTermCashDiscount2ActualAmount + 1;
       end;
-    163:
+    165:
       begin
         APath := 'PaymentTermCashDiscount3Days';
         AInvoice.PaymentTermCashDiscount3Days := AInvoice.PaymentTermCashDiscount3Days + 1;
       end;
-    164:
+    166:
       begin
         APath := 'PaymentTermCashDiscount3Percent';
         AInvoice.PaymentTermCashDiscount3Percent := AInvoice.PaymentTermCashDiscount3Percent + 1;
       end;
-    165:
+    167:
       begin
         APath := 'PaymentTermCashDiscount3Base';
         AInvoice.PaymentTermCashDiscount3Base := AInvoice.PaymentTermCashDiscount3Base + 1;
       end;
-    166:
+    168:
       begin
         APath := 'PaymentTermCashDiscount3ActualAmount';
         AInvoice.PaymentTermCashDiscount3ActualAmount := AInvoice.PaymentTermCashDiscount3ActualAmount + 1;
       end;
-    167:
+    169:
       begin
         APath := 'PaymentTermCashDiscount1Note (BT-20)';
         AInvoice.PaymentTermCashDiscount1Note := AInvoice.PaymentTermCashDiscount1Note + 'x';
       end;
-    168:
+    170:
       begin
         APath := 'PaymentTermCashDiscount2Note';
         AInvoice.PaymentTermCashDiscount2Note := AInvoice.PaymentTermCashDiscount2Note + 'x';
       end;
-    169:
+    171:
       begin
         APath := 'PaymentTermCashDiscount3Note';
         AInvoice.PaymentTermCashDiscount3Note := AInvoice.PaymentTermCashDiscount3Note + 'x';
       end;
-    170:
+    172:
       begin
         APath := 'InvoiceLines (BG-25).Count';
         AInvoice.InvoiceLines.AddInvoiceLine;
       end;
-    171:
+    173:
       begin
         APath := 'InvoiceLines[0].ID (BT-126)';
         AInvoice.InvoiceLines[0].ID := AInvoice.InvoiceLines[0].ID + 'x';
       end;
-    172:
+    174:
       begin
         APath := 'InvoiceLines[0].GlobalID_EAN_GTIN (BT-157)';
         AInvoice.InvoiceLines[0].GlobalID_EAN_GTIN := AInvoice.InvoiceLines[0].GlobalID_EAN_GTIN + 'x';
       end;
-    173:
+    175:
       begin
         APath := 'InvoiceLines[0].StandardItemIdentifier (BT-157)';
         AInvoice.InvoiceLines[0].StandardItemIdentifier := AInvoice.InvoiceLines[0].StandardItemIdentifier + 'x';
       end;
-    174:
+    176:
       begin
         APath := 'InvoiceLines[0].StandardItemIdentifierSchemeID (BT-157-1)';
         AInvoice.InvoiceLines[0].StandardItemIdentifierSchemeID := AInvoice.InvoiceLines[0].StandardItemIdentifierSchemeID + 'x';
       end;
-    175:
+    177:
       begin
         APath := 'InvoiceLines[0].Note (BT-127)';
         AInvoice.InvoiceLines[0].Note := AInvoice.InvoiceLines[0].Note + 'x';
       end;
-    176:
+    178:
       begin
         APath := 'InvoiceLines[0].ObjectIdentifier (BT-128)';
         AInvoice.InvoiceLines[0].ObjectIdentifier := AInvoice.InvoiceLines[0].ObjectIdentifier + 'x';
       end;
-    177:
+    179:
       begin
         APath := 'InvoiceLines[0].ObjectIdentifierSchemeID (BT-128-1)';
         AInvoice.InvoiceLines[0].ObjectIdentifierSchemeID := AInvoice.InvoiceLines[0].ObjectIdentifierSchemeID + 'x';
       end;
-    178:
+    180:
       begin
         APath := 'InvoiceLines[0].Name (BT-153)';
         AInvoice.InvoiceLines[0].Name := AInvoice.InvoiceLines[0].Name + 'x';
       end;
-    179:
+    181:
       begin
         APath := 'InvoiceLines[0].Description (BT-154)';
         AInvoice.InvoiceLines[0].Description := AInvoice.InvoiceLines[0].Description + 'x';
       end;
-    180:
+    182:
       begin
         APath := 'InvoiceLines[0].Quantity (BT-129)';
         AInvoice.InvoiceLines[0].Quantity := AInvoice.InvoiceLines[0].Quantity + 1;
       end;
-    181:
+    183:
       begin
         APath := 'InvoiceLines[0].UnitCode (BT-130)';
         AInvoice.InvoiceLines[0].UnitCode := TLandrixInvoiceUnitCode((Ord(AInvoice.InvoiceLines[0].UnitCode) + 1) mod (Ord(High(TLandrixInvoiceUnitCode)) + 1));
       end;
-    182:
+    184:
       begin
         APath := 'InvoiceLines[0].UnitCodeOther';
         AInvoice.InvoiceLines[0].UnitCodeOther := AInvoice.InvoiceLines[0].UnitCodeOther + 'x';
       end;
-    183:
+    185:
       begin
         APath := 'InvoiceLines[0].SellersItemIdentification (BT-155)';
         AInvoice.InvoiceLines[0].SellersItemIdentification := AInvoice.InvoiceLines[0].SellersItemIdentification + 'x';
       end;
-    184:
+    186:
       begin
         APath := 'InvoiceLines[0].BuyersItemIdentification (BT-156)';
         AInvoice.InvoiceLines[0].BuyersItemIdentification := AInvoice.InvoiceLines[0].BuyersItemIdentification + 'x';
       end;
-    185:
+    187:
       begin
         APath := 'InvoiceLines[0].OrderNumber (BT-X-21)';
         AInvoice.InvoiceLines[0].OrderNumber := AInvoice.InvoiceLines[0].OrderNumber + 'x';
       end;
-    186:
+    188:
       begin
         APath := 'InvoiceLines[0].OrderDate (BT-X-22)';
         AInvoice.InvoiceLines[0].OrderDate.Clear;
       end;
-    187:
+    189:
       begin
         APath := 'InvoiceLines[0].OrderLineReference (BT-132)';
         AInvoice.InvoiceLines[0].OrderLineReference := AInvoice.InvoiceLines[0].OrderLineReference + 'x';
       end;
-    188:
+    190:
       begin
         APath := 'InvoiceLines[0].BuyerAccountingReference (BT-133)';
         AInvoice.InvoiceLines[0].BuyerAccountingReference := AInvoice.InvoiceLines[0].BuyerAccountingReference + 'x';
       end;
-    189:
+    191:
       begin
         APath := 'InvoiceLines[0].TaxPercent (BT-152)';
         AInvoice.InvoiceLines[0].TaxPercent := AInvoice.InvoiceLines[0].TaxPercent + 1;
       end;
-    190:
+    192:
       begin
         APath := 'InvoiceLines[0].TaxCategory (BT-151)';
         AInvoice.InvoiceLines[0].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode((Ord(AInvoice.InvoiceLines[0].TaxCategory) + 1) mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
       end;
-    191:
+    193:
       begin
         APath := 'InvoiceLines[0].TaxCategoryOther';
         AInvoice.InvoiceLines[0].TaxCategoryOther := AInvoice.InvoiceLines[0].TaxCategoryOther + 'x';
       end;
-    192:
+    194:
       begin
         APath := 'InvoiceLines[0].TaxExemptionReason';
         AInvoice.InvoiceLines[0].TaxExemptionReason := AInvoice.InvoiceLines[0].TaxExemptionReason + 'x';
       end;
-    193:
+    195:
       begin
         APath := 'InvoiceLines[0].TaxExemptionReasonCode (BT-X-97)';
         AInvoice.InvoiceLines[0].TaxExemptionReasonCode := AInvoice.InvoiceLines[0].TaxExemptionReasonCode + 'x';
       end;
-    194:
+    196:
       begin
         APath := 'InvoiceLines[0].GrossPriceAmount (BT-148/BG-29)';
         AInvoice.InvoiceLines[0].GrossPriceAmount := AInvoice.InvoiceLines[0].GrossPriceAmount + 1;
       end;
-    195:
+    197:
       begin
         APath := 'InvoiceLines[0].DiscountOnTheGrossPrice (BT-147)';
         AInvoice.InvoiceLines[0].DiscountOnTheGrossPrice := AInvoice.InvoiceLines[0].DiscountOnTheGrossPrice + 1;
       end;
-    196:
+    198:
       begin
         APath := 'InvoiceLines[0].NetPriceAmount (BT-146)';
         AInvoice.InvoiceLines[0].NetPriceAmount := AInvoice.InvoiceLines[0].NetPriceAmount + 1;
       end;
-    197:
+    199:
       begin
         APath := 'InvoiceLines[0].BaseQuantity (BT-149)';
         AInvoice.InvoiceLines[0].BaseQuantity := AInvoice.InvoiceLines[0].BaseQuantity + 1;
       end;
-    198:
+    200:
       begin
         APath := 'InvoiceLines[0].BaseQuantityUnitCode (BT-150)';
         AInvoice.InvoiceLines[0].BaseQuantityUnitCode := TLandrixInvoiceUnitCode((Ord(AInvoice.InvoiceLines[0].BaseQuantityUnitCode) + 1) mod (Ord(High(TLandrixInvoiceUnitCode)) + 1));
       end;
-    199:
+    201:
       begin
         APath := 'InvoiceLines[0].BaseQuantityUnitCodeOther';
         AInvoice.InvoiceLines[0].BaseQuantityUnitCodeOther := AInvoice.InvoiceLines[0].BaseQuantityUnitCodeOther + 'x';
       end;
-    200:
+    202:
       begin
         APath := 'InvoiceLines[0].LineAmount (BT-131)';
         AInvoice.InvoiceLines[0].LineAmount := AInvoice.InvoiceLines[0].LineAmount + 1;
       end;
-    201:
+    203:
       begin
         APath := 'InvoiceLines[0].AllowanceCharges (BG-27/BT-136/BT-140/BG-28/BT-141/BT-145).Count';
         AInvoice.InvoiceLines[0].AllowanceCharges.AddAllowanceCharge;
       end;
-    202:
+    204:
       begin
         APath := 'InvoiceLines[0].AllowanceCharges[0].ChargeIndicator';
         AInvoice.InvoiceLines[0].AllowanceCharges[0].ChargeIndicator := not AInvoice.InvoiceLines[0].AllowanceCharges[0].ChargeIndicator;
       end;
-    203:
+    205:
       begin
         APath := 'InvoiceLines[0].AllowanceCharges[0].ReasonCodeAllowance (BT-98/BT-140)';
         AInvoice.InvoiceLines[0].AllowanceCharges[0].ReasonCodeAllowance := TLandrixInvoiceAllowanceOrChargeIdentCode((Ord(AInvoice.InvoiceLines[0].AllowanceCharges[0].ReasonCodeAllowance) + 1) mod (Ord(High(TLandrixInvoiceAllowanceOrChargeIdentCode)) + 1));
       end;
-    204:
+    206:
       begin
         APath := 'InvoiceLines[0].AllowanceCharges[0].ReasonCodeAllowanceOther';
         AInvoice.InvoiceLines[0].AllowanceCharges[0].ReasonCodeAllowanceOther := AInvoice.InvoiceLines[0].AllowanceCharges[0].ReasonCodeAllowanceOther + 'x';
       end;
-    205:
+    207:
       begin
         APath := 'InvoiceLines[0].AllowanceCharges[0].ReasonCodeCharge (BT-105/BT-145)';
         AInvoice.InvoiceLines[0].AllowanceCharges[0].ReasonCodeCharge := TLandrixInvoiceSpecialServiceDescriptionCode((Ord(AInvoice.InvoiceLines[0].AllowanceCharges[0].ReasonCodeCharge) + 1) mod (Ord(High(TLandrixInvoiceSpecialServiceDescriptionCode)) + 1));
       end;
-    206:
+    208:
       begin
         APath := 'InvoiceLines[0].AllowanceCharges[0].ReasonCodeChargeOther';
         AInvoice.InvoiceLines[0].AllowanceCharges[0].ReasonCodeChargeOther := AInvoice.InvoiceLines[0].AllowanceCharges[0].ReasonCodeChargeOther + 'x';
       end;
-    207:
+    209:
       begin
         APath := 'InvoiceLines[0].AllowanceCharges[0].Reason (BT-97/BT-104/BT-139/BT-144)';
         AInvoice.InvoiceLines[0].AllowanceCharges[0].Reason := AInvoice.InvoiceLines[0].AllowanceCharges[0].Reason + 'x';
       end;
-    208:
+    210:
       begin
         APath := 'InvoiceLines[0].AllowanceCharges[0].BaseAmount (BT-93/BT-100/BT-137/BT-142)';
         AInvoice.InvoiceLines[0].AllowanceCharges[0].BaseAmount := AInvoice.InvoiceLines[0].AllowanceCharges[0].BaseAmount + 1;
       end;
-    209:
+    211:
       begin
         APath := 'InvoiceLines[0].AllowanceCharges[0].MultiplierFactorNumeric (BT-94/BT-101/BT-138/BT-143)';
         AInvoice.InvoiceLines[0].AllowanceCharges[0].MultiplierFactorNumeric := AInvoice.InvoiceLines[0].AllowanceCharges[0].MultiplierFactorNumeric + 1;
       end;
-    210:
+    212:
       begin
         APath := 'InvoiceLines[0].AllowanceCharges[0].Amount (BT-92/BT-99/BT-136/BT-141)';
         AInvoice.InvoiceLines[0].AllowanceCharges[0].Amount := AInvoice.InvoiceLines[0].AllowanceCharges[0].Amount + 1;
       end;
-    211:
+    213:
       begin
         APath := 'InvoiceLines[0].AllowanceCharges[0].TaxPercent (BT-96/BT-103)';
         AInvoice.InvoiceLines[0].AllowanceCharges[0].TaxPercent := AInvoice.InvoiceLines[0].AllowanceCharges[0].TaxPercent + 1;
       end;
-    212:
+    214:
       begin
         APath := 'InvoiceLines[0].AllowanceCharges[0].TaxCategory (BT-95/BT-102)';
         AInvoice.InvoiceLines[0].AllowanceCharges[0].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode((Ord(AInvoice.InvoiceLines[0].AllowanceCharges[0].TaxCategory) + 1) mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
       end;
-    213:
+    215:
       begin
         APath := 'InvoiceLines[0].AllowanceCharges[0].TaxCategoryOther';
         AInvoice.InvoiceLines[0].AllowanceCharges[0].TaxCategoryOther := AInvoice.InvoiceLines[0].AllowanceCharges[0].TaxCategoryOther + 'x';
       end;
-    214:
+    216:
       begin
         APath := 'InvoiceLines[0].AllowanceCharges[0].TaxExemptionReason (BT-173)';
         AInvoice.InvoiceLines[0].AllowanceCharges[0].TaxExemptionReason := AInvoice.InvoiceLines[0].AllowanceCharges[0].TaxExemptionReason + 'x';
       end;
-    215:
+    217:
       begin
         APath := 'InvoiceLines[0].AllowanceCharges[0].TaxExemptionReasonCode (BT-174)';
         AInvoice.InvoiceLines[0].AllowanceCharges[0].TaxExemptionReasonCode := AInvoice.InvoiceLines[0].AllowanceCharges[0].TaxExemptionReasonCode + 'x';
       end;
-    216:
+    218:
       begin
         APath := 'InvoiceLines[0].InvoiceLinePeriodStartDate (BT-134/BG-26)';
         AInvoice.InvoiceLines[0].InvoiceLinePeriodStartDate := AInvoice.InvoiceLines[0].InvoiceLinePeriodStartDate + 1;
       end;
-    217:
+    219:
       begin
         APath := 'InvoiceLines[0].InvoiceLinePeriodEndDate (BT-135/BG-26)';
         AInvoice.InvoiceLines[0].InvoiceLinePeriodEndDate := AInvoice.InvoiceLines[0].InvoiceLinePeriodEndDate + 1;
       end;
-    218:
+    220:
       begin
         APath := 'InvoiceLines[0].ItemClassifications (BT-158).Count';
         AInvoice.InvoiceLines[0].ItemClassifications.AddItemClassification;
       end;
-    219:
+    221:
       begin
         APath := 'InvoiceLines[0].ItemClassifications[0].ClassCode (BT-158)';
         AInvoice.InvoiceLines[0].ItemClassifications[0].ClassCode := AInvoice.InvoiceLines[0].ItemClassifications[0].ClassCode + 'x';
       end;
-    220:
+    222:
       begin
         APath := 'InvoiceLines[0].ItemClassifications[0].ListID (BT-158-1)';
         AInvoice.InvoiceLines[0].ItemClassifications[0].ListID := AInvoice.InvoiceLines[0].ItemClassifications[0].ListID + 'x';
       end;
-    221:
+    223:
       begin
         APath := 'InvoiceLines[0].ItemClassifications[0].ListVersionID (BT-158-2)';
         AInvoice.InvoiceLines[0].ItemClassifications[0].ListVersionID := AInvoice.InvoiceLines[0].ItemClassifications[0].ListVersionID + 'x';
       end;
-    222:
+    224:
       begin
         APath := 'InvoiceLines[0].ItemClassifications[0].ClassificationName';
         AInvoice.InvoiceLines[0].ItemClassifications[0].ClassificationName := AInvoice.InvoiceLines[0].ItemClassifications[0].ClassificationName + 'x';
       end;
-    223:
+    225:
       begin
         APath := 'InvoiceLines[0].OriginTradeCountry (BT-159)';
         AInvoice.InvoiceLines[0].OriginTradeCountry := AInvoice.InvoiceLines[0].OriginTradeCountry + 'x';
       end;
-    224:
+    226:
       begin
         APath := 'InvoiceLines[0].ItemAttributes (BG-32/BT-160/BT-161).Count';
         AInvoice.InvoiceLines[0].ItemAttributes.AddItemAttribute;
       end;
-    225:
+    227:
       begin
         APath := 'InvoiceLines[0].ItemAttributes[0].Name (BT-160)';
         AInvoice.InvoiceLines[0].ItemAttributes[0].Name := AInvoice.InvoiceLines[0].ItemAttributes[0].Name + 'x';
       end;
-    226:
+    228:
       begin
         APath := 'InvoiceLines[0].ItemAttributes[0].Value (BT-161)';
         AInvoice.InvoiceLines[0].ItemAttributes[0].Value := AInvoice.InvoiceLines[0].ItemAttributes[0].Value + 'x';
       end;
-    227:
+    229:
       begin
         APath := 'InvoiceLines[0].DeliveryNoteNumber (BT-X-92)';
         AInvoice.InvoiceLines[0].DeliveryNoteNumber := AInvoice.InvoiceLines[0].DeliveryNoteNumber + 'x';
       end;
-    228:
+    230:
       begin
         APath := 'InvoiceLines[0].DeliveryNoteLineID (BT-X-93)';
         AInvoice.InvoiceLines[0].DeliveryNoteLineID := AInvoice.InvoiceLines[0].DeliveryNoteLineID + 'x';
       end;
-    229:
+    231:
       begin
         APath := 'InvoiceLines[0].DeliveryNoteDate (BT-X-94)';
         AInvoice.InvoiceLines[0].DeliveryNoteDate := AInvoice.InvoiceLines[0].DeliveryNoteDate + 1;
       end;
-    230:
+    232:
       begin
         APath := 'InvoiceLines[0].ActualDeliveryDate';
         AInvoice.InvoiceLines[0].ActualDeliveryDate := AInvoice.InvoiceLines[0].ActualDeliveryDate + 1;
       end;
-    231:
+    233:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines (BT-106/BT-X-304).Count';
         AInvoice.InvoiceLines[0].SubInvoiceLines.AddInvoiceLine;
       end;
-    232:
+    234:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].ID (BT-126)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].ID := AInvoice.InvoiceLines[0].SubInvoiceLines[0].ID + 'x';
       end;
-    233:
+    235:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].GlobalID_EAN_GTIN (BT-157)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].GlobalID_EAN_GTIN := AInvoice.InvoiceLines[0].SubInvoiceLines[0].GlobalID_EAN_GTIN + 'x';
       end;
-    234:
+    236:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].StandardItemIdentifier (BT-157)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].StandardItemIdentifier := AInvoice.InvoiceLines[0].SubInvoiceLines[0].StandardItemIdentifier + 'x';
       end;
-    235:
+    237:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].StandardItemIdentifierSchemeID (BT-157-1)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].StandardItemIdentifierSchemeID := AInvoice.InvoiceLines[0].SubInvoiceLines[0].StandardItemIdentifierSchemeID + 'x';
       end;
-    236:
+    238:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].Note (BT-127)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].Note := AInvoice.InvoiceLines[0].SubInvoiceLines[0].Note + 'x';
       end;
-    237:
+    239:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].ObjectIdentifier (BT-128)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].ObjectIdentifier := AInvoice.InvoiceLines[0].SubInvoiceLines[0].ObjectIdentifier + 'x';
       end;
-    238:
+    240:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].ObjectIdentifierSchemeID (BT-128-1)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].ObjectIdentifierSchemeID := AInvoice.InvoiceLines[0].SubInvoiceLines[0].ObjectIdentifierSchemeID + 'x';
       end;
-    239:
+    241:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].Name (BT-153)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].Name := AInvoice.InvoiceLines[0].SubInvoiceLines[0].Name + 'x';
       end;
-    240:
+    242:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].Description (BT-154)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].Description := AInvoice.InvoiceLines[0].SubInvoiceLines[0].Description + 'x';
       end;
-    241:
+    243:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].Quantity (BT-129)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].Quantity := AInvoice.InvoiceLines[0].SubInvoiceLines[0].Quantity + 1;
       end;
-    242:
+    244:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].UnitCode (BT-130)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].UnitCode := TLandrixInvoiceUnitCode((Ord(AInvoice.InvoiceLines[0].SubInvoiceLines[0].UnitCode) + 1) mod (Ord(High(TLandrixInvoiceUnitCode)) + 1));
       end;
-    243:
+    245:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].UnitCodeOther';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].UnitCodeOther := AInvoice.InvoiceLines[0].SubInvoiceLines[0].UnitCodeOther + 'x';
       end;
-    244:
+    246:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].SellersItemIdentification (BT-155)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].SellersItemIdentification := AInvoice.InvoiceLines[0].SubInvoiceLines[0].SellersItemIdentification + 'x';
       end;
-    245:
+    247:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].BuyersItemIdentification (BT-156)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].BuyersItemIdentification := AInvoice.InvoiceLines[0].SubInvoiceLines[0].BuyersItemIdentification + 'x';
       end;
-    246:
+    248:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].OrderNumber (BT-X-21)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].OrderNumber := AInvoice.InvoiceLines[0].SubInvoiceLines[0].OrderNumber + 'x';
       end;
-    247:
+    249:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].OrderDate (BT-X-22)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].OrderDate.Clear;
       end;
-    248:
+    250:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].OrderLineReference (BT-132)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].OrderLineReference := AInvoice.InvoiceLines[0].SubInvoiceLines[0].OrderLineReference + 'x';
       end;
-    249:
+    251:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].BuyerAccountingReference (BT-133)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].BuyerAccountingReference := AInvoice.InvoiceLines[0].SubInvoiceLines[0].BuyerAccountingReference + 'x';
       end;
-    250:
+    252:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].TaxPercent (BT-152)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].TaxPercent := AInvoice.InvoiceLines[0].SubInvoiceLines[0].TaxPercent + 1;
       end;
-    251:
+    253:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].TaxCategory (BT-151)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode((Ord(AInvoice.InvoiceLines[0].SubInvoiceLines[0].TaxCategory) + 1) mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
       end;
-    252:
+    254:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].TaxCategoryOther';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].TaxCategoryOther := AInvoice.InvoiceLines[0].SubInvoiceLines[0].TaxCategoryOther + 'x';
       end;
-    253:
+    255:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].TaxExemptionReason';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].TaxExemptionReason := AInvoice.InvoiceLines[0].SubInvoiceLines[0].TaxExemptionReason + 'x';
       end;
-    254:
+    256:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].TaxExemptionReasonCode (BT-X-97)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].TaxExemptionReasonCode := AInvoice.InvoiceLines[0].SubInvoiceLines[0].TaxExemptionReasonCode + 'x';
       end;
-    255:
+    257:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].GrossPriceAmount (BT-148/BG-29)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].GrossPriceAmount := AInvoice.InvoiceLines[0].SubInvoiceLines[0].GrossPriceAmount + 1;
       end;
-    256:
+    258:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].DiscountOnTheGrossPrice (BT-147)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].DiscountOnTheGrossPrice := AInvoice.InvoiceLines[0].SubInvoiceLines[0].DiscountOnTheGrossPrice + 1;
       end;
-    257:
+    259:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].NetPriceAmount (BT-146)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].NetPriceAmount := AInvoice.InvoiceLines[0].SubInvoiceLines[0].NetPriceAmount + 1;
       end;
-    258:
+    260:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].BaseQuantity (BT-149)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].BaseQuantity := AInvoice.InvoiceLines[0].SubInvoiceLines[0].BaseQuantity + 1;
       end;
-    259:
+    261:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].BaseQuantityUnitCode (BT-150)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].BaseQuantityUnitCode := TLandrixInvoiceUnitCode((Ord(AInvoice.InvoiceLines[0].SubInvoiceLines[0].BaseQuantityUnitCode) + 1) mod (Ord(High(TLandrixInvoiceUnitCode)) + 1));
       end;
-    260:
+    262:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].BaseQuantityUnitCodeOther';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].BaseQuantityUnitCodeOther := AInvoice.InvoiceLines[0].SubInvoiceLines[0].BaseQuantityUnitCodeOther + 'x';
       end;
-    261:
+    263:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].LineAmount (BT-131)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].LineAmount := AInvoice.InvoiceLines[0].SubInvoiceLines[0].LineAmount + 1;
       end;
-    262:
+    264:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges (BG-27/BT-136/BT-140/BG-28/BT-141/BT-145).Count';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges.AddAllowanceCharge;
       end;
-    263:
+    265:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].ChargeIndicator';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].ChargeIndicator := not AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].ChargeIndicator;
       end;
-    264:
+    266:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeAllowance (BT-98/BT-140)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeAllowance := TLandrixInvoiceAllowanceOrChargeIdentCode((Ord(AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeAllowance) + 1) mod (Ord(High(TLandrixInvoiceAllowanceOrChargeIdentCode)) + 1));
       end;
-    265:
+    267:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeAllowanceOther';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeAllowanceOther := AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeAllowanceOther + 'x';
       end;
-    266:
+    268:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeCharge (BT-105/BT-145)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeCharge := TLandrixInvoiceSpecialServiceDescriptionCode((Ord(AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeCharge) + 1) mod (Ord(High(TLandrixInvoiceSpecialServiceDescriptionCode)) + 1));
       end;
-    267:
+    269:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeChargeOther';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeChargeOther := AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeChargeOther + 'x';
       end;
-    268:
+    270:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].Reason (BT-97/BT-104/BT-139/BT-144)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].Reason := AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].Reason + 'x';
       end;
-    269:
+    271:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].BaseAmount (BT-93/BT-100/BT-137/BT-142)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].BaseAmount := AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].BaseAmount + 1;
       end;
-    270:
+    272:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].MultiplierFactorNumeric (BT-94/BT-101/BT-138/BT-143)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].MultiplierFactorNumeric := AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].MultiplierFactorNumeric + 1;
       end;
-    271:
+    273:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].Amount (BT-92/BT-99/BT-136/BT-141)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].Amount := AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].Amount + 1;
       end;
-    272:
+    274:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxPercent (BT-96/BT-103)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxPercent := AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxPercent + 1;
       end;
-    273:
+    275:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxCategory (BT-95/BT-102)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode((Ord(AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxCategory) + 1) mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
       end;
-    274:
+    276:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxCategoryOther';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxCategoryOther := AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxCategoryOther + 'x';
       end;
-    275:
+    277:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxExemptionReason (BT-173)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxExemptionReason := AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxExemptionReason + 'x';
       end;
-    276:
+    278:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxExemptionReasonCode (BT-174)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxExemptionReasonCode := AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxExemptionReasonCode + 'x';
       end;
-    277:
+    279:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].InvoiceLinePeriodStartDate (BT-134/BG-26)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].InvoiceLinePeriodStartDate := AInvoice.InvoiceLines[0].SubInvoiceLines[0].InvoiceLinePeriodStartDate + 1;
       end;
-    278:
+    280:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].InvoiceLinePeriodEndDate (BT-135/BG-26)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].InvoiceLinePeriodEndDate := AInvoice.InvoiceLines[0].SubInvoiceLines[0].InvoiceLinePeriodEndDate + 1;
       end;
-    279:
+    281:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].ItemClassifications (BT-158).Count';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications.AddItemClassification;
       end;
-    280:
+    282:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[0].ClassCode (BT-158)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[0].ClassCode := AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[0].ClassCode + 'x';
       end;
-    281:
+    283:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[0].ListID (BT-158-1)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[0].ListID := AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[0].ListID + 'x';
       end;
-    282:
+    284:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[0].ListVersionID (BT-158-2)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[0].ListVersionID := AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[0].ListVersionID + 'x';
       end;
-    283:
+    285:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[0].ClassificationName';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[0].ClassificationName := AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[0].ClassificationName + 'x';
       end;
-    284:
+    286:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].OriginTradeCountry (BT-159)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].OriginTradeCountry := AInvoice.InvoiceLines[0].SubInvoiceLines[0].OriginTradeCountry + 'x';
       end;
-    285:
+    287:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].ItemAttributes (BG-32/BT-160/BT-161).Count';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemAttributes.AddItemAttribute;
       end;
-    286:
+    288:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].ItemAttributes[0].Name (BT-160)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemAttributes[0].Name := AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemAttributes[0].Name + 'x';
       end;
-    287:
+    289:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].ItemAttributes[0].Value (BT-161)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemAttributes[0].Value := AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemAttributes[0].Value + 'x';
       end;
-    288:
+    290:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].DeliveryNoteNumber (BT-X-92)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].DeliveryNoteNumber := AInvoice.InvoiceLines[0].SubInvoiceLines[0].DeliveryNoteNumber + 'x';
       end;
-    289:
+    291:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].DeliveryNoteLineID (BT-X-93)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].DeliveryNoteLineID := AInvoice.InvoiceLines[0].SubInvoiceLines[0].DeliveryNoteLineID + 'x';
       end;
-    290:
+    292:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].DeliveryNoteDate (BT-X-94)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].DeliveryNoteDate := AInvoice.InvoiceLines[0].SubInvoiceLines[0].DeliveryNoteDate + 1;
       end;
-    291:
+    293:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].ActualDeliveryDate';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].ActualDeliveryDate := AInvoice.InvoiceLines[0].SubInvoiceLines[0].ActualDeliveryDate + 1;
       end;
-    292:
+    294:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].SubInvoiceLines (BT-106/BT-X-304).Count';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].SubInvoiceLines.AddInvoiceLine;
       end;
-    293:
+    295:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].LineStatusReasonCode (BT-X-8)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].LineStatusReasonCode := TLandrixInvoiceLineStatusReasonCode((Ord(AInvoice.InvoiceLines[0].SubInvoiceLines[0].LineStatusReasonCode) + 1) mod (Ord(High(TLandrixInvoiceLineStatusReasonCode)) + 1));
       end;
-    294:
+    296:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].LineStatusReasonCodeOther';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].LineStatusReasonCodeOther := AInvoice.InvoiceLines[0].SubInvoiceLines[0].LineStatusReasonCodeOther + 'x';
       end;
-    295:
+    297:
       begin
         APath := 'InvoiceLines[0].LineStatusReasonCode (BT-X-8)';
         AInvoice.InvoiceLines[0].LineStatusReasonCode := TLandrixInvoiceLineStatusReasonCode((Ord(AInvoice.InvoiceLines[0].LineStatusReasonCode) + 1) mod (Ord(High(TLandrixInvoiceLineStatusReasonCode)) + 1));
       end;
-    296:
+    298:
       begin
         APath := 'InvoiceLines[0].LineStatusReasonCodeOther';
         AInvoice.InvoiceLines[0].LineStatusReasonCodeOther := AInvoice.InvoiceLines[0].LineStatusReasonCodeOther + 'x';
       end;
-    297:
+    299:
       begin
         APath := 'Attachments (BG-24).Count';
         AInvoice.Attachments.AddAttachment(TLandrixInvoiceAttachmentType(1));
       end;
-    298:
+    300:
       begin
         APath := 'Attachments[0].ID (BT-122)';
         AInvoice.Attachments[0].ID := AInvoice.Attachments[0].ID + 'x';
       end;
-    299:
+    301:
       begin
         APath := 'Attachments[0].DocumentDescription (BT-123)';
         AInvoice.Attachments[0].DocumentDescription := AInvoice.Attachments[0].DocumentDescription + 'x';
       end;
-    300:
+    302:
       begin
         APath := 'Attachments[0].Filename (BT-125-2)';
         AInvoice.Attachments[0].Filename := AInvoice.Attachments[0].Filename + 'x';
       end;
-    301:
+    303:
       begin
         APath := 'Attachments[0].TypeCode (BT-17/BT-18/BT-122)';
         AInvoice.Attachments[0].TypeCode := TLandrixInvoiceAttachmentTypeCode((Ord(AInvoice.Attachments[0].TypeCode) + 1) mod (Ord(High(TLandrixInvoiceAttachmentTypeCode)) + 1));
       end;
-    302:
+    304:
       begin
         APath := 'Attachments[0].TypeCodeOther';
         AInvoice.Attachments[0].TypeCodeOther := AInvoice.Attachments[0].TypeCodeOther + 'x';
       end;
-    303:
+    305:
       begin
         APath := 'Attachments[0].AttachmentType (BT-125-1)';
         AInvoice.Attachments[0].AttachmentType := TLandrixInvoiceAttachmentType((Ord(AInvoice.Attachments[0].AttachmentType) + 1) mod (Ord(High(TLandrixInvoiceAttachmentType)) + 1));
       end;
-    304:
+    306:
       begin
         APath := 'Attachments[0].AttachmentTypeOther';
         AInvoice.Attachments[0].AttachmentTypeOther := AInvoice.Attachments[0].AttachmentTypeOther + 'x';
       end;
-    305:
+    307:
       begin
         APath := 'Attachments[0].Data (BT-125)';
         AppendData(AInvoice.Attachments[0].Data, 1);
       end;
-    306:
+    308:
       begin
         APath := 'Attachments[0].ExternalReference (BT-124)';
         AInvoice.Attachments[0].ExternalReference := AInvoice.Attachments[0].ExternalReference + 'x';
       end;
-    307:
+    309:
       begin
         APath := 'Attachments[0].SchemeID (BT-18-1)';
         AInvoice.Attachments[0].SchemeID := AInvoice.Attachments[0].SchemeID + 'x';
       end;
-    308:
+    310:
       begin
         APath := 'PrepaidPayments (BG-DEX-09).Count';
         AInvoice.PrepaidPayments.AddPrepaidPayment;
       end;
-    309:
+    311:
       begin
         APath := 'PrepaidPayments[0].ID (BT-DEX-001)';
         AInvoice.PrepaidPayments[0].ID := AInvoice.PrepaidPayments[0].ID + 'x';
       end;
-    310:
+    312:
       begin
         APath := 'PrepaidPayments[0].PaidAmount (BT-DEX-002)';
         AInvoice.PrepaidPayments[0].PaidAmount := AInvoice.PrepaidPayments[0].PaidAmount + 1;
       end;
-    311:
+    313:
       begin
         APath := 'PrepaidPayments[0].PaidAmountCurrencyID (BT-DEX-002)';
         AInvoice.PrepaidPayments[0].PaidAmountCurrencyID := AInvoice.PrepaidPayments[0].PaidAmountCurrencyID + 'x';
       end;
-    312:
+    314:
       begin
         APath := 'PrepaidPayments[0].InstructionID (BT-DEX-003)';
         AInvoice.PrepaidPayments[0].InstructionID := AInvoice.PrepaidPayments[0].InstructionID + 'x';
       end;
-    313:
+    315:
       begin
         APath := 'AllowanceCharges (BG-20/BG-21).Count';
         AInvoice.AllowanceCharges.AddAllowanceCharge;
       end;
-    314:
+    316:
       begin
         APath := 'AllowanceCharges[0].ChargeIndicator';
         AInvoice.AllowanceCharges[0].ChargeIndicator := not AInvoice.AllowanceCharges[0].ChargeIndicator;
       end;
-    315:
+    317:
       begin
         APath := 'AllowanceCharges[0].ReasonCodeAllowance (BT-98/BT-140)';
         AInvoice.AllowanceCharges[0].ReasonCodeAllowance := TLandrixInvoiceAllowanceOrChargeIdentCode((Ord(AInvoice.AllowanceCharges[0].ReasonCodeAllowance) + 1) mod (Ord(High(TLandrixInvoiceAllowanceOrChargeIdentCode)) + 1));
       end;
-    316:
+    318:
       begin
         APath := 'AllowanceCharges[0].ReasonCodeAllowanceOther';
         AInvoice.AllowanceCharges[0].ReasonCodeAllowanceOther := AInvoice.AllowanceCharges[0].ReasonCodeAllowanceOther + 'x';
       end;
-    317:
+    319:
       begin
         APath := 'AllowanceCharges[0].ReasonCodeCharge (BT-105/BT-145)';
         AInvoice.AllowanceCharges[0].ReasonCodeCharge := TLandrixInvoiceSpecialServiceDescriptionCode((Ord(AInvoice.AllowanceCharges[0].ReasonCodeCharge) + 1) mod (Ord(High(TLandrixInvoiceSpecialServiceDescriptionCode)) + 1));
       end;
-    318:
+    320:
       begin
         APath := 'AllowanceCharges[0].ReasonCodeChargeOther';
         AInvoice.AllowanceCharges[0].ReasonCodeChargeOther := AInvoice.AllowanceCharges[0].ReasonCodeChargeOther + 'x';
       end;
-    319:
+    321:
       begin
         APath := 'AllowanceCharges[0].Reason (BT-97/BT-104/BT-139/BT-144)';
         AInvoice.AllowanceCharges[0].Reason := AInvoice.AllowanceCharges[0].Reason + 'x';
       end;
-    320:
+    322:
       begin
         APath := 'AllowanceCharges[0].BaseAmount (BT-93/BT-100/BT-137/BT-142)';
         AInvoice.AllowanceCharges[0].BaseAmount := AInvoice.AllowanceCharges[0].BaseAmount + 1;
       end;
-    321:
+    323:
       begin
         APath := 'AllowanceCharges[0].MultiplierFactorNumeric (BT-94/BT-101/BT-138/BT-143)';
         AInvoice.AllowanceCharges[0].MultiplierFactorNumeric := AInvoice.AllowanceCharges[0].MultiplierFactorNumeric + 1;
       end;
-    322:
+    324:
       begin
         APath := 'AllowanceCharges[0].Amount (BT-92/BT-99/BT-136/BT-141)';
         AInvoice.AllowanceCharges[0].Amount := AInvoice.AllowanceCharges[0].Amount + 1;
       end;
-    323:
+    325:
       begin
         APath := 'AllowanceCharges[0].TaxPercent (BT-96/BT-103)';
         AInvoice.AllowanceCharges[0].TaxPercent := AInvoice.AllowanceCharges[0].TaxPercent + 1;
       end;
-    324:
+    326:
       begin
         APath := 'AllowanceCharges[0].TaxCategory (BT-95/BT-102)';
         AInvoice.AllowanceCharges[0].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode((Ord(AInvoice.AllowanceCharges[0].TaxCategory) + 1) mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
       end;
-    325:
+    327:
       begin
         APath := 'AllowanceCharges[0].TaxCategoryOther';
         AInvoice.AllowanceCharges[0].TaxCategoryOther := AInvoice.AllowanceCharges[0].TaxCategoryOther + 'x';
       end;
-    326:
+    328:
       begin
         APath := 'AllowanceCharges[0].TaxExemptionReason (BT-173)';
         AInvoice.AllowanceCharges[0].TaxExemptionReason := AInvoice.AllowanceCharges[0].TaxExemptionReason + 'x';
       end;
-    327:
+    329:
       begin
         APath := 'AllowanceCharges[0].TaxExemptionReasonCode (BT-174)';
         AInvoice.AllowanceCharges[0].TaxExemptionReasonCode := AInvoice.AllowanceCharges[0].TaxExemptionReasonCode + 'x';
       end;
-    328:
+    330:
       begin
         APath := 'PrecedingInvoiceReferences (BG-3).Count';
         AInvoice.PrecedingInvoiceReferences.AddPrecedingInvoiceReference;
       end;
-    329:
+    331:
       begin
         APath := 'PrecedingInvoiceReferences[0].ID (BT-25)';
         AInvoice.PrecedingInvoiceReferences[0].ID := AInvoice.PrecedingInvoiceReferences[0].ID + 'x';
       end;
-    330:
+    332:
       begin
         APath := 'PrecedingInvoiceReferences[0].IssueDate (BT-26)';
         AInvoice.PrecedingInvoiceReferences[0].IssueDate := AInvoice.PrecedingInvoiceReferences[0].IssueDate + 1;
       end;
-    331:
+    333:
       begin
         APath := 'TaxAmountTotal (BT-110)';
         AInvoice.TaxAmountTotal := AInvoice.TaxAmountTotal + 1;
       end;
-    332:
+    334:
       begin
         APath := 'TaxAmountTotalInTaxCurrency (BT-111/BT-6)';
         AInvoice.TaxAmountTotalInTaxCurrency.Clear;
       end;
-    333:
+    335:
       begin
         APath := 'TaxAmountSubtotals (BG-23).Count';
         AInvoice.TaxAmountSubtotals.AddTaxAmount;
       end;
-    334:
+    336:
       begin
         APath := 'TaxAmountSubtotals[0].TaxableAmount (BT-116)';
         AInvoice.TaxAmountSubtotals[0].TaxableAmount := AInvoice.TaxAmountSubtotals[0].TaxableAmount + 1;
       end;
-    335:
+    337:
       begin
         APath := 'TaxAmountSubtotals[0].TaxAmount (BT-117)';
         AInvoice.TaxAmountSubtotals[0].TaxAmount := AInvoice.TaxAmountSubtotals[0].TaxAmount + 1;
       end;
-    336:
+    338:
       begin
         APath := 'TaxAmountSubtotals[0].TaxPercent (BT-119)';
         AInvoice.TaxAmountSubtotals[0].TaxPercent := AInvoice.TaxAmountSubtotals[0].TaxPercent + 1;
       end;
-    337:
+    339:
       begin
         APath := 'TaxAmountSubtotals[0].TaxCategory (BT-118)';
         AInvoice.TaxAmountSubtotals[0].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode((Ord(AInvoice.TaxAmountSubtotals[0].TaxCategory) + 1) mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
       end;
-    338:
+    340:
       begin
         APath := 'TaxAmountSubtotals[0].TaxCategoryOther';
         AInvoice.TaxAmountSubtotals[0].TaxCategoryOther := AInvoice.TaxAmountSubtotals[0].TaxCategoryOther + 'x';
       end;
-    339:
+    341:
       begin
         APath := 'TaxAmountSubtotals[0].TaxExemptionReason (BT-120)';
         AInvoice.TaxAmountSubtotals[0].TaxExemptionReason := AInvoice.TaxAmountSubtotals[0].TaxExemptionReason + 'x';
       end;
-    340:
+    342:
       begin
         APath := 'TaxAmountSubtotals[0].TaxExemptionReasonCode (BT-121)';
         AInvoice.TaxAmountSubtotals[0].TaxExemptionReasonCode := AInvoice.TaxAmountSubtotals[0].TaxExemptionReasonCode + 'x';
       end;
-    341:
+    343:
       begin
         APath := 'LineAmount (BT-106)';
         AInvoice.LineAmount := AInvoice.LineAmount + 1;
       end;
-    342:
+    344:
       begin
         APath := 'TaxExclusiveAmount (BT-109)';
         AInvoice.TaxExclusiveAmount := AInvoice.TaxExclusiveAmount + 1;
       end;
-    343:
+    345:
       begin
         APath := 'TaxInclusiveAmount (BT-112)';
         AInvoice.TaxInclusiveAmount := AInvoice.TaxInclusiveAmount + 1;
       end;
-    344:
+    346:
       begin
         APath := 'AllowanceTotalAmount (BT-107)';
         AInvoice.AllowanceTotalAmount := AInvoice.AllowanceTotalAmount + 1;
       end;
-    345:
+    347:
       begin
         APath := 'ChargeTotalAmount (BT-108)';
         AInvoice.ChargeTotalAmount := AInvoice.ChargeTotalAmount + 1;
       end;
-    346:
+    348:
       begin
         APath := 'PrepaidAmount (BT-113)';
         AInvoice.PrepaidAmount := AInvoice.PrepaidAmount + 1;
       end;
-    347:
+    349:
       begin
         APath := 'PayableRoundingAmount (BT-114)';
         AInvoice.PayableRoundingAmount := AInvoice.PayableRoundingAmount + 1;
       end;
-    348:
+    350:
       begin
         APath := 'PayableAmount (BT-115/BT-112/BT-113/BT-114/BT-DEX-002)';
         AInvoice.PayableAmount := AInvoice.PayableAmount + 1;
@@ -3308,797 +3324,799 @@ end;
 
 procedure Fill2(AInvoice: TLandrixInvoice);
 begin
-  AInvoice.ProfileID := 'f362';
+  AInvoice.ProfileID := 'f364';
   AInvoice.TestIndicator.SetValue(True);
-  AInvoice.InvoiceNumber := 'f364';
-  AInvoice.DocumentName := 'f365';
-  AInvoice.InvoiceIssueDate := 40366;
-  AInvoice.InvoiceDueDate := 40367;
-  AInvoice.InvoicePeriodStartDate := 40368;
-  AInvoice.InvoicePeriodEndDate := 40369;
+  AInvoice.InvoiceNumber := 'f366';
+  AInvoice.DocumentName := 'f367';
+  AInvoice.InvoiceIssueDate := 40368;
+  AInvoice.InvoiceDueDate := 40369;
+  AInvoice.InvoicePeriodStartDate := 40370;
+  AInvoice.InvoicePeriodEndDate := 40371;
   AInvoice.InvoiceTypeCode := TLandrixInvoiceTypeCode(1 mod (Ord(High(TLandrixInvoiceTypeCode)) + 1));
-  AInvoice.InvoiceTypeCodeOther := 'f371';
-  AInvoice.InvoiceCurrencyCode := 'f372';
-  AInvoice.TaxCurrencyCode := 'f373';
-  AInvoice.TaxPointDate.SetValue(40374);
-  AInvoice.TaxPointDateCode := 'f375';
-  AInvoice.BuyerReference := 'f376';
+  AInvoice.InvoiceTypeCodeOther := 'f373';
+  AInvoice.InvoiceCurrencyCode := 'f374';
+  AInvoice.TaxCurrencyCode := 'f375';
+  AInvoice.TaxPointDate.SetValue(40376);
+  AInvoice.TaxPointDateCode := 'f377';
+  AInvoice.BuyerReference := 'f378';
   AInvoice.Notes.AddNote;
-  AInvoice.Notes[0].Content := 'f378';
+  AInvoice.Notes[0].Content := 'f380';
   AInvoice.Notes[0].SubjectCode := TLandrixInvoiceNoteSubjectCode(1 mod (Ord(High(TLandrixInvoiceNoteSubjectCode)) + 1));
-  AInvoice.Notes[0].SubjectCodeOther := 'f380';
+  AInvoice.Notes[0].SubjectCodeOther := 'f382';
   AInvoice.Notes.AddNote;
-  AInvoice.Notes[1].Content := 'f381';
+  AInvoice.Notes[1].Content := 'f383';
   AInvoice.Notes[1].SubjectCode := TLandrixInvoiceNoteSubjectCode(1 mod (Ord(High(TLandrixInvoiceNoteSubjectCode)) + 1));
-  AInvoice.Notes[1].SubjectCodeOther := 'f383';
-  AInvoice.SellerOrderReference := 'f384';
-  AInvoice.SellerOrderReferenceDate.SetValue(40385);
-  AInvoice.PurchaseOrderReference := 'f386';
-  AInvoice.PurchaseOrderReferenceDate.SetValue(40387);
-  AInvoice.ProjectReference := 'f388';
-  AInvoice.ReceiptDocumentReference := 'f389';
-  AInvoice.ContractDocumentReference := 'f390';
-  AInvoice.DeliveryReceiptNumber := 'f391';
-  AInvoice.DeliveryReceiptDate := 40392;
-  AInvoice.DeliveryReceiptNumberExtended := 'f393';
-  AInvoice.DeliveryReceiptDateExtended := 40394;
-  AInvoice.BuyerAccountingReference := 'f395';
-  AInvoice.AccountingSupplierParty.Name := 'f397';
-  AInvoice.AccountingSupplierParty.RegistrationName := 'f398';
-  AInvoice.AccountingSupplierParty.CompanyID := 'f399';
-  AInvoice.AccountingSupplierParty.CompanyIDSchemeID := 'f400';
-  AInvoice.AccountingSupplierParty.Address.StreetName := 'f402';
-  AInvoice.AccountingSupplierParty.Address.AdditionalStreetName := 'f403';
-  AInvoice.AccountingSupplierParty.Address.City := 'f404';
-  AInvoice.AccountingSupplierParty.Address.PostalZone := 'f405';
-  AInvoice.AccountingSupplierParty.Address.CountrySubentity := 'f406';
-  AInvoice.AccountingSupplierParty.Address.AddressLine := 'f407';
-  AInvoice.AccountingSupplierParty.Address.CountryCode := 'f408';
-  AInvoice.AccountingSupplierParty.IdentifierSellerBuyer := 'f409';
-  AInvoice.AccountingSupplierParty.GlobalIdentifierSellerBuyer := 'f410';
-  AInvoice.AccountingSupplierParty.GlobalIdentifierSellerBuyerSchemeID := 'f411';
-  AInvoice.AccountingSupplierParty.BankAssignedCreditorIdentifier := 'f412';
-  AInvoice.AccountingSupplierParty.VATCompanyID := 'f413';
-  AInvoice.AccountingSupplierParty.VATCompanyNumber := 'f414';
-  AInvoice.AccountingSupplierParty.ContactName := 'f415';
-  AInvoice.AccountingSupplierParty.ContactDepartment := 'f416';
-  AInvoice.AccountingSupplierParty.ContactTelephone := 'f417';
-  AInvoice.AccountingSupplierParty.ContactElectronicMail := 'f418';
-  AInvoice.AccountingSupplierParty.AdditionalLegalInformationSeller := 'f419';
-  AInvoice.AccountingSupplierParty.ElectronicAddressSellerBuyer := 'f420';
-  AInvoice.AccountingSupplierParty.ElectronicAddressSellerBuyerSchemeID := 'f421';
-  AInvoice.AccountingCustomerParty.Name := 'f423';
-  AInvoice.AccountingCustomerParty.RegistrationName := 'f424';
-  AInvoice.AccountingCustomerParty.CompanyID := 'f425';
-  AInvoice.AccountingCustomerParty.CompanyIDSchemeID := 'f426';
-  AInvoice.AccountingCustomerParty.Address.StreetName := 'f428';
-  AInvoice.AccountingCustomerParty.Address.AdditionalStreetName := 'f429';
-  AInvoice.AccountingCustomerParty.Address.City := 'f430';
-  AInvoice.AccountingCustomerParty.Address.PostalZone := 'f431';
-  AInvoice.AccountingCustomerParty.Address.CountrySubentity := 'f432';
-  AInvoice.AccountingCustomerParty.Address.AddressLine := 'f433';
-  AInvoice.AccountingCustomerParty.Address.CountryCode := 'f434';
-  AInvoice.AccountingCustomerParty.IdentifierSellerBuyer := 'f435';
-  AInvoice.AccountingCustomerParty.GlobalIdentifierSellerBuyer := 'f436';
-  AInvoice.AccountingCustomerParty.GlobalIdentifierSellerBuyerSchemeID := 'f437';
-  AInvoice.AccountingCustomerParty.BankAssignedCreditorIdentifier := 'f438';
-  AInvoice.AccountingCustomerParty.VATCompanyID := 'f439';
-  AInvoice.AccountingCustomerParty.VATCompanyNumber := 'f440';
-  AInvoice.AccountingCustomerParty.ContactName := 'f441';
-  AInvoice.AccountingCustomerParty.ContactDepartment := 'f442';
-  AInvoice.AccountingCustomerParty.ContactTelephone := 'f443';
-  AInvoice.AccountingCustomerParty.ContactElectronicMail := 'f444';
-  AInvoice.AccountingCustomerParty.AdditionalLegalInformationSeller := 'f445';
-  AInvoice.AccountingCustomerParty.ElectronicAddressSellerBuyer := 'f446';
-  AInvoice.AccountingCustomerParty.ElectronicAddressSellerBuyerSchemeID := 'f447';
-  AInvoice.DeliveryInformation.Name := 'f449';
-  AInvoice.DeliveryInformation.LocationIdentifier := 'f450';
-  AInvoice.DeliveryInformation.LocationIdentifierSchemeID := 'f451';
-  AInvoice.DeliveryInformation.Address.StreetName := 'f453';
-  AInvoice.DeliveryInformation.Address.AdditionalStreetName := 'f454';
-  AInvoice.DeliveryInformation.Address.City := 'f455';
-  AInvoice.DeliveryInformation.Address.PostalZone := 'f456';
-  AInvoice.DeliveryInformation.Address.CountrySubentity := 'f457';
-  AInvoice.DeliveryInformation.Address.AddressLine := 'f458';
-  AInvoice.DeliveryInformation.Address.CountryCode := 'f459';
-  AInvoice.DeliveryInformation.ActualDeliveryDate := 40460;
-  AInvoice.DeliveryInformation.ContactName := 'f461';
-  AInvoice.DeliveryInformation.ContactTelephone := 'f462';
-  AInvoice.DeliveryInformation.ContactElectronicMail := 'f463';
-  AInvoice.PayeeParty.Name := 'f465';
-  AInvoice.PayeeParty.Identifier := 'f466';
-  AInvoice.PayeeParty.IdentifierSchemeID := 'f467';
-  AInvoice.PayeeParty.CompanyID := 'f468';
-  AInvoice.PayeeParty.CompanyIDSchemeID := 'f469';
-  AInvoice.PayeeParty.VATCompanyID := 'f470';
-  AInvoice.PayeeParty.Address.StreetName := 'f472';
-  AInvoice.PayeeParty.Address.AdditionalStreetName := 'f473';
-  AInvoice.PayeeParty.Address.City := 'f474';
-  AInvoice.PayeeParty.Address.PostalZone := 'f475';
-  AInvoice.PayeeParty.Address.CountrySubentity := 'f476';
-  AInvoice.PayeeParty.Address.AddressLine := 'f477';
-  AInvoice.PayeeParty.Address.CountryCode := 'f478';
-  AInvoice.PayeeParty.ContactName := 'f479';
-  AInvoice.PayeeParty.ContactDepartment := 'f480';
-  AInvoice.PayeeParty.ContactTelephone := 'f481';
-  AInvoice.PayeeParty.ContactElectronicMail := 'f482';
-  AInvoice.TaxRepresentativeParty.Name := 'f484';
-  AInvoice.TaxRepresentativeParty.Identifier := 'f485';
-  AInvoice.TaxRepresentativeParty.IdentifierSchemeID := 'f486';
-  AInvoice.TaxRepresentativeParty.CompanyID := 'f487';
-  AInvoice.TaxRepresentativeParty.CompanyIDSchemeID := 'f488';
-  AInvoice.TaxRepresentativeParty.VATCompanyID := 'f489';
-  AInvoice.TaxRepresentativeParty.Address.StreetName := 'f491';
-  AInvoice.TaxRepresentativeParty.Address.AdditionalStreetName := 'f492';
-  AInvoice.TaxRepresentativeParty.Address.City := 'f493';
-  AInvoice.TaxRepresentativeParty.Address.PostalZone := 'f494';
-  AInvoice.TaxRepresentativeParty.Address.CountrySubentity := 'f495';
-  AInvoice.TaxRepresentativeParty.Address.AddressLine := 'f496';
-  AInvoice.TaxRepresentativeParty.Address.CountryCode := 'f497';
-  AInvoice.TaxRepresentativeParty.ContactName := 'f498';
-  AInvoice.TaxRepresentativeParty.ContactDepartment := 'f499';
-  AInvoice.TaxRepresentativeParty.ContactTelephone := 'f500';
-  AInvoice.TaxRepresentativeParty.ContactElectronicMail := 'f501';
-  AInvoice.InvoiceeParty.Name := 'f503';
-  AInvoice.InvoiceeParty.Identifier := 'f504';
-  AInvoice.InvoiceeParty.IdentifierSchemeID := 'f505';
-  AInvoice.InvoiceeParty.CompanyID := 'f506';
-  AInvoice.InvoiceeParty.CompanyIDSchemeID := 'f507';
-  AInvoice.InvoiceeParty.VATCompanyID := 'f508';
-  AInvoice.InvoiceeParty.Address.StreetName := 'f510';
-  AInvoice.InvoiceeParty.Address.AdditionalStreetName := 'f511';
-  AInvoice.InvoiceeParty.Address.City := 'f512';
-  AInvoice.InvoiceeParty.Address.PostalZone := 'f513';
-  AInvoice.InvoiceeParty.Address.CountrySubentity := 'f514';
-  AInvoice.InvoiceeParty.Address.AddressLine := 'f515';
-  AInvoice.InvoiceeParty.Address.CountryCode := 'f516';
-  AInvoice.InvoiceeParty.ContactName := 'f517';
-  AInvoice.InvoiceeParty.ContactDepartment := 'f518';
-  AInvoice.InvoiceeParty.ContactTelephone := 'f519';
-  AInvoice.InvoiceeParty.ContactElectronicMail := 'f520';
-  AInvoice.PaymentID := 'f521';
+  AInvoice.Notes[1].SubjectCodeOther := 'f385';
+  AInvoice.SellerOrderReference := 'f386';
+  AInvoice.SellerOrderReferenceDate.SetValue(40387);
+  AInvoice.PurchaseOrderReference := 'f388';
+  AInvoice.PurchaseOrderReferenceDate.SetValue(40389);
+  AInvoice.ProjectReference := 'f390';
+  AInvoice.ReceiptDocumentReference := 'f391';
+  AInvoice.ContractDocumentReference := 'f392';
+  AInvoice.DeliveryReceiptNumber := 'f393';
+  AInvoice.DeliveryReceiptDate := 40394;
+  AInvoice.DeliveryReceiptNumberExtended := 'f395';
+  AInvoice.DeliveryReceiptDateExtended := 40396;
+  AInvoice.BuyerAccountingReference := 'f397';
+  AInvoice.AccountingSupplierParty.Name := 'f399';
+  AInvoice.AccountingSupplierParty.RegistrationName := 'f400';
+  AInvoice.AccountingSupplierParty.CompanyID := 'f401';
+  AInvoice.AccountingSupplierParty.CompanyIDSchemeID := 'f402';
+  AInvoice.AccountingSupplierParty.Address.StreetName := 'f404';
+  AInvoice.AccountingSupplierParty.Address.AdditionalStreetName := 'f405';
+  AInvoice.AccountingSupplierParty.Address.City := 'f406';
+  AInvoice.AccountingSupplierParty.Address.PostalZone := 'f407';
+  AInvoice.AccountingSupplierParty.Address.CountrySubentity := 'f408';
+  AInvoice.AccountingSupplierParty.Address.AddressLine := 'f409';
+  AInvoice.AccountingSupplierParty.Address.CountryCode := 'f410';
+  AInvoice.AccountingSupplierParty.IdentifierSellerBuyer := 'f411';
+  AInvoice.AccountingSupplierParty.GlobalIdentifierSellerBuyer := 'f412';
+  AInvoice.AccountingSupplierParty.GlobalIdentifierSellerBuyerSchemeID := 'f413';
+  AInvoice.AccountingSupplierParty.BankAssignedCreditorIdentifier := 'f414';
+  AInvoice.AccountingSupplierParty.VATCompanyID := 'f415';
+  AInvoice.AccountingSupplierParty.VATCompanyNumber := 'f416';
+  AInvoice.AccountingSupplierParty.VATCompanyNumberSchemeID := 'f417';
+  AInvoice.AccountingSupplierParty.ContactName := 'f418';
+  AInvoice.AccountingSupplierParty.ContactDepartment := 'f419';
+  AInvoice.AccountingSupplierParty.ContactTelephone := 'f420';
+  AInvoice.AccountingSupplierParty.ContactElectronicMail := 'f421';
+  AInvoice.AccountingSupplierParty.AdditionalLegalInformationSeller := 'f422';
+  AInvoice.AccountingSupplierParty.ElectronicAddressSellerBuyer := 'f423';
+  AInvoice.AccountingSupplierParty.ElectronicAddressSellerBuyerSchemeID := 'f424';
+  AInvoice.AccountingCustomerParty.Name := 'f426';
+  AInvoice.AccountingCustomerParty.RegistrationName := 'f427';
+  AInvoice.AccountingCustomerParty.CompanyID := 'f428';
+  AInvoice.AccountingCustomerParty.CompanyIDSchemeID := 'f429';
+  AInvoice.AccountingCustomerParty.Address.StreetName := 'f431';
+  AInvoice.AccountingCustomerParty.Address.AdditionalStreetName := 'f432';
+  AInvoice.AccountingCustomerParty.Address.City := 'f433';
+  AInvoice.AccountingCustomerParty.Address.PostalZone := 'f434';
+  AInvoice.AccountingCustomerParty.Address.CountrySubentity := 'f435';
+  AInvoice.AccountingCustomerParty.Address.AddressLine := 'f436';
+  AInvoice.AccountingCustomerParty.Address.CountryCode := 'f437';
+  AInvoice.AccountingCustomerParty.IdentifierSellerBuyer := 'f438';
+  AInvoice.AccountingCustomerParty.GlobalIdentifierSellerBuyer := 'f439';
+  AInvoice.AccountingCustomerParty.GlobalIdentifierSellerBuyerSchemeID := 'f440';
+  AInvoice.AccountingCustomerParty.BankAssignedCreditorIdentifier := 'f441';
+  AInvoice.AccountingCustomerParty.VATCompanyID := 'f442';
+  AInvoice.AccountingCustomerParty.VATCompanyNumber := 'f443';
+  AInvoice.AccountingCustomerParty.VATCompanyNumberSchemeID := 'f444';
+  AInvoice.AccountingCustomerParty.ContactName := 'f445';
+  AInvoice.AccountingCustomerParty.ContactDepartment := 'f446';
+  AInvoice.AccountingCustomerParty.ContactTelephone := 'f447';
+  AInvoice.AccountingCustomerParty.ContactElectronicMail := 'f448';
+  AInvoice.AccountingCustomerParty.AdditionalLegalInformationSeller := 'f449';
+  AInvoice.AccountingCustomerParty.ElectronicAddressSellerBuyer := 'f450';
+  AInvoice.AccountingCustomerParty.ElectronicAddressSellerBuyerSchemeID := 'f451';
+  AInvoice.DeliveryInformation.Name := 'f453';
+  AInvoice.DeliveryInformation.LocationIdentifier := 'f454';
+  AInvoice.DeliveryInformation.LocationIdentifierSchemeID := 'f455';
+  AInvoice.DeliveryInformation.Address.StreetName := 'f457';
+  AInvoice.DeliveryInformation.Address.AdditionalStreetName := 'f458';
+  AInvoice.DeliveryInformation.Address.City := 'f459';
+  AInvoice.DeliveryInformation.Address.PostalZone := 'f460';
+  AInvoice.DeliveryInformation.Address.CountrySubentity := 'f461';
+  AInvoice.DeliveryInformation.Address.AddressLine := 'f462';
+  AInvoice.DeliveryInformation.Address.CountryCode := 'f463';
+  AInvoice.DeliveryInformation.ActualDeliveryDate := 40464;
+  AInvoice.DeliveryInformation.ContactName := 'f465';
+  AInvoice.DeliveryInformation.ContactTelephone := 'f466';
+  AInvoice.DeliveryInformation.ContactElectronicMail := 'f467';
+  AInvoice.PayeeParty.Name := 'f469';
+  AInvoice.PayeeParty.Identifier := 'f470';
+  AInvoice.PayeeParty.IdentifierSchemeID := 'f471';
+  AInvoice.PayeeParty.CompanyID := 'f472';
+  AInvoice.PayeeParty.CompanyIDSchemeID := 'f473';
+  AInvoice.PayeeParty.VATCompanyID := 'f474';
+  AInvoice.PayeeParty.Address.StreetName := 'f476';
+  AInvoice.PayeeParty.Address.AdditionalStreetName := 'f477';
+  AInvoice.PayeeParty.Address.City := 'f478';
+  AInvoice.PayeeParty.Address.PostalZone := 'f479';
+  AInvoice.PayeeParty.Address.CountrySubentity := 'f480';
+  AInvoice.PayeeParty.Address.AddressLine := 'f481';
+  AInvoice.PayeeParty.Address.CountryCode := 'f482';
+  AInvoice.PayeeParty.ContactName := 'f483';
+  AInvoice.PayeeParty.ContactDepartment := 'f484';
+  AInvoice.PayeeParty.ContactTelephone := 'f485';
+  AInvoice.PayeeParty.ContactElectronicMail := 'f486';
+  AInvoice.TaxRepresentativeParty.Name := 'f488';
+  AInvoice.TaxRepresentativeParty.Identifier := 'f489';
+  AInvoice.TaxRepresentativeParty.IdentifierSchemeID := 'f490';
+  AInvoice.TaxRepresentativeParty.CompanyID := 'f491';
+  AInvoice.TaxRepresentativeParty.CompanyIDSchemeID := 'f492';
+  AInvoice.TaxRepresentativeParty.VATCompanyID := 'f493';
+  AInvoice.TaxRepresentativeParty.Address.StreetName := 'f495';
+  AInvoice.TaxRepresentativeParty.Address.AdditionalStreetName := 'f496';
+  AInvoice.TaxRepresentativeParty.Address.City := 'f497';
+  AInvoice.TaxRepresentativeParty.Address.PostalZone := 'f498';
+  AInvoice.TaxRepresentativeParty.Address.CountrySubentity := 'f499';
+  AInvoice.TaxRepresentativeParty.Address.AddressLine := 'f500';
+  AInvoice.TaxRepresentativeParty.Address.CountryCode := 'f501';
+  AInvoice.TaxRepresentativeParty.ContactName := 'f502';
+  AInvoice.TaxRepresentativeParty.ContactDepartment := 'f503';
+  AInvoice.TaxRepresentativeParty.ContactTelephone := 'f504';
+  AInvoice.TaxRepresentativeParty.ContactElectronicMail := 'f505';
+  AInvoice.InvoiceeParty.Name := 'f507';
+  AInvoice.InvoiceeParty.Identifier := 'f508';
+  AInvoice.InvoiceeParty.IdentifierSchemeID := 'f509';
+  AInvoice.InvoiceeParty.CompanyID := 'f510';
+  AInvoice.InvoiceeParty.CompanyIDSchemeID := 'f511';
+  AInvoice.InvoiceeParty.VATCompanyID := 'f512';
+  AInvoice.InvoiceeParty.Address.StreetName := 'f514';
+  AInvoice.InvoiceeParty.Address.AdditionalStreetName := 'f515';
+  AInvoice.InvoiceeParty.Address.City := 'f516';
+  AInvoice.InvoiceeParty.Address.PostalZone := 'f517';
+  AInvoice.InvoiceeParty.Address.CountrySubentity := 'f518';
+  AInvoice.InvoiceeParty.Address.AddressLine := 'f519';
+  AInvoice.InvoiceeParty.Address.CountryCode := 'f520';
+  AInvoice.InvoiceeParty.ContactName := 'f521';
+  AInvoice.InvoiceeParty.ContactDepartment := 'f522';
+  AInvoice.InvoiceeParty.ContactTelephone := 'f523';
+  AInvoice.InvoiceeParty.ContactElectronicMail := 'f524';
+  AInvoice.PaymentID := 'f525';
   AInvoice.PaymentTypes.AddPaymentType;
   AInvoice.PaymentTypes[0].PaymentMeansCode := TLandrixInvoicePaymentMeansCode(1 mod (Ord(High(TLandrixInvoicePaymentMeansCode)) + 1));
-  AInvoice.PaymentTypes[0].PaymentMeansCodeOther := 'f524';
-  AInvoice.PaymentTypes[0].PaymentMeansInformation := 'f525';
-  AInvoice.PaymentTypes[0].FinancialAccount := 'f526';
-  AInvoice.PaymentTypes[0].FinancialAccountName := 'f527';
-  AInvoice.PaymentTypes[0].FinancialInstitutionBranch := 'f528';
+  AInvoice.PaymentTypes[0].PaymentMeansCodeOther := 'f528';
+  AInvoice.PaymentTypes[0].PaymentMeansInformation := 'f529';
+  AInvoice.PaymentTypes[0].FinancialAccount := 'f530';
+  AInvoice.PaymentTypes[0].FinancialAccountName := 'f531';
+  AInvoice.PaymentTypes[0].FinancialInstitutionBranch := 'f532';
   AInvoice.PaymentTypes.AddPaymentType;
   AInvoice.PaymentTypes[1].PaymentMeansCode := TLandrixInvoicePaymentMeansCode(1 mod (Ord(High(TLandrixInvoicePaymentMeansCode)) + 1));
-  AInvoice.PaymentTypes[1].PaymentMeansCodeOther := 'f530';
-  AInvoice.PaymentTypes[1].PaymentMeansInformation := 'f531';
-  AInvoice.PaymentTypes[1].FinancialAccount := 'f532';
-  AInvoice.PaymentTypes[1].FinancialAccountName := 'f533';
-  AInvoice.PaymentTypes[1].FinancialInstitutionBranch := 'f534';
-  AInvoice.PaymentMandateID := 'f535';
+  AInvoice.PaymentTypes[1].PaymentMeansCodeOther := 'f534';
+  AInvoice.PaymentTypes[1].PaymentMeansInformation := 'f535';
+  AInvoice.PaymentTypes[1].FinancialAccount := 'f536';
+  AInvoice.PaymentTypes[1].FinancialAccountName := 'f537';
+  AInvoice.PaymentTypes[1].FinancialInstitutionBranch := 'f538';
+  AInvoice.PaymentMandateID := 'f539';
   AInvoice.PaymentTermsType := TLandrixInvoicePaymentTermsType(1 mod (Ord(High(TLandrixInvoicePaymentTermsType)) + 1));
-  AInvoice.PaymentTermNetNote := 'f537';
-  AInvoice.PaymentTermCashDiscount1Days := 538;
-  AInvoice.PaymentTermCashDiscount1Percent := 539.5;
-  AInvoice.PaymentTermCashDiscount1Base := 540;
-  AInvoice.PaymentTermCashDiscount1ActualAmount := 541;
-  AInvoice.PaymentTermCashDiscount2Days := 542;
-  AInvoice.PaymentTermCashDiscount2Percent := 543.5;
-  AInvoice.PaymentTermCashDiscount2Base := 544;
-  AInvoice.PaymentTermCashDiscount2ActualAmount := 545;
-  AInvoice.PaymentTermCashDiscount3Days := 546;
-  AInvoice.PaymentTermCashDiscount3Percent := 547.5;
-  AInvoice.PaymentTermCashDiscount3Base := 548;
-  AInvoice.PaymentTermCashDiscount3ActualAmount := 549;
-  AInvoice.PaymentTermCashDiscount1Note := 'f550';
-  AInvoice.PaymentTermCashDiscount2Note := 'f551';
-  AInvoice.PaymentTermCashDiscount3Note := 'f552';
+  AInvoice.PaymentTermNetNote := 'f541';
+  AInvoice.PaymentTermCashDiscount1Days := 542;
+  AInvoice.PaymentTermCashDiscount1Percent := 543.5;
+  AInvoice.PaymentTermCashDiscount1Base := 544;
+  AInvoice.PaymentTermCashDiscount1ActualAmount := 545;
+  AInvoice.PaymentTermCashDiscount2Days := 546;
+  AInvoice.PaymentTermCashDiscount2Percent := 547.5;
+  AInvoice.PaymentTermCashDiscount2Base := 548;
+  AInvoice.PaymentTermCashDiscount2ActualAmount := 549;
+  AInvoice.PaymentTermCashDiscount3Days := 550;
+  AInvoice.PaymentTermCashDiscount3Percent := 551.5;
+  AInvoice.PaymentTermCashDiscount3Base := 552;
+  AInvoice.PaymentTermCashDiscount3ActualAmount := 553;
+  AInvoice.PaymentTermCashDiscount1Note := 'f554';
+  AInvoice.PaymentTermCashDiscount2Note := 'f555';
+  AInvoice.PaymentTermCashDiscount3Note := 'f556';
   AInvoice.InvoiceLines.AddInvoiceLine;
-  AInvoice.InvoiceLines[0].ID := 'f554';
-  AInvoice.InvoiceLines[0].GlobalID_EAN_GTIN := 'f555';
-  AInvoice.InvoiceLines[0].StandardItemIdentifier := 'f556';
-  AInvoice.InvoiceLines[0].StandardItemIdentifierSchemeID := 'f557';
-  AInvoice.InvoiceLines[0].Note := 'f558';
-  AInvoice.InvoiceLines[0].ObjectIdentifier := 'f559';
-  AInvoice.InvoiceLines[0].ObjectIdentifierSchemeID := 'f560';
-  AInvoice.InvoiceLines[0].Name := 'f561';
-  AInvoice.InvoiceLines[0].Description := 'f562';
-  AInvoice.InvoiceLines[0].Quantity := 563.5;
+  AInvoice.InvoiceLines[0].ID := 'f558';
+  AInvoice.InvoiceLines[0].GlobalID_EAN_GTIN := 'f559';
+  AInvoice.InvoiceLines[0].StandardItemIdentifier := 'f560';
+  AInvoice.InvoiceLines[0].StandardItemIdentifierSchemeID := 'f561';
+  AInvoice.InvoiceLines[0].Note := 'f562';
+  AInvoice.InvoiceLines[0].ObjectIdentifier := 'f563';
+  AInvoice.InvoiceLines[0].ObjectIdentifierSchemeID := 'f564';
+  AInvoice.InvoiceLines[0].Name := 'f565';
+  AInvoice.InvoiceLines[0].Description := 'f566';
+  AInvoice.InvoiceLines[0].Quantity := 567.5;
   AInvoice.InvoiceLines[0].UnitCode := TLandrixInvoiceUnitCode(1 mod (Ord(High(TLandrixInvoiceUnitCode)) + 1));
-  AInvoice.InvoiceLines[0].UnitCodeOther := 'f565';
-  AInvoice.InvoiceLines[0].SellersItemIdentification := 'f566';
-  AInvoice.InvoiceLines[0].BuyersItemIdentification := 'f567';
-  AInvoice.InvoiceLines[0].OrderNumber := 'f568';
-  AInvoice.InvoiceLines[0].OrderDate.SetValue(40569);
-  AInvoice.InvoiceLines[0].OrderLineReference := 'f570';
-  AInvoice.InvoiceLines[0].BuyerAccountingReference := 'f571';
-  AInvoice.InvoiceLines[0].TaxPercent := 572.5;
+  AInvoice.InvoiceLines[0].UnitCodeOther := 'f569';
+  AInvoice.InvoiceLines[0].SellersItemIdentification := 'f570';
+  AInvoice.InvoiceLines[0].BuyersItemIdentification := 'f571';
+  AInvoice.InvoiceLines[0].OrderNumber := 'f572';
+  AInvoice.InvoiceLines[0].OrderDate.SetValue(40573);
+  AInvoice.InvoiceLines[0].OrderLineReference := 'f574';
+  AInvoice.InvoiceLines[0].BuyerAccountingReference := 'f575';
+  AInvoice.InvoiceLines[0].TaxPercent := 576.5;
   AInvoice.InvoiceLines[0].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode(1 mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
-  AInvoice.InvoiceLines[0].TaxCategoryOther := 'f574';
-  AInvoice.InvoiceLines[0].TaxExemptionReason := 'f575';
-  AInvoice.InvoiceLines[0].TaxExemptionReasonCode := 'f576';
-  AInvoice.InvoiceLines[0].GrossPriceAmount := 577.5;
-  AInvoice.InvoiceLines[0].DiscountOnTheGrossPrice := 578.5;
-  AInvoice.InvoiceLines[0].NetPriceAmount := 579.5;
-  AInvoice.InvoiceLines[0].BaseQuantity := 580.5;
+  AInvoice.InvoiceLines[0].TaxCategoryOther := 'f578';
+  AInvoice.InvoiceLines[0].TaxExemptionReason := 'f579';
+  AInvoice.InvoiceLines[0].TaxExemptionReasonCode := 'f580';
+  AInvoice.InvoiceLines[0].GrossPriceAmount := 581.5;
+  AInvoice.InvoiceLines[0].DiscountOnTheGrossPrice := 582.5;
+  AInvoice.InvoiceLines[0].NetPriceAmount := 583.5;
+  AInvoice.InvoiceLines[0].BaseQuantity := 584.5;
   AInvoice.InvoiceLines[0].BaseQuantityUnitCode := TLandrixInvoiceUnitCode(1 mod (Ord(High(TLandrixInvoiceUnitCode)) + 1));
-  AInvoice.InvoiceLines[0].BaseQuantityUnitCodeOther := 'f582';
-  AInvoice.InvoiceLines[0].LineAmount := 583;
+  AInvoice.InvoiceLines[0].BaseQuantityUnitCodeOther := 'f586';
+  AInvoice.InvoiceLines[0].LineAmount := 587;
   AInvoice.InvoiceLines[0].AllowanceCharges.AddAllowanceCharge;
   AInvoice.InvoiceLines[0].AllowanceCharges[0].ChargeIndicator := True;
   AInvoice.InvoiceLines[0].AllowanceCharges[0].ReasonCodeAllowance := TLandrixInvoiceAllowanceOrChargeIdentCode(1 mod (Ord(High(TLandrixInvoiceAllowanceOrChargeIdentCode)) + 1));
-  AInvoice.InvoiceLines[0].AllowanceCharges[0].ReasonCodeAllowanceOther := 'f587';
+  AInvoice.InvoiceLines[0].AllowanceCharges[0].ReasonCodeAllowanceOther := 'f591';
   AInvoice.InvoiceLines[0].AllowanceCharges[0].ReasonCodeCharge := TLandrixInvoiceSpecialServiceDescriptionCode(1 mod (Ord(High(TLandrixInvoiceSpecialServiceDescriptionCode)) + 1));
-  AInvoice.InvoiceLines[0].AllowanceCharges[0].ReasonCodeChargeOther := 'f589';
-  AInvoice.InvoiceLines[0].AllowanceCharges[0].Reason := 'f590';
-  AInvoice.InvoiceLines[0].AllowanceCharges[0].BaseAmount := 591;
-  AInvoice.InvoiceLines[0].AllowanceCharges[0].MultiplierFactorNumeric := 592.5;
-  AInvoice.InvoiceLines[0].AllowanceCharges[0].Amount := 593;
-  AInvoice.InvoiceLines[0].AllowanceCharges[0].TaxPercent := 594.5;
+  AInvoice.InvoiceLines[0].AllowanceCharges[0].ReasonCodeChargeOther := 'f593';
+  AInvoice.InvoiceLines[0].AllowanceCharges[0].Reason := 'f594';
+  AInvoice.InvoiceLines[0].AllowanceCharges[0].BaseAmount := 595;
+  AInvoice.InvoiceLines[0].AllowanceCharges[0].MultiplierFactorNumeric := 596.5;
+  AInvoice.InvoiceLines[0].AllowanceCharges[0].Amount := 597;
+  AInvoice.InvoiceLines[0].AllowanceCharges[0].TaxPercent := 598.5;
   AInvoice.InvoiceLines[0].AllowanceCharges[0].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode(1 mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
-  AInvoice.InvoiceLines[0].AllowanceCharges[0].TaxCategoryOther := 'f596';
-  AInvoice.InvoiceLines[0].AllowanceCharges[0].TaxExemptionReason := 'f597';
-  AInvoice.InvoiceLines[0].AllowanceCharges[0].TaxExemptionReasonCode := 'f598';
+  AInvoice.InvoiceLines[0].AllowanceCharges[0].TaxCategoryOther := 'f600';
+  AInvoice.InvoiceLines[0].AllowanceCharges[0].TaxExemptionReason := 'f601';
+  AInvoice.InvoiceLines[0].AllowanceCharges[0].TaxExemptionReasonCode := 'f602';
   AInvoice.InvoiceLines[0].AllowanceCharges.AddAllowanceCharge;
   AInvoice.InvoiceLines[0].AllowanceCharges[1].ChargeIndicator := True;
   AInvoice.InvoiceLines[0].AllowanceCharges[1].ReasonCodeAllowance := TLandrixInvoiceAllowanceOrChargeIdentCode(1 mod (Ord(High(TLandrixInvoiceAllowanceOrChargeIdentCode)) + 1));
-  AInvoice.InvoiceLines[0].AllowanceCharges[1].ReasonCodeAllowanceOther := 'f601';
+  AInvoice.InvoiceLines[0].AllowanceCharges[1].ReasonCodeAllowanceOther := 'f605';
   AInvoice.InvoiceLines[0].AllowanceCharges[1].ReasonCodeCharge := TLandrixInvoiceSpecialServiceDescriptionCode(1 mod (Ord(High(TLandrixInvoiceSpecialServiceDescriptionCode)) + 1));
-  AInvoice.InvoiceLines[0].AllowanceCharges[1].ReasonCodeChargeOther := 'f603';
-  AInvoice.InvoiceLines[0].AllowanceCharges[1].Reason := 'f604';
-  AInvoice.InvoiceLines[0].AllowanceCharges[1].BaseAmount := 605;
-  AInvoice.InvoiceLines[0].AllowanceCharges[1].MultiplierFactorNumeric := 606.5;
-  AInvoice.InvoiceLines[0].AllowanceCharges[1].Amount := 607;
-  AInvoice.InvoiceLines[0].AllowanceCharges[1].TaxPercent := 608.5;
+  AInvoice.InvoiceLines[0].AllowanceCharges[1].ReasonCodeChargeOther := 'f607';
+  AInvoice.InvoiceLines[0].AllowanceCharges[1].Reason := 'f608';
+  AInvoice.InvoiceLines[0].AllowanceCharges[1].BaseAmount := 609;
+  AInvoice.InvoiceLines[0].AllowanceCharges[1].MultiplierFactorNumeric := 610.5;
+  AInvoice.InvoiceLines[0].AllowanceCharges[1].Amount := 611;
+  AInvoice.InvoiceLines[0].AllowanceCharges[1].TaxPercent := 612.5;
   AInvoice.InvoiceLines[0].AllowanceCharges[1].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode(1 mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
-  AInvoice.InvoiceLines[0].AllowanceCharges[1].TaxCategoryOther := 'f610';
-  AInvoice.InvoiceLines[0].AllowanceCharges[1].TaxExemptionReason := 'f611';
-  AInvoice.InvoiceLines[0].AllowanceCharges[1].TaxExemptionReasonCode := 'f612';
-  AInvoice.InvoiceLines[0].InvoiceLinePeriodStartDate := 40613;
-  AInvoice.InvoiceLines[0].InvoiceLinePeriodEndDate := 40614;
+  AInvoice.InvoiceLines[0].AllowanceCharges[1].TaxCategoryOther := 'f614';
+  AInvoice.InvoiceLines[0].AllowanceCharges[1].TaxExemptionReason := 'f615';
+  AInvoice.InvoiceLines[0].AllowanceCharges[1].TaxExemptionReasonCode := 'f616';
+  AInvoice.InvoiceLines[0].InvoiceLinePeriodStartDate := 40617;
+  AInvoice.InvoiceLines[0].InvoiceLinePeriodEndDate := 40618;
   AInvoice.InvoiceLines[0].ItemClassifications.AddItemClassification;
-  AInvoice.InvoiceLines[0].ItemClassifications[0].ClassCode := 'f616';
-  AInvoice.InvoiceLines[0].ItemClassifications[0].ListID := 'f617';
-  AInvoice.InvoiceLines[0].ItemClassifications[0].ListVersionID := 'f618';
-  AInvoice.InvoiceLines[0].ItemClassifications[0].ClassificationName := 'f619';
+  AInvoice.InvoiceLines[0].ItemClassifications[0].ClassCode := 'f620';
+  AInvoice.InvoiceLines[0].ItemClassifications[0].ListID := 'f621';
+  AInvoice.InvoiceLines[0].ItemClassifications[0].ListVersionID := 'f622';
+  AInvoice.InvoiceLines[0].ItemClassifications[0].ClassificationName := 'f623';
   AInvoice.InvoiceLines[0].ItemClassifications.AddItemClassification;
-  AInvoice.InvoiceLines[0].ItemClassifications[1].ClassCode := 'f620';
-  AInvoice.InvoiceLines[0].ItemClassifications[1].ListID := 'f621';
-  AInvoice.InvoiceLines[0].ItemClassifications[1].ListVersionID := 'f622';
-  AInvoice.InvoiceLines[0].ItemClassifications[1].ClassificationName := 'f623';
-  AInvoice.InvoiceLines[0].OriginTradeCountry := 'f624';
+  AInvoice.InvoiceLines[0].ItemClassifications[1].ClassCode := 'f624';
+  AInvoice.InvoiceLines[0].ItemClassifications[1].ListID := 'f625';
+  AInvoice.InvoiceLines[0].ItemClassifications[1].ListVersionID := 'f626';
+  AInvoice.InvoiceLines[0].ItemClassifications[1].ClassificationName := 'f627';
+  AInvoice.InvoiceLines[0].OriginTradeCountry := 'f628';
   AInvoice.InvoiceLines[0].ItemAttributes.AddItemAttribute;
-  AInvoice.InvoiceLines[0].ItemAttributes[0].Name := 'f626';
-  AInvoice.InvoiceLines[0].ItemAttributes[0].Value := 'f627';
+  AInvoice.InvoiceLines[0].ItemAttributes[0].Name := 'f630';
+  AInvoice.InvoiceLines[0].ItemAttributes[0].Value := 'f631';
   AInvoice.InvoiceLines[0].ItemAttributes.AddItemAttribute;
-  AInvoice.InvoiceLines[0].ItemAttributes[1].Name := 'f628';
-  AInvoice.InvoiceLines[0].ItemAttributes[1].Value := 'f629';
-  AInvoice.InvoiceLines[0].DeliveryNoteNumber := 'f630';
-  AInvoice.InvoiceLines[0].DeliveryNoteLineID := 'f631';
-  AInvoice.InvoiceLines[0].DeliveryNoteDate := 40632;
-  AInvoice.InvoiceLines[0].ActualDeliveryDate := 40633;
+  AInvoice.InvoiceLines[0].ItemAttributes[1].Name := 'f632';
+  AInvoice.InvoiceLines[0].ItemAttributes[1].Value := 'f633';
+  AInvoice.InvoiceLines[0].DeliveryNoteNumber := 'f634';
+  AInvoice.InvoiceLines[0].DeliveryNoteLineID := 'f635';
+  AInvoice.InvoiceLines[0].DeliveryNoteDate := 40636;
+  AInvoice.InvoiceLines[0].ActualDeliveryDate := 40637;
   AInvoice.InvoiceLines[0].SubInvoiceLines.AddInvoiceLine;
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ID := 'f635';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].GlobalID_EAN_GTIN := 'f636';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].StandardItemIdentifier := 'f637';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].StandardItemIdentifierSchemeID := 'f638';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].Note := 'f639';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ObjectIdentifier := 'f640';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ObjectIdentifierSchemeID := 'f641';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].Name := 'f642';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].Description := 'f643';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].Quantity := 644.5;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ID := 'f639';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].GlobalID_EAN_GTIN := 'f640';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].StandardItemIdentifier := 'f641';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].StandardItemIdentifierSchemeID := 'f642';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].Note := 'f643';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ObjectIdentifier := 'f644';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ObjectIdentifierSchemeID := 'f645';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].Name := 'f646';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].Description := 'f647';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].Quantity := 648.5;
   AInvoice.InvoiceLines[0].SubInvoiceLines[0].UnitCode := TLandrixInvoiceUnitCode(1 mod (Ord(High(TLandrixInvoiceUnitCode)) + 1));
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].UnitCodeOther := 'f646';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].SellersItemIdentification := 'f647';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].BuyersItemIdentification := 'f648';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].OrderNumber := 'f649';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].OrderDate.SetValue(40650);
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].OrderLineReference := 'f651';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].BuyerAccountingReference := 'f652';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].TaxPercent := 653.5;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].UnitCodeOther := 'f650';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].SellersItemIdentification := 'f651';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].BuyersItemIdentification := 'f652';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].OrderNumber := 'f653';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].OrderDate.SetValue(40654);
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].OrderLineReference := 'f655';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].BuyerAccountingReference := 'f656';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].TaxPercent := 657.5;
   AInvoice.InvoiceLines[0].SubInvoiceLines[0].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode(1 mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].TaxCategoryOther := 'f655';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].TaxExemptionReason := 'f656';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].TaxExemptionReasonCode := 'f657';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].GrossPriceAmount := 658.5;
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].DiscountOnTheGrossPrice := 659.5;
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].NetPriceAmount := 660.5;
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].BaseQuantity := 661.5;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].TaxCategoryOther := 'f659';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].TaxExemptionReason := 'f660';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].TaxExemptionReasonCode := 'f661';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].GrossPriceAmount := 662.5;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].DiscountOnTheGrossPrice := 663.5;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].NetPriceAmount := 664.5;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].BaseQuantity := 665.5;
   AInvoice.InvoiceLines[0].SubInvoiceLines[0].BaseQuantityUnitCode := TLandrixInvoiceUnitCode(1 mod (Ord(High(TLandrixInvoiceUnitCode)) + 1));
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].BaseQuantityUnitCodeOther := 'f663';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].LineAmount := 664;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].BaseQuantityUnitCodeOther := 'f667';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].LineAmount := 668;
   AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges.AddAllowanceCharge;
   AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].ChargeIndicator := True;
   AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeAllowance := TLandrixInvoiceAllowanceOrChargeIdentCode(1 mod (Ord(High(TLandrixInvoiceAllowanceOrChargeIdentCode)) + 1));
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeAllowanceOther := 'f668';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeAllowanceOther := 'f672';
   AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeCharge := TLandrixInvoiceSpecialServiceDescriptionCode(1 mod (Ord(High(TLandrixInvoiceSpecialServiceDescriptionCode)) + 1));
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeChargeOther := 'f670';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].Reason := 'f671';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].BaseAmount := 672;
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].MultiplierFactorNumeric := 673.5;
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].Amount := 674;
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxPercent := 675.5;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeChargeOther := 'f674';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].Reason := 'f675';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].BaseAmount := 676;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].MultiplierFactorNumeric := 677.5;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].Amount := 678;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxPercent := 679.5;
   AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode(1 mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxCategoryOther := 'f677';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxExemptionReason := 'f678';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxExemptionReasonCode := 'f679';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxCategoryOther := 'f681';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxExemptionReason := 'f682';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxExemptionReasonCode := 'f683';
   AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges.AddAllowanceCharge;
   AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].ChargeIndicator := True;
   AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].ReasonCodeAllowance := TLandrixInvoiceAllowanceOrChargeIdentCode(1 mod (Ord(High(TLandrixInvoiceAllowanceOrChargeIdentCode)) + 1));
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].ReasonCodeAllowanceOther := 'f682';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].ReasonCodeAllowanceOther := 'f686';
   AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].ReasonCodeCharge := TLandrixInvoiceSpecialServiceDescriptionCode(1 mod (Ord(High(TLandrixInvoiceSpecialServiceDescriptionCode)) + 1));
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].ReasonCodeChargeOther := 'f684';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].Reason := 'f685';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].BaseAmount := 686;
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].MultiplierFactorNumeric := 687.5;
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].Amount := 688;
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].TaxPercent := 689.5;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].ReasonCodeChargeOther := 'f688';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].Reason := 'f689';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].BaseAmount := 690;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].MultiplierFactorNumeric := 691.5;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].Amount := 692;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].TaxPercent := 693.5;
   AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode(1 mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].TaxCategoryOther := 'f691';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].TaxExemptionReason := 'f692';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].TaxExemptionReasonCode := 'f693';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].InvoiceLinePeriodStartDate := 40694;
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].InvoiceLinePeriodEndDate := 40695;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].TaxCategoryOther := 'f695';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].TaxExemptionReason := 'f696';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].TaxExemptionReasonCode := 'f697';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].InvoiceLinePeriodStartDate := 40698;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].InvoiceLinePeriodEndDate := 40699;
   AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications.AddItemClassification;
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[0].ClassCode := 'f697';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[0].ListID := 'f698';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[0].ListVersionID := 'f699';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[0].ClassificationName := 'f700';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[0].ClassCode := 'f701';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[0].ListID := 'f702';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[0].ListVersionID := 'f703';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[0].ClassificationName := 'f704';
   AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications.AddItemClassification;
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[1].ClassCode := 'f701';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[1].ListID := 'f702';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[1].ListVersionID := 'f703';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[1].ClassificationName := 'f704';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].OriginTradeCountry := 'f705';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[1].ClassCode := 'f705';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[1].ListID := 'f706';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[1].ListVersionID := 'f707';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[1].ClassificationName := 'f708';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].OriginTradeCountry := 'f709';
   AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemAttributes.AddItemAttribute;
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemAttributes[0].Name := 'f707';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemAttributes[0].Value := 'f708';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemAttributes[0].Name := 'f711';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemAttributes[0].Value := 'f712';
   AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemAttributes.AddItemAttribute;
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemAttributes[1].Name := 'f709';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemAttributes[1].Value := 'f710';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].DeliveryNoteNumber := 'f711';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].DeliveryNoteLineID := 'f712';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].DeliveryNoteDate := 40713;
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ActualDeliveryDate := 40714;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemAttributes[1].Name := 'f713';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemAttributes[1].Value := 'f714';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].DeliveryNoteNumber := 'f715';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].DeliveryNoteLineID := 'f716';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].DeliveryNoteDate := 40717;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].ActualDeliveryDate := 40718;
   AInvoice.InvoiceLines[0].SubInvoiceLines[0].LineStatusReasonCode := TLandrixInvoiceLineStatusReasonCode(1 mod (Ord(High(TLandrixInvoiceLineStatusReasonCode)) + 1));
-  AInvoice.InvoiceLines[0].SubInvoiceLines[0].LineStatusReasonCodeOther := 'f717';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[0].LineStatusReasonCodeOther := 'f721';
   AInvoice.InvoiceLines[0].SubInvoiceLines.AddInvoiceLine;
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].ID := 'f718';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].GlobalID_EAN_GTIN := 'f719';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].StandardItemIdentifier := 'f720';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].StandardItemIdentifierSchemeID := 'f721';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].Note := 'f722';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].ObjectIdentifier := 'f723';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].ObjectIdentifierSchemeID := 'f724';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].Name := 'f725';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].Description := 'f726';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].Quantity := 727.5;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].ID := 'f722';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].GlobalID_EAN_GTIN := 'f723';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].StandardItemIdentifier := 'f724';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].StandardItemIdentifierSchemeID := 'f725';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].Note := 'f726';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].ObjectIdentifier := 'f727';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].ObjectIdentifierSchemeID := 'f728';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].Name := 'f729';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].Description := 'f730';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].Quantity := 731.5;
   AInvoice.InvoiceLines[0].SubInvoiceLines[1].UnitCode := TLandrixInvoiceUnitCode(1 mod (Ord(High(TLandrixInvoiceUnitCode)) + 1));
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].UnitCodeOther := 'f729';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].SellersItemIdentification := 'f730';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].BuyersItemIdentification := 'f731';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].OrderNumber := 'f732';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].OrderDate.SetValue(40733);
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].OrderLineReference := 'f734';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].BuyerAccountingReference := 'f735';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].TaxPercent := 736.5;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].UnitCodeOther := 'f733';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].SellersItemIdentification := 'f734';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].BuyersItemIdentification := 'f735';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].OrderNumber := 'f736';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].OrderDate.SetValue(40737);
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].OrderLineReference := 'f738';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].BuyerAccountingReference := 'f739';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].TaxPercent := 740.5;
   AInvoice.InvoiceLines[0].SubInvoiceLines[1].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode(1 mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].TaxCategoryOther := 'f738';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].TaxExemptionReason := 'f739';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].TaxExemptionReasonCode := 'f740';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].GrossPriceAmount := 741.5;
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].DiscountOnTheGrossPrice := 742.5;
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].NetPriceAmount := 743.5;
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].BaseQuantity := 744.5;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].TaxCategoryOther := 'f742';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].TaxExemptionReason := 'f743';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].TaxExemptionReasonCode := 'f744';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].GrossPriceAmount := 745.5;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].DiscountOnTheGrossPrice := 746.5;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].NetPriceAmount := 747.5;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].BaseQuantity := 748.5;
   AInvoice.InvoiceLines[0].SubInvoiceLines[1].BaseQuantityUnitCode := TLandrixInvoiceUnitCode(1 mod (Ord(High(TLandrixInvoiceUnitCode)) + 1));
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].BaseQuantityUnitCodeOther := 'f746';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].LineAmount := 747;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].BaseQuantityUnitCodeOther := 'f750';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].LineAmount := 751;
   AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges.AddAllowanceCharge;
   AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].ChargeIndicator := True;
   AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].ReasonCodeAllowance := TLandrixInvoiceAllowanceOrChargeIdentCode(1 mod (Ord(High(TLandrixInvoiceAllowanceOrChargeIdentCode)) + 1));
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].ReasonCodeAllowanceOther := 'f751';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].ReasonCodeAllowanceOther := 'f755';
   AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].ReasonCodeCharge := TLandrixInvoiceSpecialServiceDescriptionCode(1 mod (Ord(High(TLandrixInvoiceSpecialServiceDescriptionCode)) + 1));
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].ReasonCodeChargeOther := 'f753';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].Reason := 'f754';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].BaseAmount := 755;
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].MultiplierFactorNumeric := 756.5;
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].Amount := 757;
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].TaxPercent := 758.5;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].ReasonCodeChargeOther := 'f757';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].Reason := 'f758';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].BaseAmount := 759;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].MultiplierFactorNumeric := 760.5;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].Amount := 761;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].TaxPercent := 762.5;
   AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode(1 mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].TaxCategoryOther := 'f760';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].TaxExemptionReason := 'f761';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].TaxExemptionReasonCode := 'f762';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].TaxCategoryOther := 'f764';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].TaxExemptionReason := 'f765';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].TaxExemptionReasonCode := 'f766';
   AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges.AddAllowanceCharge;
   AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].ChargeIndicator := True;
   AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].ReasonCodeAllowance := TLandrixInvoiceAllowanceOrChargeIdentCode(1 mod (Ord(High(TLandrixInvoiceAllowanceOrChargeIdentCode)) + 1));
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].ReasonCodeAllowanceOther := 'f765';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].ReasonCodeAllowanceOther := 'f769';
   AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].ReasonCodeCharge := TLandrixInvoiceSpecialServiceDescriptionCode(1 mod (Ord(High(TLandrixInvoiceSpecialServiceDescriptionCode)) + 1));
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].ReasonCodeChargeOther := 'f767';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].Reason := 'f768';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].BaseAmount := 769;
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].MultiplierFactorNumeric := 770.5;
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].Amount := 771;
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].TaxPercent := 772.5;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].ReasonCodeChargeOther := 'f771';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].Reason := 'f772';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].BaseAmount := 773;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].MultiplierFactorNumeric := 774.5;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].Amount := 775;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].TaxPercent := 776.5;
   AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode(1 mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].TaxCategoryOther := 'f774';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].TaxExemptionReason := 'f775';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].TaxExemptionReasonCode := 'f776';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].InvoiceLinePeriodStartDate := 40777;
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].InvoiceLinePeriodEndDate := 40778;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].TaxCategoryOther := 'f778';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].TaxExemptionReason := 'f779';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].TaxExemptionReasonCode := 'f780';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].InvoiceLinePeriodStartDate := 40781;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].InvoiceLinePeriodEndDate := 40782;
   AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemClassifications.AddItemClassification;
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemClassifications[0].ClassCode := 'f780';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemClassifications[0].ListID := 'f781';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemClassifications[0].ListVersionID := 'f782';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemClassifications[0].ClassificationName := 'f783';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemClassifications[0].ClassCode := 'f784';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemClassifications[0].ListID := 'f785';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemClassifications[0].ListVersionID := 'f786';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemClassifications[0].ClassificationName := 'f787';
   AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemClassifications.AddItemClassification;
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemClassifications[1].ClassCode := 'f784';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemClassifications[1].ListID := 'f785';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemClassifications[1].ListVersionID := 'f786';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemClassifications[1].ClassificationName := 'f787';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].OriginTradeCountry := 'f788';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemClassifications[1].ClassCode := 'f788';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemClassifications[1].ListID := 'f789';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemClassifications[1].ListVersionID := 'f790';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemClassifications[1].ClassificationName := 'f791';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].OriginTradeCountry := 'f792';
   AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemAttributes.AddItemAttribute;
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemAttributes[0].Name := 'f790';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemAttributes[0].Value := 'f791';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemAttributes[0].Name := 'f794';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemAttributes[0].Value := 'f795';
   AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemAttributes.AddItemAttribute;
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemAttributes[1].Name := 'f792';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemAttributes[1].Value := 'f793';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].DeliveryNoteNumber := 'f794';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].DeliveryNoteLineID := 'f795';
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].DeliveryNoteDate := 40796;
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].ActualDeliveryDate := 40797;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemAttributes[1].Name := 'f796';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemAttributes[1].Value := 'f797';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].DeliveryNoteNumber := 'f798';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].DeliveryNoteLineID := 'f799';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].DeliveryNoteDate := 40800;
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].ActualDeliveryDate := 40801;
   AInvoice.InvoiceLines[0].SubInvoiceLines[1].LineStatusReasonCode := TLandrixInvoiceLineStatusReasonCode(1 mod (Ord(High(TLandrixInvoiceLineStatusReasonCode)) + 1));
-  AInvoice.InvoiceLines[0].SubInvoiceLines[1].LineStatusReasonCodeOther := 'f800';
+  AInvoice.InvoiceLines[0].SubInvoiceLines[1].LineStatusReasonCodeOther := 'f804';
   AInvoice.InvoiceLines[0].LineStatusReasonCode := TLandrixInvoiceLineStatusReasonCode(1 mod (Ord(High(TLandrixInvoiceLineStatusReasonCode)) + 1));
-  AInvoice.InvoiceLines[0].LineStatusReasonCodeOther := 'f802';
+  AInvoice.InvoiceLines[0].LineStatusReasonCodeOther := 'f806';
   AInvoice.InvoiceLines.AddInvoiceLine;
-  AInvoice.InvoiceLines[1].ID := 'f803';
-  AInvoice.InvoiceLines[1].GlobalID_EAN_GTIN := 'f804';
-  AInvoice.InvoiceLines[1].StandardItemIdentifier := 'f805';
-  AInvoice.InvoiceLines[1].StandardItemIdentifierSchemeID := 'f806';
-  AInvoice.InvoiceLines[1].Note := 'f807';
-  AInvoice.InvoiceLines[1].ObjectIdentifier := 'f808';
-  AInvoice.InvoiceLines[1].ObjectIdentifierSchemeID := 'f809';
-  AInvoice.InvoiceLines[1].Name := 'f810';
-  AInvoice.InvoiceLines[1].Description := 'f811';
-  AInvoice.InvoiceLines[1].Quantity := 812.5;
+  AInvoice.InvoiceLines[1].ID := 'f807';
+  AInvoice.InvoiceLines[1].GlobalID_EAN_GTIN := 'f808';
+  AInvoice.InvoiceLines[1].StandardItemIdentifier := 'f809';
+  AInvoice.InvoiceLines[1].StandardItemIdentifierSchemeID := 'f810';
+  AInvoice.InvoiceLines[1].Note := 'f811';
+  AInvoice.InvoiceLines[1].ObjectIdentifier := 'f812';
+  AInvoice.InvoiceLines[1].ObjectIdentifierSchemeID := 'f813';
+  AInvoice.InvoiceLines[1].Name := 'f814';
+  AInvoice.InvoiceLines[1].Description := 'f815';
+  AInvoice.InvoiceLines[1].Quantity := 816.5;
   AInvoice.InvoiceLines[1].UnitCode := TLandrixInvoiceUnitCode(1 mod (Ord(High(TLandrixInvoiceUnitCode)) + 1));
-  AInvoice.InvoiceLines[1].UnitCodeOther := 'f814';
-  AInvoice.InvoiceLines[1].SellersItemIdentification := 'f815';
-  AInvoice.InvoiceLines[1].BuyersItemIdentification := 'f816';
-  AInvoice.InvoiceLines[1].OrderNumber := 'f817';
-  AInvoice.InvoiceLines[1].OrderDate.SetValue(40818);
-  AInvoice.InvoiceLines[1].OrderLineReference := 'f819';
-  AInvoice.InvoiceLines[1].BuyerAccountingReference := 'f820';
-  AInvoice.InvoiceLines[1].TaxPercent := 821.5;
+  AInvoice.InvoiceLines[1].UnitCodeOther := 'f818';
+  AInvoice.InvoiceLines[1].SellersItemIdentification := 'f819';
+  AInvoice.InvoiceLines[1].BuyersItemIdentification := 'f820';
+  AInvoice.InvoiceLines[1].OrderNumber := 'f821';
+  AInvoice.InvoiceLines[1].OrderDate.SetValue(40822);
+  AInvoice.InvoiceLines[1].OrderLineReference := 'f823';
+  AInvoice.InvoiceLines[1].BuyerAccountingReference := 'f824';
+  AInvoice.InvoiceLines[1].TaxPercent := 825.5;
   AInvoice.InvoiceLines[1].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode(1 mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
-  AInvoice.InvoiceLines[1].TaxCategoryOther := 'f823';
-  AInvoice.InvoiceLines[1].TaxExemptionReason := 'f824';
-  AInvoice.InvoiceLines[1].TaxExemptionReasonCode := 'f825';
-  AInvoice.InvoiceLines[1].GrossPriceAmount := 826.5;
-  AInvoice.InvoiceLines[1].DiscountOnTheGrossPrice := 827.5;
-  AInvoice.InvoiceLines[1].NetPriceAmount := 828.5;
-  AInvoice.InvoiceLines[1].BaseQuantity := 829.5;
+  AInvoice.InvoiceLines[1].TaxCategoryOther := 'f827';
+  AInvoice.InvoiceLines[1].TaxExemptionReason := 'f828';
+  AInvoice.InvoiceLines[1].TaxExemptionReasonCode := 'f829';
+  AInvoice.InvoiceLines[1].GrossPriceAmount := 830.5;
+  AInvoice.InvoiceLines[1].DiscountOnTheGrossPrice := 831.5;
+  AInvoice.InvoiceLines[1].NetPriceAmount := 832.5;
+  AInvoice.InvoiceLines[1].BaseQuantity := 833.5;
   AInvoice.InvoiceLines[1].BaseQuantityUnitCode := TLandrixInvoiceUnitCode(1 mod (Ord(High(TLandrixInvoiceUnitCode)) + 1));
-  AInvoice.InvoiceLines[1].BaseQuantityUnitCodeOther := 'f831';
-  AInvoice.InvoiceLines[1].LineAmount := 832;
+  AInvoice.InvoiceLines[1].BaseQuantityUnitCodeOther := 'f835';
+  AInvoice.InvoiceLines[1].LineAmount := 836;
   AInvoice.InvoiceLines[1].AllowanceCharges.AddAllowanceCharge;
   AInvoice.InvoiceLines[1].AllowanceCharges[0].ChargeIndicator := True;
   AInvoice.InvoiceLines[1].AllowanceCharges[0].ReasonCodeAllowance := TLandrixInvoiceAllowanceOrChargeIdentCode(1 mod (Ord(High(TLandrixInvoiceAllowanceOrChargeIdentCode)) + 1));
-  AInvoice.InvoiceLines[1].AllowanceCharges[0].ReasonCodeAllowanceOther := 'f836';
+  AInvoice.InvoiceLines[1].AllowanceCharges[0].ReasonCodeAllowanceOther := 'f840';
   AInvoice.InvoiceLines[1].AllowanceCharges[0].ReasonCodeCharge := TLandrixInvoiceSpecialServiceDescriptionCode(1 mod (Ord(High(TLandrixInvoiceSpecialServiceDescriptionCode)) + 1));
-  AInvoice.InvoiceLines[1].AllowanceCharges[0].ReasonCodeChargeOther := 'f838';
-  AInvoice.InvoiceLines[1].AllowanceCharges[0].Reason := 'f839';
-  AInvoice.InvoiceLines[1].AllowanceCharges[0].BaseAmount := 840;
-  AInvoice.InvoiceLines[1].AllowanceCharges[0].MultiplierFactorNumeric := 841.5;
-  AInvoice.InvoiceLines[1].AllowanceCharges[0].Amount := 842;
-  AInvoice.InvoiceLines[1].AllowanceCharges[0].TaxPercent := 843.5;
+  AInvoice.InvoiceLines[1].AllowanceCharges[0].ReasonCodeChargeOther := 'f842';
+  AInvoice.InvoiceLines[1].AllowanceCharges[0].Reason := 'f843';
+  AInvoice.InvoiceLines[1].AllowanceCharges[0].BaseAmount := 844;
+  AInvoice.InvoiceLines[1].AllowanceCharges[0].MultiplierFactorNumeric := 845.5;
+  AInvoice.InvoiceLines[1].AllowanceCharges[0].Amount := 846;
+  AInvoice.InvoiceLines[1].AllowanceCharges[0].TaxPercent := 847.5;
   AInvoice.InvoiceLines[1].AllowanceCharges[0].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode(1 mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
-  AInvoice.InvoiceLines[1].AllowanceCharges[0].TaxCategoryOther := 'f845';
-  AInvoice.InvoiceLines[1].AllowanceCharges[0].TaxExemptionReason := 'f846';
-  AInvoice.InvoiceLines[1].AllowanceCharges[0].TaxExemptionReasonCode := 'f847';
+  AInvoice.InvoiceLines[1].AllowanceCharges[0].TaxCategoryOther := 'f849';
+  AInvoice.InvoiceLines[1].AllowanceCharges[0].TaxExemptionReason := 'f850';
+  AInvoice.InvoiceLines[1].AllowanceCharges[0].TaxExemptionReasonCode := 'f851';
   AInvoice.InvoiceLines[1].AllowanceCharges.AddAllowanceCharge;
   AInvoice.InvoiceLines[1].AllowanceCharges[1].ChargeIndicator := True;
   AInvoice.InvoiceLines[1].AllowanceCharges[1].ReasonCodeAllowance := TLandrixInvoiceAllowanceOrChargeIdentCode(1 mod (Ord(High(TLandrixInvoiceAllowanceOrChargeIdentCode)) + 1));
-  AInvoice.InvoiceLines[1].AllowanceCharges[1].ReasonCodeAllowanceOther := 'f850';
+  AInvoice.InvoiceLines[1].AllowanceCharges[1].ReasonCodeAllowanceOther := 'f854';
   AInvoice.InvoiceLines[1].AllowanceCharges[1].ReasonCodeCharge := TLandrixInvoiceSpecialServiceDescriptionCode(1 mod (Ord(High(TLandrixInvoiceSpecialServiceDescriptionCode)) + 1));
-  AInvoice.InvoiceLines[1].AllowanceCharges[1].ReasonCodeChargeOther := 'f852';
-  AInvoice.InvoiceLines[1].AllowanceCharges[1].Reason := 'f853';
-  AInvoice.InvoiceLines[1].AllowanceCharges[1].BaseAmount := 854;
-  AInvoice.InvoiceLines[1].AllowanceCharges[1].MultiplierFactorNumeric := 855.5;
-  AInvoice.InvoiceLines[1].AllowanceCharges[1].Amount := 856;
-  AInvoice.InvoiceLines[1].AllowanceCharges[1].TaxPercent := 857.5;
+  AInvoice.InvoiceLines[1].AllowanceCharges[1].ReasonCodeChargeOther := 'f856';
+  AInvoice.InvoiceLines[1].AllowanceCharges[1].Reason := 'f857';
+  AInvoice.InvoiceLines[1].AllowanceCharges[1].BaseAmount := 858;
+  AInvoice.InvoiceLines[1].AllowanceCharges[1].MultiplierFactorNumeric := 859.5;
+  AInvoice.InvoiceLines[1].AllowanceCharges[1].Amount := 860;
+  AInvoice.InvoiceLines[1].AllowanceCharges[1].TaxPercent := 861.5;
   AInvoice.InvoiceLines[1].AllowanceCharges[1].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode(1 mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
-  AInvoice.InvoiceLines[1].AllowanceCharges[1].TaxCategoryOther := 'f859';
-  AInvoice.InvoiceLines[1].AllowanceCharges[1].TaxExemptionReason := 'f860';
-  AInvoice.InvoiceLines[1].AllowanceCharges[1].TaxExemptionReasonCode := 'f861';
-  AInvoice.InvoiceLines[1].InvoiceLinePeriodStartDate := 40862;
-  AInvoice.InvoiceLines[1].InvoiceLinePeriodEndDate := 40863;
+  AInvoice.InvoiceLines[1].AllowanceCharges[1].TaxCategoryOther := 'f863';
+  AInvoice.InvoiceLines[1].AllowanceCharges[1].TaxExemptionReason := 'f864';
+  AInvoice.InvoiceLines[1].AllowanceCharges[1].TaxExemptionReasonCode := 'f865';
+  AInvoice.InvoiceLines[1].InvoiceLinePeriodStartDate := 40866;
+  AInvoice.InvoiceLines[1].InvoiceLinePeriodEndDate := 40867;
   AInvoice.InvoiceLines[1].ItemClassifications.AddItemClassification;
-  AInvoice.InvoiceLines[1].ItemClassifications[0].ClassCode := 'f865';
-  AInvoice.InvoiceLines[1].ItemClassifications[0].ListID := 'f866';
-  AInvoice.InvoiceLines[1].ItemClassifications[0].ListVersionID := 'f867';
-  AInvoice.InvoiceLines[1].ItemClassifications[0].ClassificationName := 'f868';
+  AInvoice.InvoiceLines[1].ItemClassifications[0].ClassCode := 'f869';
+  AInvoice.InvoiceLines[1].ItemClassifications[0].ListID := 'f870';
+  AInvoice.InvoiceLines[1].ItemClassifications[0].ListVersionID := 'f871';
+  AInvoice.InvoiceLines[1].ItemClassifications[0].ClassificationName := 'f872';
   AInvoice.InvoiceLines[1].ItemClassifications.AddItemClassification;
-  AInvoice.InvoiceLines[1].ItemClassifications[1].ClassCode := 'f869';
-  AInvoice.InvoiceLines[1].ItemClassifications[1].ListID := 'f870';
-  AInvoice.InvoiceLines[1].ItemClassifications[1].ListVersionID := 'f871';
-  AInvoice.InvoiceLines[1].ItemClassifications[1].ClassificationName := 'f872';
-  AInvoice.InvoiceLines[1].OriginTradeCountry := 'f873';
+  AInvoice.InvoiceLines[1].ItemClassifications[1].ClassCode := 'f873';
+  AInvoice.InvoiceLines[1].ItemClassifications[1].ListID := 'f874';
+  AInvoice.InvoiceLines[1].ItemClassifications[1].ListVersionID := 'f875';
+  AInvoice.InvoiceLines[1].ItemClassifications[1].ClassificationName := 'f876';
+  AInvoice.InvoiceLines[1].OriginTradeCountry := 'f877';
   AInvoice.InvoiceLines[1].ItemAttributes.AddItemAttribute;
-  AInvoice.InvoiceLines[1].ItemAttributes[0].Name := 'f875';
-  AInvoice.InvoiceLines[1].ItemAttributes[0].Value := 'f876';
+  AInvoice.InvoiceLines[1].ItemAttributes[0].Name := 'f879';
+  AInvoice.InvoiceLines[1].ItemAttributes[0].Value := 'f880';
   AInvoice.InvoiceLines[1].ItemAttributes.AddItemAttribute;
-  AInvoice.InvoiceLines[1].ItemAttributes[1].Name := 'f877';
-  AInvoice.InvoiceLines[1].ItemAttributes[1].Value := 'f878';
-  AInvoice.InvoiceLines[1].DeliveryNoteNumber := 'f879';
-  AInvoice.InvoiceLines[1].DeliveryNoteLineID := 'f880';
-  AInvoice.InvoiceLines[1].DeliveryNoteDate := 40881;
-  AInvoice.InvoiceLines[1].ActualDeliveryDate := 40882;
+  AInvoice.InvoiceLines[1].ItemAttributes[1].Name := 'f881';
+  AInvoice.InvoiceLines[1].ItemAttributes[1].Value := 'f882';
+  AInvoice.InvoiceLines[1].DeliveryNoteNumber := 'f883';
+  AInvoice.InvoiceLines[1].DeliveryNoteLineID := 'f884';
+  AInvoice.InvoiceLines[1].DeliveryNoteDate := 40885;
+  AInvoice.InvoiceLines[1].ActualDeliveryDate := 40886;
   AInvoice.InvoiceLines[1].SubInvoiceLines.AddInvoiceLine;
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].ID := 'f884';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].GlobalID_EAN_GTIN := 'f885';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].StandardItemIdentifier := 'f886';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].StandardItemIdentifierSchemeID := 'f887';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].Note := 'f888';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].ObjectIdentifier := 'f889';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].ObjectIdentifierSchemeID := 'f890';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].Name := 'f891';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].Description := 'f892';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].Quantity := 893.5;
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].ID := 'f888';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].GlobalID_EAN_GTIN := 'f889';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].StandardItemIdentifier := 'f890';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].StandardItemIdentifierSchemeID := 'f891';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].Note := 'f892';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].ObjectIdentifier := 'f893';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].ObjectIdentifierSchemeID := 'f894';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].Name := 'f895';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].Description := 'f896';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].Quantity := 897.5;
   AInvoice.InvoiceLines[1].SubInvoiceLines[0].UnitCode := TLandrixInvoiceUnitCode(1 mod (Ord(High(TLandrixInvoiceUnitCode)) + 1));
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].UnitCodeOther := 'f895';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].SellersItemIdentification := 'f896';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].BuyersItemIdentification := 'f897';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].OrderNumber := 'f898';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].OrderDate.SetValue(40899);
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].OrderLineReference := 'f900';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].BuyerAccountingReference := 'f901';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].TaxPercent := 902.5;
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].UnitCodeOther := 'f899';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].SellersItemIdentification := 'f900';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].BuyersItemIdentification := 'f901';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].OrderNumber := 'f902';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].OrderDate.SetValue(40903);
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].OrderLineReference := 'f904';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].BuyerAccountingReference := 'f905';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].TaxPercent := 906.5;
   AInvoice.InvoiceLines[1].SubInvoiceLines[0].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode(1 mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].TaxCategoryOther := 'f904';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].TaxExemptionReason := 'f905';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].TaxExemptionReasonCode := 'f906';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].GrossPriceAmount := 907.5;
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].DiscountOnTheGrossPrice := 908.5;
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].NetPriceAmount := 909.5;
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].BaseQuantity := 910.5;
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].TaxCategoryOther := 'f908';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].TaxExemptionReason := 'f909';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].TaxExemptionReasonCode := 'f910';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].GrossPriceAmount := 911.5;
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].DiscountOnTheGrossPrice := 912.5;
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].NetPriceAmount := 913.5;
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].BaseQuantity := 914.5;
   AInvoice.InvoiceLines[1].SubInvoiceLines[0].BaseQuantityUnitCode := TLandrixInvoiceUnitCode(1 mod (Ord(High(TLandrixInvoiceUnitCode)) + 1));
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].BaseQuantityUnitCodeOther := 'f912';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].LineAmount := 913;
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].BaseQuantityUnitCodeOther := 'f916';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].LineAmount := 917;
   AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges.AddAllowanceCharge;
   AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].ChargeIndicator := True;
   AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeAllowance := TLandrixInvoiceAllowanceOrChargeIdentCode(1 mod (Ord(High(TLandrixInvoiceAllowanceOrChargeIdentCode)) + 1));
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeAllowanceOther := 'f917';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeAllowanceOther := 'f921';
   AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeCharge := TLandrixInvoiceSpecialServiceDescriptionCode(1 mod (Ord(High(TLandrixInvoiceSpecialServiceDescriptionCode)) + 1));
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeChargeOther := 'f919';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].Reason := 'f920';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].BaseAmount := 921;
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].MultiplierFactorNumeric := 922.5;
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].Amount := 923;
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].TaxPercent := 924.5;
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeChargeOther := 'f923';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].Reason := 'f924';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].BaseAmount := 925;
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].MultiplierFactorNumeric := 926.5;
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].Amount := 927;
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].TaxPercent := 928.5;
   AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode(1 mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].TaxCategoryOther := 'f926';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].TaxExemptionReason := 'f927';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].TaxExemptionReasonCode := 'f928';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].TaxCategoryOther := 'f930';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].TaxExemptionReason := 'f931';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].TaxExemptionReasonCode := 'f932';
   AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges.AddAllowanceCharge;
   AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].ChargeIndicator := True;
   AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].ReasonCodeAllowance := TLandrixInvoiceAllowanceOrChargeIdentCode(1 mod (Ord(High(TLandrixInvoiceAllowanceOrChargeIdentCode)) + 1));
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].ReasonCodeAllowanceOther := 'f931';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].ReasonCodeAllowanceOther := 'f935';
   AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].ReasonCodeCharge := TLandrixInvoiceSpecialServiceDescriptionCode(1 mod (Ord(High(TLandrixInvoiceSpecialServiceDescriptionCode)) + 1));
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].ReasonCodeChargeOther := 'f933';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].Reason := 'f934';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].BaseAmount := 935;
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].MultiplierFactorNumeric := 936.5;
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].Amount := 937;
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].TaxPercent := 938.5;
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].ReasonCodeChargeOther := 'f937';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].Reason := 'f938';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].BaseAmount := 939;
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].MultiplierFactorNumeric := 940.5;
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].Amount := 941;
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].TaxPercent := 942.5;
   AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode(1 mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].TaxCategoryOther := 'f940';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].TaxExemptionReason := 'f941';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].TaxExemptionReasonCode := 'f942';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].InvoiceLinePeriodStartDate := 40943;
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].InvoiceLinePeriodEndDate := 40944;
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].TaxCategoryOther := 'f944';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].TaxExemptionReason := 'f945';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].TaxExemptionReasonCode := 'f946';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].InvoiceLinePeriodStartDate := 40947;
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].InvoiceLinePeriodEndDate := 40948;
   AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemClassifications.AddItemClassification;
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemClassifications[0].ClassCode := 'f946';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemClassifications[0].ListID := 'f947';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemClassifications[0].ListVersionID := 'f948';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemClassifications[0].ClassificationName := 'f949';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemClassifications[0].ClassCode := 'f950';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemClassifications[0].ListID := 'f951';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemClassifications[0].ListVersionID := 'f952';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemClassifications[0].ClassificationName := 'f953';
   AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemClassifications.AddItemClassification;
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemClassifications[1].ClassCode := 'f950';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemClassifications[1].ListID := 'f951';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemClassifications[1].ListVersionID := 'f952';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemClassifications[1].ClassificationName := 'f953';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].OriginTradeCountry := 'f954';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemClassifications[1].ClassCode := 'f954';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemClassifications[1].ListID := 'f955';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemClassifications[1].ListVersionID := 'f956';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemClassifications[1].ClassificationName := 'f957';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].OriginTradeCountry := 'f958';
   AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemAttributes.AddItemAttribute;
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemAttributes[0].Name := 'f956';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemAttributes[0].Value := 'f957';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemAttributes[0].Name := 'f960';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemAttributes[0].Value := 'f961';
   AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemAttributes.AddItemAttribute;
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemAttributes[1].Name := 'f958';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemAttributes[1].Value := 'f959';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].DeliveryNoteNumber := 'f960';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].DeliveryNoteLineID := 'f961';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].DeliveryNoteDate := 40962;
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].ActualDeliveryDate := 40963;
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemAttributes[1].Name := 'f962';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemAttributes[1].Value := 'f963';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].DeliveryNoteNumber := 'f964';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].DeliveryNoteLineID := 'f965';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].DeliveryNoteDate := 40966;
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].ActualDeliveryDate := 40967;
   AInvoice.InvoiceLines[1].SubInvoiceLines[0].LineStatusReasonCode := TLandrixInvoiceLineStatusReasonCode(1 mod (Ord(High(TLandrixInvoiceLineStatusReasonCode)) + 1));
-  AInvoice.InvoiceLines[1].SubInvoiceLines[0].LineStatusReasonCodeOther := 'f966';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[0].LineStatusReasonCodeOther := 'f970';
   AInvoice.InvoiceLines[1].SubInvoiceLines.AddInvoiceLine;
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].ID := 'f967';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].GlobalID_EAN_GTIN := 'f968';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].StandardItemIdentifier := 'f969';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].StandardItemIdentifierSchemeID := 'f970';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].Note := 'f971';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].ObjectIdentifier := 'f972';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].ObjectIdentifierSchemeID := 'f973';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].Name := 'f974';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].Description := 'f975';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].Quantity := 976.5;
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].ID := 'f971';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].GlobalID_EAN_GTIN := 'f972';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].StandardItemIdentifier := 'f973';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].StandardItemIdentifierSchemeID := 'f974';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].Note := 'f975';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].ObjectIdentifier := 'f976';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].ObjectIdentifierSchemeID := 'f977';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].Name := 'f978';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].Description := 'f979';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].Quantity := 980.5;
   AInvoice.InvoiceLines[1].SubInvoiceLines[1].UnitCode := TLandrixInvoiceUnitCode(1 mod (Ord(High(TLandrixInvoiceUnitCode)) + 1));
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].UnitCodeOther := 'f978';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].SellersItemIdentification := 'f979';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].BuyersItemIdentification := 'f980';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].OrderNumber := 'f981';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].OrderDate.SetValue(40982);
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].OrderLineReference := 'f983';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].BuyerAccountingReference := 'f984';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].TaxPercent := 985.5;
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].UnitCodeOther := 'f982';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].SellersItemIdentification := 'f983';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].BuyersItemIdentification := 'f984';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].OrderNumber := 'f985';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].OrderDate.SetValue(40986);
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].OrderLineReference := 'f987';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].BuyerAccountingReference := 'f988';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].TaxPercent := 989.5;
   AInvoice.InvoiceLines[1].SubInvoiceLines[1].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode(1 mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].TaxCategoryOther := 'f987';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].TaxExemptionReason := 'f988';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].TaxExemptionReasonCode := 'f989';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].GrossPriceAmount := 990.5;
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].DiscountOnTheGrossPrice := 991.5;
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].NetPriceAmount := 992.5;
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].BaseQuantity := 993.5;
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].TaxCategoryOther := 'f991';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].TaxExemptionReason := 'f992';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].TaxExemptionReasonCode := 'f993';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].GrossPriceAmount := 994.5;
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].DiscountOnTheGrossPrice := 995.5;
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].NetPriceAmount := 996.5;
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].BaseQuantity := 997.5;
   AInvoice.InvoiceLines[1].SubInvoiceLines[1].BaseQuantityUnitCode := TLandrixInvoiceUnitCode(1 mod (Ord(High(TLandrixInvoiceUnitCode)) + 1));
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].BaseQuantityUnitCodeOther := 'f995';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].LineAmount := 996;
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].BaseQuantityUnitCodeOther := 'f999';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].LineAmount := 1000;
   AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges.AddAllowanceCharge;
   AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].ChargeIndicator := True;
   AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].ReasonCodeAllowance := TLandrixInvoiceAllowanceOrChargeIdentCode(1 mod (Ord(High(TLandrixInvoiceAllowanceOrChargeIdentCode)) + 1));
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].ReasonCodeAllowanceOther := 'f1000';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].ReasonCodeAllowanceOther := 'f1004';
   AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].ReasonCodeCharge := TLandrixInvoiceSpecialServiceDescriptionCode(1 mod (Ord(High(TLandrixInvoiceSpecialServiceDescriptionCode)) + 1));
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].ReasonCodeChargeOther := 'f1002';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].Reason := 'f1003';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].BaseAmount := 1004;
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].MultiplierFactorNumeric := 1005.5;
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].Amount := 1006;
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].TaxPercent := 1007.5;
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].ReasonCodeChargeOther := 'f1006';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].Reason := 'f1007';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].BaseAmount := 1008;
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].MultiplierFactorNumeric := 1009.5;
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].Amount := 1010;
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].TaxPercent := 1011.5;
   AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode(1 mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].TaxCategoryOther := 'f1009';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].TaxExemptionReason := 'f1010';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].TaxExemptionReasonCode := 'f1011';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].TaxCategoryOther := 'f1013';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].TaxExemptionReason := 'f1014';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].TaxExemptionReasonCode := 'f1015';
   AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges.AddAllowanceCharge;
   AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].ChargeIndicator := True;
   AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].ReasonCodeAllowance := TLandrixInvoiceAllowanceOrChargeIdentCode(1 mod (Ord(High(TLandrixInvoiceAllowanceOrChargeIdentCode)) + 1));
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].ReasonCodeAllowanceOther := 'f1014';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].ReasonCodeAllowanceOther := 'f1018';
   AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].ReasonCodeCharge := TLandrixInvoiceSpecialServiceDescriptionCode(1 mod (Ord(High(TLandrixInvoiceSpecialServiceDescriptionCode)) + 1));
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].ReasonCodeChargeOther := 'f1016';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].Reason := 'f1017';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].BaseAmount := 1018;
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].MultiplierFactorNumeric := 1019.5;
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].Amount := 1020;
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].TaxPercent := 1021.5;
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].ReasonCodeChargeOther := 'f1020';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].Reason := 'f1021';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].BaseAmount := 1022;
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].MultiplierFactorNumeric := 1023.5;
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].Amount := 1024;
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].TaxPercent := 1025.5;
   AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode(1 mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].TaxCategoryOther := 'f1023';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].TaxExemptionReason := 'f1024';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].TaxExemptionReasonCode := 'f1025';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].InvoiceLinePeriodStartDate := 41026;
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].InvoiceLinePeriodEndDate := 41027;
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].TaxCategoryOther := 'f1027';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].TaxExemptionReason := 'f1028';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].TaxExemptionReasonCode := 'f1029';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].InvoiceLinePeriodStartDate := 41030;
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].InvoiceLinePeriodEndDate := 41031;
   AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemClassifications.AddItemClassification;
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemClassifications[0].ClassCode := 'f1029';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemClassifications[0].ListID := 'f1030';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemClassifications[0].ListVersionID := 'f1031';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemClassifications[0].ClassificationName := 'f1032';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemClassifications[0].ClassCode := 'f1033';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemClassifications[0].ListID := 'f1034';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemClassifications[0].ListVersionID := 'f1035';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemClassifications[0].ClassificationName := 'f1036';
   AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemClassifications.AddItemClassification;
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemClassifications[1].ClassCode := 'f1033';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemClassifications[1].ListID := 'f1034';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemClassifications[1].ListVersionID := 'f1035';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemClassifications[1].ClassificationName := 'f1036';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].OriginTradeCountry := 'f1037';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemClassifications[1].ClassCode := 'f1037';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemClassifications[1].ListID := 'f1038';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemClassifications[1].ListVersionID := 'f1039';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemClassifications[1].ClassificationName := 'f1040';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].OriginTradeCountry := 'f1041';
   AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemAttributes.AddItemAttribute;
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemAttributes[0].Name := 'f1039';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemAttributes[0].Value := 'f1040';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemAttributes[0].Name := 'f1043';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemAttributes[0].Value := 'f1044';
   AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemAttributes.AddItemAttribute;
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemAttributes[1].Name := 'f1041';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemAttributes[1].Value := 'f1042';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].DeliveryNoteNumber := 'f1043';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].DeliveryNoteLineID := 'f1044';
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].DeliveryNoteDate := 41045;
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].ActualDeliveryDate := 41046;
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemAttributes[1].Name := 'f1045';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemAttributes[1].Value := 'f1046';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].DeliveryNoteNumber := 'f1047';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].DeliveryNoteLineID := 'f1048';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].DeliveryNoteDate := 41049;
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].ActualDeliveryDate := 41050;
   AInvoice.InvoiceLines[1].SubInvoiceLines[1].LineStatusReasonCode := TLandrixInvoiceLineStatusReasonCode(1 mod (Ord(High(TLandrixInvoiceLineStatusReasonCode)) + 1));
-  AInvoice.InvoiceLines[1].SubInvoiceLines[1].LineStatusReasonCodeOther := 'f1049';
+  AInvoice.InvoiceLines[1].SubInvoiceLines[1].LineStatusReasonCodeOther := 'f1053';
   AInvoice.InvoiceLines[1].LineStatusReasonCode := TLandrixInvoiceLineStatusReasonCode(1 mod (Ord(High(TLandrixInvoiceLineStatusReasonCode)) + 1));
-  AInvoice.InvoiceLines[1].LineStatusReasonCodeOther := 'f1051';
+  AInvoice.InvoiceLines[1].LineStatusReasonCodeOther := 'f1055';
   AInvoice.Attachments.AddAttachment(TLandrixInvoiceAttachmentType(1));
-  AInvoice.Attachments[0].ID := 'f1053';
-  AInvoice.Attachments[0].DocumentDescription := 'f1054';
-  AInvoice.Attachments[0].Filename := 'f1055';
+  AInvoice.Attachments[0].ID := 'f1057';
+  AInvoice.Attachments[0].DocumentDescription := 'f1058';
+  AInvoice.Attachments[0].Filename := 'f1059';
   AInvoice.Attachments[0].TypeCode := TLandrixInvoiceAttachmentTypeCode(1 mod (Ord(High(TLandrixInvoiceAttachmentTypeCode)) + 1));
-  AInvoice.Attachments[0].TypeCodeOther := 'f1057';
+  AInvoice.Attachments[0].TypeCodeOther := 'f1061';
   AInvoice.Attachments[0].AttachmentType := TLandrixInvoiceAttachmentType(1 mod (Ord(High(TLandrixInvoiceAttachmentType)) + 1));
-  AInvoice.Attachments[0].AttachmentTypeOther := 'f1059';
+  AInvoice.Attachments[0].AttachmentTypeOther := 'f1063';
   AppendData(AInvoice.Attachments[0].Data, 3);
-  AInvoice.Attachments[0].ExternalReference := 'f1061';
-  AInvoice.Attachments[0].SchemeID := 'f1062';
+  AInvoice.Attachments[0].ExternalReference := 'f1065';
+  AInvoice.Attachments[0].SchemeID := 'f1066';
   AInvoice.Attachments.AddAttachment(TLandrixInvoiceAttachmentType(1));
-  AInvoice.Attachments[1].ID := 'f1063';
-  AInvoice.Attachments[1].DocumentDescription := 'f1064';
-  AInvoice.Attachments[1].Filename := 'f1065';
+  AInvoice.Attachments[1].ID := 'f1067';
+  AInvoice.Attachments[1].DocumentDescription := 'f1068';
+  AInvoice.Attachments[1].Filename := 'f1069';
   AInvoice.Attachments[1].TypeCode := TLandrixInvoiceAttachmentTypeCode(1 mod (Ord(High(TLandrixInvoiceAttachmentTypeCode)) + 1));
-  AInvoice.Attachments[1].TypeCodeOther := 'f1067';
+  AInvoice.Attachments[1].TypeCodeOther := 'f1071';
   AInvoice.Attachments[1].AttachmentType := TLandrixInvoiceAttachmentType(1 mod (Ord(High(TLandrixInvoiceAttachmentType)) + 1));
-  AInvoice.Attachments[1].AttachmentTypeOther := 'f1069';
+  AInvoice.Attachments[1].AttachmentTypeOther := 'f1073';
   AppendData(AInvoice.Attachments[1].Data, 3);
-  AInvoice.Attachments[1].ExternalReference := 'f1071';
-  AInvoice.Attachments[1].SchemeID := 'f1072';
+  AInvoice.Attachments[1].ExternalReference := 'f1075';
+  AInvoice.Attachments[1].SchemeID := 'f1076';
   AInvoice.PrepaidPayments.AddPrepaidPayment;
-  AInvoice.PrepaidPayments[0].ID := 'f1074';
-  AInvoice.PrepaidPayments[0].PaidAmount := 1075;
-  AInvoice.PrepaidPayments[0].PaidAmountCurrencyID := 'f1076';
-  AInvoice.PrepaidPayments[0].InstructionID := 'f1077';
+  AInvoice.PrepaidPayments[0].ID := 'f1078';
+  AInvoice.PrepaidPayments[0].PaidAmount := 1079;
+  AInvoice.PrepaidPayments[0].PaidAmountCurrencyID := 'f1080';
+  AInvoice.PrepaidPayments[0].InstructionID := 'f1081';
   AInvoice.PrepaidPayments.AddPrepaidPayment;
-  AInvoice.PrepaidPayments[1].ID := 'f1078';
-  AInvoice.PrepaidPayments[1].PaidAmount := 1079;
-  AInvoice.PrepaidPayments[1].PaidAmountCurrencyID := 'f1080';
-  AInvoice.PrepaidPayments[1].InstructionID := 'f1081';
+  AInvoice.PrepaidPayments[1].ID := 'f1082';
+  AInvoice.PrepaidPayments[1].PaidAmount := 1083;
+  AInvoice.PrepaidPayments[1].PaidAmountCurrencyID := 'f1084';
+  AInvoice.PrepaidPayments[1].InstructionID := 'f1085';
   AInvoice.AllowanceCharges.AddAllowanceCharge;
   AInvoice.AllowanceCharges[0].ChargeIndicator := True;
   AInvoice.AllowanceCharges[0].ReasonCodeAllowance := TLandrixInvoiceAllowanceOrChargeIdentCode(1 mod (Ord(High(TLandrixInvoiceAllowanceOrChargeIdentCode)) + 1));
-  AInvoice.AllowanceCharges[0].ReasonCodeAllowanceOther := 'f1085';
+  AInvoice.AllowanceCharges[0].ReasonCodeAllowanceOther := 'f1089';
   AInvoice.AllowanceCharges[0].ReasonCodeCharge := TLandrixInvoiceSpecialServiceDescriptionCode(1 mod (Ord(High(TLandrixInvoiceSpecialServiceDescriptionCode)) + 1));
-  AInvoice.AllowanceCharges[0].ReasonCodeChargeOther := 'f1087';
-  AInvoice.AllowanceCharges[0].Reason := 'f1088';
-  AInvoice.AllowanceCharges[0].BaseAmount := 1089;
-  AInvoice.AllowanceCharges[0].MultiplierFactorNumeric := 1090.5;
-  AInvoice.AllowanceCharges[0].Amount := 1091;
-  AInvoice.AllowanceCharges[0].TaxPercent := 1092.5;
+  AInvoice.AllowanceCharges[0].ReasonCodeChargeOther := 'f1091';
+  AInvoice.AllowanceCharges[0].Reason := 'f1092';
+  AInvoice.AllowanceCharges[0].BaseAmount := 1093;
+  AInvoice.AllowanceCharges[0].MultiplierFactorNumeric := 1094.5;
+  AInvoice.AllowanceCharges[0].Amount := 1095;
+  AInvoice.AllowanceCharges[0].TaxPercent := 1096.5;
   AInvoice.AllowanceCharges[0].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode(1 mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
-  AInvoice.AllowanceCharges[0].TaxCategoryOther := 'f1094';
-  AInvoice.AllowanceCharges[0].TaxExemptionReason := 'f1095';
-  AInvoice.AllowanceCharges[0].TaxExemptionReasonCode := 'f1096';
+  AInvoice.AllowanceCharges[0].TaxCategoryOther := 'f1098';
+  AInvoice.AllowanceCharges[0].TaxExemptionReason := 'f1099';
+  AInvoice.AllowanceCharges[0].TaxExemptionReasonCode := 'f1100';
   AInvoice.AllowanceCharges.AddAllowanceCharge;
   AInvoice.AllowanceCharges[1].ChargeIndicator := True;
   AInvoice.AllowanceCharges[1].ReasonCodeAllowance := TLandrixInvoiceAllowanceOrChargeIdentCode(1 mod (Ord(High(TLandrixInvoiceAllowanceOrChargeIdentCode)) + 1));
-  AInvoice.AllowanceCharges[1].ReasonCodeAllowanceOther := 'f1099';
+  AInvoice.AllowanceCharges[1].ReasonCodeAllowanceOther := 'f1103';
   AInvoice.AllowanceCharges[1].ReasonCodeCharge := TLandrixInvoiceSpecialServiceDescriptionCode(1 mod (Ord(High(TLandrixInvoiceSpecialServiceDescriptionCode)) + 1));
-  AInvoice.AllowanceCharges[1].ReasonCodeChargeOther := 'f1101';
-  AInvoice.AllowanceCharges[1].Reason := 'f1102';
-  AInvoice.AllowanceCharges[1].BaseAmount := 1103;
-  AInvoice.AllowanceCharges[1].MultiplierFactorNumeric := 1104.5;
-  AInvoice.AllowanceCharges[1].Amount := 1105;
-  AInvoice.AllowanceCharges[1].TaxPercent := 1106.5;
+  AInvoice.AllowanceCharges[1].ReasonCodeChargeOther := 'f1105';
+  AInvoice.AllowanceCharges[1].Reason := 'f1106';
+  AInvoice.AllowanceCharges[1].BaseAmount := 1107;
+  AInvoice.AllowanceCharges[1].MultiplierFactorNumeric := 1108.5;
+  AInvoice.AllowanceCharges[1].Amount := 1109;
+  AInvoice.AllowanceCharges[1].TaxPercent := 1110.5;
   AInvoice.AllowanceCharges[1].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode(1 mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
-  AInvoice.AllowanceCharges[1].TaxCategoryOther := 'f1108';
-  AInvoice.AllowanceCharges[1].TaxExemptionReason := 'f1109';
-  AInvoice.AllowanceCharges[1].TaxExemptionReasonCode := 'f1110';
+  AInvoice.AllowanceCharges[1].TaxCategoryOther := 'f1112';
+  AInvoice.AllowanceCharges[1].TaxExemptionReason := 'f1113';
+  AInvoice.AllowanceCharges[1].TaxExemptionReasonCode := 'f1114';
   AInvoice.PrecedingInvoiceReferences.AddPrecedingInvoiceReference;
-  AInvoice.PrecedingInvoiceReferences[0].ID := 'f1112';
-  AInvoice.PrecedingInvoiceReferences[0].IssueDate := 41113;
+  AInvoice.PrecedingInvoiceReferences[0].ID := 'f1116';
+  AInvoice.PrecedingInvoiceReferences[0].IssueDate := 41117;
   AInvoice.PrecedingInvoiceReferences.AddPrecedingInvoiceReference;
-  AInvoice.PrecedingInvoiceReferences[1].ID := 'f1114';
-  AInvoice.PrecedingInvoiceReferences[1].IssueDate := 41115;
-  AInvoice.TaxAmountTotal := 1116;
-  AInvoice.TaxAmountTotalInTaxCurrency.SetValue(1117);
+  AInvoice.PrecedingInvoiceReferences[1].ID := 'f1118';
+  AInvoice.PrecedingInvoiceReferences[1].IssueDate := 41119;
+  AInvoice.TaxAmountTotal := 1120;
+  AInvoice.TaxAmountTotalInTaxCurrency.SetValue(1121);
   AInvoice.TaxAmountSubtotals.AddTaxAmount;
-  AInvoice.TaxAmountSubtotals[0].TaxableAmount := 1119;
-  AInvoice.TaxAmountSubtotals[0].TaxAmount := 1120;
-  AInvoice.TaxAmountSubtotals[0].TaxPercent := 1121.5;
+  AInvoice.TaxAmountSubtotals[0].TaxableAmount := 1123;
+  AInvoice.TaxAmountSubtotals[0].TaxAmount := 1124;
+  AInvoice.TaxAmountSubtotals[0].TaxPercent := 1125.5;
   AInvoice.TaxAmountSubtotals[0].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode(1 mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
-  AInvoice.TaxAmountSubtotals[0].TaxCategoryOther := 'f1123';
-  AInvoice.TaxAmountSubtotals[0].TaxExemptionReason := 'f1124';
-  AInvoice.TaxAmountSubtotals[0].TaxExemptionReasonCode := 'f1125';
+  AInvoice.TaxAmountSubtotals[0].TaxCategoryOther := 'f1127';
+  AInvoice.TaxAmountSubtotals[0].TaxExemptionReason := 'f1128';
+  AInvoice.TaxAmountSubtotals[0].TaxExemptionReasonCode := 'f1129';
   AInvoice.TaxAmountSubtotals.AddTaxAmount;
-  AInvoice.TaxAmountSubtotals[1].TaxableAmount := 1126;
-  AInvoice.TaxAmountSubtotals[1].TaxAmount := 1127;
-  AInvoice.TaxAmountSubtotals[1].TaxPercent := 1128.5;
+  AInvoice.TaxAmountSubtotals[1].TaxableAmount := 1130;
+  AInvoice.TaxAmountSubtotals[1].TaxAmount := 1131;
+  AInvoice.TaxAmountSubtotals[1].TaxPercent := 1132.5;
   AInvoice.TaxAmountSubtotals[1].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode(1 mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
-  AInvoice.TaxAmountSubtotals[1].TaxCategoryOther := 'f1130';
-  AInvoice.TaxAmountSubtotals[1].TaxExemptionReason := 'f1131';
-  AInvoice.TaxAmountSubtotals[1].TaxExemptionReasonCode := 'f1132';
-  AInvoice.LineAmount := 1133;
-  AInvoice.TaxExclusiveAmount := 1134;
-  AInvoice.TaxInclusiveAmount := 1135;
-  AInvoice.AllowanceTotalAmount := 1136;
-  AInvoice.ChargeTotalAmount := 1137;
-  AInvoice.PrepaidAmount := 1138;
-  AInvoice.PayableRoundingAmount := 1139;
-  AInvoice.PayableAmount := 1140;
+  AInvoice.TaxAmountSubtotals[1].TaxCategoryOther := 'f1134';
+  AInvoice.TaxAmountSubtotals[1].TaxExemptionReason := 'f1135';
+  AInvoice.TaxAmountSubtotals[1].TaxExemptionReasonCode := 'f1136';
+  AInvoice.LineAmount := 1137;
+  AInvoice.TaxExclusiveAmount := 1138;
+  AInvoice.TaxInclusiveAmount := 1139;
+  AInvoice.AllowanceTotalAmount := 1140;
+  AInvoice.ChargeTotalAmount := 1141;
+  AInvoice.PrepaidAmount := 1142;
+  AInvoice.PayableRoundingAmount := 1143;
+  AInvoice.PayableAmount := 1144;
 end;
 
 procedure Mutate2(AInvoice: TLandrixInvoice; AIndex: Integer; out APath: string);
@@ -4361,3580 +4379,3590 @@ begin
       end;
     51:
       begin
+        APath := 'AccountingSupplierParty.VATCompanyNumberSchemeID';
+        AInvoice.AccountingSupplierParty.VATCompanyNumberSchemeID := AInvoice.AccountingSupplierParty.VATCompanyNumberSchemeID + 'x';
+      end;
+    52:
+      begin
         APath := 'AccountingSupplierParty.ContactName (BT-41/BT-56)';
         AInvoice.AccountingSupplierParty.ContactName := AInvoice.AccountingSupplierParty.ContactName + 'x';
       end;
-    52:
+    53:
       begin
         APath := 'AccountingSupplierParty.ContactDepartment (BT-41-0/BT-56-0)';
         AInvoice.AccountingSupplierParty.ContactDepartment := AInvoice.AccountingSupplierParty.ContactDepartment + 'x';
       end;
-    53:
+    54:
       begin
         APath := 'AccountingSupplierParty.ContactTelephone (BT-42/BT-57)';
         AInvoice.AccountingSupplierParty.ContactTelephone := AInvoice.AccountingSupplierParty.ContactTelephone + 'x';
       end;
-    54:
+    55:
       begin
         APath := 'AccountingSupplierParty.ContactElectronicMail (BT-43/BT-58)';
         AInvoice.AccountingSupplierParty.ContactElectronicMail := AInvoice.AccountingSupplierParty.ContactElectronicMail + 'x';
       end;
-    55:
+    56:
       begin
         APath := 'AccountingSupplierParty.AdditionalLegalInformationSeller (BT-33)';
         AInvoice.AccountingSupplierParty.AdditionalLegalInformationSeller := AInvoice.AccountingSupplierParty.AdditionalLegalInformationSeller + 'x';
       end;
-    56:
+    57:
       begin
         APath := 'AccountingSupplierParty.ElectronicAddressSellerBuyer (BT-34/BT-49)';
         AInvoice.AccountingSupplierParty.ElectronicAddressSellerBuyer := AInvoice.AccountingSupplierParty.ElectronicAddressSellerBuyer + 'x';
       end;
-    57:
+    58:
       begin
         APath := 'AccountingSupplierParty.ElectronicAddressSellerBuyerSchemeID (BT-34-1/BT-49-1)';
         AInvoice.AccountingSupplierParty.ElectronicAddressSellerBuyerSchemeID := AInvoice.AccountingSupplierParty.ElectronicAddressSellerBuyerSchemeID + 'x';
       end;
-    58:
+    59:
       begin
         APath := 'AccountingCustomerParty.Name (BT-28/BT-45)';
         AInvoice.AccountingCustomerParty.Name := AInvoice.AccountingCustomerParty.Name + 'x';
       end;
-    59:
+    60:
       begin
         APath := 'AccountingCustomerParty.RegistrationName (BT-27/BT-44)';
         AInvoice.AccountingCustomerParty.RegistrationName := AInvoice.AccountingCustomerParty.RegistrationName + 'x';
       end;
-    60:
+    61:
       begin
         APath := 'AccountingCustomerParty.CompanyID (BT-30/BT-47)';
         AInvoice.AccountingCustomerParty.CompanyID := AInvoice.AccountingCustomerParty.CompanyID + 'x';
       end;
-    61:
+    62:
       begin
         APath := 'AccountingCustomerParty.CompanyIDSchemeID (BT-30-1/BT-47-1)';
         AInvoice.AccountingCustomerParty.CompanyIDSchemeID := AInvoice.AccountingCustomerParty.CompanyIDSchemeID + 'x';
       end;
-    62:
+    63:
       begin
         APath := 'AccountingCustomerParty.Address.StreetName (BT-35/BT-50/BT-75)';
         AInvoice.AccountingCustomerParty.Address.StreetName := AInvoice.AccountingCustomerParty.Address.StreetName + 'x';
       end;
-    63:
+    64:
       begin
         APath := 'AccountingCustomerParty.Address.AdditionalStreetName (BT-36/BT-51/BT-76)';
         AInvoice.AccountingCustomerParty.Address.AdditionalStreetName := AInvoice.AccountingCustomerParty.Address.AdditionalStreetName + 'x';
       end;
-    64:
+    65:
       begin
         APath := 'AccountingCustomerParty.Address.City (BT-37/BT-52/BT-77)';
         AInvoice.AccountingCustomerParty.Address.City := AInvoice.AccountingCustomerParty.Address.City + 'x';
       end;
-    65:
+    66:
       begin
         APath := 'AccountingCustomerParty.Address.PostalZone (BT-38/BT-53/BT-78)';
         AInvoice.AccountingCustomerParty.Address.PostalZone := AInvoice.AccountingCustomerParty.Address.PostalZone + 'x';
       end;
-    66:
+    67:
       begin
         APath := 'AccountingCustomerParty.Address.CountrySubentity (BT-39/BT-54/BT-79)';
         AInvoice.AccountingCustomerParty.Address.CountrySubentity := AInvoice.AccountingCustomerParty.Address.CountrySubentity + 'x';
       end;
-    67:
+    68:
       begin
         APath := 'AccountingCustomerParty.Address.AddressLine (BT-162/BT-163/BT-165)';
         AInvoice.AccountingCustomerParty.Address.AddressLine := AInvoice.AccountingCustomerParty.Address.AddressLine + 'x';
       end;
-    68:
+    69:
       begin
         APath := 'AccountingCustomerParty.Address.CountryCode (BT-40/BT-55/BT-80)';
         AInvoice.AccountingCustomerParty.Address.CountryCode := AInvoice.AccountingCustomerParty.Address.CountryCode + 'x';
       end;
-    69:
+    70:
       begin
         APath := 'AccountingCustomerParty.IdentifierSellerBuyer (BT-29/BT-46/BT-90)';
         AInvoice.AccountingCustomerParty.IdentifierSellerBuyer := AInvoice.AccountingCustomerParty.IdentifierSellerBuyer + 'x';
       end;
-    70:
+    71:
       begin
         APath := 'AccountingCustomerParty.GlobalIdentifierSellerBuyer (BT-29-0/BT-46-0)';
         AInvoice.AccountingCustomerParty.GlobalIdentifierSellerBuyer := AInvoice.AccountingCustomerParty.GlobalIdentifierSellerBuyer + 'x';
       end;
-    71:
+    72:
       begin
         APath := 'AccountingCustomerParty.GlobalIdentifierSellerBuyerSchemeID (BT-29-1/BT-46-1)';
         AInvoice.AccountingCustomerParty.GlobalIdentifierSellerBuyerSchemeID := AInvoice.AccountingCustomerParty.GlobalIdentifierSellerBuyerSchemeID + 'x';
       end;
-    72:
+    73:
       begin
         APath := 'AccountingCustomerParty.BankAssignedCreditorIdentifier (BT-90)';
         AInvoice.AccountingCustomerParty.BankAssignedCreditorIdentifier := AInvoice.AccountingCustomerParty.BankAssignedCreditorIdentifier + 'x';
       end;
-    73:
+    74:
       begin
         APath := 'AccountingCustomerParty.VATCompanyID (BT-31/BT-48)';
         AInvoice.AccountingCustomerParty.VATCompanyID := AInvoice.AccountingCustomerParty.VATCompanyID + 'x';
       end;
-    74:
+    75:
       begin
         APath := 'AccountingCustomerParty.VATCompanyNumber (BT-32)';
         AInvoice.AccountingCustomerParty.VATCompanyNumber := AInvoice.AccountingCustomerParty.VATCompanyNumber + 'x';
       end;
-    75:
+    76:
+      begin
+        APath := 'AccountingCustomerParty.VATCompanyNumberSchemeID';
+        AInvoice.AccountingCustomerParty.VATCompanyNumberSchemeID := AInvoice.AccountingCustomerParty.VATCompanyNumberSchemeID + 'x';
+      end;
+    77:
       begin
         APath := 'AccountingCustomerParty.ContactName (BT-41/BT-56)';
         AInvoice.AccountingCustomerParty.ContactName := AInvoice.AccountingCustomerParty.ContactName + 'x';
       end;
-    76:
+    78:
       begin
         APath := 'AccountingCustomerParty.ContactDepartment (BT-41-0/BT-56-0)';
         AInvoice.AccountingCustomerParty.ContactDepartment := AInvoice.AccountingCustomerParty.ContactDepartment + 'x';
       end;
-    77:
+    79:
       begin
         APath := 'AccountingCustomerParty.ContactTelephone (BT-42/BT-57)';
         AInvoice.AccountingCustomerParty.ContactTelephone := AInvoice.AccountingCustomerParty.ContactTelephone + 'x';
       end;
-    78:
+    80:
       begin
         APath := 'AccountingCustomerParty.ContactElectronicMail (BT-43/BT-58)';
         AInvoice.AccountingCustomerParty.ContactElectronicMail := AInvoice.AccountingCustomerParty.ContactElectronicMail + 'x';
       end;
-    79:
+    81:
       begin
         APath := 'AccountingCustomerParty.AdditionalLegalInformationSeller (BT-33)';
         AInvoice.AccountingCustomerParty.AdditionalLegalInformationSeller := AInvoice.AccountingCustomerParty.AdditionalLegalInformationSeller + 'x';
       end;
-    80:
+    82:
       begin
         APath := 'AccountingCustomerParty.ElectronicAddressSellerBuyer (BT-34/BT-49)';
         AInvoice.AccountingCustomerParty.ElectronicAddressSellerBuyer := AInvoice.AccountingCustomerParty.ElectronicAddressSellerBuyer + 'x';
       end;
-    81:
+    83:
       begin
         APath := 'AccountingCustomerParty.ElectronicAddressSellerBuyerSchemeID (BT-34-1/BT-49-1)';
         AInvoice.AccountingCustomerParty.ElectronicAddressSellerBuyerSchemeID := AInvoice.AccountingCustomerParty.ElectronicAddressSellerBuyerSchemeID + 'x';
       end;
-    82:
+    84:
       begin
         APath := 'DeliveryInformation.Name (BT-70)';
         AInvoice.DeliveryInformation.Name := AInvoice.DeliveryInformation.Name + 'x';
       end;
-    83:
+    85:
       begin
         APath := 'DeliveryInformation.LocationIdentifier (BT-71/BT-71-0)';
         AInvoice.DeliveryInformation.LocationIdentifier := AInvoice.DeliveryInformation.LocationIdentifier + 'x';
       end;
-    84:
+    86:
       begin
         APath := 'DeliveryInformation.LocationIdentifierSchemeID (BT-71-1)';
         AInvoice.DeliveryInformation.LocationIdentifierSchemeID := AInvoice.DeliveryInformation.LocationIdentifierSchemeID + 'x';
       end;
-    85:
+    87:
       begin
         APath := 'DeliveryInformation.Address.StreetName (BT-35/BT-50/BT-75)';
         AInvoice.DeliveryInformation.Address.StreetName := AInvoice.DeliveryInformation.Address.StreetName + 'x';
       end;
-    86:
+    88:
       begin
         APath := 'DeliveryInformation.Address.AdditionalStreetName (BT-36/BT-51/BT-76)';
         AInvoice.DeliveryInformation.Address.AdditionalStreetName := AInvoice.DeliveryInformation.Address.AdditionalStreetName + 'x';
       end;
-    87:
+    89:
       begin
         APath := 'DeliveryInformation.Address.City (BT-37/BT-52/BT-77)';
         AInvoice.DeliveryInformation.Address.City := AInvoice.DeliveryInformation.Address.City + 'x';
       end;
-    88:
+    90:
       begin
         APath := 'DeliveryInformation.Address.PostalZone (BT-38/BT-53/BT-78)';
         AInvoice.DeliveryInformation.Address.PostalZone := AInvoice.DeliveryInformation.Address.PostalZone + 'x';
       end;
-    89:
+    91:
       begin
         APath := 'DeliveryInformation.Address.CountrySubentity (BT-39/BT-54/BT-79)';
         AInvoice.DeliveryInformation.Address.CountrySubentity := AInvoice.DeliveryInformation.Address.CountrySubentity + 'x';
       end;
-    90:
+    92:
       begin
         APath := 'DeliveryInformation.Address.AddressLine (BT-162/BT-163/BT-165)';
         AInvoice.DeliveryInformation.Address.AddressLine := AInvoice.DeliveryInformation.Address.AddressLine + 'x';
       end;
-    91:
+    93:
       begin
         APath := 'DeliveryInformation.Address.CountryCode (BT-40/BT-55/BT-80)';
         AInvoice.DeliveryInformation.Address.CountryCode := AInvoice.DeliveryInformation.Address.CountryCode + 'x';
       end;
-    92:
+    94:
       begin
         APath := 'DeliveryInformation.ActualDeliveryDate (BT-72)';
         AInvoice.DeliveryInformation.ActualDeliveryDate := AInvoice.DeliveryInformation.ActualDeliveryDate + 1;
       end;
-    93:
+    95:
       begin
         APath := 'DeliveryInformation.ContactName (BG-X-26)';
         AInvoice.DeliveryInformation.ContactName := AInvoice.DeliveryInformation.ContactName + 'x';
       end;
-    94:
+    96:
       begin
         APath := 'DeliveryInformation.ContactTelephone';
         AInvoice.DeliveryInformation.ContactTelephone := AInvoice.DeliveryInformation.ContactTelephone + 'x';
       end;
-    95:
+    97:
       begin
         APath := 'DeliveryInformation.ContactElectronicMail';
         AInvoice.DeliveryInformation.ContactElectronicMail := AInvoice.DeliveryInformation.ContactElectronicMail + 'x';
       end;
-    96:
+    98:
       begin
         APath := 'PayeeParty.Name (BT-59/BT-62)';
         AInvoice.PayeeParty.Name := AInvoice.PayeeParty.Name + 'x';
       end;
-    97:
+    99:
       begin
         APath := 'PayeeParty.Identifier (BT-60)';
         AInvoice.PayeeParty.Identifier := AInvoice.PayeeParty.Identifier + 'x';
       end;
-    98:
+    100:
       begin
         APath := 'PayeeParty.IdentifierSchemeID (BT-60-1)';
         AInvoice.PayeeParty.IdentifierSchemeID := AInvoice.PayeeParty.IdentifierSchemeID + 'x';
       end;
-    99:
+    101:
       begin
         APath := 'PayeeParty.CompanyID (BT-61)';
         AInvoice.PayeeParty.CompanyID := AInvoice.PayeeParty.CompanyID + 'x';
       end;
-    100:
+    102:
       begin
         APath := 'PayeeParty.CompanyIDSchemeID (BT-61-1)';
         AInvoice.PayeeParty.CompanyIDSchemeID := AInvoice.PayeeParty.CompanyIDSchemeID + 'x';
       end;
-    101:
+    103:
       begin
         APath := 'PayeeParty.VATCompanyID (BT-63)';
         AInvoice.PayeeParty.VATCompanyID := AInvoice.PayeeParty.VATCompanyID + 'x';
       end;
-    102:
+    104:
       begin
         APath := 'PayeeParty.Address.StreetName (BT-35/BT-50/BT-75)';
         AInvoice.PayeeParty.Address.StreetName := AInvoice.PayeeParty.Address.StreetName + 'x';
       end;
-    103:
+    105:
       begin
         APath := 'PayeeParty.Address.AdditionalStreetName (BT-36/BT-51/BT-76)';
         AInvoice.PayeeParty.Address.AdditionalStreetName := AInvoice.PayeeParty.Address.AdditionalStreetName + 'x';
       end;
-    104:
+    106:
       begin
         APath := 'PayeeParty.Address.City (BT-37/BT-52/BT-77)';
         AInvoice.PayeeParty.Address.City := AInvoice.PayeeParty.Address.City + 'x';
       end;
-    105:
+    107:
       begin
         APath := 'PayeeParty.Address.PostalZone (BT-38/BT-53/BT-78)';
         AInvoice.PayeeParty.Address.PostalZone := AInvoice.PayeeParty.Address.PostalZone + 'x';
       end;
-    106:
+    108:
       begin
         APath := 'PayeeParty.Address.CountrySubentity (BT-39/BT-54/BT-79)';
         AInvoice.PayeeParty.Address.CountrySubentity := AInvoice.PayeeParty.Address.CountrySubentity + 'x';
       end;
-    107:
+    109:
       begin
         APath := 'PayeeParty.Address.AddressLine (BT-162/BT-163/BT-165)';
         AInvoice.PayeeParty.Address.AddressLine := AInvoice.PayeeParty.Address.AddressLine + 'x';
       end;
-    108:
+    110:
       begin
         APath := 'PayeeParty.Address.CountryCode (BT-40/BT-55/BT-80)';
         AInvoice.PayeeParty.Address.CountryCode := AInvoice.PayeeParty.Address.CountryCode + 'x';
       end;
-    109:
+    111:
       begin
         APath := 'PayeeParty.ContactName';
         AInvoice.PayeeParty.ContactName := AInvoice.PayeeParty.ContactName + 'x';
       end;
-    110:
+    112:
       begin
         APath := 'PayeeParty.ContactDepartment';
         AInvoice.PayeeParty.ContactDepartment := AInvoice.PayeeParty.ContactDepartment + 'x';
       end;
-    111:
+    113:
       begin
         APath := 'PayeeParty.ContactTelephone';
         AInvoice.PayeeParty.ContactTelephone := AInvoice.PayeeParty.ContactTelephone + 'x';
       end;
-    112:
+    114:
       begin
         APath := 'PayeeParty.ContactElectronicMail';
         AInvoice.PayeeParty.ContactElectronicMail := AInvoice.PayeeParty.ContactElectronicMail + 'x';
       end;
-    113:
+    115:
       begin
         APath := 'TaxRepresentativeParty.Name (BT-59/BT-62)';
         AInvoice.TaxRepresentativeParty.Name := AInvoice.TaxRepresentativeParty.Name + 'x';
       end;
-    114:
+    116:
       begin
         APath := 'TaxRepresentativeParty.Identifier (BT-60)';
         AInvoice.TaxRepresentativeParty.Identifier := AInvoice.TaxRepresentativeParty.Identifier + 'x';
       end;
-    115:
+    117:
       begin
         APath := 'TaxRepresentativeParty.IdentifierSchemeID (BT-60-1)';
         AInvoice.TaxRepresentativeParty.IdentifierSchemeID := AInvoice.TaxRepresentativeParty.IdentifierSchemeID + 'x';
       end;
-    116:
+    118:
       begin
         APath := 'TaxRepresentativeParty.CompanyID (BT-61)';
         AInvoice.TaxRepresentativeParty.CompanyID := AInvoice.TaxRepresentativeParty.CompanyID + 'x';
       end;
-    117:
+    119:
       begin
         APath := 'TaxRepresentativeParty.CompanyIDSchemeID (BT-61-1)';
         AInvoice.TaxRepresentativeParty.CompanyIDSchemeID := AInvoice.TaxRepresentativeParty.CompanyIDSchemeID + 'x';
       end;
-    118:
+    120:
       begin
         APath := 'TaxRepresentativeParty.VATCompanyID (BT-63)';
         AInvoice.TaxRepresentativeParty.VATCompanyID := AInvoice.TaxRepresentativeParty.VATCompanyID + 'x';
       end;
-    119:
+    121:
       begin
         APath := 'TaxRepresentativeParty.Address.StreetName (BT-35/BT-50/BT-75)';
         AInvoice.TaxRepresentativeParty.Address.StreetName := AInvoice.TaxRepresentativeParty.Address.StreetName + 'x';
       end;
-    120:
+    122:
       begin
         APath := 'TaxRepresentativeParty.Address.AdditionalStreetName (BT-36/BT-51/BT-76)';
         AInvoice.TaxRepresentativeParty.Address.AdditionalStreetName := AInvoice.TaxRepresentativeParty.Address.AdditionalStreetName + 'x';
       end;
-    121:
+    123:
       begin
         APath := 'TaxRepresentativeParty.Address.City (BT-37/BT-52/BT-77)';
         AInvoice.TaxRepresentativeParty.Address.City := AInvoice.TaxRepresentativeParty.Address.City + 'x';
       end;
-    122:
+    124:
       begin
         APath := 'TaxRepresentativeParty.Address.PostalZone (BT-38/BT-53/BT-78)';
         AInvoice.TaxRepresentativeParty.Address.PostalZone := AInvoice.TaxRepresentativeParty.Address.PostalZone + 'x';
       end;
-    123:
+    125:
       begin
         APath := 'TaxRepresentativeParty.Address.CountrySubentity (BT-39/BT-54/BT-79)';
         AInvoice.TaxRepresentativeParty.Address.CountrySubentity := AInvoice.TaxRepresentativeParty.Address.CountrySubentity + 'x';
       end;
-    124:
+    126:
       begin
         APath := 'TaxRepresentativeParty.Address.AddressLine (BT-162/BT-163/BT-165)';
         AInvoice.TaxRepresentativeParty.Address.AddressLine := AInvoice.TaxRepresentativeParty.Address.AddressLine + 'x';
       end;
-    125:
+    127:
       begin
         APath := 'TaxRepresentativeParty.Address.CountryCode (BT-40/BT-55/BT-80)';
         AInvoice.TaxRepresentativeParty.Address.CountryCode := AInvoice.TaxRepresentativeParty.Address.CountryCode + 'x';
       end;
-    126:
+    128:
       begin
         APath := 'TaxRepresentativeParty.ContactName';
         AInvoice.TaxRepresentativeParty.ContactName := AInvoice.TaxRepresentativeParty.ContactName + 'x';
       end;
-    127:
+    129:
       begin
         APath := 'TaxRepresentativeParty.ContactDepartment';
         AInvoice.TaxRepresentativeParty.ContactDepartment := AInvoice.TaxRepresentativeParty.ContactDepartment + 'x';
       end;
-    128:
+    130:
       begin
         APath := 'TaxRepresentativeParty.ContactTelephone';
         AInvoice.TaxRepresentativeParty.ContactTelephone := AInvoice.TaxRepresentativeParty.ContactTelephone + 'x';
       end;
-    129:
+    131:
       begin
         APath := 'TaxRepresentativeParty.ContactElectronicMail';
         AInvoice.TaxRepresentativeParty.ContactElectronicMail := AInvoice.TaxRepresentativeParty.ContactElectronicMail + 'x';
       end;
-    130:
+    132:
       begin
         APath := 'InvoiceeParty.Name (BT-59/BT-62)';
         AInvoice.InvoiceeParty.Name := AInvoice.InvoiceeParty.Name + 'x';
       end;
-    131:
+    133:
       begin
         APath := 'InvoiceeParty.Identifier (BT-60)';
         AInvoice.InvoiceeParty.Identifier := AInvoice.InvoiceeParty.Identifier + 'x';
       end;
-    132:
+    134:
       begin
         APath := 'InvoiceeParty.IdentifierSchemeID (BT-60-1)';
         AInvoice.InvoiceeParty.IdentifierSchemeID := AInvoice.InvoiceeParty.IdentifierSchemeID + 'x';
       end;
-    133:
+    135:
       begin
         APath := 'InvoiceeParty.CompanyID (BT-61)';
         AInvoice.InvoiceeParty.CompanyID := AInvoice.InvoiceeParty.CompanyID + 'x';
       end;
-    134:
+    136:
       begin
         APath := 'InvoiceeParty.CompanyIDSchemeID (BT-61-1)';
         AInvoice.InvoiceeParty.CompanyIDSchemeID := AInvoice.InvoiceeParty.CompanyIDSchemeID + 'x';
       end;
-    135:
+    137:
       begin
         APath := 'InvoiceeParty.VATCompanyID (BT-63)';
         AInvoice.InvoiceeParty.VATCompanyID := AInvoice.InvoiceeParty.VATCompanyID + 'x';
       end;
-    136:
+    138:
       begin
         APath := 'InvoiceeParty.Address.StreetName (BT-35/BT-50/BT-75)';
         AInvoice.InvoiceeParty.Address.StreetName := AInvoice.InvoiceeParty.Address.StreetName + 'x';
       end;
-    137:
+    139:
       begin
         APath := 'InvoiceeParty.Address.AdditionalStreetName (BT-36/BT-51/BT-76)';
         AInvoice.InvoiceeParty.Address.AdditionalStreetName := AInvoice.InvoiceeParty.Address.AdditionalStreetName + 'x';
       end;
-    138:
+    140:
       begin
         APath := 'InvoiceeParty.Address.City (BT-37/BT-52/BT-77)';
         AInvoice.InvoiceeParty.Address.City := AInvoice.InvoiceeParty.Address.City + 'x';
       end;
-    139:
+    141:
       begin
         APath := 'InvoiceeParty.Address.PostalZone (BT-38/BT-53/BT-78)';
         AInvoice.InvoiceeParty.Address.PostalZone := AInvoice.InvoiceeParty.Address.PostalZone + 'x';
       end;
-    140:
+    142:
       begin
         APath := 'InvoiceeParty.Address.CountrySubentity (BT-39/BT-54/BT-79)';
         AInvoice.InvoiceeParty.Address.CountrySubentity := AInvoice.InvoiceeParty.Address.CountrySubentity + 'x';
       end;
-    141:
+    143:
       begin
         APath := 'InvoiceeParty.Address.AddressLine (BT-162/BT-163/BT-165)';
         AInvoice.InvoiceeParty.Address.AddressLine := AInvoice.InvoiceeParty.Address.AddressLine + 'x';
       end;
-    142:
+    144:
       begin
         APath := 'InvoiceeParty.Address.CountryCode (BT-40/BT-55/BT-80)';
         AInvoice.InvoiceeParty.Address.CountryCode := AInvoice.InvoiceeParty.Address.CountryCode + 'x';
       end;
-    143:
+    145:
       begin
         APath := 'InvoiceeParty.ContactName';
         AInvoice.InvoiceeParty.ContactName := AInvoice.InvoiceeParty.ContactName + 'x';
       end;
-    144:
+    146:
       begin
         APath := 'InvoiceeParty.ContactDepartment';
         AInvoice.InvoiceeParty.ContactDepartment := AInvoice.InvoiceeParty.ContactDepartment + 'x';
       end;
-    145:
+    147:
       begin
         APath := 'InvoiceeParty.ContactTelephone';
         AInvoice.InvoiceeParty.ContactTelephone := AInvoice.InvoiceeParty.ContactTelephone + 'x';
       end;
-    146:
+    148:
       begin
         APath := 'InvoiceeParty.ContactElectronicMail';
         AInvoice.InvoiceeParty.ContactElectronicMail := AInvoice.InvoiceeParty.ContactElectronicMail + 'x';
       end;
-    147:
+    149:
       begin
         APath := 'PaymentID (BT-83)';
         AInvoice.PaymentID := AInvoice.PaymentID + 'x';
       end;
-    148:
+    150:
       begin
         APath := 'PaymentTypes (BG-16).Count';
         AInvoice.PaymentTypes.AddPaymentType;
       end;
-    149:
+    151:
       begin
         APath := 'PaymentTypes[0].PaymentMeansCode (BT-81)';
         AInvoice.PaymentTypes[0].PaymentMeansCode := TLandrixInvoicePaymentMeansCode((Ord(AInvoice.PaymentTypes[0].PaymentMeansCode) + 1) mod (Ord(High(TLandrixInvoicePaymentMeansCode)) + 1));
       end;
-    150:
+    152:
       begin
         APath := 'PaymentTypes[0].PaymentMeansCodeOther';
         AInvoice.PaymentTypes[0].PaymentMeansCodeOther := AInvoice.PaymentTypes[0].PaymentMeansCodeOther + 'x';
       end;
-    151:
+    153:
       begin
         APath := 'PaymentTypes[0].PaymentMeansInformation (BT-82)';
         AInvoice.PaymentTypes[0].PaymentMeansInformation := AInvoice.PaymentTypes[0].PaymentMeansInformation + 'x';
       end;
-    152:
+    154:
       begin
         APath := 'PaymentTypes[0].FinancialAccount (BT-84/BT-91/BT-87)';
         AInvoice.PaymentTypes[0].FinancialAccount := AInvoice.PaymentTypes[0].FinancialAccount + 'x';
       end;
-    153:
+    155:
       begin
         APath := 'PaymentTypes[0].FinancialAccountName (BT-85/BT-88)';
         AInvoice.PaymentTypes[0].FinancialAccountName := AInvoice.PaymentTypes[0].FinancialAccountName + 'x';
       end;
-    154:
+    156:
       begin
         APath := 'PaymentTypes[0].FinancialInstitutionBranch (BT-86)';
         AInvoice.PaymentTypes[0].FinancialInstitutionBranch := AInvoice.PaymentTypes[0].FinancialInstitutionBranch + 'x';
       end;
-    155:
+    157:
       begin
         APath := 'PaymentTypes[1].PaymentMeansCode (BT-81)';
         AInvoice.PaymentTypes[1].PaymentMeansCode := TLandrixInvoicePaymentMeansCode((Ord(AInvoice.PaymentTypes[1].PaymentMeansCode) + 1) mod (Ord(High(TLandrixInvoicePaymentMeansCode)) + 1));
       end;
-    156:
+    158:
       begin
         APath := 'PaymentTypes[1].PaymentMeansCodeOther';
         AInvoice.PaymentTypes[1].PaymentMeansCodeOther := AInvoice.PaymentTypes[1].PaymentMeansCodeOther + 'x';
       end;
-    157:
+    159:
       begin
         APath := 'PaymentTypes[1].PaymentMeansInformation (BT-82)';
         AInvoice.PaymentTypes[1].PaymentMeansInformation := AInvoice.PaymentTypes[1].PaymentMeansInformation + 'x';
       end;
-    158:
+    160:
       begin
         APath := 'PaymentTypes[1].FinancialAccount (BT-84/BT-91/BT-87)';
         AInvoice.PaymentTypes[1].FinancialAccount := AInvoice.PaymentTypes[1].FinancialAccount + 'x';
       end;
-    159:
+    161:
       begin
         APath := 'PaymentTypes[1].FinancialAccountName (BT-85/BT-88)';
         AInvoice.PaymentTypes[1].FinancialAccountName := AInvoice.PaymentTypes[1].FinancialAccountName + 'x';
       end;
-    160:
+    162:
       begin
         APath := 'PaymentTypes[1].FinancialInstitutionBranch (BT-86)';
         AInvoice.PaymentTypes[1].FinancialInstitutionBranch := AInvoice.PaymentTypes[1].FinancialInstitutionBranch + 'x';
       end;
-    161:
+    163:
       begin
         APath := 'PaymentMandateID (BT-89)';
         AInvoice.PaymentMandateID := AInvoice.PaymentMandateID + 'x';
       end;
-    162:
+    164:
       begin
         APath := 'PaymentTermsType (BT-20)';
         AInvoice.PaymentTermsType := TLandrixInvoicePaymentTermsType((Ord(AInvoice.PaymentTermsType) + 1) mod (Ord(High(TLandrixInvoicePaymentTermsType)) + 1));
       end;
-    163:
+    165:
       begin
         APath := 'PaymentTermNetNote';
         AInvoice.PaymentTermNetNote := AInvoice.PaymentTermNetNote + 'x';
       end;
-    164:
+    166:
       begin
         APath := 'PaymentTermCashDiscount1Days';
         AInvoice.PaymentTermCashDiscount1Days := AInvoice.PaymentTermCashDiscount1Days + 1;
       end;
-    165:
+    167:
       begin
         APath := 'PaymentTermCashDiscount1Percent';
         AInvoice.PaymentTermCashDiscount1Percent := AInvoice.PaymentTermCashDiscount1Percent + 1;
       end;
-    166:
+    168:
       begin
         APath := 'PaymentTermCashDiscount1Base';
         AInvoice.PaymentTermCashDiscount1Base := AInvoice.PaymentTermCashDiscount1Base + 1;
       end;
-    167:
+    169:
       begin
         APath := 'PaymentTermCashDiscount1ActualAmount';
         AInvoice.PaymentTermCashDiscount1ActualAmount := AInvoice.PaymentTermCashDiscount1ActualAmount + 1;
       end;
-    168:
+    170:
       begin
         APath := 'PaymentTermCashDiscount2Days';
         AInvoice.PaymentTermCashDiscount2Days := AInvoice.PaymentTermCashDiscount2Days + 1;
       end;
-    169:
+    171:
       begin
         APath := 'PaymentTermCashDiscount2Percent';
         AInvoice.PaymentTermCashDiscount2Percent := AInvoice.PaymentTermCashDiscount2Percent + 1;
       end;
-    170:
+    172:
       begin
         APath := 'PaymentTermCashDiscount2Base';
         AInvoice.PaymentTermCashDiscount2Base := AInvoice.PaymentTermCashDiscount2Base + 1;
       end;
-    171:
+    173:
       begin
         APath := 'PaymentTermCashDiscount2ActualAmount';
         AInvoice.PaymentTermCashDiscount2ActualAmount := AInvoice.PaymentTermCashDiscount2ActualAmount + 1;
       end;
-    172:
+    174:
       begin
         APath := 'PaymentTermCashDiscount3Days';
         AInvoice.PaymentTermCashDiscount3Days := AInvoice.PaymentTermCashDiscount3Days + 1;
       end;
-    173:
+    175:
       begin
         APath := 'PaymentTermCashDiscount3Percent';
         AInvoice.PaymentTermCashDiscount3Percent := AInvoice.PaymentTermCashDiscount3Percent + 1;
       end;
-    174:
+    176:
       begin
         APath := 'PaymentTermCashDiscount3Base';
         AInvoice.PaymentTermCashDiscount3Base := AInvoice.PaymentTermCashDiscount3Base + 1;
       end;
-    175:
+    177:
       begin
         APath := 'PaymentTermCashDiscount3ActualAmount';
         AInvoice.PaymentTermCashDiscount3ActualAmount := AInvoice.PaymentTermCashDiscount3ActualAmount + 1;
       end;
-    176:
+    178:
       begin
         APath := 'PaymentTermCashDiscount1Note (BT-20)';
         AInvoice.PaymentTermCashDiscount1Note := AInvoice.PaymentTermCashDiscount1Note + 'x';
       end;
-    177:
+    179:
       begin
         APath := 'PaymentTermCashDiscount2Note';
         AInvoice.PaymentTermCashDiscount2Note := AInvoice.PaymentTermCashDiscount2Note + 'x';
       end;
-    178:
+    180:
       begin
         APath := 'PaymentTermCashDiscount3Note';
         AInvoice.PaymentTermCashDiscount3Note := AInvoice.PaymentTermCashDiscount3Note + 'x';
       end;
-    179:
+    181:
       begin
         APath := 'InvoiceLines (BG-25).Count';
         AInvoice.InvoiceLines.AddInvoiceLine;
       end;
-    180:
+    182:
       begin
         APath := 'InvoiceLines[0].ID (BT-126)';
         AInvoice.InvoiceLines[0].ID := AInvoice.InvoiceLines[0].ID + 'x';
       end;
-    181:
+    183:
       begin
         APath := 'InvoiceLines[0].GlobalID_EAN_GTIN (BT-157)';
         AInvoice.InvoiceLines[0].GlobalID_EAN_GTIN := AInvoice.InvoiceLines[0].GlobalID_EAN_GTIN + 'x';
       end;
-    182:
+    184:
       begin
         APath := 'InvoiceLines[0].StandardItemIdentifier (BT-157)';
         AInvoice.InvoiceLines[0].StandardItemIdentifier := AInvoice.InvoiceLines[0].StandardItemIdentifier + 'x';
       end;
-    183:
+    185:
       begin
         APath := 'InvoiceLines[0].StandardItemIdentifierSchemeID (BT-157-1)';
         AInvoice.InvoiceLines[0].StandardItemIdentifierSchemeID := AInvoice.InvoiceLines[0].StandardItemIdentifierSchemeID + 'x';
       end;
-    184:
+    186:
       begin
         APath := 'InvoiceLines[0].Note (BT-127)';
         AInvoice.InvoiceLines[0].Note := AInvoice.InvoiceLines[0].Note + 'x';
       end;
-    185:
+    187:
       begin
         APath := 'InvoiceLines[0].ObjectIdentifier (BT-128)';
         AInvoice.InvoiceLines[0].ObjectIdentifier := AInvoice.InvoiceLines[0].ObjectIdentifier + 'x';
       end;
-    186:
+    188:
       begin
         APath := 'InvoiceLines[0].ObjectIdentifierSchemeID (BT-128-1)';
         AInvoice.InvoiceLines[0].ObjectIdentifierSchemeID := AInvoice.InvoiceLines[0].ObjectIdentifierSchemeID + 'x';
       end;
-    187:
+    189:
       begin
         APath := 'InvoiceLines[0].Name (BT-153)';
         AInvoice.InvoiceLines[0].Name := AInvoice.InvoiceLines[0].Name + 'x';
       end;
-    188:
+    190:
       begin
         APath := 'InvoiceLines[0].Description (BT-154)';
         AInvoice.InvoiceLines[0].Description := AInvoice.InvoiceLines[0].Description + 'x';
       end;
-    189:
+    191:
       begin
         APath := 'InvoiceLines[0].Quantity (BT-129)';
         AInvoice.InvoiceLines[0].Quantity := AInvoice.InvoiceLines[0].Quantity + 1;
       end;
-    190:
+    192:
       begin
         APath := 'InvoiceLines[0].UnitCode (BT-130)';
         AInvoice.InvoiceLines[0].UnitCode := TLandrixInvoiceUnitCode((Ord(AInvoice.InvoiceLines[0].UnitCode) + 1) mod (Ord(High(TLandrixInvoiceUnitCode)) + 1));
       end;
-    191:
+    193:
       begin
         APath := 'InvoiceLines[0].UnitCodeOther';
         AInvoice.InvoiceLines[0].UnitCodeOther := AInvoice.InvoiceLines[0].UnitCodeOther + 'x';
       end;
-    192:
+    194:
       begin
         APath := 'InvoiceLines[0].SellersItemIdentification (BT-155)';
         AInvoice.InvoiceLines[0].SellersItemIdentification := AInvoice.InvoiceLines[0].SellersItemIdentification + 'x';
       end;
-    193:
+    195:
       begin
         APath := 'InvoiceLines[0].BuyersItemIdentification (BT-156)';
         AInvoice.InvoiceLines[0].BuyersItemIdentification := AInvoice.InvoiceLines[0].BuyersItemIdentification + 'x';
       end;
-    194:
+    196:
       begin
         APath := 'InvoiceLines[0].OrderNumber (BT-X-21)';
         AInvoice.InvoiceLines[0].OrderNumber := AInvoice.InvoiceLines[0].OrderNumber + 'x';
       end;
-    195:
+    197:
       begin
         APath := 'InvoiceLines[0].OrderDate (BT-X-22)';
         AInvoice.InvoiceLines[0].OrderDate.Clear;
       end;
-    196:
+    198:
       begin
         APath := 'InvoiceLines[0].OrderLineReference (BT-132)';
         AInvoice.InvoiceLines[0].OrderLineReference := AInvoice.InvoiceLines[0].OrderLineReference + 'x';
       end;
-    197:
+    199:
       begin
         APath := 'InvoiceLines[0].BuyerAccountingReference (BT-133)';
         AInvoice.InvoiceLines[0].BuyerAccountingReference := AInvoice.InvoiceLines[0].BuyerAccountingReference + 'x';
       end;
-    198:
+    200:
       begin
         APath := 'InvoiceLines[0].TaxPercent (BT-152)';
         AInvoice.InvoiceLines[0].TaxPercent := AInvoice.InvoiceLines[0].TaxPercent + 1;
       end;
-    199:
+    201:
       begin
         APath := 'InvoiceLines[0].TaxCategory (BT-151)';
         AInvoice.InvoiceLines[0].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode((Ord(AInvoice.InvoiceLines[0].TaxCategory) + 1) mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
       end;
-    200:
+    202:
       begin
         APath := 'InvoiceLines[0].TaxCategoryOther';
         AInvoice.InvoiceLines[0].TaxCategoryOther := AInvoice.InvoiceLines[0].TaxCategoryOther + 'x';
       end;
-    201:
+    203:
       begin
         APath := 'InvoiceLines[0].TaxExemptionReason';
         AInvoice.InvoiceLines[0].TaxExemptionReason := AInvoice.InvoiceLines[0].TaxExemptionReason + 'x';
       end;
-    202:
+    204:
       begin
         APath := 'InvoiceLines[0].TaxExemptionReasonCode (BT-X-97)';
         AInvoice.InvoiceLines[0].TaxExemptionReasonCode := AInvoice.InvoiceLines[0].TaxExemptionReasonCode + 'x';
       end;
-    203:
+    205:
       begin
         APath := 'InvoiceLines[0].GrossPriceAmount (BT-148/BG-29)';
         AInvoice.InvoiceLines[0].GrossPriceAmount := AInvoice.InvoiceLines[0].GrossPriceAmount + 1;
       end;
-    204:
+    206:
       begin
         APath := 'InvoiceLines[0].DiscountOnTheGrossPrice (BT-147)';
         AInvoice.InvoiceLines[0].DiscountOnTheGrossPrice := AInvoice.InvoiceLines[0].DiscountOnTheGrossPrice + 1;
       end;
-    205:
+    207:
       begin
         APath := 'InvoiceLines[0].NetPriceAmount (BT-146)';
         AInvoice.InvoiceLines[0].NetPriceAmount := AInvoice.InvoiceLines[0].NetPriceAmount + 1;
       end;
-    206:
+    208:
       begin
         APath := 'InvoiceLines[0].BaseQuantity (BT-149)';
         AInvoice.InvoiceLines[0].BaseQuantity := AInvoice.InvoiceLines[0].BaseQuantity + 1;
       end;
-    207:
+    209:
       begin
         APath := 'InvoiceLines[0].BaseQuantityUnitCode (BT-150)';
         AInvoice.InvoiceLines[0].BaseQuantityUnitCode := TLandrixInvoiceUnitCode((Ord(AInvoice.InvoiceLines[0].BaseQuantityUnitCode) + 1) mod (Ord(High(TLandrixInvoiceUnitCode)) + 1));
       end;
-    208:
+    210:
       begin
         APath := 'InvoiceLines[0].BaseQuantityUnitCodeOther';
         AInvoice.InvoiceLines[0].BaseQuantityUnitCodeOther := AInvoice.InvoiceLines[0].BaseQuantityUnitCodeOther + 'x';
       end;
-    209:
+    211:
       begin
         APath := 'InvoiceLines[0].LineAmount (BT-131)';
         AInvoice.InvoiceLines[0].LineAmount := AInvoice.InvoiceLines[0].LineAmount + 1;
       end;
-    210:
+    212:
       begin
         APath := 'InvoiceLines[0].AllowanceCharges (BG-27/BT-136/BT-140/BG-28/BT-141/BT-145).Count';
         AInvoice.InvoiceLines[0].AllowanceCharges.AddAllowanceCharge;
       end;
-    211:
+    213:
       begin
         APath := 'InvoiceLines[0].AllowanceCharges[0].ChargeIndicator';
         AInvoice.InvoiceLines[0].AllowanceCharges[0].ChargeIndicator := not AInvoice.InvoiceLines[0].AllowanceCharges[0].ChargeIndicator;
       end;
-    212:
+    214:
       begin
         APath := 'InvoiceLines[0].AllowanceCharges[0].ReasonCodeAllowance (BT-98/BT-140)';
         AInvoice.InvoiceLines[0].AllowanceCharges[0].ReasonCodeAllowance := TLandrixInvoiceAllowanceOrChargeIdentCode((Ord(AInvoice.InvoiceLines[0].AllowanceCharges[0].ReasonCodeAllowance) + 1) mod (Ord(High(TLandrixInvoiceAllowanceOrChargeIdentCode)) + 1));
       end;
-    213:
+    215:
       begin
         APath := 'InvoiceLines[0].AllowanceCharges[0].ReasonCodeAllowanceOther';
         AInvoice.InvoiceLines[0].AllowanceCharges[0].ReasonCodeAllowanceOther := AInvoice.InvoiceLines[0].AllowanceCharges[0].ReasonCodeAllowanceOther + 'x';
       end;
-    214:
+    216:
       begin
         APath := 'InvoiceLines[0].AllowanceCharges[0].ReasonCodeCharge (BT-105/BT-145)';
         AInvoice.InvoiceLines[0].AllowanceCharges[0].ReasonCodeCharge := TLandrixInvoiceSpecialServiceDescriptionCode((Ord(AInvoice.InvoiceLines[0].AllowanceCharges[0].ReasonCodeCharge) + 1) mod (Ord(High(TLandrixInvoiceSpecialServiceDescriptionCode)) + 1));
       end;
-    215:
+    217:
       begin
         APath := 'InvoiceLines[0].AllowanceCharges[0].ReasonCodeChargeOther';
         AInvoice.InvoiceLines[0].AllowanceCharges[0].ReasonCodeChargeOther := AInvoice.InvoiceLines[0].AllowanceCharges[0].ReasonCodeChargeOther + 'x';
       end;
-    216:
+    218:
       begin
         APath := 'InvoiceLines[0].AllowanceCharges[0].Reason (BT-97/BT-104/BT-139/BT-144)';
         AInvoice.InvoiceLines[0].AllowanceCharges[0].Reason := AInvoice.InvoiceLines[0].AllowanceCharges[0].Reason + 'x';
       end;
-    217:
+    219:
       begin
         APath := 'InvoiceLines[0].AllowanceCharges[0].BaseAmount (BT-93/BT-100/BT-137/BT-142)';
         AInvoice.InvoiceLines[0].AllowanceCharges[0].BaseAmount := AInvoice.InvoiceLines[0].AllowanceCharges[0].BaseAmount + 1;
       end;
-    218:
+    220:
       begin
         APath := 'InvoiceLines[0].AllowanceCharges[0].MultiplierFactorNumeric (BT-94/BT-101/BT-138/BT-143)';
         AInvoice.InvoiceLines[0].AllowanceCharges[0].MultiplierFactorNumeric := AInvoice.InvoiceLines[0].AllowanceCharges[0].MultiplierFactorNumeric + 1;
       end;
-    219:
+    221:
       begin
         APath := 'InvoiceLines[0].AllowanceCharges[0].Amount (BT-92/BT-99/BT-136/BT-141)';
         AInvoice.InvoiceLines[0].AllowanceCharges[0].Amount := AInvoice.InvoiceLines[0].AllowanceCharges[0].Amount + 1;
       end;
-    220:
+    222:
       begin
         APath := 'InvoiceLines[0].AllowanceCharges[0].TaxPercent (BT-96/BT-103)';
         AInvoice.InvoiceLines[0].AllowanceCharges[0].TaxPercent := AInvoice.InvoiceLines[0].AllowanceCharges[0].TaxPercent + 1;
       end;
-    221:
+    223:
       begin
         APath := 'InvoiceLines[0].AllowanceCharges[0].TaxCategory (BT-95/BT-102)';
         AInvoice.InvoiceLines[0].AllowanceCharges[0].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode((Ord(AInvoice.InvoiceLines[0].AllowanceCharges[0].TaxCategory) + 1) mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
       end;
-    222:
+    224:
       begin
         APath := 'InvoiceLines[0].AllowanceCharges[0].TaxCategoryOther';
         AInvoice.InvoiceLines[0].AllowanceCharges[0].TaxCategoryOther := AInvoice.InvoiceLines[0].AllowanceCharges[0].TaxCategoryOther + 'x';
       end;
-    223:
+    225:
       begin
         APath := 'InvoiceLines[0].AllowanceCharges[0].TaxExemptionReason (BT-173)';
         AInvoice.InvoiceLines[0].AllowanceCharges[0].TaxExemptionReason := AInvoice.InvoiceLines[0].AllowanceCharges[0].TaxExemptionReason + 'x';
       end;
-    224:
+    226:
       begin
         APath := 'InvoiceLines[0].AllowanceCharges[0].TaxExemptionReasonCode (BT-174)';
         AInvoice.InvoiceLines[0].AllowanceCharges[0].TaxExemptionReasonCode := AInvoice.InvoiceLines[0].AllowanceCharges[0].TaxExemptionReasonCode + 'x';
       end;
-    225:
+    227:
       begin
         APath := 'InvoiceLines[0].AllowanceCharges[1].ChargeIndicator';
         AInvoice.InvoiceLines[0].AllowanceCharges[1].ChargeIndicator := not AInvoice.InvoiceLines[0].AllowanceCharges[1].ChargeIndicator;
       end;
-    226:
+    228:
       begin
         APath := 'InvoiceLines[0].AllowanceCharges[1].ReasonCodeAllowance (BT-98/BT-140)';
         AInvoice.InvoiceLines[0].AllowanceCharges[1].ReasonCodeAllowance := TLandrixInvoiceAllowanceOrChargeIdentCode((Ord(AInvoice.InvoiceLines[0].AllowanceCharges[1].ReasonCodeAllowance) + 1) mod (Ord(High(TLandrixInvoiceAllowanceOrChargeIdentCode)) + 1));
       end;
-    227:
+    229:
       begin
         APath := 'InvoiceLines[0].AllowanceCharges[1].ReasonCodeAllowanceOther';
         AInvoice.InvoiceLines[0].AllowanceCharges[1].ReasonCodeAllowanceOther := AInvoice.InvoiceLines[0].AllowanceCharges[1].ReasonCodeAllowanceOther + 'x';
       end;
-    228:
+    230:
       begin
         APath := 'InvoiceLines[0].AllowanceCharges[1].ReasonCodeCharge (BT-105/BT-145)';
         AInvoice.InvoiceLines[0].AllowanceCharges[1].ReasonCodeCharge := TLandrixInvoiceSpecialServiceDescriptionCode((Ord(AInvoice.InvoiceLines[0].AllowanceCharges[1].ReasonCodeCharge) + 1) mod (Ord(High(TLandrixInvoiceSpecialServiceDescriptionCode)) + 1));
       end;
-    229:
+    231:
       begin
         APath := 'InvoiceLines[0].AllowanceCharges[1].ReasonCodeChargeOther';
         AInvoice.InvoiceLines[0].AllowanceCharges[1].ReasonCodeChargeOther := AInvoice.InvoiceLines[0].AllowanceCharges[1].ReasonCodeChargeOther + 'x';
       end;
-    230:
+    232:
       begin
         APath := 'InvoiceLines[0].AllowanceCharges[1].Reason (BT-97/BT-104/BT-139/BT-144)';
         AInvoice.InvoiceLines[0].AllowanceCharges[1].Reason := AInvoice.InvoiceLines[0].AllowanceCharges[1].Reason + 'x';
       end;
-    231:
+    233:
       begin
         APath := 'InvoiceLines[0].AllowanceCharges[1].BaseAmount (BT-93/BT-100/BT-137/BT-142)';
         AInvoice.InvoiceLines[0].AllowanceCharges[1].BaseAmount := AInvoice.InvoiceLines[0].AllowanceCharges[1].BaseAmount + 1;
       end;
-    232:
+    234:
       begin
         APath := 'InvoiceLines[0].AllowanceCharges[1].MultiplierFactorNumeric (BT-94/BT-101/BT-138/BT-143)';
         AInvoice.InvoiceLines[0].AllowanceCharges[1].MultiplierFactorNumeric := AInvoice.InvoiceLines[0].AllowanceCharges[1].MultiplierFactorNumeric + 1;
       end;
-    233:
+    235:
       begin
         APath := 'InvoiceLines[0].AllowanceCharges[1].Amount (BT-92/BT-99/BT-136/BT-141)';
         AInvoice.InvoiceLines[0].AllowanceCharges[1].Amount := AInvoice.InvoiceLines[0].AllowanceCharges[1].Amount + 1;
       end;
-    234:
+    236:
       begin
         APath := 'InvoiceLines[0].AllowanceCharges[1].TaxPercent (BT-96/BT-103)';
         AInvoice.InvoiceLines[0].AllowanceCharges[1].TaxPercent := AInvoice.InvoiceLines[0].AllowanceCharges[1].TaxPercent + 1;
       end;
-    235:
+    237:
       begin
         APath := 'InvoiceLines[0].AllowanceCharges[1].TaxCategory (BT-95/BT-102)';
         AInvoice.InvoiceLines[0].AllowanceCharges[1].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode((Ord(AInvoice.InvoiceLines[0].AllowanceCharges[1].TaxCategory) + 1) mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
       end;
-    236:
+    238:
       begin
         APath := 'InvoiceLines[0].AllowanceCharges[1].TaxCategoryOther';
         AInvoice.InvoiceLines[0].AllowanceCharges[1].TaxCategoryOther := AInvoice.InvoiceLines[0].AllowanceCharges[1].TaxCategoryOther + 'x';
       end;
-    237:
+    239:
       begin
         APath := 'InvoiceLines[0].AllowanceCharges[1].TaxExemptionReason (BT-173)';
         AInvoice.InvoiceLines[0].AllowanceCharges[1].TaxExemptionReason := AInvoice.InvoiceLines[0].AllowanceCharges[1].TaxExemptionReason + 'x';
       end;
-    238:
+    240:
       begin
         APath := 'InvoiceLines[0].AllowanceCharges[1].TaxExemptionReasonCode (BT-174)';
         AInvoice.InvoiceLines[0].AllowanceCharges[1].TaxExemptionReasonCode := AInvoice.InvoiceLines[0].AllowanceCharges[1].TaxExemptionReasonCode + 'x';
       end;
-    239:
+    241:
       begin
         APath := 'InvoiceLines[0].InvoiceLinePeriodStartDate (BT-134/BG-26)';
         AInvoice.InvoiceLines[0].InvoiceLinePeriodStartDate := AInvoice.InvoiceLines[0].InvoiceLinePeriodStartDate + 1;
       end;
-    240:
+    242:
       begin
         APath := 'InvoiceLines[0].InvoiceLinePeriodEndDate (BT-135/BG-26)';
         AInvoice.InvoiceLines[0].InvoiceLinePeriodEndDate := AInvoice.InvoiceLines[0].InvoiceLinePeriodEndDate + 1;
       end;
-    241:
+    243:
       begin
         APath := 'InvoiceLines[0].ItemClassifications (BT-158).Count';
         AInvoice.InvoiceLines[0].ItemClassifications.AddItemClassification;
       end;
-    242:
+    244:
       begin
         APath := 'InvoiceLines[0].ItemClassifications[0].ClassCode (BT-158)';
         AInvoice.InvoiceLines[0].ItemClassifications[0].ClassCode := AInvoice.InvoiceLines[0].ItemClassifications[0].ClassCode + 'x';
       end;
-    243:
+    245:
       begin
         APath := 'InvoiceLines[0].ItemClassifications[0].ListID (BT-158-1)';
         AInvoice.InvoiceLines[0].ItemClassifications[0].ListID := AInvoice.InvoiceLines[0].ItemClassifications[0].ListID + 'x';
       end;
-    244:
+    246:
       begin
         APath := 'InvoiceLines[0].ItemClassifications[0].ListVersionID (BT-158-2)';
         AInvoice.InvoiceLines[0].ItemClassifications[0].ListVersionID := AInvoice.InvoiceLines[0].ItemClassifications[0].ListVersionID + 'x';
       end;
-    245:
+    247:
       begin
         APath := 'InvoiceLines[0].ItemClassifications[0].ClassificationName';
         AInvoice.InvoiceLines[0].ItemClassifications[0].ClassificationName := AInvoice.InvoiceLines[0].ItemClassifications[0].ClassificationName + 'x';
       end;
-    246:
+    248:
       begin
         APath := 'InvoiceLines[0].ItemClassifications[1].ClassCode (BT-158)';
         AInvoice.InvoiceLines[0].ItemClassifications[1].ClassCode := AInvoice.InvoiceLines[0].ItemClassifications[1].ClassCode + 'x';
       end;
-    247:
+    249:
       begin
         APath := 'InvoiceLines[0].ItemClassifications[1].ListID (BT-158-1)';
         AInvoice.InvoiceLines[0].ItemClassifications[1].ListID := AInvoice.InvoiceLines[0].ItemClassifications[1].ListID + 'x';
       end;
-    248:
+    250:
       begin
         APath := 'InvoiceLines[0].ItemClassifications[1].ListVersionID (BT-158-2)';
         AInvoice.InvoiceLines[0].ItemClassifications[1].ListVersionID := AInvoice.InvoiceLines[0].ItemClassifications[1].ListVersionID + 'x';
       end;
-    249:
+    251:
       begin
         APath := 'InvoiceLines[0].ItemClassifications[1].ClassificationName';
         AInvoice.InvoiceLines[0].ItemClassifications[1].ClassificationName := AInvoice.InvoiceLines[0].ItemClassifications[1].ClassificationName + 'x';
       end;
-    250:
+    252:
       begin
         APath := 'InvoiceLines[0].OriginTradeCountry (BT-159)';
         AInvoice.InvoiceLines[0].OriginTradeCountry := AInvoice.InvoiceLines[0].OriginTradeCountry + 'x';
       end;
-    251:
+    253:
       begin
         APath := 'InvoiceLines[0].ItemAttributes (BG-32/BT-160/BT-161).Count';
         AInvoice.InvoiceLines[0].ItemAttributes.AddItemAttribute;
       end;
-    252:
+    254:
       begin
         APath := 'InvoiceLines[0].ItemAttributes[0].Name (BT-160)';
         AInvoice.InvoiceLines[0].ItemAttributes[0].Name := AInvoice.InvoiceLines[0].ItemAttributes[0].Name + 'x';
       end;
-    253:
+    255:
       begin
         APath := 'InvoiceLines[0].ItemAttributes[0].Value (BT-161)';
         AInvoice.InvoiceLines[0].ItemAttributes[0].Value := AInvoice.InvoiceLines[0].ItemAttributes[0].Value + 'x';
       end;
-    254:
+    256:
       begin
         APath := 'InvoiceLines[0].ItemAttributes[1].Name (BT-160)';
         AInvoice.InvoiceLines[0].ItemAttributes[1].Name := AInvoice.InvoiceLines[0].ItemAttributes[1].Name + 'x';
       end;
-    255:
+    257:
       begin
         APath := 'InvoiceLines[0].ItemAttributes[1].Value (BT-161)';
         AInvoice.InvoiceLines[0].ItemAttributes[1].Value := AInvoice.InvoiceLines[0].ItemAttributes[1].Value + 'x';
       end;
-    256:
+    258:
       begin
         APath := 'InvoiceLines[0].DeliveryNoteNumber (BT-X-92)';
         AInvoice.InvoiceLines[0].DeliveryNoteNumber := AInvoice.InvoiceLines[0].DeliveryNoteNumber + 'x';
       end;
-    257:
+    259:
       begin
         APath := 'InvoiceLines[0].DeliveryNoteLineID (BT-X-93)';
         AInvoice.InvoiceLines[0].DeliveryNoteLineID := AInvoice.InvoiceLines[0].DeliveryNoteLineID + 'x';
       end;
-    258:
+    260:
       begin
         APath := 'InvoiceLines[0].DeliveryNoteDate (BT-X-94)';
         AInvoice.InvoiceLines[0].DeliveryNoteDate := AInvoice.InvoiceLines[0].DeliveryNoteDate + 1;
       end;
-    259:
+    261:
       begin
         APath := 'InvoiceLines[0].ActualDeliveryDate';
         AInvoice.InvoiceLines[0].ActualDeliveryDate := AInvoice.InvoiceLines[0].ActualDeliveryDate + 1;
       end;
-    260:
+    262:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines (BT-106/BT-X-304).Count';
         AInvoice.InvoiceLines[0].SubInvoiceLines.AddInvoiceLine;
       end;
-    261:
+    263:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].ID (BT-126)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].ID := AInvoice.InvoiceLines[0].SubInvoiceLines[0].ID + 'x';
       end;
-    262:
+    264:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].GlobalID_EAN_GTIN (BT-157)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].GlobalID_EAN_GTIN := AInvoice.InvoiceLines[0].SubInvoiceLines[0].GlobalID_EAN_GTIN + 'x';
       end;
-    263:
+    265:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].StandardItemIdentifier (BT-157)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].StandardItemIdentifier := AInvoice.InvoiceLines[0].SubInvoiceLines[0].StandardItemIdentifier + 'x';
       end;
-    264:
+    266:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].StandardItemIdentifierSchemeID (BT-157-1)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].StandardItemIdentifierSchemeID := AInvoice.InvoiceLines[0].SubInvoiceLines[0].StandardItemIdentifierSchemeID + 'x';
       end;
-    265:
+    267:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].Note (BT-127)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].Note := AInvoice.InvoiceLines[0].SubInvoiceLines[0].Note + 'x';
       end;
-    266:
+    268:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].ObjectIdentifier (BT-128)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].ObjectIdentifier := AInvoice.InvoiceLines[0].SubInvoiceLines[0].ObjectIdentifier + 'x';
       end;
-    267:
+    269:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].ObjectIdentifierSchemeID (BT-128-1)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].ObjectIdentifierSchemeID := AInvoice.InvoiceLines[0].SubInvoiceLines[0].ObjectIdentifierSchemeID + 'x';
       end;
-    268:
+    270:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].Name (BT-153)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].Name := AInvoice.InvoiceLines[0].SubInvoiceLines[0].Name + 'x';
       end;
-    269:
+    271:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].Description (BT-154)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].Description := AInvoice.InvoiceLines[0].SubInvoiceLines[0].Description + 'x';
       end;
-    270:
+    272:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].Quantity (BT-129)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].Quantity := AInvoice.InvoiceLines[0].SubInvoiceLines[0].Quantity + 1;
       end;
-    271:
+    273:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].UnitCode (BT-130)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].UnitCode := TLandrixInvoiceUnitCode((Ord(AInvoice.InvoiceLines[0].SubInvoiceLines[0].UnitCode) + 1) mod (Ord(High(TLandrixInvoiceUnitCode)) + 1));
       end;
-    272:
+    274:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].UnitCodeOther';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].UnitCodeOther := AInvoice.InvoiceLines[0].SubInvoiceLines[0].UnitCodeOther + 'x';
       end;
-    273:
+    275:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].SellersItemIdentification (BT-155)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].SellersItemIdentification := AInvoice.InvoiceLines[0].SubInvoiceLines[0].SellersItemIdentification + 'x';
       end;
-    274:
+    276:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].BuyersItemIdentification (BT-156)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].BuyersItemIdentification := AInvoice.InvoiceLines[0].SubInvoiceLines[0].BuyersItemIdentification + 'x';
       end;
-    275:
+    277:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].OrderNumber (BT-X-21)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].OrderNumber := AInvoice.InvoiceLines[0].SubInvoiceLines[0].OrderNumber + 'x';
       end;
-    276:
+    278:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].OrderDate (BT-X-22)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].OrderDate.Clear;
       end;
-    277:
+    279:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].OrderLineReference (BT-132)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].OrderLineReference := AInvoice.InvoiceLines[0].SubInvoiceLines[0].OrderLineReference + 'x';
       end;
-    278:
+    280:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].BuyerAccountingReference (BT-133)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].BuyerAccountingReference := AInvoice.InvoiceLines[0].SubInvoiceLines[0].BuyerAccountingReference + 'x';
       end;
-    279:
+    281:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].TaxPercent (BT-152)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].TaxPercent := AInvoice.InvoiceLines[0].SubInvoiceLines[0].TaxPercent + 1;
       end;
-    280:
+    282:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].TaxCategory (BT-151)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode((Ord(AInvoice.InvoiceLines[0].SubInvoiceLines[0].TaxCategory) + 1) mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
       end;
-    281:
+    283:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].TaxCategoryOther';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].TaxCategoryOther := AInvoice.InvoiceLines[0].SubInvoiceLines[0].TaxCategoryOther + 'x';
       end;
-    282:
+    284:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].TaxExemptionReason';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].TaxExemptionReason := AInvoice.InvoiceLines[0].SubInvoiceLines[0].TaxExemptionReason + 'x';
       end;
-    283:
+    285:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].TaxExemptionReasonCode (BT-X-97)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].TaxExemptionReasonCode := AInvoice.InvoiceLines[0].SubInvoiceLines[0].TaxExemptionReasonCode + 'x';
       end;
-    284:
+    286:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].GrossPriceAmount (BT-148/BG-29)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].GrossPriceAmount := AInvoice.InvoiceLines[0].SubInvoiceLines[0].GrossPriceAmount + 1;
       end;
-    285:
+    287:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].DiscountOnTheGrossPrice (BT-147)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].DiscountOnTheGrossPrice := AInvoice.InvoiceLines[0].SubInvoiceLines[0].DiscountOnTheGrossPrice + 1;
       end;
-    286:
+    288:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].NetPriceAmount (BT-146)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].NetPriceAmount := AInvoice.InvoiceLines[0].SubInvoiceLines[0].NetPriceAmount + 1;
       end;
-    287:
+    289:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].BaseQuantity (BT-149)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].BaseQuantity := AInvoice.InvoiceLines[0].SubInvoiceLines[0].BaseQuantity + 1;
       end;
-    288:
+    290:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].BaseQuantityUnitCode (BT-150)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].BaseQuantityUnitCode := TLandrixInvoiceUnitCode((Ord(AInvoice.InvoiceLines[0].SubInvoiceLines[0].BaseQuantityUnitCode) + 1) mod (Ord(High(TLandrixInvoiceUnitCode)) + 1));
       end;
-    289:
+    291:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].BaseQuantityUnitCodeOther';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].BaseQuantityUnitCodeOther := AInvoice.InvoiceLines[0].SubInvoiceLines[0].BaseQuantityUnitCodeOther + 'x';
       end;
-    290:
+    292:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].LineAmount (BT-131)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].LineAmount := AInvoice.InvoiceLines[0].SubInvoiceLines[0].LineAmount + 1;
       end;
-    291:
+    293:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges (BG-27/BT-136/BT-140/BG-28/BT-141/BT-145).Count';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges.AddAllowanceCharge;
       end;
-    292:
+    294:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].ChargeIndicator';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].ChargeIndicator := not AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].ChargeIndicator;
       end;
-    293:
+    295:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeAllowance (BT-98/BT-140)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeAllowance := TLandrixInvoiceAllowanceOrChargeIdentCode((Ord(AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeAllowance) + 1) mod (Ord(High(TLandrixInvoiceAllowanceOrChargeIdentCode)) + 1));
       end;
-    294:
+    296:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeAllowanceOther';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeAllowanceOther := AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeAllowanceOther + 'x';
       end;
-    295:
+    297:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeCharge (BT-105/BT-145)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeCharge := TLandrixInvoiceSpecialServiceDescriptionCode((Ord(AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeCharge) + 1) mod (Ord(High(TLandrixInvoiceSpecialServiceDescriptionCode)) + 1));
       end;
-    296:
+    298:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeChargeOther';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeChargeOther := AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeChargeOther + 'x';
       end;
-    297:
+    299:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].Reason (BT-97/BT-104/BT-139/BT-144)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].Reason := AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].Reason + 'x';
       end;
-    298:
+    300:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].BaseAmount (BT-93/BT-100/BT-137/BT-142)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].BaseAmount := AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].BaseAmount + 1;
       end;
-    299:
+    301:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].MultiplierFactorNumeric (BT-94/BT-101/BT-138/BT-143)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].MultiplierFactorNumeric := AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].MultiplierFactorNumeric + 1;
       end;
-    300:
+    302:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].Amount (BT-92/BT-99/BT-136/BT-141)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].Amount := AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].Amount + 1;
       end;
-    301:
+    303:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxPercent (BT-96/BT-103)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxPercent := AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxPercent + 1;
       end;
-    302:
+    304:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxCategory (BT-95/BT-102)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode((Ord(AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxCategory) + 1) mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
       end;
-    303:
+    305:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxCategoryOther';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxCategoryOther := AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxCategoryOther + 'x';
       end;
-    304:
+    306:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxExemptionReason (BT-173)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxExemptionReason := AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxExemptionReason + 'x';
       end;
-    305:
+    307:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxExemptionReasonCode (BT-174)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxExemptionReasonCode := AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[0].TaxExemptionReasonCode + 'x';
       end;
-    306:
+    308:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].ChargeIndicator';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].ChargeIndicator := not AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].ChargeIndicator;
       end;
-    307:
+    309:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].ReasonCodeAllowance (BT-98/BT-140)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].ReasonCodeAllowance := TLandrixInvoiceAllowanceOrChargeIdentCode((Ord(AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].ReasonCodeAllowance) + 1) mod (Ord(High(TLandrixInvoiceAllowanceOrChargeIdentCode)) + 1));
       end;
-    308:
+    310:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].ReasonCodeAllowanceOther';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].ReasonCodeAllowanceOther := AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].ReasonCodeAllowanceOther + 'x';
       end;
-    309:
+    311:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].ReasonCodeCharge (BT-105/BT-145)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].ReasonCodeCharge := TLandrixInvoiceSpecialServiceDescriptionCode((Ord(AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].ReasonCodeCharge) + 1) mod (Ord(High(TLandrixInvoiceSpecialServiceDescriptionCode)) + 1));
       end;
-    310:
+    312:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].ReasonCodeChargeOther';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].ReasonCodeChargeOther := AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].ReasonCodeChargeOther + 'x';
       end;
-    311:
+    313:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].Reason (BT-97/BT-104/BT-139/BT-144)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].Reason := AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].Reason + 'x';
       end;
-    312:
+    314:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].BaseAmount (BT-93/BT-100/BT-137/BT-142)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].BaseAmount := AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].BaseAmount + 1;
       end;
-    313:
+    315:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].MultiplierFactorNumeric (BT-94/BT-101/BT-138/BT-143)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].MultiplierFactorNumeric := AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].MultiplierFactorNumeric + 1;
       end;
-    314:
+    316:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].Amount (BT-92/BT-99/BT-136/BT-141)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].Amount := AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].Amount + 1;
       end;
-    315:
+    317:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].TaxPercent (BT-96/BT-103)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].TaxPercent := AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].TaxPercent + 1;
       end;
-    316:
+    318:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].TaxCategory (BT-95/BT-102)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode((Ord(AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].TaxCategory) + 1) mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
       end;
-    317:
+    319:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].TaxCategoryOther';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].TaxCategoryOther := AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].TaxCategoryOther + 'x';
       end;
-    318:
+    320:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].TaxExemptionReason (BT-173)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].TaxExemptionReason := AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].TaxExemptionReason + 'x';
       end;
-    319:
+    321:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].TaxExemptionReasonCode (BT-174)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].TaxExemptionReasonCode := AInvoice.InvoiceLines[0].SubInvoiceLines[0].AllowanceCharges[1].TaxExemptionReasonCode + 'x';
       end;
-    320:
+    322:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].InvoiceLinePeriodStartDate (BT-134/BG-26)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].InvoiceLinePeriodStartDate := AInvoice.InvoiceLines[0].SubInvoiceLines[0].InvoiceLinePeriodStartDate + 1;
       end;
-    321:
+    323:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].InvoiceLinePeriodEndDate (BT-135/BG-26)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].InvoiceLinePeriodEndDate := AInvoice.InvoiceLines[0].SubInvoiceLines[0].InvoiceLinePeriodEndDate + 1;
       end;
-    322:
+    324:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].ItemClassifications (BT-158).Count';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications.AddItemClassification;
       end;
-    323:
+    325:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[0].ClassCode (BT-158)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[0].ClassCode := AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[0].ClassCode + 'x';
       end;
-    324:
+    326:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[0].ListID (BT-158-1)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[0].ListID := AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[0].ListID + 'x';
       end;
-    325:
+    327:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[0].ListVersionID (BT-158-2)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[0].ListVersionID := AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[0].ListVersionID + 'x';
       end;
-    326:
+    328:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[0].ClassificationName';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[0].ClassificationName := AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[0].ClassificationName + 'x';
       end;
-    327:
+    329:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[1].ClassCode (BT-158)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[1].ClassCode := AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[1].ClassCode + 'x';
       end;
-    328:
+    330:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[1].ListID (BT-158-1)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[1].ListID := AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[1].ListID + 'x';
       end;
-    329:
+    331:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[1].ListVersionID (BT-158-2)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[1].ListVersionID := AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[1].ListVersionID + 'x';
       end;
-    330:
+    332:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[1].ClassificationName';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[1].ClassificationName := AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemClassifications[1].ClassificationName + 'x';
       end;
-    331:
+    333:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].OriginTradeCountry (BT-159)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].OriginTradeCountry := AInvoice.InvoiceLines[0].SubInvoiceLines[0].OriginTradeCountry + 'x';
       end;
-    332:
+    334:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].ItemAttributes (BG-32/BT-160/BT-161).Count';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemAttributes.AddItemAttribute;
       end;
-    333:
+    335:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].ItemAttributes[0].Name (BT-160)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemAttributes[0].Name := AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemAttributes[0].Name + 'x';
       end;
-    334:
+    336:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].ItemAttributes[0].Value (BT-161)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemAttributes[0].Value := AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemAttributes[0].Value + 'x';
       end;
-    335:
+    337:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].ItemAttributes[1].Name (BT-160)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemAttributes[1].Name := AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemAttributes[1].Name + 'x';
       end;
-    336:
+    338:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].ItemAttributes[1].Value (BT-161)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemAttributes[1].Value := AInvoice.InvoiceLines[0].SubInvoiceLines[0].ItemAttributes[1].Value + 'x';
       end;
-    337:
+    339:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].DeliveryNoteNumber (BT-X-92)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].DeliveryNoteNumber := AInvoice.InvoiceLines[0].SubInvoiceLines[0].DeliveryNoteNumber + 'x';
       end;
-    338:
+    340:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].DeliveryNoteLineID (BT-X-93)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].DeliveryNoteLineID := AInvoice.InvoiceLines[0].SubInvoiceLines[0].DeliveryNoteLineID + 'x';
       end;
-    339:
+    341:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].DeliveryNoteDate (BT-X-94)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].DeliveryNoteDate := AInvoice.InvoiceLines[0].SubInvoiceLines[0].DeliveryNoteDate + 1;
       end;
-    340:
+    342:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].ActualDeliveryDate';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].ActualDeliveryDate := AInvoice.InvoiceLines[0].SubInvoiceLines[0].ActualDeliveryDate + 1;
       end;
-    341:
+    343:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].SubInvoiceLines (BT-106/BT-X-304).Count';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].SubInvoiceLines.AddInvoiceLine;
       end;
-    342:
+    344:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].LineStatusReasonCode (BT-X-8)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].LineStatusReasonCode := TLandrixInvoiceLineStatusReasonCode((Ord(AInvoice.InvoiceLines[0].SubInvoiceLines[0].LineStatusReasonCode) + 1) mod (Ord(High(TLandrixInvoiceLineStatusReasonCode)) + 1));
       end;
-    343:
+    345:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[0].LineStatusReasonCodeOther';
         AInvoice.InvoiceLines[0].SubInvoiceLines[0].LineStatusReasonCodeOther := AInvoice.InvoiceLines[0].SubInvoiceLines[0].LineStatusReasonCodeOther + 'x';
       end;
-    344:
+    346:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].ID (BT-126)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].ID := AInvoice.InvoiceLines[0].SubInvoiceLines[1].ID + 'x';
       end;
-    345:
+    347:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].GlobalID_EAN_GTIN (BT-157)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].GlobalID_EAN_GTIN := AInvoice.InvoiceLines[0].SubInvoiceLines[1].GlobalID_EAN_GTIN + 'x';
       end;
-    346:
+    348:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].StandardItemIdentifier (BT-157)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].StandardItemIdentifier := AInvoice.InvoiceLines[0].SubInvoiceLines[1].StandardItemIdentifier + 'x';
       end;
-    347:
+    349:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].StandardItemIdentifierSchemeID (BT-157-1)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].StandardItemIdentifierSchemeID := AInvoice.InvoiceLines[0].SubInvoiceLines[1].StandardItemIdentifierSchemeID + 'x';
       end;
-    348:
+    350:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].Note (BT-127)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].Note := AInvoice.InvoiceLines[0].SubInvoiceLines[1].Note + 'x';
       end;
-    349:
+    351:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].ObjectIdentifier (BT-128)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].ObjectIdentifier := AInvoice.InvoiceLines[0].SubInvoiceLines[1].ObjectIdentifier + 'x';
       end;
-    350:
+    352:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].ObjectIdentifierSchemeID (BT-128-1)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].ObjectIdentifierSchemeID := AInvoice.InvoiceLines[0].SubInvoiceLines[1].ObjectIdentifierSchemeID + 'x';
       end;
-    351:
+    353:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].Name (BT-153)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].Name := AInvoice.InvoiceLines[0].SubInvoiceLines[1].Name + 'x';
       end;
-    352:
+    354:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].Description (BT-154)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].Description := AInvoice.InvoiceLines[0].SubInvoiceLines[1].Description + 'x';
       end;
-    353:
+    355:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].Quantity (BT-129)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].Quantity := AInvoice.InvoiceLines[0].SubInvoiceLines[1].Quantity + 1;
       end;
-    354:
+    356:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].UnitCode (BT-130)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].UnitCode := TLandrixInvoiceUnitCode((Ord(AInvoice.InvoiceLines[0].SubInvoiceLines[1].UnitCode) + 1) mod (Ord(High(TLandrixInvoiceUnitCode)) + 1));
       end;
-    355:
+    357:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].UnitCodeOther';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].UnitCodeOther := AInvoice.InvoiceLines[0].SubInvoiceLines[1].UnitCodeOther + 'x';
       end;
-    356:
+    358:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].SellersItemIdentification (BT-155)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].SellersItemIdentification := AInvoice.InvoiceLines[0].SubInvoiceLines[1].SellersItemIdentification + 'x';
       end;
-    357:
+    359:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].BuyersItemIdentification (BT-156)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].BuyersItemIdentification := AInvoice.InvoiceLines[0].SubInvoiceLines[1].BuyersItemIdentification + 'x';
       end;
-    358:
+    360:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].OrderNumber (BT-X-21)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].OrderNumber := AInvoice.InvoiceLines[0].SubInvoiceLines[1].OrderNumber + 'x';
       end;
-    359:
+    361:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].OrderDate (BT-X-22)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].OrderDate.Clear;
       end;
-    360:
+    362:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].OrderLineReference (BT-132)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].OrderLineReference := AInvoice.InvoiceLines[0].SubInvoiceLines[1].OrderLineReference + 'x';
       end;
-    361:
+    363:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].BuyerAccountingReference (BT-133)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].BuyerAccountingReference := AInvoice.InvoiceLines[0].SubInvoiceLines[1].BuyerAccountingReference + 'x';
       end;
-    362:
+    364:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].TaxPercent (BT-152)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].TaxPercent := AInvoice.InvoiceLines[0].SubInvoiceLines[1].TaxPercent + 1;
       end;
-    363:
+    365:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].TaxCategory (BT-151)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode((Ord(AInvoice.InvoiceLines[0].SubInvoiceLines[1].TaxCategory) + 1) mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
       end;
-    364:
+    366:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].TaxCategoryOther';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].TaxCategoryOther := AInvoice.InvoiceLines[0].SubInvoiceLines[1].TaxCategoryOther + 'x';
       end;
-    365:
+    367:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].TaxExemptionReason';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].TaxExemptionReason := AInvoice.InvoiceLines[0].SubInvoiceLines[1].TaxExemptionReason + 'x';
       end;
-    366:
+    368:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].TaxExemptionReasonCode (BT-X-97)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].TaxExemptionReasonCode := AInvoice.InvoiceLines[0].SubInvoiceLines[1].TaxExemptionReasonCode + 'x';
       end;
-    367:
+    369:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].GrossPriceAmount (BT-148/BG-29)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].GrossPriceAmount := AInvoice.InvoiceLines[0].SubInvoiceLines[1].GrossPriceAmount + 1;
       end;
-    368:
+    370:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].DiscountOnTheGrossPrice (BT-147)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].DiscountOnTheGrossPrice := AInvoice.InvoiceLines[0].SubInvoiceLines[1].DiscountOnTheGrossPrice + 1;
       end;
-    369:
+    371:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].NetPriceAmount (BT-146)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].NetPriceAmount := AInvoice.InvoiceLines[0].SubInvoiceLines[1].NetPriceAmount + 1;
       end;
-    370:
+    372:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].BaseQuantity (BT-149)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].BaseQuantity := AInvoice.InvoiceLines[0].SubInvoiceLines[1].BaseQuantity + 1;
       end;
-    371:
+    373:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].BaseQuantityUnitCode (BT-150)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].BaseQuantityUnitCode := TLandrixInvoiceUnitCode((Ord(AInvoice.InvoiceLines[0].SubInvoiceLines[1].BaseQuantityUnitCode) + 1) mod (Ord(High(TLandrixInvoiceUnitCode)) + 1));
       end;
-    372:
+    374:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].BaseQuantityUnitCodeOther';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].BaseQuantityUnitCodeOther := AInvoice.InvoiceLines[0].SubInvoiceLines[1].BaseQuantityUnitCodeOther + 'x';
       end;
-    373:
+    375:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].LineAmount (BT-131)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].LineAmount := AInvoice.InvoiceLines[0].SubInvoiceLines[1].LineAmount + 1;
       end;
-    374:
+    376:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges (BG-27/BT-136/BT-140/BG-28/BT-141/BT-145).Count';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges.AddAllowanceCharge;
       end;
-    375:
+    377:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].ChargeIndicator';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].ChargeIndicator := not AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].ChargeIndicator;
       end;
-    376:
+    378:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].ReasonCodeAllowance (BT-98/BT-140)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].ReasonCodeAllowance := TLandrixInvoiceAllowanceOrChargeIdentCode((Ord(AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].ReasonCodeAllowance) + 1) mod (Ord(High(TLandrixInvoiceAllowanceOrChargeIdentCode)) + 1));
       end;
-    377:
+    379:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].ReasonCodeAllowanceOther';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].ReasonCodeAllowanceOther := AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].ReasonCodeAllowanceOther + 'x';
       end;
-    378:
+    380:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].ReasonCodeCharge (BT-105/BT-145)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].ReasonCodeCharge := TLandrixInvoiceSpecialServiceDescriptionCode((Ord(AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].ReasonCodeCharge) + 1) mod (Ord(High(TLandrixInvoiceSpecialServiceDescriptionCode)) + 1));
       end;
-    379:
+    381:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].ReasonCodeChargeOther';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].ReasonCodeChargeOther := AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].ReasonCodeChargeOther + 'x';
       end;
-    380:
+    382:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].Reason (BT-97/BT-104/BT-139/BT-144)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].Reason := AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].Reason + 'x';
       end;
-    381:
+    383:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].BaseAmount (BT-93/BT-100/BT-137/BT-142)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].BaseAmount := AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].BaseAmount + 1;
       end;
-    382:
+    384:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].MultiplierFactorNumeric (BT-94/BT-101/BT-138/BT-143)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].MultiplierFactorNumeric := AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].MultiplierFactorNumeric + 1;
       end;
-    383:
+    385:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].Amount (BT-92/BT-99/BT-136/BT-141)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].Amount := AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].Amount + 1;
       end;
-    384:
+    386:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].TaxPercent (BT-96/BT-103)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].TaxPercent := AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].TaxPercent + 1;
       end;
-    385:
+    387:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].TaxCategory (BT-95/BT-102)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode((Ord(AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].TaxCategory) + 1) mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
       end;
-    386:
+    388:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].TaxCategoryOther';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].TaxCategoryOther := AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].TaxCategoryOther + 'x';
       end;
-    387:
+    389:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].TaxExemptionReason (BT-173)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].TaxExemptionReason := AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].TaxExemptionReason + 'x';
       end;
-    388:
+    390:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].TaxExemptionReasonCode (BT-174)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].TaxExemptionReasonCode := AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[0].TaxExemptionReasonCode + 'x';
       end;
-    389:
+    391:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].ChargeIndicator';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].ChargeIndicator := not AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].ChargeIndicator;
       end;
-    390:
+    392:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].ReasonCodeAllowance (BT-98/BT-140)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].ReasonCodeAllowance := TLandrixInvoiceAllowanceOrChargeIdentCode((Ord(AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].ReasonCodeAllowance) + 1) mod (Ord(High(TLandrixInvoiceAllowanceOrChargeIdentCode)) + 1));
       end;
-    391:
+    393:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].ReasonCodeAllowanceOther';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].ReasonCodeAllowanceOther := AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].ReasonCodeAllowanceOther + 'x';
       end;
-    392:
+    394:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].ReasonCodeCharge (BT-105/BT-145)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].ReasonCodeCharge := TLandrixInvoiceSpecialServiceDescriptionCode((Ord(AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].ReasonCodeCharge) + 1) mod (Ord(High(TLandrixInvoiceSpecialServiceDescriptionCode)) + 1));
       end;
-    393:
+    395:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].ReasonCodeChargeOther';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].ReasonCodeChargeOther := AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].ReasonCodeChargeOther + 'x';
       end;
-    394:
+    396:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].Reason (BT-97/BT-104/BT-139/BT-144)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].Reason := AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].Reason + 'x';
       end;
-    395:
+    397:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].BaseAmount (BT-93/BT-100/BT-137/BT-142)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].BaseAmount := AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].BaseAmount + 1;
       end;
-    396:
+    398:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].MultiplierFactorNumeric (BT-94/BT-101/BT-138/BT-143)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].MultiplierFactorNumeric := AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].MultiplierFactorNumeric + 1;
       end;
-    397:
+    399:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].Amount (BT-92/BT-99/BT-136/BT-141)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].Amount := AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].Amount + 1;
       end;
-    398:
+    400:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].TaxPercent (BT-96/BT-103)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].TaxPercent := AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].TaxPercent + 1;
       end;
-    399:
+    401:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].TaxCategory (BT-95/BT-102)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode((Ord(AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].TaxCategory) + 1) mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
       end;
-    400:
+    402:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].TaxCategoryOther';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].TaxCategoryOther := AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].TaxCategoryOther + 'x';
       end;
-    401:
+    403:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].TaxExemptionReason (BT-173)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].TaxExemptionReason := AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].TaxExemptionReason + 'x';
       end;
-    402:
+    404:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].TaxExemptionReasonCode (BT-174)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].TaxExemptionReasonCode := AInvoice.InvoiceLines[0].SubInvoiceLines[1].AllowanceCharges[1].TaxExemptionReasonCode + 'x';
       end;
-    403:
+    405:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].InvoiceLinePeriodStartDate (BT-134/BG-26)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].InvoiceLinePeriodStartDate := AInvoice.InvoiceLines[0].SubInvoiceLines[1].InvoiceLinePeriodStartDate + 1;
       end;
-    404:
+    406:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].InvoiceLinePeriodEndDate (BT-135/BG-26)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].InvoiceLinePeriodEndDate := AInvoice.InvoiceLines[0].SubInvoiceLines[1].InvoiceLinePeriodEndDate + 1;
       end;
-    405:
+    407:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].ItemClassifications (BT-158).Count';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemClassifications.AddItemClassification;
       end;
-    406:
+    408:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].ItemClassifications[0].ClassCode (BT-158)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemClassifications[0].ClassCode := AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemClassifications[0].ClassCode + 'x';
       end;
-    407:
+    409:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].ItemClassifications[0].ListID (BT-158-1)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemClassifications[0].ListID := AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemClassifications[0].ListID + 'x';
       end;
-    408:
+    410:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].ItemClassifications[0].ListVersionID (BT-158-2)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemClassifications[0].ListVersionID := AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemClassifications[0].ListVersionID + 'x';
       end;
-    409:
+    411:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].ItemClassifications[0].ClassificationName';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemClassifications[0].ClassificationName := AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemClassifications[0].ClassificationName + 'x';
       end;
-    410:
+    412:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].ItemClassifications[1].ClassCode (BT-158)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemClassifications[1].ClassCode := AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemClassifications[1].ClassCode + 'x';
       end;
-    411:
+    413:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].ItemClassifications[1].ListID (BT-158-1)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemClassifications[1].ListID := AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemClassifications[1].ListID + 'x';
       end;
-    412:
+    414:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].ItemClassifications[1].ListVersionID (BT-158-2)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemClassifications[1].ListVersionID := AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemClassifications[1].ListVersionID + 'x';
       end;
-    413:
+    415:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].ItemClassifications[1].ClassificationName';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemClassifications[1].ClassificationName := AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemClassifications[1].ClassificationName + 'x';
       end;
-    414:
+    416:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].OriginTradeCountry (BT-159)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].OriginTradeCountry := AInvoice.InvoiceLines[0].SubInvoiceLines[1].OriginTradeCountry + 'x';
       end;
-    415:
+    417:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].ItemAttributes (BG-32/BT-160/BT-161).Count';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemAttributes.AddItemAttribute;
       end;
-    416:
+    418:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].ItemAttributes[0].Name (BT-160)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemAttributes[0].Name := AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemAttributes[0].Name + 'x';
       end;
-    417:
+    419:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].ItemAttributes[0].Value (BT-161)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemAttributes[0].Value := AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemAttributes[0].Value + 'x';
       end;
-    418:
+    420:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].ItemAttributes[1].Name (BT-160)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemAttributes[1].Name := AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemAttributes[1].Name + 'x';
       end;
-    419:
+    421:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].ItemAttributes[1].Value (BT-161)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemAttributes[1].Value := AInvoice.InvoiceLines[0].SubInvoiceLines[1].ItemAttributes[1].Value + 'x';
       end;
-    420:
+    422:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].DeliveryNoteNumber (BT-X-92)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].DeliveryNoteNumber := AInvoice.InvoiceLines[0].SubInvoiceLines[1].DeliveryNoteNumber + 'x';
       end;
-    421:
+    423:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].DeliveryNoteLineID (BT-X-93)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].DeliveryNoteLineID := AInvoice.InvoiceLines[0].SubInvoiceLines[1].DeliveryNoteLineID + 'x';
       end;
-    422:
+    424:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].DeliveryNoteDate (BT-X-94)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].DeliveryNoteDate := AInvoice.InvoiceLines[0].SubInvoiceLines[1].DeliveryNoteDate + 1;
       end;
-    423:
+    425:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].ActualDeliveryDate';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].ActualDeliveryDate := AInvoice.InvoiceLines[0].SubInvoiceLines[1].ActualDeliveryDate + 1;
       end;
-    424:
+    426:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].SubInvoiceLines (BT-106/BT-X-304).Count';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].SubInvoiceLines.AddInvoiceLine;
       end;
-    425:
+    427:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].LineStatusReasonCode (BT-X-8)';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].LineStatusReasonCode := TLandrixInvoiceLineStatusReasonCode((Ord(AInvoice.InvoiceLines[0].SubInvoiceLines[1].LineStatusReasonCode) + 1) mod (Ord(High(TLandrixInvoiceLineStatusReasonCode)) + 1));
       end;
-    426:
+    428:
       begin
         APath := 'InvoiceLines[0].SubInvoiceLines[1].LineStatusReasonCodeOther';
         AInvoice.InvoiceLines[0].SubInvoiceLines[1].LineStatusReasonCodeOther := AInvoice.InvoiceLines[0].SubInvoiceLines[1].LineStatusReasonCodeOther + 'x';
       end;
-    427:
+    429:
       begin
         APath := 'InvoiceLines[0].LineStatusReasonCode (BT-X-8)';
         AInvoice.InvoiceLines[0].LineStatusReasonCode := TLandrixInvoiceLineStatusReasonCode((Ord(AInvoice.InvoiceLines[0].LineStatusReasonCode) + 1) mod (Ord(High(TLandrixInvoiceLineStatusReasonCode)) + 1));
       end;
-    428:
+    430:
       begin
         APath := 'InvoiceLines[0].LineStatusReasonCodeOther';
         AInvoice.InvoiceLines[0].LineStatusReasonCodeOther := AInvoice.InvoiceLines[0].LineStatusReasonCodeOther + 'x';
       end;
-    429:
+    431:
       begin
         APath := 'InvoiceLines[1].ID (BT-126)';
         AInvoice.InvoiceLines[1].ID := AInvoice.InvoiceLines[1].ID + 'x';
       end;
-    430:
+    432:
       begin
         APath := 'InvoiceLines[1].GlobalID_EAN_GTIN (BT-157)';
         AInvoice.InvoiceLines[1].GlobalID_EAN_GTIN := AInvoice.InvoiceLines[1].GlobalID_EAN_GTIN + 'x';
       end;
-    431:
+    433:
       begin
         APath := 'InvoiceLines[1].StandardItemIdentifier (BT-157)';
         AInvoice.InvoiceLines[1].StandardItemIdentifier := AInvoice.InvoiceLines[1].StandardItemIdentifier + 'x';
       end;
-    432:
+    434:
       begin
         APath := 'InvoiceLines[1].StandardItemIdentifierSchemeID (BT-157-1)';
         AInvoice.InvoiceLines[1].StandardItemIdentifierSchemeID := AInvoice.InvoiceLines[1].StandardItemIdentifierSchemeID + 'x';
       end;
-    433:
+    435:
       begin
         APath := 'InvoiceLines[1].Note (BT-127)';
         AInvoice.InvoiceLines[1].Note := AInvoice.InvoiceLines[1].Note + 'x';
       end;
-    434:
+    436:
       begin
         APath := 'InvoiceLines[1].ObjectIdentifier (BT-128)';
         AInvoice.InvoiceLines[1].ObjectIdentifier := AInvoice.InvoiceLines[1].ObjectIdentifier + 'x';
       end;
-    435:
+    437:
       begin
         APath := 'InvoiceLines[1].ObjectIdentifierSchemeID (BT-128-1)';
         AInvoice.InvoiceLines[1].ObjectIdentifierSchemeID := AInvoice.InvoiceLines[1].ObjectIdentifierSchemeID + 'x';
       end;
-    436:
+    438:
       begin
         APath := 'InvoiceLines[1].Name (BT-153)';
         AInvoice.InvoiceLines[1].Name := AInvoice.InvoiceLines[1].Name + 'x';
       end;
-    437:
+    439:
       begin
         APath := 'InvoiceLines[1].Description (BT-154)';
         AInvoice.InvoiceLines[1].Description := AInvoice.InvoiceLines[1].Description + 'x';
       end;
-    438:
+    440:
       begin
         APath := 'InvoiceLines[1].Quantity (BT-129)';
         AInvoice.InvoiceLines[1].Quantity := AInvoice.InvoiceLines[1].Quantity + 1;
       end;
-    439:
+    441:
       begin
         APath := 'InvoiceLines[1].UnitCode (BT-130)';
         AInvoice.InvoiceLines[1].UnitCode := TLandrixInvoiceUnitCode((Ord(AInvoice.InvoiceLines[1].UnitCode) + 1) mod (Ord(High(TLandrixInvoiceUnitCode)) + 1));
       end;
-    440:
+    442:
       begin
         APath := 'InvoiceLines[1].UnitCodeOther';
         AInvoice.InvoiceLines[1].UnitCodeOther := AInvoice.InvoiceLines[1].UnitCodeOther + 'x';
       end;
-    441:
+    443:
       begin
         APath := 'InvoiceLines[1].SellersItemIdentification (BT-155)';
         AInvoice.InvoiceLines[1].SellersItemIdentification := AInvoice.InvoiceLines[1].SellersItemIdentification + 'x';
       end;
-    442:
+    444:
       begin
         APath := 'InvoiceLines[1].BuyersItemIdentification (BT-156)';
         AInvoice.InvoiceLines[1].BuyersItemIdentification := AInvoice.InvoiceLines[1].BuyersItemIdentification + 'x';
       end;
-    443:
+    445:
       begin
         APath := 'InvoiceLines[1].OrderNumber (BT-X-21)';
         AInvoice.InvoiceLines[1].OrderNumber := AInvoice.InvoiceLines[1].OrderNumber + 'x';
       end;
-    444:
+    446:
       begin
         APath := 'InvoiceLines[1].OrderDate (BT-X-22)';
         AInvoice.InvoiceLines[1].OrderDate.Clear;
       end;
-    445:
+    447:
       begin
         APath := 'InvoiceLines[1].OrderLineReference (BT-132)';
         AInvoice.InvoiceLines[1].OrderLineReference := AInvoice.InvoiceLines[1].OrderLineReference + 'x';
       end;
-    446:
+    448:
       begin
         APath := 'InvoiceLines[1].BuyerAccountingReference (BT-133)';
         AInvoice.InvoiceLines[1].BuyerAccountingReference := AInvoice.InvoiceLines[1].BuyerAccountingReference + 'x';
       end;
-    447:
+    449:
       begin
         APath := 'InvoiceLines[1].TaxPercent (BT-152)';
         AInvoice.InvoiceLines[1].TaxPercent := AInvoice.InvoiceLines[1].TaxPercent + 1;
       end;
-    448:
+    450:
       begin
         APath := 'InvoiceLines[1].TaxCategory (BT-151)';
         AInvoice.InvoiceLines[1].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode((Ord(AInvoice.InvoiceLines[1].TaxCategory) + 1) mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
       end;
-    449:
+    451:
       begin
         APath := 'InvoiceLines[1].TaxCategoryOther';
         AInvoice.InvoiceLines[1].TaxCategoryOther := AInvoice.InvoiceLines[1].TaxCategoryOther + 'x';
       end;
-    450:
+    452:
       begin
         APath := 'InvoiceLines[1].TaxExemptionReason';
         AInvoice.InvoiceLines[1].TaxExemptionReason := AInvoice.InvoiceLines[1].TaxExemptionReason + 'x';
       end;
-    451:
+    453:
       begin
         APath := 'InvoiceLines[1].TaxExemptionReasonCode (BT-X-97)';
         AInvoice.InvoiceLines[1].TaxExemptionReasonCode := AInvoice.InvoiceLines[1].TaxExemptionReasonCode + 'x';
       end;
-    452:
+    454:
       begin
         APath := 'InvoiceLines[1].GrossPriceAmount (BT-148/BG-29)';
         AInvoice.InvoiceLines[1].GrossPriceAmount := AInvoice.InvoiceLines[1].GrossPriceAmount + 1;
       end;
-    453:
+    455:
       begin
         APath := 'InvoiceLines[1].DiscountOnTheGrossPrice (BT-147)';
         AInvoice.InvoiceLines[1].DiscountOnTheGrossPrice := AInvoice.InvoiceLines[1].DiscountOnTheGrossPrice + 1;
       end;
-    454:
+    456:
       begin
         APath := 'InvoiceLines[1].NetPriceAmount (BT-146)';
         AInvoice.InvoiceLines[1].NetPriceAmount := AInvoice.InvoiceLines[1].NetPriceAmount + 1;
       end;
-    455:
+    457:
       begin
         APath := 'InvoiceLines[1].BaseQuantity (BT-149)';
         AInvoice.InvoiceLines[1].BaseQuantity := AInvoice.InvoiceLines[1].BaseQuantity + 1;
       end;
-    456:
+    458:
       begin
         APath := 'InvoiceLines[1].BaseQuantityUnitCode (BT-150)';
         AInvoice.InvoiceLines[1].BaseQuantityUnitCode := TLandrixInvoiceUnitCode((Ord(AInvoice.InvoiceLines[1].BaseQuantityUnitCode) + 1) mod (Ord(High(TLandrixInvoiceUnitCode)) + 1));
       end;
-    457:
+    459:
       begin
         APath := 'InvoiceLines[1].BaseQuantityUnitCodeOther';
         AInvoice.InvoiceLines[1].BaseQuantityUnitCodeOther := AInvoice.InvoiceLines[1].BaseQuantityUnitCodeOther + 'x';
       end;
-    458:
+    460:
       begin
         APath := 'InvoiceLines[1].LineAmount (BT-131)';
         AInvoice.InvoiceLines[1].LineAmount := AInvoice.InvoiceLines[1].LineAmount + 1;
       end;
-    459:
+    461:
       begin
         APath := 'InvoiceLines[1].AllowanceCharges (BG-27/BT-136/BT-140/BG-28/BT-141/BT-145).Count';
         AInvoice.InvoiceLines[1].AllowanceCharges.AddAllowanceCharge;
       end;
-    460:
+    462:
       begin
         APath := 'InvoiceLines[1].AllowanceCharges[0].ChargeIndicator';
         AInvoice.InvoiceLines[1].AllowanceCharges[0].ChargeIndicator := not AInvoice.InvoiceLines[1].AllowanceCharges[0].ChargeIndicator;
       end;
-    461:
+    463:
       begin
         APath := 'InvoiceLines[1].AllowanceCharges[0].ReasonCodeAllowance (BT-98/BT-140)';
         AInvoice.InvoiceLines[1].AllowanceCharges[0].ReasonCodeAllowance := TLandrixInvoiceAllowanceOrChargeIdentCode((Ord(AInvoice.InvoiceLines[1].AllowanceCharges[0].ReasonCodeAllowance) + 1) mod (Ord(High(TLandrixInvoiceAllowanceOrChargeIdentCode)) + 1));
       end;
-    462:
+    464:
       begin
         APath := 'InvoiceLines[1].AllowanceCharges[0].ReasonCodeAllowanceOther';
         AInvoice.InvoiceLines[1].AllowanceCharges[0].ReasonCodeAllowanceOther := AInvoice.InvoiceLines[1].AllowanceCharges[0].ReasonCodeAllowanceOther + 'x';
       end;
-    463:
+    465:
       begin
         APath := 'InvoiceLines[1].AllowanceCharges[0].ReasonCodeCharge (BT-105/BT-145)';
         AInvoice.InvoiceLines[1].AllowanceCharges[0].ReasonCodeCharge := TLandrixInvoiceSpecialServiceDescriptionCode((Ord(AInvoice.InvoiceLines[1].AllowanceCharges[0].ReasonCodeCharge) + 1) mod (Ord(High(TLandrixInvoiceSpecialServiceDescriptionCode)) + 1));
       end;
-    464:
+    466:
       begin
         APath := 'InvoiceLines[1].AllowanceCharges[0].ReasonCodeChargeOther';
         AInvoice.InvoiceLines[1].AllowanceCharges[0].ReasonCodeChargeOther := AInvoice.InvoiceLines[1].AllowanceCharges[0].ReasonCodeChargeOther + 'x';
       end;
-    465:
+    467:
       begin
         APath := 'InvoiceLines[1].AllowanceCharges[0].Reason (BT-97/BT-104/BT-139/BT-144)';
         AInvoice.InvoiceLines[1].AllowanceCharges[0].Reason := AInvoice.InvoiceLines[1].AllowanceCharges[0].Reason + 'x';
       end;
-    466:
+    468:
       begin
         APath := 'InvoiceLines[1].AllowanceCharges[0].BaseAmount (BT-93/BT-100/BT-137/BT-142)';
         AInvoice.InvoiceLines[1].AllowanceCharges[0].BaseAmount := AInvoice.InvoiceLines[1].AllowanceCharges[0].BaseAmount + 1;
       end;
-    467:
+    469:
       begin
         APath := 'InvoiceLines[1].AllowanceCharges[0].MultiplierFactorNumeric (BT-94/BT-101/BT-138/BT-143)';
         AInvoice.InvoiceLines[1].AllowanceCharges[0].MultiplierFactorNumeric := AInvoice.InvoiceLines[1].AllowanceCharges[0].MultiplierFactorNumeric + 1;
       end;
-    468:
+    470:
       begin
         APath := 'InvoiceLines[1].AllowanceCharges[0].Amount (BT-92/BT-99/BT-136/BT-141)';
         AInvoice.InvoiceLines[1].AllowanceCharges[0].Amount := AInvoice.InvoiceLines[1].AllowanceCharges[0].Amount + 1;
       end;
-    469:
+    471:
       begin
         APath := 'InvoiceLines[1].AllowanceCharges[0].TaxPercent (BT-96/BT-103)';
         AInvoice.InvoiceLines[1].AllowanceCharges[0].TaxPercent := AInvoice.InvoiceLines[1].AllowanceCharges[0].TaxPercent + 1;
       end;
-    470:
+    472:
       begin
         APath := 'InvoiceLines[1].AllowanceCharges[0].TaxCategory (BT-95/BT-102)';
         AInvoice.InvoiceLines[1].AllowanceCharges[0].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode((Ord(AInvoice.InvoiceLines[1].AllowanceCharges[0].TaxCategory) + 1) mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
       end;
-    471:
+    473:
       begin
         APath := 'InvoiceLines[1].AllowanceCharges[0].TaxCategoryOther';
         AInvoice.InvoiceLines[1].AllowanceCharges[0].TaxCategoryOther := AInvoice.InvoiceLines[1].AllowanceCharges[0].TaxCategoryOther + 'x';
       end;
-    472:
+    474:
       begin
         APath := 'InvoiceLines[1].AllowanceCharges[0].TaxExemptionReason (BT-173)';
         AInvoice.InvoiceLines[1].AllowanceCharges[0].TaxExemptionReason := AInvoice.InvoiceLines[1].AllowanceCharges[0].TaxExemptionReason + 'x';
       end;
-    473:
+    475:
       begin
         APath := 'InvoiceLines[1].AllowanceCharges[0].TaxExemptionReasonCode (BT-174)';
         AInvoice.InvoiceLines[1].AllowanceCharges[0].TaxExemptionReasonCode := AInvoice.InvoiceLines[1].AllowanceCharges[0].TaxExemptionReasonCode + 'x';
       end;
-    474:
+    476:
       begin
         APath := 'InvoiceLines[1].AllowanceCharges[1].ChargeIndicator';
         AInvoice.InvoiceLines[1].AllowanceCharges[1].ChargeIndicator := not AInvoice.InvoiceLines[1].AllowanceCharges[1].ChargeIndicator;
       end;
-    475:
+    477:
       begin
         APath := 'InvoiceLines[1].AllowanceCharges[1].ReasonCodeAllowance (BT-98/BT-140)';
         AInvoice.InvoiceLines[1].AllowanceCharges[1].ReasonCodeAllowance := TLandrixInvoiceAllowanceOrChargeIdentCode((Ord(AInvoice.InvoiceLines[1].AllowanceCharges[1].ReasonCodeAllowance) + 1) mod (Ord(High(TLandrixInvoiceAllowanceOrChargeIdentCode)) + 1));
       end;
-    476:
+    478:
       begin
         APath := 'InvoiceLines[1].AllowanceCharges[1].ReasonCodeAllowanceOther';
         AInvoice.InvoiceLines[1].AllowanceCharges[1].ReasonCodeAllowanceOther := AInvoice.InvoiceLines[1].AllowanceCharges[1].ReasonCodeAllowanceOther + 'x';
       end;
-    477:
+    479:
       begin
         APath := 'InvoiceLines[1].AllowanceCharges[1].ReasonCodeCharge (BT-105/BT-145)';
         AInvoice.InvoiceLines[1].AllowanceCharges[1].ReasonCodeCharge := TLandrixInvoiceSpecialServiceDescriptionCode((Ord(AInvoice.InvoiceLines[1].AllowanceCharges[1].ReasonCodeCharge) + 1) mod (Ord(High(TLandrixInvoiceSpecialServiceDescriptionCode)) + 1));
       end;
-    478:
+    480:
       begin
         APath := 'InvoiceLines[1].AllowanceCharges[1].ReasonCodeChargeOther';
         AInvoice.InvoiceLines[1].AllowanceCharges[1].ReasonCodeChargeOther := AInvoice.InvoiceLines[1].AllowanceCharges[1].ReasonCodeChargeOther + 'x';
       end;
-    479:
+    481:
       begin
         APath := 'InvoiceLines[1].AllowanceCharges[1].Reason (BT-97/BT-104/BT-139/BT-144)';
         AInvoice.InvoiceLines[1].AllowanceCharges[1].Reason := AInvoice.InvoiceLines[1].AllowanceCharges[1].Reason + 'x';
       end;
-    480:
+    482:
       begin
         APath := 'InvoiceLines[1].AllowanceCharges[1].BaseAmount (BT-93/BT-100/BT-137/BT-142)';
         AInvoice.InvoiceLines[1].AllowanceCharges[1].BaseAmount := AInvoice.InvoiceLines[1].AllowanceCharges[1].BaseAmount + 1;
       end;
-    481:
+    483:
       begin
         APath := 'InvoiceLines[1].AllowanceCharges[1].MultiplierFactorNumeric (BT-94/BT-101/BT-138/BT-143)';
         AInvoice.InvoiceLines[1].AllowanceCharges[1].MultiplierFactorNumeric := AInvoice.InvoiceLines[1].AllowanceCharges[1].MultiplierFactorNumeric + 1;
       end;
-    482:
+    484:
       begin
         APath := 'InvoiceLines[1].AllowanceCharges[1].Amount (BT-92/BT-99/BT-136/BT-141)';
         AInvoice.InvoiceLines[1].AllowanceCharges[1].Amount := AInvoice.InvoiceLines[1].AllowanceCharges[1].Amount + 1;
       end;
-    483:
+    485:
       begin
         APath := 'InvoiceLines[1].AllowanceCharges[1].TaxPercent (BT-96/BT-103)';
         AInvoice.InvoiceLines[1].AllowanceCharges[1].TaxPercent := AInvoice.InvoiceLines[1].AllowanceCharges[1].TaxPercent + 1;
       end;
-    484:
+    486:
       begin
         APath := 'InvoiceLines[1].AllowanceCharges[1].TaxCategory (BT-95/BT-102)';
         AInvoice.InvoiceLines[1].AllowanceCharges[1].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode((Ord(AInvoice.InvoiceLines[1].AllowanceCharges[1].TaxCategory) + 1) mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
       end;
-    485:
+    487:
       begin
         APath := 'InvoiceLines[1].AllowanceCharges[1].TaxCategoryOther';
         AInvoice.InvoiceLines[1].AllowanceCharges[1].TaxCategoryOther := AInvoice.InvoiceLines[1].AllowanceCharges[1].TaxCategoryOther + 'x';
       end;
-    486:
+    488:
       begin
         APath := 'InvoiceLines[1].AllowanceCharges[1].TaxExemptionReason (BT-173)';
         AInvoice.InvoiceLines[1].AllowanceCharges[1].TaxExemptionReason := AInvoice.InvoiceLines[1].AllowanceCharges[1].TaxExemptionReason + 'x';
       end;
-    487:
+    489:
       begin
         APath := 'InvoiceLines[1].AllowanceCharges[1].TaxExemptionReasonCode (BT-174)';
         AInvoice.InvoiceLines[1].AllowanceCharges[1].TaxExemptionReasonCode := AInvoice.InvoiceLines[1].AllowanceCharges[1].TaxExemptionReasonCode + 'x';
       end;
-    488:
+    490:
       begin
         APath := 'InvoiceLines[1].InvoiceLinePeriodStartDate (BT-134/BG-26)';
         AInvoice.InvoiceLines[1].InvoiceLinePeriodStartDate := AInvoice.InvoiceLines[1].InvoiceLinePeriodStartDate + 1;
       end;
-    489:
+    491:
       begin
         APath := 'InvoiceLines[1].InvoiceLinePeriodEndDate (BT-135/BG-26)';
         AInvoice.InvoiceLines[1].InvoiceLinePeriodEndDate := AInvoice.InvoiceLines[1].InvoiceLinePeriodEndDate + 1;
       end;
-    490:
+    492:
       begin
         APath := 'InvoiceLines[1].ItemClassifications (BT-158).Count';
         AInvoice.InvoiceLines[1].ItemClassifications.AddItemClassification;
       end;
-    491:
+    493:
       begin
         APath := 'InvoiceLines[1].ItemClassifications[0].ClassCode (BT-158)';
         AInvoice.InvoiceLines[1].ItemClassifications[0].ClassCode := AInvoice.InvoiceLines[1].ItemClassifications[0].ClassCode + 'x';
       end;
-    492:
+    494:
       begin
         APath := 'InvoiceLines[1].ItemClassifications[0].ListID (BT-158-1)';
         AInvoice.InvoiceLines[1].ItemClassifications[0].ListID := AInvoice.InvoiceLines[1].ItemClassifications[0].ListID + 'x';
       end;
-    493:
+    495:
       begin
         APath := 'InvoiceLines[1].ItemClassifications[0].ListVersionID (BT-158-2)';
         AInvoice.InvoiceLines[1].ItemClassifications[0].ListVersionID := AInvoice.InvoiceLines[1].ItemClassifications[0].ListVersionID + 'x';
       end;
-    494:
+    496:
       begin
         APath := 'InvoiceLines[1].ItemClassifications[0].ClassificationName';
         AInvoice.InvoiceLines[1].ItemClassifications[0].ClassificationName := AInvoice.InvoiceLines[1].ItemClassifications[0].ClassificationName + 'x';
       end;
-    495:
+    497:
       begin
         APath := 'InvoiceLines[1].ItemClassifications[1].ClassCode (BT-158)';
         AInvoice.InvoiceLines[1].ItemClassifications[1].ClassCode := AInvoice.InvoiceLines[1].ItemClassifications[1].ClassCode + 'x';
       end;
-    496:
+    498:
       begin
         APath := 'InvoiceLines[1].ItemClassifications[1].ListID (BT-158-1)';
         AInvoice.InvoiceLines[1].ItemClassifications[1].ListID := AInvoice.InvoiceLines[1].ItemClassifications[1].ListID + 'x';
       end;
-    497:
+    499:
       begin
         APath := 'InvoiceLines[1].ItemClassifications[1].ListVersionID (BT-158-2)';
         AInvoice.InvoiceLines[1].ItemClassifications[1].ListVersionID := AInvoice.InvoiceLines[1].ItemClassifications[1].ListVersionID + 'x';
       end;
-    498:
+    500:
       begin
         APath := 'InvoiceLines[1].ItemClassifications[1].ClassificationName';
         AInvoice.InvoiceLines[1].ItemClassifications[1].ClassificationName := AInvoice.InvoiceLines[1].ItemClassifications[1].ClassificationName + 'x';
       end;
-    499:
+    501:
       begin
         APath := 'InvoiceLines[1].OriginTradeCountry (BT-159)';
         AInvoice.InvoiceLines[1].OriginTradeCountry := AInvoice.InvoiceLines[1].OriginTradeCountry + 'x';
       end;
-    500:
+    502:
       begin
         APath := 'InvoiceLines[1].ItemAttributes (BG-32/BT-160/BT-161).Count';
         AInvoice.InvoiceLines[1].ItemAttributes.AddItemAttribute;
       end;
-    501:
+    503:
       begin
         APath := 'InvoiceLines[1].ItemAttributes[0].Name (BT-160)';
         AInvoice.InvoiceLines[1].ItemAttributes[0].Name := AInvoice.InvoiceLines[1].ItemAttributes[0].Name + 'x';
       end;
-    502:
+    504:
       begin
         APath := 'InvoiceLines[1].ItemAttributes[0].Value (BT-161)';
         AInvoice.InvoiceLines[1].ItemAttributes[0].Value := AInvoice.InvoiceLines[1].ItemAttributes[0].Value + 'x';
       end;
-    503:
+    505:
       begin
         APath := 'InvoiceLines[1].ItemAttributes[1].Name (BT-160)';
         AInvoice.InvoiceLines[1].ItemAttributes[1].Name := AInvoice.InvoiceLines[1].ItemAttributes[1].Name + 'x';
       end;
-    504:
+    506:
       begin
         APath := 'InvoiceLines[1].ItemAttributes[1].Value (BT-161)';
         AInvoice.InvoiceLines[1].ItemAttributes[1].Value := AInvoice.InvoiceLines[1].ItemAttributes[1].Value + 'x';
       end;
-    505:
+    507:
       begin
         APath := 'InvoiceLines[1].DeliveryNoteNumber (BT-X-92)';
         AInvoice.InvoiceLines[1].DeliveryNoteNumber := AInvoice.InvoiceLines[1].DeliveryNoteNumber + 'x';
       end;
-    506:
+    508:
       begin
         APath := 'InvoiceLines[1].DeliveryNoteLineID (BT-X-93)';
         AInvoice.InvoiceLines[1].DeliveryNoteLineID := AInvoice.InvoiceLines[1].DeliveryNoteLineID + 'x';
       end;
-    507:
+    509:
       begin
         APath := 'InvoiceLines[1].DeliveryNoteDate (BT-X-94)';
         AInvoice.InvoiceLines[1].DeliveryNoteDate := AInvoice.InvoiceLines[1].DeliveryNoteDate + 1;
       end;
-    508:
+    510:
       begin
         APath := 'InvoiceLines[1].ActualDeliveryDate';
         AInvoice.InvoiceLines[1].ActualDeliveryDate := AInvoice.InvoiceLines[1].ActualDeliveryDate + 1;
       end;
-    509:
+    511:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines (BT-106/BT-X-304).Count';
         AInvoice.InvoiceLines[1].SubInvoiceLines.AddInvoiceLine;
       end;
-    510:
+    512:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].ID (BT-126)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].ID := AInvoice.InvoiceLines[1].SubInvoiceLines[0].ID + 'x';
       end;
-    511:
+    513:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].GlobalID_EAN_GTIN (BT-157)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].GlobalID_EAN_GTIN := AInvoice.InvoiceLines[1].SubInvoiceLines[0].GlobalID_EAN_GTIN + 'x';
       end;
-    512:
+    514:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].StandardItemIdentifier (BT-157)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].StandardItemIdentifier := AInvoice.InvoiceLines[1].SubInvoiceLines[0].StandardItemIdentifier + 'x';
       end;
-    513:
+    515:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].StandardItemIdentifierSchemeID (BT-157-1)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].StandardItemIdentifierSchemeID := AInvoice.InvoiceLines[1].SubInvoiceLines[0].StandardItemIdentifierSchemeID + 'x';
       end;
-    514:
+    516:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].Note (BT-127)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].Note := AInvoice.InvoiceLines[1].SubInvoiceLines[0].Note + 'x';
       end;
-    515:
+    517:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].ObjectIdentifier (BT-128)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].ObjectIdentifier := AInvoice.InvoiceLines[1].SubInvoiceLines[0].ObjectIdentifier + 'x';
       end;
-    516:
+    518:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].ObjectIdentifierSchemeID (BT-128-1)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].ObjectIdentifierSchemeID := AInvoice.InvoiceLines[1].SubInvoiceLines[0].ObjectIdentifierSchemeID + 'x';
       end;
-    517:
+    519:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].Name (BT-153)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].Name := AInvoice.InvoiceLines[1].SubInvoiceLines[0].Name + 'x';
       end;
-    518:
+    520:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].Description (BT-154)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].Description := AInvoice.InvoiceLines[1].SubInvoiceLines[0].Description + 'x';
       end;
-    519:
+    521:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].Quantity (BT-129)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].Quantity := AInvoice.InvoiceLines[1].SubInvoiceLines[0].Quantity + 1;
       end;
-    520:
+    522:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].UnitCode (BT-130)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].UnitCode := TLandrixInvoiceUnitCode((Ord(AInvoice.InvoiceLines[1].SubInvoiceLines[0].UnitCode) + 1) mod (Ord(High(TLandrixInvoiceUnitCode)) + 1));
       end;
-    521:
+    523:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].UnitCodeOther';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].UnitCodeOther := AInvoice.InvoiceLines[1].SubInvoiceLines[0].UnitCodeOther + 'x';
       end;
-    522:
+    524:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].SellersItemIdentification (BT-155)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].SellersItemIdentification := AInvoice.InvoiceLines[1].SubInvoiceLines[0].SellersItemIdentification + 'x';
       end;
-    523:
+    525:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].BuyersItemIdentification (BT-156)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].BuyersItemIdentification := AInvoice.InvoiceLines[1].SubInvoiceLines[0].BuyersItemIdentification + 'x';
       end;
-    524:
+    526:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].OrderNumber (BT-X-21)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].OrderNumber := AInvoice.InvoiceLines[1].SubInvoiceLines[0].OrderNumber + 'x';
       end;
-    525:
+    527:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].OrderDate (BT-X-22)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].OrderDate.Clear;
       end;
-    526:
+    528:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].OrderLineReference (BT-132)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].OrderLineReference := AInvoice.InvoiceLines[1].SubInvoiceLines[0].OrderLineReference + 'x';
       end;
-    527:
+    529:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].BuyerAccountingReference (BT-133)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].BuyerAccountingReference := AInvoice.InvoiceLines[1].SubInvoiceLines[0].BuyerAccountingReference + 'x';
       end;
-    528:
+    530:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].TaxPercent (BT-152)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].TaxPercent := AInvoice.InvoiceLines[1].SubInvoiceLines[0].TaxPercent + 1;
       end;
-    529:
+    531:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].TaxCategory (BT-151)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode((Ord(AInvoice.InvoiceLines[1].SubInvoiceLines[0].TaxCategory) + 1) mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
       end;
-    530:
+    532:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].TaxCategoryOther';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].TaxCategoryOther := AInvoice.InvoiceLines[1].SubInvoiceLines[0].TaxCategoryOther + 'x';
       end;
-    531:
+    533:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].TaxExemptionReason';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].TaxExemptionReason := AInvoice.InvoiceLines[1].SubInvoiceLines[0].TaxExemptionReason + 'x';
       end;
-    532:
+    534:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].TaxExemptionReasonCode (BT-X-97)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].TaxExemptionReasonCode := AInvoice.InvoiceLines[1].SubInvoiceLines[0].TaxExemptionReasonCode + 'x';
       end;
-    533:
+    535:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].GrossPriceAmount (BT-148/BG-29)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].GrossPriceAmount := AInvoice.InvoiceLines[1].SubInvoiceLines[0].GrossPriceAmount + 1;
       end;
-    534:
+    536:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].DiscountOnTheGrossPrice (BT-147)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].DiscountOnTheGrossPrice := AInvoice.InvoiceLines[1].SubInvoiceLines[0].DiscountOnTheGrossPrice + 1;
       end;
-    535:
+    537:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].NetPriceAmount (BT-146)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].NetPriceAmount := AInvoice.InvoiceLines[1].SubInvoiceLines[0].NetPriceAmount + 1;
       end;
-    536:
+    538:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].BaseQuantity (BT-149)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].BaseQuantity := AInvoice.InvoiceLines[1].SubInvoiceLines[0].BaseQuantity + 1;
       end;
-    537:
+    539:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].BaseQuantityUnitCode (BT-150)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].BaseQuantityUnitCode := TLandrixInvoiceUnitCode((Ord(AInvoice.InvoiceLines[1].SubInvoiceLines[0].BaseQuantityUnitCode) + 1) mod (Ord(High(TLandrixInvoiceUnitCode)) + 1));
       end;
-    538:
+    540:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].BaseQuantityUnitCodeOther';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].BaseQuantityUnitCodeOther := AInvoice.InvoiceLines[1].SubInvoiceLines[0].BaseQuantityUnitCodeOther + 'x';
       end;
-    539:
+    541:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].LineAmount (BT-131)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].LineAmount := AInvoice.InvoiceLines[1].SubInvoiceLines[0].LineAmount + 1;
       end;
-    540:
+    542:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges (BG-27/BT-136/BT-140/BG-28/BT-141/BT-145).Count';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges.AddAllowanceCharge;
       end;
-    541:
+    543:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].ChargeIndicator';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].ChargeIndicator := not AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].ChargeIndicator;
       end;
-    542:
+    544:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeAllowance (BT-98/BT-140)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeAllowance := TLandrixInvoiceAllowanceOrChargeIdentCode((Ord(AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeAllowance) + 1) mod (Ord(High(TLandrixInvoiceAllowanceOrChargeIdentCode)) + 1));
       end;
-    543:
+    545:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeAllowanceOther';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeAllowanceOther := AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeAllowanceOther + 'x';
       end;
-    544:
+    546:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeCharge (BT-105/BT-145)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeCharge := TLandrixInvoiceSpecialServiceDescriptionCode((Ord(AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeCharge) + 1) mod (Ord(High(TLandrixInvoiceSpecialServiceDescriptionCode)) + 1));
       end;
-    545:
+    547:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeChargeOther';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeChargeOther := AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].ReasonCodeChargeOther + 'x';
       end;
-    546:
+    548:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].Reason (BT-97/BT-104/BT-139/BT-144)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].Reason := AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].Reason + 'x';
       end;
-    547:
+    549:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].BaseAmount (BT-93/BT-100/BT-137/BT-142)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].BaseAmount := AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].BaseAmount + 1;
       end;
-    548:
+    550:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].MultiplierFactorNumeric (BT-94/BT-101/BT-138/BT-143)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].MultiplierFactorNumeric := AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].MultiplierFactorNumeric + 1;
       end;
-    549:
+    551:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].Amount (BT-92/BT-99/BT-136/BT-141)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].Amount := AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].Amount + 1;
       end;
-    550:
+    552:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].TaxPercent (BT-96/BT-103)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].TaxPercent := AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].TaxPercent + 1;
       end;
-    551:
+    553:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].TaxCategory (BT-95/BT-102)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode((Ord(AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].TaxCategory) + 1) mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
       end;
-    552:
+    554:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].TaxCategoryOther';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].TaxCategoryOther := AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].TaxCategoryOther + 'x';
       end;
-    553:
+    555:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].TaxExemptionReason (BT-173)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].TaxExemptionReason := AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].TaxExemptionReason + 'x';
       end;
-    554:
+    556:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].TaxExemptionReasonCode (BT-174)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].TaxExemptionReasonCode := AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[0].TaxExemptionReasonCode + 'x';
       end;
-    555:
+    557:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].ChargeIndicator';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].ChargeIndicator := not AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].ChargeIndicator;
       end;
-    556:
+    558:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].ReasonCodeAllowance (BT-98/BT-140)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].ReasonCodeAllowance := TLandrixInvoiceAllowanceOrChargeIdentCode((Ord(AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].ReasonCodeAllowance) + 1) mod (Ord(High(TLandrixInvoiceAllowanceOrChargeIdentCode)) + 1));
       end;
-    557:
+    559:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].ReasonCodeAllowanceOther';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].ReasonCodeAllowanceOther := AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].ReasonCodeAllowanceOther + 'x';
       end;
-    558:
+    560:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].ReasonCodeCharge (BT-105/BT-145)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].ReasonCodeCharge := TLandrixInvoiceSpecialServiceDescriptionCode((Ord(AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].ReasonCodeCharge) + 1) mod (Ord(High(TLandrixInvoiceSpecialServiceDescriptionCode)) + 1));
       end;
-    559:
+    561:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].ReasonCodeChargeOther';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].ReasonCodeChargeOther := AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].ReasonCodeChargeOther + 'x';
       end;
-    560:
+    562:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].Reason (BT-97/BT-104/BT-139/BT-144)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].Reason := AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].Reason + 'x';
       end;
-    561:
+    563:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].BaseAmount (BT-93/BT-100/BT-137/BT-142)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].BaseAmount := AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].BaseAmount + 1;
       end;
-    562:
+    564:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].MultiplierFactorNumeric (BT-94/BT-101/BT-138/BT-143)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].MultiplierFactorNumeric := AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].MultiplierFactorNumeric + 1;
       end;
-    563:
+    565:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].Amount (BT-92/BT-99/BT-136/BT-141)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].Amount := AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].Amount + 1;
       end;
-    564:
+    566:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].TaxPercent (BT-96/BT-103)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].TaxPercent := AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].TaxPercent + 1;
       end;
-    565:
+    567:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].TaxCategory (BT-95/BT-102)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode((Ord(AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].TaxCategory) + 1) mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
       end;
-    566:
+    568:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].TaxCategoryOther';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].TaxCategoryOther := AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].TaxCategoryOther + 'x';
       end;
-    567:
+    569:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].TaxExemptionReason (BT-173)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].TaxExemptionReason := AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].TaxExemptionReason + 'x';
       end;
-    568:
+    570:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].TaxExemptionReasonCode (BT-174)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].TaxExemptionReasonCode := AInvoice.InvoiceLines[1].SubInvoiceLines[0].AllowanceCharges[1].TaxExemptionReasonCode + 'x';
       end;
-    569:
+    571:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].InvoiceLinePeriodStartDate (BT-134/BG-26)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].InvoiceLinePeriodStartDate := AInvoice.InvoiceLines[1].SubInvoiceLines[0].InvoiceLinePeriodStartDate + 1;
       end;
-    570:
+    572:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].InvoiceLinePeriodEndDate (BT-135/BG-26)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].InvoiceLinePeriodEndDate := AInvoice.InvoiceLines[1].SubInvoiceLines[0].InvoiceLinePeriodEndDate + 1;
       end;
-    571:
+    573:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].ItemClassifications (BT-158).Count';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemClassifications.AddItemClassification;
       end;
-    572:
+    574:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].ItemClassifications[0].ClassCode (BT-158)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemClassifications[0].ClassCode := AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemClassifications[0].ClassCode + 'x';
       end;
-    573:
+    575:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].ItemClassifications[0].ListID (BT-158-1)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemClassifications[0].ListID := AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemClassifications[0].ListID + 'x';
       end;
-    574:
+    576:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].ItemClassifications[0].ListVersionID (BT-158-2)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemClassifications[0].ListVersionID := AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemClassifications[0].ListVersionID + 'x';
       end;
-    575:
+    577:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].ItemClassifications[0].ClassificationName';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemClassifications[0].ClassificationName := AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemClassifications[0].ClassificationName + 'x';
       end;
-    576:
+    578:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].ItemClassifications[1].ClassCode (BT-158)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemClassifications[1].ClassCode := AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemClassifications[1].ClassCode + 'x';
       end;
-    577:
+    579:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].ItemClassifications[1].ListID (BT-158-1)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemClassifications[1].ListID := AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemClassifications[1].ListID + 'x';
       end;
-    578:
+    580:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].ItemClassifications[1].ListVersionID (BT-158-2)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemClassifications[1].ListVersionID := AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemClassifications[1].ListVersionID + 'x';
       end;
-    579:
+    581:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].ItemClassifications[1].ClassificationName';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemClassifications[1].ClassificationName := AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemClassifications[1].ClassificationName + 'x';
       end;
-    580:
+    582:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].OriginTradeCountry (BT-159)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].OriginTradeCountry := AInvoice.InvoiceLines[1].SubInvoiceLines[0].OriginTradeCountry + 'x';
       end;
-    581:
+    583:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].ItemAttributes (BG-32/BT-160/BT-161).Count';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemAttributes.AddItemAttribute;
       end;
-    582:
+    584:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].ItemAttributes[0].Name (BT-160)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemAttributes[0].Name := AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemAttributes[0].Name + 'x';
       end;
-    583:
+    585:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].ItemAttributes[0].Value (BT-161)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemAttributes[0].Value := AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemAttributes[0].Value + 'x';
       end;
-    584:
+    586:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].ItemAttributes[1].Name (BT-160)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemAttributes[1].Name := AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemAttributes[1].Name + 'x';
       end;
-    585:
+    587:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].ItemAttributes[1].Value (BT-161)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemAttributes[1].Value := AInvoice.InvoiceLines[1].SubInvoiceLines[0].ItemAttributes[1].Value + 'x';
       end;
-    586:
+    588:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].DeliveryNoteNumber (BT-X-92)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].DeliveryNoteNumber := AInvoice.InvoiceLines[1].SubInvoiceLines[0].DeliveryNoteNumber + 'x';
       end;
-    587:
+    589:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].DeliveryNoteLineID (BT-X-93)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].DeliveryNoteLineID := AInvoice.InvoiceLines[1].SubInvoiceLines[0].DeliveryNoteLineID + 'x';
       end;
-    588:
+    590:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].DeliveryNoteDate (BT-X-94)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].DeliveryNoteDate := AInvoice.InvoiceLines[1].SubInvoiceLines[0].DeliveryNoteDate + 1;
       end;
-    589:
+    591:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].ActualDeliveryDate';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].ActualDeliveryDate := AInvoice.InvoiceLines[1].SubInvoiceLines[0].ActualDeliveryDate + 1;
       end;
-    590:
+    592:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].SubInvoiceLines (BT-106/BT-X-304).Count';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].SubInvoiceLines.AddInvoiceLine;
       end;
-    591:
+    593:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].LineStatusReasonCode (BT-X-8)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].LineStatusReasonCode := TLandrixInvoiceLineStatusReasonCode((Ord(AInvoice.InvoiceLines[1].SubInvoiceLines[0].LineStatusReasonCode) + 1) mod (Ord(High(TLandrixInvoiceLineStatusReasonCode)) + 1));
       end;
-    592:
+    594:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[0].LineStatusReasonCodeOther';
         AInvoice.InvoiceLines[1].SubInvoiceLines[0].LineStatusReasonCodeOther := AInvoice.InvoiceLines[1].SubInvoiceLines[0].LineStatusReasonCodeOther + 'x';
       end;
-    593:
+    595:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].ID (BT-126)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].ID := AInvoice.InvoiceLines[1].SubInvoiceLines[1].ID + 'x';
       end;
-    594:
+    596:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].GlobalID_EAN_GTIN (BT-157)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].GlobalID_EAN_GTIN := AInvoice.InvoiceLines[1].SubInvoiceLines[1].GlobalID_EAN_GTIN + 'x';
       end;
-    595:
+    597:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].StandardItemIdentifier (BT-157)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].StandardItemIdentifier := AInvoice.InvoiceLines[1].SubInvoiceLines[1].StandardItemIdentifier + 'x';
       end;
-    596:
+    598:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].StandardItemIdentifierSchemeID (BT-157-1)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].StandardItemIdentifierSchemeID := AInvoice.InvoiceLines[1].SubInvoiceLines[1].StandardItemIdentifierSchemeID + 'x';
       end;
-    597:
+    599:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].Note (BT-127)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].Note := AInvoice.InvoiceLines[1].SubInvoiceLines[1].Note + 'x';
       end;
-    598:
+    600:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].ObjectIdentifier (BT-128)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].ObjectIdentifier := AInvoice.InvoiceLines[1].SubInvoiceLines[1].ObjectIdentifier + 'x';
       end;
-    599:
+    601:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].ObjectIdentifierSchemeID (BT-128-1)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].ObjectIdentifierSchemeID := AInvoice.InvoiceLines[1].SubInvoiceLines[1].ObjectIdentifierSchemeID + 'x';
       end;
-    600:
+    602:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].Name (BT-153)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].Name := AInvoice.InvoiceLines[1].SubInvoiceLines[1].Name + 'x';
       end;
-    601:
+    603:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].Description (BT-154)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].Description := AInvoice.InvoiceLines[1].SubInvoiceLines[1].Description + 'x';
       end;
-    602:
+    604:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].Quantity (BT-129)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].Quantity := AInvoice.InvoiceLines[1].SubInvoiceLines[1].Quantity + 1;
       end;
-    603:
+    605:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].UnitCode (BT-130)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].UnitCode := TLandrixInvoiceUnitCode((Ord(AInvoice.InvoiceLines[1].SubInvoiceLines[1].UnitCode) + 1) mod (Ord(High(TLandrixInvoiceUnitCode)) + 1));
       end;
-    604:
+    606:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].UnitCodeOther';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].UnitCodeOther := AInvoice.InvoiceLines[1].SubInvoiceLines[1].UnitCodeOther + 'x';
       end;
-    605:
+    607:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].SellersItemIdentification (BT-155)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].SellersItemIdentification := AInvoice.InvoiceLines[1].SubInvoiceLines[1].SellersItemIdentification + 'x';
       end;
-    606:
+    608:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].BuyersItemIdentification (BT-156)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].BuyersItemIdentification := AInvoice.InvoiceLines[1].SubInvoiceLines[1].BuyersItemIdentification + 'x';
       end;
-    607:
+    609:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].OrderNumber (BT-X-21)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].OrderNumber := AInvoice.InvoiceLines[1].SubInvoiceLines[1].OrderNumber + 'x';
       end;
-    608:
+    610:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].OrderDate (BT-X-22)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].OrderDate.Clear;
       end;
-    609:
+    611:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].OrderLineReference (BT-132)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].OrderLineReference := AInvoice.InvoiceLines[1].SubInvoiceLines[1].OrderLineReference + 'x';
       end;
-    610:
+    612:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].BuyerAccountingReference (BT-133)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].BuyerAccountingReference := AInvoice.InvoiceLines[1].SubInvoiceLines[1].BuyerAccountingReference + 'x';
       end;
-    611:
+    613:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].TaxPercent (BT-152)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].TaxPercent := AInvoice.InvoiceLines[1].SubInvoiceLines[1].TaxPercent + 1;
       end;
-    612:
+    614:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].TaxCategory (BT-151)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode((Ord(AInvoice.InvoiceLines[1].SubInvoiceLines[1].TaxCategory) + 1) mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
       end;
-    613:
+    615:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].TaxCategoryOther';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].TaxCategoryOther := AInvoice.InvoiceLines[1].SubInvoiceLines[1].TaxCategoryOther + 'x';
       end;
-    614:
+    616:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].TaxExemptionReason';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].TaxExemptionReason := AInvoice.InvoiceLines[1].SubInvoiceLines[1].TaxExemptionReason + 'x';
       end;
-    615:
+    617:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].TaxExemptionReasonCode (BT-X-97)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].TaxExemptionReasonCode := AInvoice.InvoiceLines[1].SubInvoiceLines[1].TaxExemptionReasonCode + 'x';
       end;
-    616:
+    618:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].GrossPriceAmount (BT-148/BG-29)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].GrossPriceAmount := AInvoice.InvoiceLines[1].SubInvoiceLines[1].GrossPriceAmount + 1;
       end;
-    617:
+    619:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].DiscountOnTheGrossPrice (BT-147)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].DiscountOnTheGrossPrice := AInvoice.InvoiceLines[1].SubInvoiceLines[1].DiscountOnTheGrossPrice + 1;
       end;
-    618:
+    620:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].NetPriceAmount (BT-146)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].NetPriceAmount := AInvoice.InvoiceLines[1].SubInvoiceLines[1].NetPriceAmount + 1;
       end;
-    619:
+    621:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].BaseQuantity (BT-149)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].BaseQuantity := AInvoice.InvoiceLines[1].SubInvoiceLines[1].BaseQuantity + 1;
       end;
-    620:
+    622:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].BaseQuantityUnitCode (BT-150)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].BaseQuantityUnitCode := TLandrixInvoiceUnitCode((Ord(AInvoice.InvoiceLines[1].SubInvoiceLines[1].BaseQuantityUnitCode) + 1) mod (Ord(High(TLandrixInvoiceUnitCode)) + 1));
       end;
-    621:
+    623:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].BaseQuantityUnitCodeOther';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].BaseQuantityUnitCodeOther := AInvoice.InvoiceLines[1].SubInvoiceLines[1].BaseQuantityUnitCodeOther + 'x';
       end;
-    622:
+    624:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].LineAmount (BT-131)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].LineAmount := AInvoice.InvoiceLines[1].SubInvoiceLines[1].LineAmount + 1;
       end;
-    623:
+    625:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges (BG-27/BT-136/BT-140/BG-28/BT-141/BT-145).Count';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges.AddAllowanceCharge;
       end;
-    624:
+    626:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].ChargeIndicator';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].ChargeIndicator := not AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].ChargeIndicator;
       end;
-    625:
+    627:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].ReasonCodeAllowance (BT-98/BT-140)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].ReasonCodeAllowance := TLandrixInvoiceAllowanceOrChargeIdentCode((Ord(AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].ReasonCodeAllowance) + 1) mod (Ord(High(TLandrixInvoiceAllowanceOrChargeIdentCode)) + 1));
       end;
-    626:
+    628:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].ReasonCodeAllowanceOther';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].ReasonCodeAllowanceOther := AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].ReasonCodeAllowanceOther + 'x';
       end;
-    627:
+    629:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].ReasonCodeCharge (BT-105/BT-145)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].ReasonCodeCharge := TLandrixInvoiceSpecialServiceDescriptionCode((Ord(AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].ReasonCodeCharge) + 1) mod (Ord(High(TLandrixInvoiceSpecialServiceDescriptionCode)) + 1));
       end;
-    628:
+    630:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].ReasonCodeChargeOther';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].ReasonCodeChargeOther := AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].ReasonCodeChargeOther + 'x';
       end;
-    629:
+    631:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].Reason (BT-97/BT-104/BT-139/BT-144)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].Reason := AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].Reason + 'x';
       end;
-    630:
+    632:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].BaseAmount (BT-93/BT-100/BT-137/BT-142)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].BaseAmount := AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].BaseAmount + 1;
       end;
-    631:
+    633:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].MultiplierFactorNumeric (BT-94/BT-101/BT-138/BT-143)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].MultiplierFactorNumeric := AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].MultiplierFactorNumeric + 1;
       end;
-    632:
+    634:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].Amount (BT-92/BT-99/BT-136/BT-141)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].Amount := AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].Amount + 1;
       end;
-    633:
+    635:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].TaxPercent (BT-96/BT-103)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].TaxPercent := AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].TaxPercent + 1;
       end;
-    634:
+    636:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].TaxCategory (BT-95/BT-102)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode((Ord(AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].TaxCategory) + 1) mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
       end;
-    635:
+    637:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].TaxCategoryOther';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].TaxCategoryOther := AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].TaxCategoryOther + 'x';
       end;
-    636:
+    638:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].TaxExemptionReason (BT-173)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].TaxExemptionReason := AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].TaxExemptionReason + 'x';
       end;
-    637:
+    639:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].TaxExemptionReasonCode (BT-174)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].TaxExemptionReasonCode := AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[0].TaxExemptionReasonCode + 'x';
       end;
-    638:
+    640:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].ChargeIndicator';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].ChargeIndicator := not AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].ChargeIndicator;
       end;
-    639:
+    641:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].ReasonCodeAllowance (BT-98/BT-140)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].ReasonCodeAllowance := TLandrixInvoiceAllowanceOrChargeIdentCode((Ord(AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].ReasonCodeAllowance) + 1) mod (Ord(High(TLandrixInvoiceAllowanceOrChargeIdentCode)) + 1));
       end;
-    640:
+    642:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].ReasonCodeAllowanceOther';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].ReasonCodeAllowanceOther := AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].ReasonCodeAllowanceOther + 'x';
       end;
-    641:
+    643:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].ReasonCodeCharge (BT-105/BT-145)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].ReasonCodeCharge := TLandrixInvoiceSpecialServiceDescriptionCode((Ord(AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].ReasonCodeCharge) + 1) mod (Ord(High(TLandrixInvoiceSpecialServiceDescriptionCode)) + 1));
       end;
-    642:
+    644:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].ReasonCodeChargeOther';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].ReasonCodeChargeOther := AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].ReasonCodeChargeOther + 'x';
       end;
-    643:
+    645:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].Reason (BT-97/BT-104/BT-139/BT-144)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].Reason := AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].Reason + 'x';
       end;
-    644:
+    646:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].BaseAmount (BT-93/BT-100/BT-137/BT-142)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].BaseAmount := AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].BaseAmount + 1;
       end;
-    645:
+    647:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].MultiplierFactorNumeric (BT-94/BT-101/BT-138/BT-143)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].MultiplierFactorNumeric := AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].MultiplierFactorNumeric + 1;
       end;
-    646:
+    648:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].Amount (BT-92/BT-99/BT-136/BT-141)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].Amount := AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].Amount + 1;
       end;
-    647:
+    649:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].TaxPercent (BT-96/BT-103)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].TaxPercent := AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].TaxPercent + 1;
       end;
-    648:
+    650:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].TaxCategory (BT-95/BT-102)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode((Ord(AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].TaxCategory) + 1) mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
       end;
-    649:
+    651:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].TaxCategoryOther';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].TaxCategoryOther := AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].TaxCategoryOther + 'x';
       end;
-    650:
+    652:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].TaxExemptionReason (BT-173)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].TaxExemptionReason := AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].TaxExemptionReason + 'x';
       end;
-    651:
+    653:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].TaxExemptionReasonCode (BT-174)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].TaxExemptionReasonCode := AInvoice.InvoiceLines[1].SubInvoiceLines[1].AllowanceCharges[1].TaxExemptionReasonCode + 'x';
       end;
-    652:
+    654:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].InvoiceLinePeriodStartDate (BT-134/BG-26)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].InvoiceLinePeriodStartDate := AInvoice.InvoiceLines[1].SubInvoiceLines[1].InvoiceLinePeriodStartDate + 1;
       end;
-    653:
+    655:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].InvoiceLinePeriodEndDate (BT-135/BG-26)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].InvoiceLinePeriodEndDate := AInvoice.InvoiceLines[1].SubInvoiceLines[1].InvoiceLinePeriodEndDate + 1;
       end;
-    654:
+    656:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].ItemClassifications (BT-158).Count';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemClassifications.AddItemClassification;
       end;
-    655:
+    657:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].ItemClassifications[0].ClassCode (BT-158)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemClassifications[0].ClassCode := AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemClassifications[0].ClassCode + 'x';
       end;
-    656:
+    658:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].ItemClassifications[0].ListID (BT-158-1)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemClassifications[0].ListID := AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemClassifications[0].ListID + 'x';
       end;
-    657:
+    659:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].ItemClassifications[0].ListVersionID (BT-158-2)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemClassifications[0].ListVersionID := AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemClassifications[0].ListVersionID + 'x';
       end;
-    658:
+    660:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].ItemClassifications[0].ClassificationName';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemClassifications[0].ClassificationName := AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemClassifications[0].ClassificationName + 'x';
       end;
-    659:
+    661:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].ItemClassifications[1].ClassCode (BT-158)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemClassifications[1].ClassCode := AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemClassifications[1].ClassCode + 'x';
       end;
-    660:
+    662:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].ItemClassifications[1].ListID (BT-158-1)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemClassifications[1].ListID := AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemClassifications[1].ListID + 'x';
       end;
-    661:
+    663:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].ItemClassifications[1].ListVersionID (BT-158-2)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemClassifications[1].ListVersionID := AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemClassifications[1].ListVersionID + 'x';
       end;
-    662:
+    664:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].ItemClassifications[1].ClassificationName';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemClassifications[1].ClassificationName := AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemClassifications[1].ClassificationName + 'x';
       end;
-    663:
+    665:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].OriginTradeCountry (BT-159)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].OriginTradeCountry := AInvoice.InvoiceLines[1].SubInvoiceLines[1].OriginTradeCountry + 'x';
       end;
-    664:
+    666:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].ItemAttributes (BG-32/BT-160/BT-161).Count';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemAttributes.AddItemAttribute;
       end;
-    665:
+    667:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].ItemAttributes[0].Name (BT-160)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemAttributes[0].Name := AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemAttributes[0].Name + 'x';
       end;
-    666:
+    668:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].ItemAttributes[0].Value (BT-161)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemAttributes[0].Value := AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemAttributes[0].Value + 'x';
       end;
-    667:
+    669:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].ItemAttributes[1].Name (BT-160)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemAttributes[1].Name := AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemAttributes[1].Name + 'x';
       end;
-    668:
+    670:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].ItemAttributes[1].Value (BT-161)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemAttributes[1].Value := AInvoice.InvoiceLines[1].SubInvoiceLines[1].ItemAttributes[1].Value + 'x';
       end;
-    669:
+    671:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].DeliveryNoteNumber (BT-X-92)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].DeliveryNoteNumber := AInvoice.InvoiceLines[1].SubInvoiceLines[1].DeliveryNoteNumber + 'x';
       end;
-    670:
+    672:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].DeliveryNoteLineID (BT-X-93)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].DeliveryNoteLineID := AInvoice.InvoiceLines[1].SubInvoiceLines[1].DeliveryNoteLineID + 'x';
       end;
-    671:
+    673:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].DeliveryNoteDate (BT-X-94)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].DeliveryNoteDate := AInvoice.InvoiceLines[1].SubInvoiceLines[1].DeliveryNoteDate + 1;
       end;
-    672:
+    674:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].ActualDeliveryDate';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].ActualDeliveryDate := AInvoice.InvoiceLines[1].SubInvoiceLines[1].ActualDeliveryDate + 1;
       end;
-    673:
+    675:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].SubInvoiceLines (BT-106/BT-X-304).Count';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].SubInvoiceLines.AddInvoiceLine;
       end;
-    674:
+    676:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].LineStatusReasonCode (BT-X-8)';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].LineStatusReasonCode := TLandrixInvoiceLineStatusReasonCode((Ord(AInvoice.InvoiceLines[1].SubInvoiceLines[1].LineStatusReasonCode) + 1) mod (Ord(High(TLandrixInvoiceLineStatusReasonCode)) + 1));
       end;
-    675:
+    677:
       begin
         APath := 'InvoiceLines[1].SubInvoiceLines[1].LineStatusReasonCodeOther';
         AInvoice.InvoiceLines[1].SubInvoiceLines[1].LineStatusReasonCodeOther := AInvoice.InvoiceLines[1].SubInvoiceLines[1].LineStatusReasonCodeOther + 'x';
       end;
-    676:
+    678:
       begin
         APath := 'InvoiceLines[1].LineStatusReasonCode (BT-X-8)';
         AInvoice.InvoiceLines[1].LineStatusReasonCode := TLandrixInvoiceLineStatusReasonCode((Ord(AInvoice.InvoiceLines[1].LineStatusReasonCode) + 1) mod (Ord(High(TLandrixInvoiceLineStatusReasonCode)) + 1));
       end;
-    677:
+    679:
       begin
         APath := 'InvoiceLines[1].LineStatusReasonCodeOther';
         AInvoice.InvoiceLines[1].LineStatusReasonCodeOther := AInvoice.InvoiceLines[1].LineStatusReasonCodeOther + 'x';
       end;
-    678:
+    680:
       begin
         APath := 'Attachments (BG-24).Count';
         AInvoice.Attachments.AddAttachment(TLandrixInvoiceAttachmentType(1));
       end;
-    679:
+    681:
       begin
         APath := 'Attachments[0].ID (BT-122)';
         AInvoice.Attachments[0].ID := AInvoice.Attachments[0].ID + 'x';
       end;
-    680:
+    682:
       begin
         APath := 'Attachments[0].DocumentDescription (BT-123)';
         AInvoice.Attachments[0].DocumentDescription := AInvoice.Attachments[0].DocumentDescription + 'x';
       end;
-    681:
+    683:
       begin
         APath := 'Attachments[0].Filename (BT-125-2)';
         AInvoice.Attachments[0].Filename := AInvoice.Attachments[0].Filename + 'x';
       end;
-    682:
+    684:
       begin
         APath := 'Attachments[0].TypeCode (BT-17/BT-18/BT-122)';
         AInvoice.Attachments[0].TypeCode := TLandrixInvoiceAttachmentTypeCode((Ord(AInvoice.Attachments[0].TypeCode) + 1) mod (Ord(High(TLandrixInvoiceAttachmentTypeCode)) + 1));
       end;
-    683:
+    685:
       begin
         APath := 'Attachments[0].TypeCodeOther';
         AInvoice.Attachments[0].TypeCodeOther := AInvoice.Attachments[0].TypeCodeOther + 'x';
       end;
-    684:
+    686:
       begin
         APath := 'Attachments[0].AttachmentType (BT-125-1)';
         AInvoice.Attachments[0].AttachmentType := TLandrixInvoiceAttachmentType((Ord(AInvoice.Attachments[0].AttachmentType) + 1) mod (Ord(High(TLandrixInvoiceAttachmentType)) + 1));
       end;
-    685:
+    687:
       begin
         APath := 'Attachments[0].AttachmentTypeOther';
         AInvoice.Attachments[0].AttachmentTypeOther := AInvoice.Attachments[0].AttachmentTypeOther + 'x';
       end;
-    686:
+    688:
       begin
         APath := 'Attachments[0].Data (BT-125)';
         AppendData(AInvoice.Attachments[0].Data, 1);
       end;
-    687:
+    689:
       begin
         APath := 'Attachments[0].ExternalReference (BT-124)';
         AInvoice.Attachments[0].ExternalReference := AInvoice.Attachments[0].ExternalReference + 'x';
       end;
-    688:
+    690:
       begin
         APath := 'Attachments[0].SchemeID (BT-18-1)';
         AInvoice.Attachments[0].SchemeID := AInvoice.Attachments[0].SchemeID + 'x';
       end;
-    689:
+    691:
       begin
         APath := 'Attachments[1].ID (BT-122)';
         AInvoice.Attachments[1].ID := AInvoice.Attachments[1].ID + 'x';
       end;
-    690:
+    692:
       begin
         APath := 'Attachments[1].DocumentDescription (BT-123)';
         AInvoice.Attachments[1].DocumentDescription := AInvoice.Attachments[1].DocumentDescription + 'x';
       end;
-    691:
+    693:
       begin
         APath := 'Attachments[1].Filename (BT-125-2)';
         AInvoice.Attachments[1].Filename := AInvoice.Attachments[1].Filename + 'x';
       end;
-    692:
+    694:
       begin
         APath := 'Attachments[1].TypeCode (BT-17/BT-18/BT-122)';
         AInvoice.Attachments[1].TypeCode := TLandrixInvoiceAttachmentTypeCode((Ord(AInvoice.Attachments[1].TypeCode) + 1) mod (Ord(High(TLandrixInvoiceAttachmentTypeCode)) + 1));
       end;
-    693:
+    695:
       begin
         APath := 'Attachments[1].TypeCodeOther';
         AInvoice.Attachments[1].TypeCodeOther := AInvoice.Attachments[1].TypeCodeOther + 'x';
       end;
-    694:
+    696:
       begin
         APath := 'Attachments[1].AttachmentType (BT-125-1)';
         AInvoice.Attachments[1].AttachmentType := TLandrixInvoiceAttachmentType((Ord(AInvoice.Attachments[1].AttachmentType) + 1) mod (Ord(High(TLandrixInvoiceAttachmentType)) + 1));
       end;
-    695:
+    697:
       begin
         APath := 'Attachments[1].AttachmentTypeOther';
         AInvoice.Attachments[1].AttachmentTypeOther := AInvoice.Attachments[1].AttachmentTypeOther + 'x';
       end;
-    696:
+    698:
       begin
         APath := 'Attachments[1].Data (BT-125)';
         AppendData(AInvoice.Attachments[1].Data, 1);
       end;
-    697:
+    699:
       begin
         APath := 'Attachments[1].ExternalReference (BT-124)';
         AInvoice.Attachments[1].ExternalReference := AInvoice.Attachments[1].ExternalReference + 'x';
       end;
-    698:
+    700:
       begin
         APath := 'Attachments[1].SchemeID (BT-18-1)';
         AInvoice.Attachments[1].SchemeID := AInvoice.Attachments[1].SchemeID + 'x';
       end;
-    699:
+    701:
       begin
         APath := 'PrepaidPayments (BG-DEX-09).Count';
         AInvoice.PrepaidPayments.AddPrepaidPayment;
       end;
-    700:
+    702:
       begin
         APath := 'PrepaidPayments[0].ID (BT-DEX-001)';
         AInvoice.PrepaidPayments[0].ID := AInvoice.PrepaidPayments[0].ID + 'x';
       end;
-    701:
+    703:
       begin
         APath := 'PrepaidPayments[0].PaidAmount (BT-DEX-002)';
         AInvoice.PrepaidPayments[0].PaidAmount := AInvoice.PrepaidPayments[0].PaidAmount + 1;
       end;
-    702:
+    704:
       begin
         APath := 'PrepaidPayments[0].PaidAmountCurrencyID (BT-DEX-002)';
         AInvoice.PrepaidPayments[0].PaidAmountCurrencyID := AInvoice.PrepaidPayments[0].PaidAmountCurrencyID + 'x';
       end;
-    703:
+    705:
       begin
         APath := 'PrepaidPayments[0].InstructionID (BT-DEX-003)';
         AInvoice.PrepaidPayments[0].InstructionID := AInvoice.PrepaidPayments[0].InstructionID + 'x';
       end;
-    704:
+    706:
       begin
         APath := 'PrepaidPayments[1].ID (BT-DEX-001)';
         AInvoice.PrepaidPayments[1].ID := AInvoice.PrepaidPayments[1].ID + 'x';
       end;
-    705:
+    707:
       begin
         APath := 'PrepaidPayments[1].PaidAmount (BT-DEX-002)';
         AInvoice.PrepaidPayments[1].PaidAmount := AInvoice.PrepaidPayments[1].PaidAmount + 1;
       end;
-    706:
+    708:
       begin
         APath := 'PrepaidPayments[1].PaidAmountCurrencyID (BT-DEX-002)';
         AInvoice.PrepaidPayments[1].PaidAmountCurrencyID := AInvoice.PrepaidPayments[1].PaidAmountCurrencyID + 'x';
       end;
-    707:
+    709:
       begin
         APath := 'PrepaidPayments[1].InstructionID (BT-DEX-003)';
         AInvoice.PrepaidPayments[1].InstructionID := AInvoice.PrepaidPayments[1].InstructionID + 'x';
       end;
-    708:
+    710:
       begin
         APath := 'AllowanceCharges (BG-20/BG-21).Count';
         AInvoice.AllowanceCharges.AddAllowanceCharge;
       end;
-    709:
+    711:
       begin
         APath := 'AllowanceCharges[0].ChargeIndicator';
         AInvoice.AllowanceCharges[0].ChargeIndicator := not AInvoice.AllowanceCharges[0].ChargeIndicator;
       end;
-    710:
+    712:
       begin
         APath := 'AllowanceCharges[0].ReasonCodeAllowance (BT-98/BT-140)';
         AInvoice.AllowanceCharges[0].ReasonCodeAllowance := TLandrixInvoiceAllowanceOrChargeIdentCode((Ord(AInvoice.AllowanceCharges[0].ReasonCodeAllowance) + 1) mod (Ord(High(TLandrixInvoiceAllowanceOrChargeIdentCode)) + 1));
       end;
-    711:
+    713:
       begin
         APath := 'AllowanceCharges[0].ReasonCodeAllowanceOther';
         AInvoice.AllowanceCharges[0].ReasonCodeAllowanceOther := AInvoice.AllowanceCharges[0].ReasonCodeAllowanceOther + 'x';
       end;
-    712:
+    714:
       begin
         APath := 'AllowanceCharges[0].ReasonCodeCharge (BT-105/BT-145)';
         AInvoice.AllowanceCharges[0].ReasonCodeCharge := TLandrixInvoiceSpecialServiceDescriptionCode((Ord(AInvoice.AllowanceCharges[0].ReasonCodeCharge) + 1) mod (Ord(High(TLandrixInvoiceSpecialServiceDescriptionCode)) + 1));
       end;
-    713:
+    715:
       begin
         APath := 'AllowanceCharges[0].ReasonCodeChargeOther';
         AInvoice.AllowanceCharges[0].ReasonCodeChargeOther := AInvoice.AllowanceCharges[0].ReasonCodeChargeOther + 'x';
       end;
-    714:
+    716:
       begin
         APath := 'AllowanceCharges[0].Reason (BT-97/BT-104/BT-139/BT-144)';
         AInvoice.AllowanceCharges[0].Reason := AInvoice.AllowanceCharges[0].Reason + 'x';
       end;
-    715:
+    717:
       begin
         APath := 'AllowanceCharges[0].BaseAmount (BT-93/BT-100/BT-137/BT-142)';
         AInvoice.AllowanceCharges[0].BaseAmount := AInvoice.AllowanceCharges[0].BaseAmount + 1;
       end;
-    716:
+    718:
       begin
         APath := 'AllowanceCharges[0].MultiplierFactorNumeric (BT-94/BT-101/BT-138/BT-143)';
         AInvoice.AllowanceCharges[0].MultiplierFactorNumeric := AInvoice.AllowanceCharges[0].MultiplierFactorNumeric + 1;
       end;
-    717:
+    719:
       begin
         APath := 'AllowanceCharges[0].Amount (BT-92/BT-99/BT-136/BT-141)';
         AInvoice.AllowanceCharges[0].Amount := AInvoice.AllowanceCharges[0].Amount + 1;
       end;
-    718:
+    720:
       begin
         APath := 'AllowanceCharges[0].TaxPercent (BT-96/BT-103)';
         AInvoice.AllowanceCharges[0].TaxPercent := AInvoice.AllowanceCharges[0].TaxPercent + 1;
       end;
-    719:
+    721:
       begin
         APath := 'AllowanceCharges[0].TaxCategory (BT-95/BT-102)';
         AInvoice.AllowanceCharges[0].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode((Ord(AInvoice.AllowanceCharges[0].TaxCategory) + 1) mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
       end;
-    720:
+    722:
       begin
         APath := 'AllowanceCharges[0].TaxCategoryOther';
         AInvoice.AllowanceCharges[0].TaxCategoryOther := AInvoice.AllowanceCharges[0].TaxCategoryOther + 'x';
       end;
-    721:
+    723:
       begin
         APath := 'AllowanceCharges[0].TaxExemptionReason (BT-173)';
         AInvoice.AllowanceCharges[0].TaxExemptionReason := AInvoice.AllowanceCharges[0].TaxExemptionReason + 'x';
       end;
-    722:
+    724:
       begin
         APath := 'AllowanceCharges[0].TaxExemptionReasonCode (BT-174)';
         AInvoice.AllowanceCharges[0].TaxExemptionReasonCode := AInvoice.AllowanceCharges[0].TaxExemptionReasonCode + 'x';
       end;
-    723:
+    725:
       begin
         APath := 'AllowanceCharges[1].ChargeIndicator';
         AInvoice.AllowanceCharges[1].ChargeIndicator := not AInvoice.AllowanceCharges[1].ChargeIndicator;
       end;
-    724:
+    726:
       begin
         APath := 'AllowanceCharges[1].ReasonCodeAllowance (BT-98/BT-140)';
         AInvoice.AllowanceCharges[1].ReasonCodeAllowance := TLandrixInvoiceAllowanceOrChargeIdentCode((Ord(AInvoice.AllowanceCharges[1].ReasonCodeAllowance) + 1) mod (Ord(High(TLandrixInvoiceAllowanceOrChargeIdentCode)) + 1));
       end;
-    725:
+    727:
       begin
         APath := 'AllowanceCharges[1].ReasonCodeAllowanceOther';
         AInvoice.AllowanceCharges[1].ReasonCodeAllowanceOther := AInvoice.AllowanceCharges[1].ReasonCodeAllowanceOther + 'x';
       end;
-    726:
+    728:
       begin
         APath := 'AllowanceCharges[1].ReasonCodeCharge (BT-105/BT-145)';
         AInvoice.AllowanceCharges[1].ReasonCodeCharge := TLandrixInvoiceSpecialServiceDescriptionCode((Ord(AInvoice.AllowanceCharges[1].ReasonCodeCharge) + 1) mod (Ord(High(TLandrixInvoiceSpecialServiceDescriptionCode)) + 1));
       end;
-    727:
+    729:
       begin
         APath := 'AllowanceCharges[1].ReasonCodeChargeOther';
         AInvoice.AllowanceCharges[1].ReasonCodeChargeOther := AInvoice.AllowanceCharges[1].ReasonCodeChargeOther + 'x';
       end;
-    728:
+    730:
       begin
         APath := 'AllowanceCharges[1].Reason (BT-97/BT-104/BT-139/BT-144)';
         AInvoice.AllowanceCharges[1].Reason := AInvoice.AllowanceCharges[1].Reason + 'x';
       end;
-    729:
+    731:
       begin
         APath := 'AllowanceCharges[1].BaseAmount (BT-93/BT-100/BT-137/BT-142)';
         AInvoice.AllowanceCharges[1].BaseAmount := AInvoice.AllowanceCharges[1].BaseAmount + 1;
       end;
-    730:
+    732:
       begin
         APath := 'AllowanceCharges[1].MultiplierFactorNumeric (BT-94/BT-101/BT-138/BT-143)';
         AInvoice.AllowanceCharges[1].MultiplierFactorNumeric := AInvoice.AllowanceCharges[1].MultiplierFactorNumeric + 1;
       end;
-    731:
+    733:
       begin
         APath := 'AllowanceCharges[1].Amount (BT-92/BT-99/BT-136/BT-141)';
         AInvoice.AllowanceCharges[1].Amount := AInvoice.AllowanceCharges[1].Amount + 1;
       end;
-    732:
+    734:
       begin
         APath := 'AllowanceCharges[1].TaxPercent (BT-96/BT-103)';
         AInvoice.AllowanceCharges[1].TaxPercent := AInvoice.AllowanceCharges[1].TaxPercent + 1;
       end;
-    733:
+    735:
       begin
         APath := 'AllowanceCharges[1].TaxCategory (BT-95/BT-102)';
         AInvoice.AllowanceCharges[1].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode((Ord(AInvoice.AllowanceCharges[1].TaxCategory) + 1) mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
       end;
-    734:
+    736:
       begin
         APath := 'AllowanceCharges[1].TaxCategoryOther';
         AInvoice.AllowanceCharges[1].TaxCategoryOther := AInvoice.AllowanceCharges[1].TaxCategoryOther + 'x';
       end;
-    735:
+    737:
       begin
         APath := 'AllowanceCharges[1].TaxExemptionReason (BT-173)';
         AInvoice.AllowanceCharges[1].TaxExemptionReason := AInvoice.AllowanceCharges[1].TaxExemptionReason + 'x';
       end;
-    736:
+    738:
       begin
         APath := 'AllowanceCharges[1].TaxExemptionReasonCode (BT-174)';
         AInvoice.AllowanceCharges[1].TaxExemptionReasonCode := AInvoice.AllowanceCharges[1].TaxExemptionReasonCode + 'x';
       end;
-    737:
+    739:
       begin
         APath := 'PrecedingInvoiceReferences (BG-3).Count';
         AInvoice.PrecedingInvoiceReferences.AddPrecedingInvoiceReference;
       end;
-    738:
+    740:
       begin
         APath := 'PrecedingInvoiceReferences[0].ID (BT-25)';
         AInvoice.PrecedingInvoiceReferences[0].ID := AInvoice.PrecedingInvoiceReferences[0].ID + 'x';
       end;
-    739:
+    741:
       begin
         APath := 'PrecedingInvoiceReferences[0].IssueDate (BT-26)';
         AInvoice.PrecedingInvoiceReferences[0].IssueDate := AInvoice.PrecedingInvoiceReferences[0].IssueDate + 1;
       end;
-    740:
+    742:
       begin
         APath := 'PrecedingInvoiceReferences[1].ID (BT-25)';
         AInvoice.PrecedingInvoiceReferences[1].ID := AInvoice.PrecedingInvoiceReferences[1].ID + 'x';
       end;
-    741:
+    743:
       begin
         APath := 'PrecedingInvoiceReferences[1].IssueDate (BT-26)';
         AInvoice.PrecedingInvoiceReferences[1].IssueDate := AInvoice.PrecedingInvoiceReferences[1].IssueDate + 1;
       end;
-    742:
+    744:
       begin
         APath := 'TaxAmountTotal (BT-110)';
         AInvoice.TaxAmountTotal := AInvoice.TaxAmountTotal + 1;
       end;
-    743:
+    745:
       begin
         APath := 'TaxAmountTotalInTaxCurrency (BT-111/BT-6)';
         AInvoice.TaxAmountTotalInTaxCurrency.Clear;
       end;
-    744:
+    746:
       begin
         APath := 'TaxAmountSubtotals (BG-23).Count';
         AInvoice.TaxAmountSubtotals.AddTaxAmount;
       end;
-    745:
+    747:
       begin
         APath := 'TaxAmountSubtotals[0].TaxableAmount (BT-116)';
         AInvoice.TaxAmountSubtotals[0].TaxableAmount := AInvoice.TaxAmountSubtotals[0].TaxableAmount + 1;
       end;
-    746:
+    748:
       begin
         APath := 'TaxAmountSubtotals[0].TaxAmount (BT-117)';
         AInvoice.TaxAmountSubtotals[0].TaxAmount := AInvoice.TaxAmountSubtotals[0].TaxAmount + 1;
       end;
-    747:
+    749:
       begin
         APath := 'TaxAmountSubtotals[0].TaxPercent (BT-119)';
         AInvoice.TaxAmountSubtotals[0].TaxPercent := AInvoice.TaxAmountSubtotals[0].TaxPercent + 1;
       end;
-    748:
+    750:
       begin
         APath := 'TaxAmountSubtotals[0].TaxCategory (BT-118)';
         AInvoice.TaxAmountSubtotals[0].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode((Ord(AInvoice.TaxAmountSubtotals[0].TaxCategory) + 1) mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
       end;
-    749:
+    751:
       begin
         APath := 'TaxAmountSubtotals[0].TaxCategoryOther';
         AInvoice.TaxAmountSubtotals[0].TaxCategoryOther := AInvoice.TaxAmountSubtotals[0].TaxCategoryOther + 'x';
       end;
-    750:
+    752:
       begin
         APath := 'TaxAmountSubtotals[0].TaxExemptionReason (BT-120)';
         AInvoice.TaxAmountSubtotals[0].TaxExemptionReason := AInvoice.TaxAmountSubtotals[0].TaxExemptionReason + 'x';
       end;
-    751:
+    753:
       begin
         APath := 'TaxAmountSubtotals[0].TaxExemptionReasonCode (BT-121)';
         AInvoice.TaxAmountSubtotals[0].TaxExemptionReasonCode := AInvoice.TaxAmountSubtotals[0].TaxExemptionReasonCode + 'x';
       end;
-    752:
+    754:
       begin
         APath := 'TaxAmountSubtotals[1].TaxableAmount (BT-116)';
         AInvoice.TaxAmountSubtotals[1].TaxableAmount := AInvoice.TaxAmountSubtotals[1].TaxableAmount + 1;
       end;
-    753:
+    755:
       begin
         APath := 'TaxAmountSubtotals[1].TaxAmount (BT-117)';
         AInvoice.TaxAmountSubtotals[1].TaxAmount := AInvoice.TaxAmountSubtotals[1].TaxAmount + 1;
       end;
-    754:
+    756:
       begin
         APath := 'TaxAmountSubtotals[1].TaxPercent (BT-119)';
         AInvoice.TaxAmountSubtotals[1].TaxPercent := AInvoice.TaxAmountSubtotals[1].TaxPercent + 1;
       end;
-    755:
+    757:
       begin
         APath := 'TaxAmountSubtotals[1].TaxCategory (BT-118)';
         AInvoice.TaxAmountSubtotals[1].TaxCategory := TLandrixInvoiceDutyTaxFeeCategoryCode((Ord(AInvoice.TaxAmountSubtotals[1].TaxCategory) + 1) mod (Ord(High(TLandrixInvoiceDutyTaxFeeCategoryCode)) + 1));
       end;
-    756:
+    758:
       begin
         APath := 'TaxAmountSubtotals[1].TaxCategoryOther';
         AInvoice.TaxAmountSubtotals[1].TaxCategoryOther := AInvoice.TaxAmountSubtotals[1].TaxCategoryOther + 'x';
       end;
-    757:
+    759:
       begin
         APath := 'TaxAmountSubtotals[1].TaxExemptionReason (BT-120)';
         AInvoice.TaxAmountSubtotals[1].TaxExemptionReason := AInvoice.TaxAmountSubtotals[1].TaxExemptionReason + 'x';
       end;
-    758:
+    760:
       begin
         APath := 'TaxAmountSubtotals[1].TaxExemptionReasonCode (BT-121)';
         AInvoice.TaxAmountSubtotals[1].TaxExemptionReasonCode := AInvoice.TaxAmountSubtotals[1].TaxExemptionReasonCode + 'x';
       end;
-    759:
+    761:
       begin
         APath := 'LineAmount (BT-106)';
         AInvoice.LineAmount := AInvoice.LineAmount + 1;
       end;
-    760:
+    762:
       begin
         APath := 'TaxExclusiveAmount (BT-109)';
         AInvoice.TaxExclusiveAmount := AInvoice.TaxExclusiveAmount + 1;
       end;
-    761:
+    763:
       begin
         APath := 'TaxInclusiveAmount (BT-112)';
         AInvoice.TaxInclusiveAmount := AInvoice.TaxInclusiveAmount + 1;
       end;
-    762:
+    764:
       begin
         APath := 'AllowanceTotalAmount (BT-107)';
         AInvoice.AllowanceTotalAmount := AInvoice.AllowanceTotalAmount + 1;
       end;
-    763:
+    765:
       begin
         APath := 'ChargeTotalAmount (BT-108)';
         AInvoice.ChargeTotalAmount := AInvoice.ChargeTotalAmount + 1;
       end;
-    764:
+    766:
       begin
         APath := 'PrepaidAmount (BT-113)';
         AInvoice.PrepaidAmount := AInvoice.PrepaidAmount + 1;
       end;
-    765:
+    767:
       begin
         APath := 'PayableRoundingAmount (BT-114)';
         AInvoice.PayableRoundingAmount := AInvoice.PayableRoundingAmount + 1;
       end;
-    766:
+    768:
       begin
         APath := 'PayableAmount (BT-115/BT-112/BT-113/BT-114/BT-DEX-002)';
         AInvoice.PayableAmount := AInvoice.PayableAmount + 1;
@@ -7963,9 +7991,9 @@ function InvoiceLeafCount(AItems: Integer): Integer;
 begin
   CheckItems(AItems);
   if AItems = 1 then
-    Result := 349
+    Result := 351
   else
-    Result := 767;
+    Result := 769;
 end;
 
 procedure MutateInvoiceLeaf(AInvoice: TLandrixInvoice; AIndex: Integer; out APath: string; AItems: Integer);

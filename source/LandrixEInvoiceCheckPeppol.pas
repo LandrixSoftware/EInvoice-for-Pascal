@@ -1613,9 +1613,10 @@ begin
     Present(AParty.ContactElectronicMail);
 end;
 
-{ The seller's cac:PartyTaxScheme other than VAT: the tax number with
-  scheme FC. DE: Das cac:PartyTaxScheme des Verkaeufers ausser VAT: die
-  Steuernummer mit Schema FC. }
+{ The seller's cac:PartyTaxScheme other than VAT: the tax number (scheme
+  WrittenVATCompanyNumberSchemeID). DE: Das cac:PartyTaxScheme des
+  Verkaeufers ausser VAT: die Steuernummer (Schema
+  WrittenVATCompanyNumberSchemeID). }
 function SellerTaxNumber(AInvoice: TLandrixInvoice): TLandrixEInvoiceString;
 begin
   if Present(AInvoice.AccountingSupplierParty.VATCompanyNumber) then
@@ -2155,12 +2156,17 @@ begin
   BothDK := (SellerRaw = 'DK') and (BuyerRaw = 'DK');
   Greek := GreekCountry(Supplier);
   case AIndex of
-    { Norway: $supplierCountry; the mapper writes the tax number with scheme
-      FC, never TAX }
+    { Norway: $supplierCountry; NO-R-002 wants the tax registration (BT-32)
+      Foretaksregisteret with the scheme TAX, as the UBL writer writes it
+      (WrittenVATCompanyNumberSchemeID).
+      DE: Norwegen: $supplierCountry; NO-R-002 verlangt die Steuernummer
+      (BT-32) Foretaksregisteret mit dem Schema TAX, wie der UBL-Writer sie
+      schreibt (WrittenVATCompanyNumberSchemeID). }
     pr_NOR001:
       Result := (Supplier = 'NO') and Present(Seller.VATCompanyID) and NorwegianVATWrong(Seller.VATCompanyID);
     pr_NOR002:
-      Result := Supplier = 'NO';
+      Result := (Supplier = 'NO') and ((Seller.WrittenVATCompanyNumberSchemeID <> 'TAX') or
+        (LandrixEInvoiceNormalizeSpace(Seller.VATCompanyNumber) <> 'Foretaksregisteret'));
     { Denmark: the postal country of the seller (and buyer) as written }
     pr_DKR002:
       Result := (SellerRaw = 'DK') and not Present(Seller.CompanyID);

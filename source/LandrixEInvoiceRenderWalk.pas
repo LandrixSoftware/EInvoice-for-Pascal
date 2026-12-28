@@ -791,6 +791,8 @@ begin
       T.Code(ecl_IdentifierScheme, AParty.CompanyIDSchemeID));
   T.Value(Like(ABase, B, erf_AccountingSupplierParty_VATCompanyID), AParty.VATCompanyID);
   T.Value(Like(ABase, B, erf_AccountingSupplierParty_VATCompanyNumber), AParty.VATCompanyNumber);
+  if AParty.VATCompanyNumber <> '' then
+    T.Value(Like(ABase, B, erf_AccountingSupplierParty_VATCompanyNumberSchemeID), AParty.VATCompanyNumberSchemeID);
   T.Value(Like(ABase, B, erf_AccountingSupplierParty_ElectronicAddressSellerBuyer),
     AParty.ElectronicAddressSellerBuyer);
   if AParty.ElectronicAddressSellerBuyer <> '' then

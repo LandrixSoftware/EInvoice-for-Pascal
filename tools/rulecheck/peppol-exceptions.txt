@@ -76,10 +76,6 @@ PEPPOL-EN16931-R002-03.xml	missed PEPPOL-EN16931-R002
 # the identifier next to the global one, which the rule table does not allow for Peppol.
 DK_Validation_DKR013-1[2356].xml	missed DK-R-013
 
-# The model holds the tax registration (BT-32) with scheme FC only; the mapper never writes the
-# scheme TAX with Foretaksregisteret.
-NO-R-002-0[123].xml	extra NO-R-002
-
 # The last cash discount line has no line feed after it; the mapper writes every cash discount
 # line with one (LandrixEInvoicePaymentTermsText), so DE-R-018 holds for the output.
 UBL-IN_DE-R-018-02.xml	missed DE-R-018

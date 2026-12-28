@@ -1085,7 +1085,14 @@ begin
   begin
     TaxScheme := ATarget.PartyTaxScheme.Add;
     TaxScheme.CompanyID.Value := AParty.VATCompanyNumber;
-    TaxScheme.TaxScheme.ID.Value := 'FC';
+    { BT-32: the scheme of the model (FC when empty); VAT would make it a
+      second BT-31. DE: BT-32: das Schema des Modells (FC, wenn leer); VAT
+      machte daraus eine zweite BT-31. }
+    TaxScheme.TaxScheme.ID.Value := AParty.WrittenVATCompanyNumberSchemeID;
+    if IsVATScheme(AParty.VATCompanyNumberSchemeID) then
+      Report(edk_NotAllowed, APath + '/cac:PartyTaxScheme/cac:TaxScheme/cbc:ID',
+        'tax scheme ' + AParty.VATCompanyNumberSchemeID + ' of the tax registration (BT-32) is the scheme of ' +
+        'the VAT identifier; FC written', eds_Warning);
   end;
   LegalEntity := ATarget.PartyLegalEntity.Add;
   LegalEntity.RegistrationName := Txt(AParty.RegistrationName);
@@ -2300,10 +2307,12 @@ end;
 
 { BG-4/BG-7: an identifier with scheme SEPA is BT-90 (seller), one with
   another scheme the global identifier, one without scheme the identifier;
-  BT-31 (scheme VAT) and BT-32 (scheme FC); BT-33 only for the seller.
+  BT-31 (scheme VAT) and BT-32 (any other scheme, kept); BT-33 only for the
+  seller.
   DE: BG-4/BG-7: eine Kennung mit Schema SEPA ist BT-90 (Verkaeufer), eine
   mit anderem Schema die globale Kennung, eine ohne Schema die Kennung;
-  BT-31 (Schema VAT) und BT-32 (Schema FC); BT-33 nur beim Verkaeufer. }
+  BT-31 (Schema VAT) und BT-32 (jedes andere Schema, bleibt erhalten); BT-33
+  nur beim Verkaeufer. }
 procedure TUBLReadMapper.ReadParty(AParty: TLandrixInvoiceAccountingParty; ASource: TLandrixUBLParty;
   const APath: TLandrixEInvoiceString; AIsSeller: Boolean);
 var
@@ -2358,11 +2367,18 @@ begin
     if IsVATScheme(Scheme) and (AParty.VATCompanyID = '') then
       AParty.VATCompanyID := IDValue(TaxScheme.CompanyID, APath + '/cac:PartyTaxScheme/cbc:CompanyID')
     { BT-32: the binding fixes only VAT for BT-31; any other scheme (FC,
-      the KoSIT examples use '???') is the tax registration.
+      the KoSIT examples use '???', the Peppol examples TAX) is the tax
+      registration. The scheme is kept, FC as the empty default.
       DE: BT-32: die Bindung legt nur VAT fuer BT-31 fest; jedes andere
-      Schema (FC, die KoSIT-Beispiele nutzen '???') ist die Steuernummer. }
+      Schema (FC, die KoSIT-Beispiele nutzen '???', die Peppol-Beispiele
+      TAX) ist die Steuernummer. Das Schema bleibt erhalten, FC als leerer
+      Standard. }
     else if (Scheme <> '') and not IsVATScheme(Scheme) and (AParty.VATCompanyNumber = '') then
-      AParty.VATCompanyNumber := IDValue(TaxScheme.CompanyID, APath + '/cac:PartyTaxScheme/cbc:CompanyID')
+    begin
+      AParty.VATCompanyNumber := IDValue(TaxScheme.CompanyID, APath + '/cac:PartyTaxScheme/cbc:CompanyID');
+      if LandrixEInvoiceTrimXml(Scheme) <> 'FC' then
+        AParty.VATCompanyNumberSchemeID := LandrixEInvoiceTrimXml(Scheme);
+    end
     else
       NotMapped(APath + '/cac:PartyTaxScheme', 'tax registration ' + TaxScheme.CompanyID.Value +
         ' (scheme ' + Scheme + ')');

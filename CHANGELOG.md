@@ -42,12 +42,19 @@ Supported invoice standards are documented per release.
   `sync-local.py` end in lower case `.xml` (two CEN UBL examples end in `.XML`). `tools/kosit/kosit-oracle.py --corpus
   peppol` and `--corpus zugferd` also run the new corpora (UBL files with the Peppol BIS customization, CII files);
   KoSIT rejects the CEN Peppol test files the check rejects for PEPPOL-COMMON-R040/-R049 and SE-R-013 for the same
-  rules. `Calculate.SweepOracle` recalculates the new invoices too (exceptions in `tests/data/calc-exceptions.txt`);
-  the Norwegian Peppol examples are known rejections of `Validator.PeppolOutputs`: BT-32 "Foretaksregisteret" is
-  written with the tax scheme FC, the sources have TAX, which NO-R-002 (warning) asks for.
+  rules. `Calculate.SweepOracle` recalculates the new invoices too (exceptions in `tests/data/calc-exceptions.txt`).
 
 ### Changed
 
+- Tax scheme of the seller's tax registration (BT-32) in UBL: new field
+  `TLandrixInvoiceAccountingParty.VATCompanyNumberSchemeID` (no business term of its own; the binding asks only for a
+  scheme other than VAT) and `WrittenVATCompanyNumberSchemeID`. The UBL reader keeps the scheme of the source (`FC`
+  becomes empty), the UBL writer writes it, `FC` when empty; `VAT` there is reported and `FC` written. CII always
+  writes `FC`. Before, the UBL writer always wrote `FC`, so a Norwegian Peppol invoice with "Foretaksregisteret" under
+  the scheme `TAX` lost the scheme and broke NO-R-002 (warning, a rejection in the Peppol configuration without
+  acceptMatch). The Peppol check NO-R-002 now holds for "Foretaksregisteret" with the scheme `TAX`; before, it failed
+  for every Norwegian seller. The outputs of the Norwegian Peppol examples (`Norwegian-example-1.xml`, the snippet
+  `price.xml`) pass `Validator.PeppolOutputs` without known rejection.
 - Reading CII: a header `ram:AdditionalReferencedDocument` without `ram:TypeCode` is no longer an attachment without
   type code in `Invoice.Attachments`. EN 16931 binds these references only by type code (916 BG-24, 50 BT-17,
   130 BT-18), so such a reference has no business term; the reader reports it as not mapped and leaves it in the CII

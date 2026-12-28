@@ -353,7 +353,7 @@ begin
   else if AID = 'NO-R-001' then
     Seller.VATCompanyID := 'NO987654325'
   else if AID = 'NO-R-002' then
-    { the mapper writes no tax registration with scheme TAX }
+    { no tax registration Foretaksregisteret with scheme TAX }
   { Denmark }
   else if AID = 'DK-R-002' then
     Seller.CompanyID := ''
@@ -853,6 +853,13 @@ begin
     Check(LandrixEInvoiceCheckRule(Invoice, PeppolSpec, 'NO-R-001', nil),
       'NO-R-001 tests the seller VAT identifier only');
     Check(not LandrixEInvoiceCheckRule(Invoice, PeppolSpec, 'NO-R-002', nil), 'tax representative VAT prefix NO');
+    { NO-R-002 holds for Foretaksregisteret with the scheme TAX only }
+    Invoice.AccountingSupplierParty.VATCompanyNumber := ' Foretaksregisteret ';
+    Invoice.AccountingSupplierParty.VATCompanyNumberSchemeID := 'TAX';
+    Check(LandrixEInvoiceCheckRule(Invoice, PeppolSpec, 'NO-R-002', nil), 'Foretaksregisteret with TAX');
+    Invoice.AccountingSupplierParty.VATCompanyNumberSchemeID := '';
+    Check(not LandrixEInvoiceCheckRule(Invoice, PeppolSpec, 'NO-R-002', nil), 'Foretaksregisteret with FC');
+    Invoice.AccountingSupplierParty.VATCompanyNumber := '';
     { SE-R-006 (3.1.0): the buyer's postal country SE as written, a Slovak
       buyer without SK street (SK-R-005) only with a Slovak seller }
     Invoice.TaxRepresentativeParty.Clear;
