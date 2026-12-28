@@ -639,13 +639,13 @@ begin
     Check(Raised, 'nil document raises');
     CheckEquals(0, Integer(S.Size), 'nothing written on error');
 
-    { a new invoice: its preset business process, the totals EN 16931
-      requires, the values it requires marked as missing; the preset scheme
+    { a new invoice: no business process (BT-23 is the target's), the
+      totals EN 16931 requires, the values it requires marked as missing; the preset scheme
       of the delivery location stays hidden without a location }
     Html := PageOf(Inv, eln_English, False);
     CheckPage(Html, 'empty');
     Check(Pos(TLandrixXmlUtf8('data-section="totals"'), Html) > 0, 'empty: totals');
-    Check(Pos(TLandrixXmlUtf8('data-field="ProfileID"'), Html) > 0, 'empty: preset business process');
+    Check(Pos(TLandrixXmlUtf8('data-field="ProfileID"'), Html) = 0, 'empty: no business process');
     Check(Pos(TLandrixXmlUtf8('<dd class="missing" data-field="AccountingSupplierParty.RegistrationName"'), Html) > 0,
       'empty: seller name missing');
     Check(Pos(TLandrixXmlUtf8('<dd class="missing" data-field="InvoiceLines[]"'), Html) > 0, 'empty: lines missing');
@@ -928,6 +928,7 @@ var
   Attribute: TLandrixInvoiceLineItemAttribute;
   Data: AnsiString;
 begin
+  AInvoice.ProfileID := 'urn:fdc:peppol.eu:2017:poacc:billing:01:1.0';
   AInvoice.InvoiceNumber := 'R-2026-0815';
   AInvoice.InvoiceIssueDate := EncodeDate(2026, 11, 12);
   AInvoice.InvoiceDueDate := EncodeDate(2026, 12, 12);
@@ -1071,6 +1072,7 @@ var
   V: TLandrixInvoiceTaxAmount;
   R: TLandrixInvoicePrecedingInvoiceReference;
 begin
+  AInvoice.ProfileID := 'urn:fdc:peppol.eu:2017:poacc:billing:01:1.0';
   AInvoice.InvoiceNumber := 'G-2026-0007';
   AInvoice.InvoiceIssueDate := EncodeDate(2026, 11, 20);
   AInvoice.InvoiceTypeCode := itc_CreditNote;

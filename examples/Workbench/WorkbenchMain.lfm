@@ -19,12 +19,12 @@ object WorkbenchForm: TWorkbenchForm
       Left = 8
       Top = 8
       Width = 232
-      Height = 113
+      Height = 132
       Caption = 'Target'
     end
     object gbOverall: TGroupBox
       Left = 8
-      Top = 128
+      Top = 147
       Width = 232
       Height = 249
       Caption = 'Overall example'
@@ -74,16 +74,16 @@ object WorkbenchForm: TWorkbenchForm
     end
     object lbCasesCaption: TLabel
       Left = 8
-      Top = 384
+      Top = 403
       Width = 232
       Height = 15
       Caption = 'Business cases'
     end
     object lbCases: TListBox
       Left = 8
-      Top = 402
+      Top = 421
       Width = 232
-      Height = 130
+      Height = 111
       OnDblClick = btCreateCaseClick
     end
     object btCreateCase: TButton

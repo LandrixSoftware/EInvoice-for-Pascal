@@ -1921,11 +1921,15 @@ var
   Inv: TLandrixInvoice;
   XRechnungUBL, XRechnungCII, ZUGFeRDEN16931, ZUGFeRDExtended, Peppol: TLandrixEInvoiceTarget;
 
+  { The golden files carry the Peppol process (BT-23) for every target,
+    as a new invoice of XRechnung-for-Delphi has it; a new invoice of this
+    library leaves BT-23 to the target, so it is set here. }
   procedure Renew;
   begin
     Inv.Free;
     Inv := nil;
     Inv := TLandrixInvoice.Create;
+    Inv.ProfileID := 'urn:fdc:peppol.eu:2017:poacc:billing:01:1.0';
   end;
 
   procedure Save(const ATarget: TLandrixEInvoiceTarget; const AFileName: string);

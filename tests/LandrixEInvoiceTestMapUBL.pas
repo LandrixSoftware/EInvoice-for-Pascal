@@ -1578,6 +1578,41 @@ begin
   end;
 end;
 
+{ BT-23 of a new invoice is the default of the target: the Peppol process
+  for XRechnung and Peppol BIS, none for plain EN 16931; a value is written
+  as it is. }
+procedure TestProfileIDDefault;
+const
+  Peppol = 'urn:fdc:peppol.eu:2017:poacc:billing:01:1.0';
+var
+  Invoice: TLandrixInvoice;
+  D: TLandrixEInvoiceDiagnostics;
+  Spec: TLandrixEInvoiceSpec;
+  Text: string;
+begin
+  D := TLandrixEInvoiceDiagnostics.Create;
+  Invoice := TLandrixInvoice.Create;
+  try
+    FillInvoice(Invoice);
+    Invoice.ProfileID := '';
+    Check(LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.XRechnung('3.0', esy_UBL), Spec), 'XRechnung spec');
+    Text := LandrixXmlUtf8ToString(MapAndWrite(Invoice, Spec, D));
+    CheckEquals(1, CountText('<cbc:ProfileID>' + Peppol + '</cbc:ProfileID>', Text), 'XRechnung: Peppol process');
+    Check(LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.PeppolBIS('3.0'), Spec), 'Peppol spec');
+    Text := LandrixXmlUtf8ToString(MapAndWrite(Invoice, Spec, D));
+    CheckEquals(1, CountText('<cbc:ProfileID>' + Peppol + '</cbc:ProfileID>', Text), 'Peppol: Peppol process');
+    Check(LandrixEInvoiceFindSpec(TLandrixEInvoiceTargets.EN16931('2017.0'), Spec), 'EN 16931 spec');
+    Text := LandrixXmlUtf8ToString(MapAndWrite(Invoice, Spec, D));
+    CheckEquals(0, CountText('<cbc:ProfileID>', Text), 'EN 16931: no business process');
+    Invoice.ProfileID := Peppol;
+    Text := LandrixXmlUtf8ToString(MapAndWrite(Invoice, Spec, D));
+    CheckEquals(1, CountText('<cbc:ProfileID>' + Peppol + '</cbc:ProfileID>', Text), 'EN 16931: value kept');
+  finally
+    Invoice.Free;
+    D.Free;
+  end;
+end;
+
 procedure TestReviewCases;
 var
   Invoice, Back: TLandrixInvoice;
@@ -1708,6 +1743,7 @@ begin
   RegisterTest('MapUBL.BlankValues', TestBlankValues);
   RegisterTest('MapUBL.ReviewCases', TestReviewCases);
   RegisterTest('MapUBL.TaxNumberScheme', TestTaxNumberScheme);
+  RegisterTest('MapUBL.ProfileIDDefault', TestProfileIDDefault);
   RegisterTest('MapUBL.SubLinesThreeLevels', TestSubLinesThreeLevels);
 end;
 

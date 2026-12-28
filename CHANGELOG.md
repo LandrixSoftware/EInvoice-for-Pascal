@@ -12,8 +12,7 @@ Supported invoice standards are documented per release.
 ### Added
 
 - Target plain EN 16931 without a CIUS: `est_EN16931`, `TLandrixEInvoiceTargets.EN16931('2017.0')` (UBL only,
-  `cbc:CustomizationID` `urn:cen.eu:en16931:2017`, rule set CEN 1.3.16, no `cbc:ProfileID` of its own: BT-23 is written as the invoice holds it, and a new
-  `TLandrixInvoice` holds the Peppol process identifier). Such UBL
+  `cbc:CustomizationID` `urn:cen.eu:en16931:2017`, rule set CEN 1.3.16, no default `cbc:ProfileID`). Such UBL
   documents are now detected, read, checked and written; before, they had no specification and were only read
   with an unknown identifier. The check applies the EN 16931 rules, the code list rules (BR-CL-21 and BR-CL-23 as
   errors) and the UBL rules UBL-SR-29, -47, -54, -55 and UBL-DT-06, -07; no XRechnung, Peppol or Factur-X rules.
@@ -21,7 +20,7 @@ Supported invoice standards are documented per release.
   EN 16931 scenarios). The validation report names the standard `en16931` (an open enumeration, report version
   2.3 unchanged). The sweep writes the 16 UBL examples of CEN as `*-ubl-en16931.xml`, which `tools/validate.ps1`
   and `Validator.Outputs` check with the XRechnung configuration; `tools/rulecheck/cen-oracle.py` checks the UBL
-  tests of 1.3.16 against the new target.
+  tests of 1.3.16 against the new target. The Workbench offers the target EN 16931 (UBL).
 - Validation page with the invoice (preview API): `TLandrixEInvoiceValidationHtmlWriter.ShowInvoice` (default off;
   off, the page is byte for byte as before) adds the invoice after the findings, as `TLandrixEInvoiceRenderHtmlWriter`
   shows it, in the language of the page, with `ShowBusinessTerms` for the business terms. The writer reads the
@@ -57,6 +56,11 @@ Supported invoice standards are documented per release.
 
 ### Changed
 
+- BT-23 (`ProfileID`) of a new `TLandrixInvoice` (and of `TInvoice` of the XRechnung adapter) is empty: empty
+  means the default of the target. XRechnung and Peppol BIS still write `urn:fdc:peppol.eu:2017:poacc:billing:01:1.0`;
+  Factur-X / ZUGFeRD and plain EN 16931 write no business process unless the invoice sets one. Before, every new
+  invoice carried the Peppol process and wrote it for every target, also into Factur-X documents. Read invoices keep
+  what the document carries. The business case examples set BT-23 explicitly, so their files stay as before.
 - Tax scheme of the seller's tax registration (BT-32) in UBL: new field
   `TLandrixInvoiceAccountingParty.VATCompanyNumberSchemeID` (no business term of its own; the binding asks only for a
   scheme other than VAT) and `WrittenVATCompanyNumberSchemeID`. The UBL reader keeps the scheme of the source (`FC`

@@ -794,6 +794,37 @@ begin
   end;
 end;
 
+{ BT-23 of a new invoice in CII: the Peppol process for XRechnung, none for
+  Factur-X; a value is written as it is. }
+procedure TestProfileIDDefault;
+const
+  Peppol = 'urn:fdc:peppol.eu:2017:poacc:billing:01:1.0';
+var
+  Invoice: TLandrixInvoice;
+  D: TLandrixEInvoiceDiagnostics;
+  Text: string;
+begin
+  D := TLandrixEInvoiceDiagnostics.Create;
+  Invoice := TLandrixInvoice.Create;
+  try
+    FillPhase2(Invoice);
+    Invoice.ProfileID := '';
+    Text := MapToCIIXml(Invoice, TLandrixEInvoiceTargets.XRechnung('3.0', esy_CII), D, nil);
+    CheckEquals(1, Occurrences('<ram:BusinessProcessSpecifiedDocumentContextParameter>', Text),
+      'XRechnung: business process written');
+    CheckEquals(1, Occurrences(Peppol, Text), 'XRechnung: Peppol process');
+    Text := MapToCIIXml(Invoice, TLandrixEInvoiceTargets.FacturX('1.10', epr_EN16931), D, nil);
+    CheckEquals(0, Occurrences('BusinessProcessSpecifiedDocumentContextParameter', Text),
+      'Factur-X: no business process');
+    Invoice.ProfileID := 'urn:example:process';
+    Text := MapToCIIXml(Invoice, TLandrixEInvoiceTargets.FacturX('1.10', epr_EN16931), D, nil);
+    CheckEquals(1, Occurrences('urn:example:process', Text), 'Factur-X: value kept');
+  finally
+    Invoice.Free;
+    D.Free;
+  end;
+end;
+
 { A header document reference without type code (as in the CEN examples) is
   no attachment and is reported; one with 916 stays BG-24. }
 procedure TestReferenceWithoutTypeCode;
@@ -1940,6 +1971,7 @@ begin
   RegisterTest('MapCII.Phase2EN16931', TestPhase2EN16931);
   RegisterTest('MapCII.PaymentTermsOrder', TestPaymentTermsOrder);
   RegisterTest('MapCII.ReferenceWithoutTypeCode', TestReferenceWithoutTypeCode);
+  RegisterTest('MapCII.ProfileIDDefault', TestProfileIDDefault);
   RegisterTest('MapCII.PaymentTermsNetDueBesideDiscount', TestPaymentTermsNetDueBesideDiscount);
   RegisterTest('MapCII.PaymentTermsSecondNetTerm', TestPaymentTermsSecondNetTerm);
   RegisterTest('MapCII.PaymentTermsTextBesideStructured', TestPaymentTermsTextBesideStructured);

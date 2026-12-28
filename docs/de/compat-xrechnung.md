@@ -100,6 +100,9 @@ Lesen und Schreiben:
 - Dateinamen sind Unicode, wo `TXRechnungString` Unicode ist (Delphi 2009+, Free Pascal).
 - Wie bisher schreibt `SaveToFile` nichts für einen Dateinamen ohne Ordner. Es nimmt `/` auch unter
   Windows als Ordnertrenner (Free Pascal tat das schon vorher).
+- Eine neue `TInvoice` hat kein eigenes `ProfileID` (BT-23) mehr: leer heißt Vorgabe des Ziels. XRechnung
+  und Peppol BIS schreiben weiter `urn:fdc:peppol.eu:2017:poacc:billing:01:1.0`; Factur-X-(ZUGFeRD-)Ziele
+  schreiben keinen Geschäftsprozess, solange Sie keinen setzen.
 - `PaymentTermNetNote` enthält die `#SKONTO#`-Zeilen eines Skontos nicht mehr; sie stehen in den
   Zahlungsbedingungen des Modells.
 - `ConsistencyCheck` liefert `ccOK` statt `ccSubInvoiceLinesNotSupported` (11) für

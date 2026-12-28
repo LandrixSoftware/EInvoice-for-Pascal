@@ -98,6 +98,9 @@ Reading and writing:
 - File names are Unicode where `TXRechnungString` is Unicode (Delphi 2009+, Free Pascal).
 - As before, `SaveToFile` writes nothing for a file name without folder. It also takes `/` as folder
   separator on Windows (Free Pascal did so before).
+- A new `TInvoice` has no `ProfileID` (BT-23) of its own any more: empty means the default of the target.
+  XRechnung and Peppol BIS still write `urn:fdc:peppol.eu:2017:poacc:billing:01:1.0`; Factur-X (ZUGFeRD)
+  targets write no business process unless you set one.
 - `PaymentTermNetNote` no longer contains the `#SKONTO#` lines of a cash discount; they are in
   the payment terms of the model.
 - `ConsistencyCheck` returns `ccOK` instead of `ccSubInvoiceLinesNotSupported` (11) for line groups

@@ -186,12 +186,13 @@ uses
   controls. }
 
 const
-  TargetNames: array[0..4] of string = (
+  TargetNames: array[0..5] of string = (
     'XRechnung 3.0 UBL',
     'XRechnung 3.0 CII',
     'ZUGFeRD 2.6 EN 16931',
     'ZUGFeRD 2.6 EXTENDED',
-    'Peppol BIS Billing 3.1');
+    'Peppol BIS Billing 3.1',
+    'EN 16931 (UBL)');
 
   PaymentTermsEN: array[0..4] of string = (
     'None', 'Net', 'One cash discount', 'Two cash discounts', 'Three cash discounts');
@@ -655,6 +656,7 @@ begin
     2: Result := TLandrixEInvoiceTargets.ZUGFeRD('2.6', epr_EN16931);
     3: Result := TLandrixEInvoiceTargets.ZUGFeRD('2.6', epr_Extended);
     4: Result := TLandrixEInvoiceTargets.PeppolBIS('3.0');
+    5: Result := TLandrixEInvoiceTargets.EN16931('2017.0');
   else
     Result := TLandrixEInvoiceTargets.XRechnung('3.0', esy_UBL);
   end;
@@ -682,6 +684,7 @@ end;
 procedure TWorkbenchForm.ShowCreated(AInvoice: TLandrixInvoice; const AName: string; AOwnAddresses: Boolean);
 var
   Target: TLandrixEInvoiceTarget;
+  Spec: TLandrixEInvoiceSpec;
   D: TLandrixEInvoiceDiagnostics;
   Errors: Integer;
 begin
@@ -689,6 +692,10 @@ begin
   FInvoice := AInvoice;
   Target := SelectedTarget;
   FName := FromUI(AName);
+  { an empty BT-23 is written as the default of the target; set it, so that
+    the rendered invoice shows what the XML carries }
+  if (FInvoice.ProfileID = '') and LandrixEInvoiceFindSpec(Target, Spec) then
+    FInvoice.ProfileID := Spec.ProfileID;
   { the endpoint cases bring their own electronic addresses }
   if (Target.Standard = est_PeppolBIS) and not AOwnAddresses then
     PeppolAddresses(FInvoice);

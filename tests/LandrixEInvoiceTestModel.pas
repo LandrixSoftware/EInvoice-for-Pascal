@@ -349,7 +349,7 @@ begin
   try
     Check(Inv.InvoiceLines.First = nil, 'First of an empty list is nil');
     Check(Inv.InvoiceLines.Last = nil, 'Last of an empty list is nil');
-    CheckEqualsInvoiceStr('urn:fdc:peppol.eu:2017:poacc:billing:01:1.0', Inv.ProfileID, 'default ProfileID');
+    CheckEqualsInvoiceStr('', Inv.ProfileID, 'no ProfileID of its own (default of the target)');
     CheckEqualsInvoiceStr('0088', Inv.DeliveryInformation.LocationIdentifierSchemeID, 'default location scheme');
     Inv.InvoiceNumber := 'RE-1';
     Inv.InvoiceTypeCode := itc_CommercialInvoice;
@@ -943,7 +943,7 @@ end;
 
 procedure CheckInvoiceDefault(Inv: TLandrixInvoice; const Msg: string);
 begin
-  CheckEqualsInvoiceStr('urn:fdc:peppol.eu:2017:poacc:billing:01:1.0', Inv.ProfileID, Msg + '.ProfileID');
+  CheckEmpty(Inv.ProfileID, Msg + '.ProfileID');
   Check(not Inv.TestIndicator.HasValue, Msg + '.TestIndicator not set');
   CheckEmpty(Inv.InvoiceNumber, Msg + '.InvoiceNumber');
   CheckEmpty(Inv.DocumentName, Msg + '.DocumentName');

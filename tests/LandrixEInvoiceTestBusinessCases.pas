@@ -368,6 +368,7 @@ var
   I, P: Integer;
   K: TLandrixEInvoiceListIndex;
   Failed: Integer;
+  Spec: TLandrixEInvoiceSpec;
 begin
   Check(ForceDirectories(OutDir), 'cases folder');
   Failed := 0;
@@ -416,6 +417,19 @@ begin
               WriteLn('  ', AName, ' ', Finding);
             end;
           end;
+        { an empty BT-23 must be written as the default of the target, which
+          reading takes over }
+        Check(LandrixEInvoiceFindSpec(TargetOf(T), Spec), 'spec');
+        if AInvoice.ProfileID = '' then
+        begin
+          if Back.ProfileID <> Spec.ProfileID then
+          begin
+            Inc(Failed);
+            WriteLn('  ', AName, ' ', TargetSuffix[T], ' BT-23 "', string(Back.ProfileID), '" instead of the default "',
+              string(Spec.ProfileID), '"');
+          end;
+          Back.ProfileID := '';
+        end;
         Diffs.Clear;
         CompareInvoices(AInvoice, Back, Diffs);
         for I := 0 to Diffs.Count - 1 do

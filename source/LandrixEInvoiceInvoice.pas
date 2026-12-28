@@ -1291,9 +1291,18 @@ type
   TLandrixInvoice = class(TObject)
   public
     { BT-23 business process type: identifies the business context so that
-      the buyer can process the invoice appropriately. DE: BT-23
-      Geschaeftsprozesstyp: identifiziert den Geschaeftsprozesskontext, damit
-      der Kaeufer die Rechnung angemessen bearbeiten kann. }
+      the buyer can process the invoice appropriately. Empty (the value of a
+      new invoice) means the default of the target (Spec.ProfileID): the
+      Peppol process urn:fdc:peppol.eu:2017:poacc:billing:01:1.0 for
+      XRechnung and Peppol BIS, none for Factur-X and plain EN 16931. A value
+      is written as it is; reading sets what the document carries.
+      DE: BT-23 Geschaeftsprozesstyp: identifiziert den
+      Geschaeftsprozesskontext, damit der Kaeufer die Rechnung angemessen
+      bearbeiten kann. Leer (der Wert einer neuen Rechnung) heisst Vorgabe
+      des Ziels (Spec.ProfileID): der Peppol-Prozess
+      urn:fdc:peppol.eu:2017:poacc:billing:01:1.0 fuer XRechnung und Peppol
+      BIS, keiner fuer Factur-X und reine EN 16931. Ein Wert wird so
+      geschrieben, wie er ist; das Lesen setzt, was das Dokument traegt. }
     ProfileID: TLandrixEInvoiceString;
     { BT-X-1 test indicator, Factur-X EXTENDED only: True marks a test
       invoice. DE: BT-X-1 Testkennzeichen, nur Factur-X EXTENDED: True
@@ -2847,7 +2856,7 @@ end;
 
 procedure TLandrixInvoice.Clear;
 begin
-  ProfileID := 'urn:fdc:peppol.eu:2017:poacc:billing:01:1.0';
+  ProfileID := '';
   TestIndicator.Clear;
   InvoiceNumber := '';
   DocumentName := '';
