@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Validation report: invoice.xml</title>
+<style>body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;margin:2em auto;max-width:72em;padding:0 1em;color:#1a1a1a;background:#fff;line-height:1.4}h1{font-size:1.6em;margin:0 0 .3em}h2{font-size:1.2em;margin:1.6em 0 .5em;border-bottom:1px solid #ccc}table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:top;padding:.3em .6em;border-bottom:1px solid #e3e3e3}table.facts th{width:18em;font-weight:600}.document{font-size:1.1em;margin:0 0 .5em;word-break:break-all}.verdict{display:inline-block;padding:.3em .8em;border-radius:.3em;font-weight:700}.v-accepted{background:#dff3e2;color:#14532d}.v-rejected{background:#fde2e1;color:#7f1d1d}.v-incomplete{background:#fff3cd;color:#713f12}.s-passed{color:#15803d}.s-failed{color:#b91c1c;font-weight:600}.s-incomplete{color:#a16207;font-weight:600}.s-notrun{color:#6b7280}td.sev-error{color:#b91c1c;font-weight:600}td.sev-warning{color:#a16207}td.sev-info{color:#374151}tr.predicted td,tr.advisory td{font-style:italic;color:#4b5563}td.text{white-space:pre-wrap}td.loc{font-family:ui-monospace,Consolas,monospace;font-size:.9em;word-break:break-all}td.vat-format,td.vat-potential{font-weight:600}.note,footer{color:#6b7280;font-size:.9em}footer{margin-top:2em}@media print{body{margin:0;max-width:none}.verdict{border:1px solid #888}}.invoice h3{font-size:1.1em;margin:1.2em 0 .4em;border-bottom:1px solid #e3e3e3}.invoice h4{font-size:1em;margin:0 0 .4em}.invoice h5{font-size:.95em;margin:.8em 0 .3em}.invoice dl{display:grid;grid-template-columns:minmax(10em,18em) 1fr;gap:.2em 1em;margin:0 0 .6em}.invoice dt{font-weight:600}.invoice dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.invoice .bt{font-weight:400;font-size:.8em;color:#6b7280}.invoice .parties{display:grid;grid-template-columns:repeat(auto-fit,minmax(22em,1fr));gap:1em}.invoice .box,.invoice .item,.invoice .line{border:1px solid #e3e3e3;border-radius:.3em;padding:.6em .8em;margin:0 0 .8em}.invoice .box dl,.invoice .item dl{grid-template-columns:minmax(8em,14em) 1fr}.invoice dl.head{grid-template-columns:repeat(auto-fit,minmax(9em,1fr));grid-auto-flow:row;gap:.2em 1em}.invoice dl.head dt{grid-row:1;font-size:.85em}.invoice dl.head dd{grid-row:2}.invoice .sublines{margin:.6em 0 0 1.2em}.invoice table{margin:0 0 .6em}.invoice td{white-space:pre-wrap;overflow-wrap:anywhere}.invoice td span+span{margin-left:.5em}.invoice .cur{color:#374151}.invoice .missing{color:#b91c1c;font-style:italic}@media print{.invoice .box,.invoice .item,.invoice .line{break-inside:avoid}}</style>
+</head>
+<body>
+<header><h1>Validation report</h1>
+<p class="document">invoice.xml</p>
+<p class="verdict v-incomplete">Verdict: Incomplete</p></header>
+<section><h2>Document</h2>
+<table class="facts">
+<tr><th>Source</th><td>XML</td></tr>
+<tr><th>Root element</th><td>Invoice</td></tr>
+<tr><th>Syntax</th><td>UBL</td></tr>
+<tr><th>Specification identifier (BT-24)</th><td>urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0</td></tr>
+<tr><th>Business process (BT-23)</th><td>urn:fdc:peppol.eu:2017:poacc:billing:01:1.0</td></tr>
+<tr><th>Specification</th><td>XRechnung 3.0 (UBL)</td></tr>
+<tr><th>Library release</th><td>3.0.2</td></tr>
+</table></section>
+<section><h2>Parts</h2>
+<table class="parts"><thead><tr><th>Part</th><th>Status</th><th>Details</th></tr></thead><tbody>
+<tr><td>Reading</td><td class="s-passed">passed</td><td></td></tr>
+<tr><td>KoSIT</td><td class="s-notrun">not run</td><td></td></tr>
+<tr><td>Rule check</td><td class="s-failed">failed</td><td></td></tr>
+<tr><td>PDF embedding (level 2)</td><td class="s-notrun">not run</td><td></td></tr>
+<tr><td>PDF metadata, XMP (level 3)</td><td class="s-notrun">not run</td><td></td></tr>
+<tr><td>PDF/A (level 1)</td><td class="s-notrun">not run</td><td></td></tr>
+<tr><td>Advisory checks</td><td class="s-passed">passed</td><td></td></tr>
+</tbody></table></section>
+<section><h2>Findings</h2>
+<p class="counts">0 errors, 0 warnings, 0 infos, 1 predicted, 0 advisory</p>
+<table class="findings"><thead><tr><th>Part</th><th>Severity</th><th>Rule</th><th>Subject</th><th>Position</th><th>Location</th><th>Text</th><th>VAT</th></tr></thead><tbody>
+<tr class="predicted"><td>Rule check</td><td class="sev-error">error (predicted)</td><td>BR-DE-15</td><td>References</td><td></td><td class="loc">BT-10</td><td class="text">the buyer reference (BT-10) shall be provided</td><td class="vat-unrelated">No mandatory VAT detail found</td></tr>
+</tbody></table>
+<p class="note">Predicted: the library's own rule check predicts what KoSIT would report. It does not decide the verdict and is not counted with the errors, warnings and infos.</p>
+</section>
+<section><h2>Notes on mandatory VAT details</h2>
+<table class="vat"><tbody>
+<tr><th>No permitted e-invoice format</th><td>0 errors, 0 warnings, 0 infos</td></tr>
+<tr><th>May concern a mandatory VAT detail</th><td>0 errors, 0 warnings, 0 infos</td></tr>
+<tr><th>No mandatory VAT detail found</th><td>1 error, 0 warnings, 0 infos</td></tr>
+<tr><th>VAT relevance not classified</th><td>0 errors, 0 warnings, 0 infos</td></tr>
+</tbody></table>
+<p class="note">Counted: the rule findings; a prediction of a rule that KoSIT reported is not counted again.</p>
+<p class="note">The classification helps to check invoices against the documented mapping of the rules to the mandatory VAT details (sections 14(4), 14(5), 14a, 22c UStG, as KoSIT and FeRD map them to EN 16931). It does not consider all facts and legal circumstances of the transaction. It makes no statement about whether the invoice is correct, entitles to input tax deduction or must be accepted. A wrong rate or amount that breaks no rule is not found; &#8220;not classified&#8221; does not mean harmless. The recipient still has to check the invoice. No tax advice. Mapping version: 2026-12-21.</p></section>
+<section><h2>Findings by subject</h2>
+<table class="groups"><tbody>
+<tr><th>References</th><td>1 error, 0 warnings, 0 infos</td><td>invoice number, dates, type code, notes, references to orders, contracts and other documents, delivery and invoicing period, attachments</td></tr>
+</tbody></table>
+<p class="note">Subject: which part of the invoice a rule checks, as a reading aid for the recipient. It changes neither the verdict nor the severity. Counted like the notes on mandatory VAT details. Group mapping: 2026-12-21.</p></section>
+<section class="invoice"><h2>Invoice</h2>
+<section data-section="header"><h3>Invoice details</h3>
+<dl>
+<dt>Invoice number <span class="bt">BT-1</span></dt><dd data-field="InvoiceNumber" data-bt="BT-1">R-1</dd>
+<dt>Invoice date <span class="bt">BT-2</span></dt><dd data-field="InvoiceIssueDate" data-bt="BT-2">2026-10-20</dd>
+<dt>Invoice type <span class="bt">BT-3</span></dt><dd data-field="InvoiceTypeCode" data-bt="BT-3">Commercial invoice (380)</dd>
+<dt>Due date <span class="bt">BT-9</span></dt><dd data-field="InvoiceDueDate" data-bt="BT-9">2026-11-19</dd>
+<dt>Invoice currency <span class="bt">BT-5</span></dt><dd data-field="InvoiceCurrencyCode" data-bt="BT-5">Euro (EUR)</dd>
+<dt>Business process <span class="bt">BT-23</span></dt><dd data-field="ProfileID" data-bt="BT-23">urn:fdc:peppol.eu:2017:poacc:billing:01:1.0</dd>
+</dl>
+</section>
+<section data-section="parties"><h3>Parties</h3>
+<div class="parties">
+<div class="box" data-field="AccountingSupplierParty" data-bt="BG-4"><h4>Seller <span class="bt">BG-4</span></h4>
+<dl>
+<dt>Name <span class="bt">BT-27</span></dt><dd data-field="AccountingSupplierParty.RegistrationName" data-bt="BT-27">Seller GmbH</dd>
+<dt>Trading name <span class="bt">BT-28</span></dt><dd data-field="AccountingSupplierParty.Name" data-bt="BT-28">Seller</dd>
+<dt>Street <span class="bt">BT-35</span></dt><dd data-field="AccountingSupplierParty.Address.StreetName" data-bt="BT-35">Street 1</dd>
+<dt>Post code <span class="bt">BT-38</span></dt><dd data-field="AccountingSupplierParty.Address.PostalZone" data-bt="BT-38">10115</dd>
+<dt>City <span class="bt">BT-37</span></dt><dd data-field="AccountingSupplierParty.Address.City" data-bt="BT-37">Berlin</dd>
+<dt>Country <span class="bt">BT-40</span></dt><dd data-field="AccountingSupplierParty.Address.CountryCode" data-bt="BT-40">Germany (DE)</dd>
+<dt>VAT identifier <span class="bt">BT-31</span></dt><dd data-field="AccountingSupplierParty.VATCompanyID" data-bt="BT-31">DE123456789</dd>
+<dt>Electronic address <span class="bt">BT-34</span></dt><dd data-field="AccountingSupplierParty.ElectronicAddressSellerBuyer" data-bt="BT-34">DE123456789</dd>
+<dt>Electronic address scheme <span class="bt">BT-34-1</span></dt><dd data-field="AccountingSupplierParty.ElectronicAddressSellerBuyerSchemeID" data-bt="BT-34-1">Germany VAT number (9930)</dd>
+<dt>Contact <span class="bt">BT-41</span></dt><dd data-field="AccountingSupplierParty.ContactName" data-bt="BT-41">Accounting</dd>
+<dt>Telephone <span class="bt">BT-42</span></dt><dd data-field="AccountingSupplierParty.ContactTelephone" data-bt="BT-42">+49 30 123456</dd>
+<dt>Email <span class="bt">BT-43</span></dt><dd data-field="AccountingSupplierParty.ContactElectronicMail" data-bt="BT-43">accounting@seller.example</dd>
+</dl></div>
+<div class="box" data-field="AccountingCustomerParty" data-bt="BG-7"><h4>Buyer <span class="bt">BG-7</span></h4>
+<dl>
+<dt>Name <span class="bt">BT-44</span></dt><dd data-field="AccountingCustomerParty.RegistrationName" data-bt="BT-44">Buyer AG</dd>
+<dt>Post code <span class="bt">BT-53</span></dt><dd data-field="AccountingCustomerParty.Address.PostalZone" data-bt="BT-53">20095</dd>
+<dt>City <span class="bt">BT-52</span></dt><dd data-field="AccountingCustomerParty.Address.City" data-bt="BT-52">Hamburg</dd>
+<dt>Country <span class="bt">BT-55</span></dt><dd data-field="AccountingCustomerParty.Address.CountryCode" data-bt="BT-55">Germany (DE)</dd>
+<dt>Electronic address <span class="bt">BT-49</span></dt><dd data-field="AccountingCustomerParty.ElectronicAddressSellerBuyer" data-bt="BT-49">DE987654321</dd>
+<dt>Electronic address scheme <span class="bt">BT-49-1</span></dt><dd data-field="AccountingCustomerParty.ElectronicAddressSellerBuyerSchemeID" data-bt="BT-49-1">Germany VAT number (9930)</dd>
+</dl></div>
+<div class="box" data-field="DeliveryInformation" data-bt="BG-13"><h4>Delivery <span class="bt">BG-13</span></h4>
+<dl>
+<dt>Delivery date <span class="bt">BT-72</span></dt><dd data-field="DeliveryInformation.ActualDeliveryDate" data-bt="BT-72">2026-10-15</dd>
+</dl></div>
+</div>
+</section>
+<section data-section="lines"><h3>Invoice lines</h3>
+<div class="line" data-field="InvoiceLines[]" data-bt="BG-25">
+<dl class="head">
+<dt>Line <span class="bt">BT-126</span></dt><dd data-field="InvoiceLines[].ID" data-bt="BT-126">1</dd>
+<dt>Item <span class="bt">BT-153</span></dt><dd data-field="InvoiceLines[].Name" data-bt="BT-153">Item</dd>
+<dt>Quantity <span class="bt">BT-129</span></dt><dd data-field="InvoiceLines[].Quantity" data-bt="BT-129">1</dd>
+<dt>Unit <span class="bt">BT-130</span></dt><dd data-field="InvoiceLines[].UnitCode" data-bt="BT-130">piece (H87)</dd>
+<dt>Net price <span class="bt">BT-146</span></dt><dd data-field="InvoiceLines[].NetPriceAmount" data-bt="BT-146">100.00</dd>
+<dt>VAT category <span class="bt">BT-151</span></dt><dd data-field="InvoiceLines[].TaxCategory" data-bt="BT-151">Standard rate (S)</dd>
+<dt>VAT rate <span class="bt">BT-152</span></dt><dd data-field="InvoiceLines[].TaxPercent" data-bt="BT-152">19%</dd>
+<dt>Net amount <span class="bt">BT-131</span></dt><dd data-field="InvoiceLines[].LineAmount" data-bt="BT-131">100.00</dd>
+</dl>
+</div>
+</section>
+<section data-section="vat"><h3>VAT breakdown</h3>
+<table><thead><tr><th>VAT category <span class="bt">BT-118</span></th><th>VAT rate <span class="bt">BT-119</span></th><th>Taxable amount <span class="bt">BT-116</span></th><th>VAT amount <span class="bt">BT-117</span></th><th>VAT exemption reason code <span class="bt">BT-121</span></th><th>VAT exemption reason <span class="bt">BT-120</span></th></tr></thead><tbody>
+<tr data-field="TaxAmountSubtotals[]" data-bt="BG-23"><td><span data-field="TaxAmountSubtotals[].TaxCategory" data-bt="BT-118">Standard rate (S)</span></td><td data-field="TaxAmountSubtotals[].TaxPercent" data-bt="BT-119">19%</td><td data-field="TaxAmountSubtotals[].TaxableAmount" data-bt="BT-116">100.00</td><td data-field="TaxAmountSubtotals[].TaxAmount" data-bt="BT-117">19.00</td><td data-field="TaxAmountSubtotals[].TaxExemptionReasonCode" data-bt="BT-121"></td><td data-field="TaxAmountSubtotals[].TaxExemptionReason" data-bt="BT-120"></td></tr>
+</tbody></table>
+</section>
+<section data-section="totals"><h3>Totals</h3>
+<dl>
+<dt>Sum of line net amounts <span class="bt">BT-106</span></dt><dd data-field="LineAmount" data-bt="BT-106">100.00 <span class="cur" data-ref="InvoiceCurrencyCode">EUR</span></dd>
+<dt>Total without VAT <span class="bt">BT-109</span></dt><dd data-field="TaxExclusiveAmount" data-bt="BT-109">100.00 <span class="cur" data-ref="InvoiceCurrencyCode">EUR</span></dd>
+<dt>Total VAT <span class="bt">BT-110</span></dt><dd data-field="TaxAmountTotal" data-bt="BT-110">19.00 <span class="cur" data-ref="InvoiceCurrencyCode">EUR</span></dd>
+<dt>Total with VAT <span class="bt">BT-112</span></dt><dd data-field="TaxInclusiveAmount" data-bt="BT-112">119.00 <span class="cur" data-ref="InvoiceCurrencyCode">EUR</span></dd>
+<dt>Amount due <span class="bt">BT-115</span></dt><dd data-field="PayableAmount" data-bt="BT-115">119.00 <span class="cur" data-ref="InvoiceCurrencyCode">EUR</span></dd>
+</dl>
+</section>
+<section data-section="payment"><h3>Payment</h3>
+<h5>Payment instructions <span class="bt">BG-16</span></h5>
+<div class="item" data-field="PaymentTypes[]" data-bt="BG-16">
+<dl>
+<dt>Payment means <span class="bt">BT-81</span></dt><dd data-field="PaymentTypes[].PaymentMeansCode" data-bt="BT-81">SEPA credit transfer (58)</dd>
+<dt>Account <span class="bt">BT-84/BT-91/BT-87</span></dt><dd data-field="PaymentTypes[].FinancialAccount" data-bt="BT-84/BT-91/BT-87">DE02120300000000202051</dd>
+</dl>
+</div>
+</section>
+<section data-section="document"><h3>Not taken over when reading</h3>
+<p>Reading took over everything.</p>
+</section>
+</section>
+<footer><p>Written by EInvoice-for-Pascal @VERSION@</p></footer>
+</body>
+</html>

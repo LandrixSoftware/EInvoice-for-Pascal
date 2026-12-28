@@ -1761,6 +1761,7 @@ var
   FileName: string;
   Raised, Found: Boolean;
   I: Integer;
+  Inv: TLandrixEInvoiceDocument;
 begin
   DV := TLandrixEInvoiceDocumentValidator.Create;
   R := TLandrixEInvoiceDocumentValidation.Create;
@@ -1768,6 +1769,8 @@ begin
   V := nil;
   try
     CheckValidationReport(R, 'new result');
+    Check(Pos(TLandrixXmlUtf8('<p class="note">The validation holds no invoice to show.</p>'),
+      HtmlInvoiceUtf8(R, '', eln_English, nil, False)) > 0, 'new result: no invoice to show');
     { XML without KoSIT, BR-DE-15 predicted }
     S := InvoiceStream(False);
     try
@@ -1777,6 +1780,21 @@ begin
     end;
     CheckGoldenReport(ReportUtf8(R, 'invoice.xml'), 'xml-no-kosit.xml');
     CheckGoldenReport(HtmlUtf8(R, 'invoice.xml', eln_English), 'xml-no-kosit.html');
+    CheckGoldenReport(HtmlInvoiceUtf8(R, 'invoice.xml', eln_English, nil, True), 'xml-no-kosit-invoice.html');
+    { a character XML does not allow in the passed invoice: the footer says
+      so }
+    R.InvoiceXml.Position := 0;
+    Inv := TLandrixEInvoice.LoadFromStream(R.InvoiceXml, [eio_NoPdf, eio_InvoiceOnly]);
+    try
+      R.InvoiceXml.Position := 0;
+      Inv.Invoice.BuyerReference := 'a'#1'b';
+      Check(Pos(TLandrixXmlUtf8('<footer><p class="note">Characters that XML does not allow'),
+        HtmlInvoiceUtf8(R, '', eln_English, Inv, False)) > 0, 'sanitized invoice: note in the footer');
+      Check(Pos(TLandrixXmlUtf8('<footer><p class="note">'), HtmlInvoiceUtf8(R, '', eln_English, nil, False)) = 0,
+        'invoice as read: no note in the footer');
+    finally
+      Inv.Free;
+    end;
     { the details of a calculation rule in both reports }
     S := WrongTotalStream;
     try
@@ -1826,6 +1844,7 @@ begin
     ValidateBytes(DV, XRechnungPdf(False, False), R);
     CheckGoldenReport(ReportUtf8(R, 'invoice.pdf'), 'pdf-no-xmp.xml');
     CheckGoldenReport(HtmlUtf8(R, 'invoice.pdf', eln_German), 'pdf-no-xmp.html');
+    CheckGoldenReport(HtmlInvoiceUtf8(R, 'invoice.pdf', eln_German, nil, False), 'pdf-no-xmp-invoice.html');
     { an embedded invoice that is not well-formed: BR-HYBRID-16 counts its
       line in the invoice }
     ValidateBytes(DV, BuildHybridPdf('xrechnung.xml', '<a>'#10'<b></a>', TLandrixEInvoiceTargets.XRechnung('3.0',
@@ -1835,6 +1854,8 @@ begin
       IntUtf8(R[0].Column) + TLandrixXmlUtf8('" positionIn="invoice"'), Xml) > 0,
       'BR-HYBRID-16 line in the invoice: ' + Findings(R));
     CheckValidationReport(R, 'BR-HYBRID-16');
+    Check(Pos(TLandrixXmlUtf8('<p class="note">The invoice could not be read for display; see the findings.</p>'),
+      HtmlInvoiceUtf8(R, '', eln_English, nil, False)) > 0, 'BR-HYBRID-16: invoice not readable');
     { damaged XMP: LX-PDF-11 counts its line in the XMP packet }
     S := BytesStream(XRechnungPdf(True, True));
     try

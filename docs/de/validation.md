@@ -299,11 +299,20 @@ with TLandrixEInvoiceValidationHtmlWriter.Create do        { eine HTML-Datei, oh
 try
   Language := eln_German;
   DocumentName := 'rechnung.xml';
-  SaveToFile(Res, 'bericht.html');
+  ShowInvoice := True;                                     { optional: die Rechnung nach den Befunden }
+  SaveToFile(Res, 'bericht.html');                         { oder SaveToFile(Res, Doc, ...) mit gelesenem Dokument }
 finally
   Free;
 end;
 ```
+
+Mit `ShowInvoice` (Vorgabe aus; aus ist die Seite dieselbe wie bisher) zeigt die HTML-Seite die Rechnung nach
+den Befunden, so wie [Die Rechnung anzeigen](#die-rechnung-anzeigen) sie zeigt, in der Sprache der Seite und mit
+`ShowBusinessTerms` mit den Business Terms. Die Seite liest die Rechnung selbst aus `InvoiceXml` (bei einem PDF die
+eingebettete Rechnung); wer das Dokument schon gelesen hat, übergibt es stattdessen an die Überladung von
+`WriteToStream` oder `SaveToFile`. Von den Lesemeldungen zeigt sie nur, was das Lesen nicht übernommen hat; die
+Herkunft des Dokuments steht schon auf der Seite. Ohne Rechnung oder wenn sie sich nicht lesen lässt, sagt der
+Abschnitt das.
 
 Der XML-Bericht folgt `schemas/landrix-einvoice-validation-report-2.xsd` (Formatversion 2.3,
 Namespace `urn:landrix:einvoice:validation-report:2`). Unter dem Wurzelelement steht ein

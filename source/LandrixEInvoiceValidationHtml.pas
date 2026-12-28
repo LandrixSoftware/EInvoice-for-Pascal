@@ -50,6 +50,7 @@ uses
   Classes,
   LandrixEInvoiceTypes,
   LandrixEInvoiceReportHtml,
+  LandrixEInvoice,
   LandrixEInvoiceValidation;
 
 type
@@ -59,18 +60,35 @@ type
   private
     FDocumentName: TLandrixEInvoiceString;
     FLanguage: TLandrixEInvoiceReportLanguage;
-    function Build(AResult: TLandrixEInvoiceDocumentValidation): TMemoryStream;
+    FShowInvoice: Boolean;
+    FShowBusinessTerms: Boolean;
+    function Build(AResult: TLandrixEInvoiceDocumentValidation; ADocument: TLandrixEInvoiceDocument): TMemoryStream;
   public
     { Writes the page of AResult to AStream at its position. The page is
       built in memory first: if it raises, nothing is written. AResult nil
-      raises ELandrixEInvoiceError.
+      raises ELandrixEInvoiceError. With ShowInvoice the invoice is read
+      from AResult.InvoiceXml for the page.
       DE: Schreibt die Seite zu AResult an der Position von AStream. Die
       Seite entsteht zuerst im Speicher: loest sie eine Ausnahme aus, wird
-      nichts geschrieben. AResult nil loest ELandrixEInvoiceError aus. }
-    procedure WriteToStream(AResult: TLandrixEInvoiceDocumentValidation; AStream: TStream);
+      nichts geschrieben. AResult nil loest ELandrixEInvoiceError aus. Mit
+      ShowInvoice wird die Rechnung fuer die Seite aus AResult.InvoiceXml
+      gelesen. }
+    procedure WriteToStream(AResult: TLandrixEInvoiceDocumentValidation; AStream: TStream); overload;
+    { The same with an invoice the caller has already read (not owned; it
+      should be the validated document): with ShowInvoice the page shows
+      ADocument instead of reading InvoiceXml again; ADocument nil reads
+      it as above.
+      DE: Dasselbe mit einer Rechnung, die der Aufrufer schon gelesen hat
+      (gehoert dem Aufrufer; sie sollte das gepruefte Dokument sein): mit
+      ShowInvoice zeigt die Seite ADocument, statt InvoiceXml erneut zu
+      lesen; ADocument nil liest es wie oben. }
+    procedure WriteToStream(AResult: TLandrixEInvoiceDocumentValidation; ADocument: TLandrixEInvoiceDocument;
+      AStream: TStream); overload;
     { The same into a file (created or overwritten).
       DE: Dasselbe in eine Datei (angelegt oder ueberschrieben). }
-    procedure SaveToFile(AResult: TLandrixEInvoiceDocumentValidation; const AFileName: string);
+    procedure SaveToFile(AResult: TLandrixEInvoiceDocumentValidation; const AFileName: string); overload;
+    procedure SaveToFile(AResult: TLandrixEInvoiceDocumentValidation; ADocument: TLandrixEInvoiceDocument;
+      const AFileName: string); overload;
     { The name of the document as the page shows it, '' (the default) for
       none. The caller chooses it; the result does not know it.
       DE: Der Name des Dokuments, wie die Seite ihn zeigt, '' (Vorgabe) fuer
@@ -79,6 +97,21 @@ type
     { The language of the labels (default eln_English).
       DE: Die Sprache der Beschriftungen (Vorgabe eln_English). }
     property Language: TLandrixEInvoiceReportLanguage read FLanguage write FLanguage;
+    { Show the invoice after the findings, as the invoice rendering
+      (LandrixEInvoiceRenderHtml) shows it, with what reading did not take
+      over; a short note instead when there is none or it cannot be read
+      (default False: the page is the same as without the option).
+      DE: Die Rechnung nach den Befunden zeigen, wie die Darstellung der
+      Rechnung (LandrixEInvoiceRenderHtml) sie zeigt, mit dem, was das Lesen
+      nicht uebernommen hat; ein kurzer Hinweis stattdessen, wenn es keine
+      gibt oder sie nicht lesbar ist (Vorgabe False: die Seite ist dieselbe
+      wie ohne die Option). }
+    property ShowInvoice: Boolean read FShowInvoice write FShowInvoice;
+    { With ShowInvoice: the business term (BT-/BG-) next to each label of
+      the invoice (default False).
+      DE: Mit ShowInvoice: den Geschaeftsbegriff (BT-/BG-) neben jeder
+      Beschriftung der Rechnung zeigen (Vorgabe False). }
+    property ShowBusinessTerms: Boolean read FShowBusinessTerms write FShowBusinessTerms;
   end;
 
 implementation
@@ -86,8 +119,8 @@ implementation
 uses
   SysUtils,
   LandrixEInvoiceDiagnostics,
-  LandrixEInvoice,
   LandrixEInvoicePdfCheck,
+  LandrixEInvoiceRenderHtml,
   LandrixEInvoiceVatRelevance;
 
 type
@@ -248,6 +281,13 @@ const
   StatusClasses: array[TLandrixEInvoicePartStatus] of AnsiString = ('notrun', 'passed', 'failed', 'incomplete');
   SeverityClasses: array[TLandrixEInvoiceDiagnosticSeverity] of AnsiString = ('info', 'warning', 'error');
   LanguageCodes: array[TLandrixEInvoiceReportLanguage] of AnsiString = ('en', 'de');
+  { the invoice section when there is no invoice to show: heading, no
+    invoice in the result, invoice not readable }
+  InvoiceLabels: array[TLandrixEInvoiceReportLanguage, 0..2] of AnsiString = (
+    ('Invoice', 'The validation holds no invoice to show.',
+     'The invoice could not be read for display; see the findings.'),
+    ('Rechnung', 'Die Pr&#252;fung enth&#228;lt keine Rechnung zum Anzeigen.',
+     'Die Rechnung lie&#223; sich zum Anzeigen nicht lesen; siehe die Befunde.'));
   SyntaxNames: array[TLandrixEInvoiceSyntax] of AnsiString = ('', 'UBL', 'CII');
   StandardNames: array[TLandrixEInvoiceStandard] of AnsiString = ('', 'XRechnung', 'Factur-X / ZUGFeRD',
     'Peppol BIS');
@@ -764,11 +804,77 @@ begin
   WriteGroups(P, AResult);
 end;
 
+{ the invoice section: ADocument, or the invoice read from InvoiceXml as
+  the validation read it; a note when there is none or reading fails.
+  ASanitized: the rendering replaced characters }
+procedure WriteInvoice(P: TPage; AOut: TStream; AResult: TLandrixEInvoiceDocumentValidation;
+  ADocument: TLandrixEInvoiceDocument; AShowBusinessTerms: Boolean; var ASanitized: Boolean);
+var
+  Doc: TLandrixEInvoiceDocument;
+  Xml: TMemoryStream;
+  Fragment: TMemoryStream;
+  Note: Integer;
+  OldPos: Int64;
+  FragmentSanitized: Boolean;
+begin
+  Doc := ADocument;
+  Note := 0;
+  Fragment := nil;
+  try
+    if Doc = nil then
+    begin
+      Xml := AResult.InvoiceXml;
+      if Xml = nil then
+        Note := 1
+      else
+      begin
+        OldPos := Xml.Position;
+        try
+          Xml.Position := 0;
+          try
+            Doc := TLandrixEInvoice.LoadFromStream(Xml, [eio_NoPdf, eio_InvoiceOnly]);
+          except
+            on E: Exception do
+            begin
+              if E is EOutOfMemory then
+                raise;
+              Note := 2;
+            end;
+          end;
+        finally
+          Xml.Position := OldPos;
+        end;
+      end;
+    end;
+    if (Note = 0) and (Doc.Invoice = nil) then
+      Note := 1;
+    if Note = 0 then
+    begin
+      Fragment := LandrixEInvoiceRenderHtmlFragment(Doc, P.Language, AShowBusinessTerms, FragmentSanitized);
+      if FragmentSanitized then
+        ASanitized := True;
+      if Fragment.Size > 0 then
+        AOut.CopyFrom(Fragment, Fragment.Size);
+    end
+    else
+    begin
+      P.Raw('<section class="invoice"><h2>' + InvoiceLabels[P.Language, 0] + '</h2>'#10'<p class="note">' +
+        InvoiceLabels[P.Language, Note] + '</p>'#10'</section>'#10);
+    end;
+  finally
+    Fragment.Free;
+    if Doc <> ADocument then
+      Doc.Free;
+  end;
+end;
+
 { --- TLandrixEInvoiceValidationHtmlWriter -------------------------------- }
 
-function TLandrixEInvoiceValidationHtmlWriter.Build(AResult: TLandrixEInvoiceDocumentValidation): TMemoryStream;
+function TLandrixEInvoiceValidationHtmlWriter.Build(AResult: TLandrixEInvoiceDocumentValidation;
+  ADocument: TLandrixEInvoiceDocument): TMemoryStream;
 var
   P: TPage;
+  Sanitized: Boolean;
 begin
   if AResult = nil then
     raise ELandrixEInvoiceError.Create('No validation result to report');
@@ -785,7 +891,11 @@ begin
       P.Raw(': ');
       P.Text(FDocumentName);
     end;
-    P.Raw('</title>'#10'<style>' + Css + '</style>'#10'</head>'#10'<body>'#10'<header><h1>');
+    if FShowInvoice then
+      P.Raw('</title>'#10'<style>' + Css + LandrixEInvoiceRenderHtmlFragmentCss + '</style>'#10'</head>'#10 +
+        '<body>'#10'<header><h1>')
+    else
+      P.Raw('</title>'#10'<style>' + Css + '</style>'#10'</head>'#10'<body>'#10'<header><h1>');
     P.Lbl(lbTitle);
     P.Raw('</h1>'#10);
     if FDocumentName <> '' then
@@ -804,8 +914,11 @@ begin
     if AResult.Pdf <> nil then
       WritePdf(P, AResult.Pdf);
     WriteFindings(P, AResult);
+    Sanitized := P.Sanitized;
+    if FShowInvoice then
+      WriteInvoice(P, Result, AResult, ADocument, FShowBusinessTerms, Sanitized);
     P.Raw('<footer>');
-    if P.Sanitized then
+    if Sanitized then
     begin
       P.Raw('<p class="note">');
       P.Lbl(lbSanitizedNote);
@@ -825,10 +938,16 @@ end;
 
 procedure TLandrixEInvoiceValidationHtmlWriter.WriteToStream(AResult: TLandrixEInvoiceDocumentValidation;
   AStream: TStream);
+begin
+  WriteToStream(AResult, nil, AStream);
+end;
+
+procedure TLandrixEInvoiceValidationHtmlWriter.WriteToStream(AResult: TLandrixEInvoiceDocumentValidation;
+  ADocument: TLandrixEInvoiceDocument; AStream: TStream);
 var
   Page: TMemoryStream;
 begin
-  Page := Build(AResult);
+  Page := Build(AResult, ADocument);
   try
     if Page.Size > 0 then
       AStream.WriteBuffer(Page.Memory^, Integer(Page.Size));
@@ -839,10 +958,16 @@ end;
 
 procedure TLandrixEInvoiceValidationHtmlWriter.SaveToFile(AResult: TLandrixEInvoiceDocumentValidation;
   const AFileName: string);
+begin
+  SaveToFile(AResult, nil, AFileName);
+end;
+
+procedure TLandrixEInvoiceValidationHtmlWriter.SaveToFile(AResult: TLandrixEInvoiceDocumentValidation;
+  ADocument: TLandrixEInvoiceDocument; const AFileName: string);
 var
   Page: TMemoryStream;
 begin
-  Page := Build(AResult);
+  Page := Build(AResult, ADocument);
   try
     Page.SaveToFile(AFileName);
   finally

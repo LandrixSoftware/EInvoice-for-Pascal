@@ -28,6 +28,7 @@ uses
   LandrixXmlBase,
   LandrixEInvoiceTypes,
   LandrixEInvoiceValidation,
+  LandrixEInvoice,
   LandrixEInvoiceReportHtml;
 
 { The HTML page of AResult with ADocumentName in ALanguage as UTF-8. }
@@ -39,6 +40,17 @@ function HtmlUtf8(AResult: TLandrixEInvoiceDocumentValidation; const ADocumentNa
   elsewhere. }
 procedure CheckValidationHtml(AResult: TLandrixEInvoiceDocumentValidation; ALanguage: TLandrixEInvoiceReportLanguage;
   const AName: string);
+{ The HTML page of AResult with the invoice (ShowInvoice; ADocument nil:
+  read from InvoiceXml) as UTF-8. }
+function HtmlInvoiceUtf8(AResult: TLandrixEInvoiceDocumentValidation; const ADocumentName: TLandrixEInvoiceString;
+  ALanguage: TLandrixEInvoiceReportLanguage; ADocument: TLandrixEInvoiceDocument;
+  AShowBusinessTerms: Boolean): TLandrixXmlUtf8;
+{ The page with the invoice in English: one invoice section, the same
+  marked fields (data-field, data-bt, value) as the invoice page of the
+  same document, headings below the page, no origin facts, no script; a
+  note when InvoiceXml is missing or not readable; the same bytes when the
+  caller passes the document; no invoice CSS without ShowInvoice. }
+procedure CheckValidationHtmlInvoice(AResult: TLandrixEInvoiceDocumentValidation; const AName: string);
 
 { The report of AResult with ADocumentName as UTF-8. }
 function ReportUtf8(AResult: TLandrixEInvoiceDocumentValidation;
@@ -68,8 +80,8 @@ uses
   LandrixXmlXsdSchemaLoader,
   LandrixXmlXsdValidator,
   LandrixEInvoiceDiagnostics,
-  LandrixEInvoice,
   LandrixEInvoiceValidationReport,
+  LandrixEInvoiceRenderHtml,
   LandrixEInvoiceValidationHtml,
   LandrixEInvoiceVatRelevance,
   LandrixEInvoiceTestFramework;
@@ -462,6 +474,183 @@ begin
   end;
 end;
 
+function StreamUtf8(S: TMemoryStream): TLandrixXmlUtf8;
+begin
+  Result := '';
+  SetLength(Result, Integer(S.Size));
+  if S.Size > 0 then
+    Move(S.Memory^, PAnsiChar(Result)^, Integer(S.Size));
+end;
+
+function HtmlInvoiceUtf8(AResult: TLandrixEInvoiceDocumentValidation; const ADocumentName: TLandrixEInvoiceString;
+  ALanguage: TLandrixEInvoiceReportLanguage; ADocument: TLandrixEInvoiceDocument;
+  AShowBusinessTerms: Boolean): TLandrixXmlUtf8;
+var
+  W: TLandrixEInvoiceValidationHtmlWriter;
+  S: TMemoryStream;
+begin
+  W := TLandrixEInvoiceValidationHtmlWriter.Create;
+  S := TMemoryStream.Create;
+  try
+    W.DocumentName := ADocumentName;
+    W.Language := ALanguage;
+    W.ShowInvoice := True;
+    W.ShowBusinessTerms := AShowBusinessTerms;
+    W.WriteToStream(AResult, ADocument, S);
+    Result := StreamUtf8(S);
+  finally
+    S.Free;
+    W.Free;
+  end;
+end;
+
+{ path|term|value of every element below ANode with data-field, in
+  document order (the value only for dd, td and span) }
+function FieldMarks(ANode: TLandrixXmlNode): TLandrixEInvoiceString;
+var
+  N: TLandrixXmlNode;
+  L: string;
+begin
+  Result := '';
+  N := ANode.FirstChildElement;
+  while N <> nil do
+  begin
+    if N.HasAttribute('', 'data-field') then
+    begin
+      Result := Result + AttrW(N, 'data-field') + '|' + AttrW(N, 'data-bt');
+      L := N.LocalName;
+      if (L = 'dd') or (L = 'td') or (L = 'span') then
+        Result := Result + '|' + N.TextW;
+      Result := Result + #10;
+    end;
+    Result := Result + FieldMarks(N);
+    N := N.NextSiblingElement;
+  end;
+end;
+
+function LastPos(const ASub, S: TLandrixXmlUtf8): Integer;
+var
+  P: Integer;
+begin
+  Result := 0;
+  P := Pos(ASub, S);
+  while P > 0 do
+  begin
+    Result := Result + P;
+    P := Pos(ASub, Copy(S, Result + 1, MaxInt));
+  end;
+end;
+
+{ the last child element of ANode, ANode itself if it has none }
+function LastChild(ANode: TLandrixXmlNode): TLandrixXmlNode;
+var
+  N: TLandrixXmlNode;
+begin
+  Result := ANode;
+  N := ANode.FirstChildElement;
+  while N <> nil do
+  begin
+    Result := N;
+    N := N.NextSiblingElement;
+  end;
+end;
+
+function SectionOf(AParent: TLandrixXmlNode; const AKey: string): TLandrixXmlNode;
+var
+  N: TLandrixXmlNode;
+begin
+  Result := nil;
+  N := AParent.FirstChildElement;
+  while (N <> nil) and (Result = nil) do
+  begin
+    if (N.LocalName = 'section') and (Attr(N, 'data-section') = AKey) then
+      Result := N
+    else
+      Result := SectionOf(N, AKey);
+    N := N.NextSiblingElement;
+  end;
+end;
+
+procedure CheckValidationHtmlInvoice(AResult: TLandrixEInvoiceDocumentValidation; const AName: string);
+var
+  Html, Plain, Given: TLandrixXmlUtf8;
+  Page, Alone: TLandrixXmlDocument;
+  Section, N: TLandrixXmlNode;
+  Inv: TLandrixEInvoiceDocument;
+  R: TLandrixEInvoiceRenderHtmlWriter;
+  S: TMemoryStream;
+  What: string;
+begin
+  What := AName + ' (HTML with invoice)';
+  Plain := HtmlUtf8(AResult, '', eln_English);
+  Check(Pos(TLandrixXmlUtf8('.invoice'), Plain) = 0, What + ': no invoice CSS without ShowInvoice');
+  Html := HtmlInvoiceUtf8(AResult, '', eln_English, nil, False);
+  Check(Pos(TLandrixXmlUtf8('<script'), Html) = 0, What + ': no script');
+  Check(Pos(TLandrixXmlUtf8(' src='), Html) = 0, What + ': nothing loaded');
+  Check(Pos(TLandrixXmlUtf8(' href='), Html) = 0, What + ': no links');
+  Check(Pos(TLandrixXmlUtf8('url('), Html) = 0, What + ': no CSS resources');
+  Inv := nil;
+  if AResult.InvoiceXml <> nil then
+  begin
+    AResult.InvoiceXml.Position := 0;
+    try
+      Inv := TLandrixEInvoice.LoadFromStream(AResult.InvoiceXml, [eio_NoPdf, eio_InvoiceOnly]);
+    except
+      on Exception do
+        Inv := nil;
+    end;
+    AResult.InvoiceXml.Position := 0;
+  end;
+  Page := TLandrixXmlDocument.Create;
+  Alone := nil;
+  try
+    Page.LoadFromUtf8(Html);
+    Section := FindElement(Page.Root, 'section', 'invoice');
+    Check(Section <> nil, What + ': invoice section');
+    if Section = nil then
+      Exit;
+    Check(Pos(TLandrixXmlUtf8('<section class="invoice">'), Html) =
+      LastPos(TLandrixXmlUtf8('<section class="invoice">'), Html), What + ': one invoice section');
+    Check((Section.NextSiblingElement <> nil) and (Section.NextSiblingElement.LocalName = 'footer'),
+      What + ': the footer follows the invoice');
+    N := Section.FirstChildElement;
+    Check((N <> nil) and (N.LocalName = 'h2'), What + ': h2 first');
+    Check(FindElement(Section, 'h1', '') = nil, What + ': no h1 in the section');
+    if Inv = nil then
+    begin
+      Check(FindElement(Section, 'p', 'note') <> nil, What + ': note without invoice');
+      CheckEqualsStr('', string(FieldMarks(Section)), What + ': no fields without invoice');
+      Exit;
+    end;
+    Check(FieldMarks(Section) <> '', What + ': fields shown');
+    R := TLandrixEInvoiceRenderHtmlWriter.Create;
+    S := TMemoryStream.Create;
+    try
+      R.Language := eln_English;
+      R.WriteToStream(Inv, S);
+      Alone := TLandrixXmlDocument.Create;
+      Alone.LoadFromUtf8(StreamUtf8(S));
+    finally
+      S.Free;
+      R.Free;
+    end;
+    Check(FieldMarks(Section) = FieldMarks(Alone.Root), What + ': the same fields as the invoice page');
+    N := SectionOf(Section, 'document');
+    Check((N <> nil) and (FindElement(N, 'dl', '') = nil), What + ': reading section without origin facts');
+    { what reading did not take over: the same table (or sentence) as on
+      the invoice page, its last element }
+    if (N <> nil) and (SectionOf(Alone.Root, 'document') <> nil) then
+      Check(LastChild(N).TextW = LastChild(SectionOf(Alone.Root, 'document')).TextW,
+        What + ': the same reading messages as the invoice page');
+    Given := HtmlInvoiceUtf8(AResult, '', eln_English, Inv, False);
+    Check(Given = Html, What + ': the same page with the document passed');
+  finally
+    Alone.Free;
+    Page.Free;
+    Inv.Free;
+  end;
+end;
+
 procedure CheckValidationReport(AResult: TLandrixEInvoiceDocumentValidation; const AName: string);
 var
   Xml: TLandrixXmlUtf8;
@@ -524,6 +713,7 @@ begin
   end;
   CheckValidationHtml(AResult, eln_English, AName);
   CheckValidationHtml(AResult, eln_German, AName);
+  CheckValidationHtmlInvoice(AResult, AName);
 end;
 
 function ReadFileBytes(const AFileName: string): AnsiString;

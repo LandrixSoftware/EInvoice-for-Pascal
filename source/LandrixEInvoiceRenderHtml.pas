@@ -57,6 +57,8 @@ interface
 
 uses
   Classes,
+  LandrixEInvoiceReportHtml,
+  LandrixEInvoice,
   LandrixEInvoiceRenderWalk;
 
 type
@@ -72,12 +74,37 @@ type
     function CreateTarget(AOut: TStream): TLandrixEInvoiceRenderTarget; override;
   end;
 
+{ The invoice of a read document as a part of another page (the validation
+  page): one section of class "invoice" with the invoice or credit note
+  title as h2, the sections of the invoice as h3 (every heading one level
+  below the page), and of the document section only what reading did not
+  take over (no origin facts: the other page shows them). No page frame,
+  no CSS, no footer, no document name. ASanitized tells whether characters
+  were replaced by U+FFFD; the other page says so. The caller frees the
+  result. ADocument nil or without invoice raises ELandrixEInvoiceError.
+  DE: Die Rechnung eines gelesenen Dokuments als Teil einer anderen Seite
+  (der Pruefseite): ein Abschnitt der Klasse "invoice" mit dem Titel
+  Rechnung oder Gutschrift als h2, die Abschnitte der Rechnung als h3 (jede
+  Ueberschrift eine Ebene unter der Seite) und vom Dokumentabschnitt nur,
+  was das Lesen nicht uebernommen hat (keine Herkunftsangaben: die andere
+  Seite zeigt sie). Kein Seitenrahmen, kein CSS, kein Fuss, kein
+  Dokumentname. ASanitized sagt, ob Zeichen durch U+FFFD ersetzt wurden;
+  die andere Seite sagt es. Der Aufrufer gibt das Ergebnis frei. ADocument
+  nil oder ohne Rechnung loest ELandrixEInvoiceError aus. }
+function LandrixEInvoiceRenderHtmlFragment(ADocument: TLandrixEInvoiceDocument;
+  ALanguage: TLandrixEInvoiceReportLanguage; AShowBusinessTerms: Boolean; out ASanitized: Boolean): TMemoryStream;
+
+{ The CSS of that section, every rule under the class "invoice", for the
+  style element of the other page.
+  DE: Das CSS dieses Abschnitts, jede Regel unter der Klasse "invoice",
+  fuer das style-Element der anderen Seite. }
+function LandrixEInvoiceRenderHtmlFragmentCss: AnsiString;
+
 implementation
 
 uses
   LandrixEInvoiceTypes,
   LandrixEInvoiceDiagnostics,
-  LandrixEInvoiceReportHtml,
   LandrixEInvoiceRenderLabels;
 
 const
@@ -107,13 +134,43 @@ const
     '.note,footer{color:#6b7280;font-size:.9em}footer{margin-top:2em}' +
     '@media print{body{margin:0;max-width:none}.box,.item,.line{break-inside:avoid}}';
 
+  { the same rules for the section in another page: scoped, headings one
+    level lower (the page's h2 is the invoice title) }
+  FragmentCss =
+    '.invoice h3{font-size:1.1em;margin:1.2em 0 .4em;border-bottom:1px solid #e3e3e3}' +
+    '.invoice h4{font-size:1em;margin:0 0 .4em}.invoice h5{font-size:.95em;margin:.8em 0 .3em}' +
+    '.invoice dl{display:grid;grid-template-columns:minmax(10em,18em) 1fr;gap:.2em 1em;margin:0 0 .6em}' +
+    '.invoice dt{font-weight:600}.invoice dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}' +
+    '.invoice .bt{font-weight:400;font-size:.8em;color:#6b7280}' +
+    '.invoice .parties{display:grid;grid-template-columns:repeat(auto-fit,minmax(22em,1fr));gap:1em}' +
+    '.invoice .box,.invoice .item,.invoice .line{border:1px solid #e3e3e3;border-radius:.3em;' +
+    'padding:.6em .8em;margin:0 0 .8em}' +
+    '.invoice .box dl,.invoice .item dl{grid-template-columns:minmax(8em,14em) 1fr}' +
+    '.invoice dl.head{grid-template-columns:repeat(auto-fit,minmax(9em,1fr));grid-auto-flow:row;gap:.2em 1em}' +
+    '.invoice dl.head dt{grid-row:1;font-size:.85em}.invoice dl.head dd{grid-row:2}' +
+    '.invoice .sublines{margin:.6em 0 0 1.2em}' +
+    '.invoice table{margin:0 0 .6em}' +
+    '.invoice td{white-space:pre-wrap;overflow-wrap:anywhere}.invoice td span+span{margin-left:.5em}' +
+    '.invoice .cur{color:#374151}.invoice .missing{color:#b91c1c;font-style:italic}' +
+    '@media print{.invoice .box,.invoice .item,.invoice .line{break-inside:avoid}}';
+
+  Headings: array[1..6] of AnsiString = ('h1', 'h2', 'h3', 'h4', 'h5', 'h6');
+
 type
+  PSanitizedFlag = ^Boolean;
+
   { the page: every call of the walk as HTML }
   THtmlTarget = class(TLandrixEInvoiceRenderTarget)
   private
     FB: TLandrixEInvoiceHtmlBuilder;
     { inside a table, inside a cell with several values (for DoMissing) }
     FInTable, FInCell: Boolean;
+    { a section of another page: no frame, headings one level lower, no
+      origin facts; the sanitized flag goes to FSanitizedOut on Destroy }
+    FFragment: Boolean;
+    FSanitizedOut: PSanitizedFlag;
+    { the heading tag of level ALevel of the standalone page }
+    function H(ALevel: Integer): AnsiString;
     procedure Raw(const S: AnsiString);
     procedure Text(const S: TLandrixEInvoiceString);
     procedure Lbl(ACaption: TLandrixEInvoiceRenderCaption);
@@ -151,7 +208,17 @@ type
     procedure DoEndDocument(ACount: Integer); override;
   public
     constructor Create(AOut: TStream; ALanguage: TLandrixEInvoiceReportLanguage; AShowBusinessTerms: Boolean);
+    constructor CreateFragment(AOut: TStream; ALanguage: TLandrixEInvoiceReportLanguage; AShowBusinessTerms: Boolean;
+      ASanitizedOut: PSanitizedFlag);
     destructor Destroy; override;
+  end;
+
+  { the writer of LandrixEInvoiceRenderHtmlFragment }
+  TFragmentWriter = class(TLandrixEInvoiceRenderHtmlWriter)
+  private
+    FSanitized: Boolean;
+  protected
+    function CreateTarget(AOut: TStream): TLandrixEInvoiceRenderTarget; override;
   end;
 
 constructor THtmlTarget.Create(AOut: TStream; ALanguage: TLandrixEInvoiceReportLanguage;
@@ -161,10 +228,27 @@ begin
   FB := TLandrixEInvoiceHtmlBuilder.Create(AOut, ALanguage);
 end;
 
+constructor THtmlTarget.CreateFragment(AOut: TStream; ALanguage: TLandrixEInvoiceReportLanguage;
+  AShowBusinessTerms: Boolean; ASanitizedOut: PSanitizedFlag);
+begin
+  Create(AOut, ALanguage, AShowBusinessTerms);
+  FFragment := True;
+  FSanitizedOut := ASanitizedOut;
+end;
+
 destructor THtmlTarget.Destroy;
 begin
+  if (FSanitizedOut <> nil) and (FB <> nil) then
+    FSanitizedOut^ := FB.Sanitized;
   FB.Free;
   inherited Destroy;
+end;
+
+function THtmlTarget.H(ALevel: Integer): AnsiString;
+begin
+  if FFragment then
+    Inc(ALevel);
+  Result := Headings[ALevel];
 end;
 
 procedure THtmlTarget.Raw(const S: AnsiString);
@@ -207,6 +291,13 @@ end;
 
 procedure THtmlTarget.DoBeginPage(ATitle: TLandrixEInvoiceRenderCaption; const ADocumentName: TLandrixEInvoiceString);
 begin
+  if FFragment then
+  begin
+    Raw('<section class="invoice"><h2>');
+    Lbl(ATitle);
+    Raw('</h2>'#10);
+    Exit;
+  end;
   Raw('<!DOCTYPE html>'#10'<html xmlns="http://www.w3.org/1999/xhtml" lang="' + LanguageCodes[Language] +
     '">'#10'<head>'#10'<meta charset="utf-8"/>'#10 +
     '<meta name="viewport" content="width=device-width, initial-scale=1"/>'#10'<title>');
@@ -230,6 +321,11 @@ end;
 
 procedure THtmlTarget.DoEndPage;
 begin
+  if FFragment then
+  begin
+    Raw('</section>'#10);
+    Exit;
+  end;
   Raw('<footer>');
   if FB.Sanitized then
   begin
@@ -252,9 +348,9 @@ begin
       begin
         Raw('<section data-section="');
         Text(LandrixEInvoiceRenderSectionKey(ASection));
-        Raw('"><h2>');
+        Raw('"><' + H(2) + '>');
         Text(LandrixEInvoiceRenderSectionLabel(ASection, Language));
-        Raw('</h2>'#10);
+        Raw('</' + H(2) + '>'#10);
       end;
     erg_Pairs:
       Raw('<dl>'#10);
@@ -267,10 +363,10 @@ begin
         BT := LandrixEInvoiceRenderFieldBT(AField);
         Raw('<div class="box"');
         Marks(AField, BT);
-        Raw('><h3>');
+        Raw('><' + H(3) + '>');
         Text(LandrixEInvoiceRenderFieldLabel(AField, Language));
         Term(BT);
-        Raw('</h3>'#10'<dl>'#10);
+        Raw('</' + H(3) + '>'#10'<dl>'#10);
       end;
     erg_SubLines:
       Raw('<div class="sublines">'#10);
@@ -293,10 +389,10 @@ end;
 
 procedure THtmlTarget.DoListHeading(AField: TLandrixEInvoiceRenderField; const ABT: TLandrixEInvoiceString);
 begin
-  Raw('<h4>');
+  Raw('<' + H(4) + '>');
   Text(LandrixEInvoiceRenderFieldLabel(AField, Language));
   Term(ABT);
-  Raw('</h4>'#10);
+  Raw('</' + H(4) + '>'#10);
 end;
 
 procedure THtmlTarget.DoOpenItem(AField: TLandrixEInvoiceRenderField; const ABT: TLandrixEInvoiceString);
@@ -439,6 +535,17 @@ end;
 
 procedure THtmlTarget.DoBeginDocument;
 begin
+  { in another page only what reading did not take over: the page shows
+    the origin itself
+    DE: in einer anderen Seite nur, was das Lesen nicht uebernommen hat:
+    die Seite zeigt die Herkunft selbst }
+  if FFragment then
+  begin
+    Raw('<section data-section="document"><h3>');
+    Lbl(erc_NotTakenOver);
+    Raw('</h3>'#10);
+    Exit;
+  end;
   Raw('<section data-section="document"><h2>');
   Lbl(erc_Document);
   Raw('</h2>'#10'<dl>'#10);
@@ -446,6 +553,8 @@ end;
 
 procedure THtmlTarget.DoFact(ACaption: TLandrixEInvoiceRenderCaption; const AValue: TLandrixEInvoiceString);
 begin
+  if FFragment then
+    Exit;
   Raw('<dt>');
   Lbl(ACaption);
   Raw('</dt><dd>');
@@ -455,6 +564,8 @@ end;
 
 procedure THtmlTarget.DoBeginDiagnostics;
 begin
+  if FFragment then
+    Exit;
   Raw('</dl>'#10'<h3>');
   Lbl(erc_NotTakenOver);
   Raw('</h3>'#10);
@@ -514,6 +625,40 @@ end;
 function TLandrixEInvoiceRenderHtmlWriter.CreateTarget(AOut: TStream): TLandrixEInvoiceRenderTarget;
 begin
   Result := THtmlTarget.Create(AOut, Language, ShowBusinessTerms);
+end;
+
+function TFragmentWriter.CreateTarget(AOut: TStream): TLandrixEInvoiceRenderTarget;
+begin
+  Result := THtmlTarget.CreateFragment(AOut, Language, ShowBusinessTerms, @FSanitized);
+end;
+
+function LandrixEInvoiceRenderHtmlFragment(ADocument: TLandrixEInvoiceDocument;
+  ALanguage: TLandrixEInvoiceReportLanguage; AShowBusinessTerms: Boolean; out ASanitized: Boolean): TMemoryStream;
+var
+  W: TFragmentWriter;
+begin
+  ASanitized := False;
+  W := TFragmentWriter.Create;
+  try
+    W.Language := ALanguage;
+    W.ShowBusinessTerms := AShowBusinessTerms;
+    Result := TMemoryStream.Create;
+    try
+      W.WriteToStream(ADocument, Result);
+    except
+      Result.Free;
+      raise;
+    end;
+    ASanitized := W.FSanitized;
+  finally
+    W.Free;
+  end;
+  Result.Position := 0;
+end;
+
+function LandrixEInvoiceRenderHtmlFragmentCss: AnsiString;
+begin
+  Result := FragmentCss;
 end;
 
 end.

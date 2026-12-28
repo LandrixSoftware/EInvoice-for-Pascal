@@ -14,8 +14,8 @@
 
 { Example: validate an invoice document (XML or ZUGFeRD / Factur-X PDF)
   against the official KoSIT configurations without Java, write the
-  validation report as XML and HTML, and show the invoice as HTML and
-  Markdown.
+  validation report as XML and HTML (with the invoice after the findings),
+  and show the invoice as HTML and Markdown.
 
   Usage: ValidateInvoice [file] [kosit-folder]
     file          default: xrechnung-ubl.xml
@@ -208,7 +208,8 @@ begin
   end;
 end;
 
-procedure WriteReports(AResult: TLandrixEInvoiceDocumentValidation; const ADocumentName: string);
+procedure WriteReports(AResult: TLandrixEInvoiceDocumentValidation; ADocument: TLandrixEInvoiceDocument;
+  const ADocumentName: string);
 var
   Xml: TLandrixEInvoiceValidationReportWriter;
   Html: TLandrixEInvoiceValidationHtmlWriter;
@@ -222,48 +223,60 @@ begin
   finally
     Xml.Free;
   end;
-  { one HTML page without scripts }
+  { one HTML page without scripts; ShowInvoice adds the invoice after the
+    findings (the document read for the invoice files, so it is not read
+    twice; nil: the page reads it from the validation result itself) }
   Html := TLandrixEInvoiceValidationHtmlWriter.Create;
   try
     Html.Language := eln_German;
     Html.DocumentName := TLandrixEInvoiceString(ADocumentName);
-    Html.SaveToFile(AResult, 'validation-report.html');
+    Html.ShowInvoice := True;
+    Html.SaveToFile(AResult, ADocument, 'validation-report.html');
   finally
     Html.Free;
   end;
   WriteLn('Written: validation-report.xml, validation-report.html');
 end;
 
+{ The invoice for display, read from the file through the facade (for a PDF
+  with its origin: the PDF and the name of the attachment); nil when
+  reading failed in the validation or raises now. }
+function ReadInvoice(const AFileName: string; AResult: TLandrixEInvoiceDocumentValidation): TLandrixEInvoiceDocument;
+begin
+  Result := nil;
+  if AResult.Status[evp_Read] = evr_Failed then
+    Exit;
+  try
+    Result := TLandrixEInvoice.LoadFromFile(TLandrixEInvoiceString(AFileName));
+  except
+    on E: Exception do
+      WriteLn('Invoice not read for display: ', E.Message);
+  end;
+end;
+
 { Shows the invoice: every field of the model, empty groups left out, with
-  the messages of reading. The validation does not keep the invoice, so it
-  is read through the facade. }
-procedure RenderInvoice(const AFileName: string);
+  the messages of reading. }
+procedure RenderInvoice(ADocument: TLandrixEInvoiceDocument; const AFileName: string);
 var
-  Doc: TLandrixEInvoiceDocument;
   Html: TLandrixEInvoiceRenderHtmlWriter;
   Md: TLandrixEInvoiceRenderMarkdownWriter;
 begin
-  Doc := TLandrixEInvoice.LoadFromFile(TLandrixEInvoiceString(AFileName));
+  Html := TLandrixEInvoiceRenderHtmlWriter.Create;
   try
-    Html := TLandrixEInvoiceRenderHtmlWriter.Create;
-    try
-      Html.Language := eln_German;
-      Html.ShowBusinessTerms := True;
-      Html.DocumentName := TLandrixEInvoiceString(ExtractFileName(AFileName));
-      Html.SaveToFile(Doc, 'invoice.html');
-    finally
-      Html.Free;
-    end;
-    Md := TLandrixEInvoiceRenderMarkdownWriter.Create;
-    try
-      Md.Language := eln_English;
-      Md.DocumentName := TLandrixEInvoiceString(ExtractFileName(AFileName));
-      Md.SaveToFile(Doc, 'invoice.md');
-    finally
-      Md.Free;
-    end;
+    Html.Language := eln_German;
+    Html.ShowBusinessTerms := True;
+    Html.DocumentName := TLandrixEInvoiceString(ExtractFileName(AFileName));
+    Html.SaveToFile(ADocument, 'invoice.html');
   finally
-    Doc.Free;
+    Html.Free;
+  end;
+  Md := TLandrixEInvoiceRenderMarkdownWriter.Create;
+  try
+    Md.Language := eln_English;
+    Md.DocumentName := TLandrixEInvoiceString(ExtractFileName(AFileName));
+    Md.SaveToFile(ADocument, 'invoice.md');
+  finally
+    Md.Free;
   end;
   WriteLn('Written: invoice.html, invoice.md');
 end;
@@ -271,6 +284,7 @@ end;
 var
   FileName, Kosit: string;
   Res: TLandrixEInvoiceDocumentValidation;
+  Doc: TLandrixEInvoiceDocument;
   Verdict: TLandrixEInvoiceVerdict;
 begin
   FileName := 'xrechnung-ubl.xml';
@@ -295,9 +309,14 @@ begin
     try
       Verdict := Validate(FileName, Kosit, Res);
       PrintResult(Res);
-      WriteReports(Res, ExtractFileName(FileName));
-      if Res.Status[evp_Read] <> evr_Failed then
-        RenderInvoice(FileName);
+      Doc := ReadInvoice(FileName, Res);
+      try
+        WriteReports(Res, Doc, ExtractFileName(FileName));
+        if Doc <> nil then
+          RenderInvoice(Doc, FileName);
+      finally
+        Doc.Free;
+      end;
       if (Verdict = ev_Rejected) or (Res.Status[evp_Read] = evr_Failed) then
         ExitCode := 1;
     except

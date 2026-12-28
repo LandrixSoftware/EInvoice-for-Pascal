@@ -1158,6 +1158,9 @@ begin
   try
     W.Language := Language;
     W.DocumentName := FName;
+    { the invoice after the findings, read from what the validation kept }
+    W.ShowInvoice := True;
+    W.ShowBusinessTerms := cbTerms.Checked;
     try
       FileName := OutputFolder + 'report.html';
       W.SaveToFile(FValidation, FileName);

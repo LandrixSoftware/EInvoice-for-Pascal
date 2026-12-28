@@ -289,11 +289,19 @@ with TLandrixEInvoiceValidationHtmlWriter.Create do        { one HTML file, no s
 try
   Language := eln_German;
   DocumentName := 'invoice.xml';
-  SaveToFile(Res, 'report.html');
+  ShowInvoice := True;                                     { optional: the invoice after the findings }
+  SaveToFile(Res, 'report.html');                          { or SaveToFile(Res, Doc, ...) with a read document }
 finally
   Free;
 end;
 ```
+
+With `ShowInvoice` (default off; off, the page is the same as before) the HTML page shows the invoice after
+the findings, as [Showing the invoice](#showing-the-invoice) does, in the language of the page and, with
+`ShowBusinessTerms`, with the business terms. The page reads the invoice from `InvoiceXml` itself (for a PDF the
+embedded invoice); a caller that has already read the document passes it to the overload of `WriteToStream` or
+`SaveToFile` instead. Of the reading messages it shows only what reading did not take over; the origin of the
+document is in the page already. Without an invoice, or when it cannot be read, the section says so.
 
 The XML report follows `schemas/landrix-einvoice-validation-report-2.xsd` (format version 2.3,
 namespace `urn:landrix:einvoice:validation-report:2`). Below the root element is one `document`

@@ -9,6 +9,17 @@ Supported invoice standards are documented per release.
 
 ## [Unreleased]
 
+### Added
+
+- Validation page with the invoice (preview API): `TLandrixEInvoiceValidationHtmlWriter.ShowInvoice` (default off;
+  off, the page is byte for byte as before) adds the invoice after the findings, as `TLandrixEInvoiceRenderHtmlWriter`
+  shows it, in the language of the page, with `ShowBusinessTerms` for the business terms. The writer reads the
+  invoice from `InvoiceXml` (for a PDF the embedded invoice); new overloads of `WriteToStream` and `SaveToFile` take a
+  document the caller has already read. Of the document section only what reading did not take over is shown; a
+  short note replaces the invoice when there is none or it cannot be read. The CSS of the invoice is scoped to its
+  section, its headings sit one level below the page. `examples/ValidateInvoice` passes the document it reads for
+  `invoice.html` and `invoice.md` to the page; the Workbench shows the invoice on its validation page.
+
 ### Changed
 
 - LandrixXML 0.7.0 (`f1e75d2`, was 0.6.3): an XSLT 3.0 processor (0.6.4) and, in 0.7.0, more XPath 3.1 functions,
