@@ -72,9 +72,7 @@ Eine Rechnung in einem `StandardBusinessDocument` (dem Umschlag des Peppol-Netze
 allein, UBL und CII. `Info.RootName` und die Pfade in `Diagnostics` sind die der Rechnung; Zeile und Spalte zählen in
 der Datei. Der Kopf (Absender, Empfänger, Prozess) wird übersprungen, nicht geprüft und nicht gemeldet.
 
-Auch die Dokumentvalidierung ([Validieren](validation.md)) liest für Regelprüfung und Hinweise die Rechnung im
-Umschlag, der KoSIT-Teil beurteilt aber die Datei, wie sie ist, und findet für einen Umschlag kein Szenario. Für ein
-Urteil über die Rechnung diese ohne den Umschlag übergeben.
+Auch die Dokumentvalidierung nimmt die Rechnung aus dem Umschlag ([Validieren](validation.md)).
 
 ## Fehler
 

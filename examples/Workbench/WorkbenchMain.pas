@@ -903,6 +903,16 @@ begin
       end;
     end;
     CheckData;
+    { an SBDH envelope: show the invoice in it, the lines of the findings
+      count there }
+    if (FDocument <> nil) and (FDocument.Info.Source = eso_Xml) and (FValidation.InvoiceXml <> nil) and
+       (FValidation.InvoiceSha256 <> FValidation.DocumentSha256) then
+    begin
+      FXml := StreamText(FValidation.InvoiceXml);
+      SetXml(FXml);
+      Log(T('Invoice in an SBDH envelope: shown without it; lines under "While reading" count in the file.',
+        'Rechnung in einem SBDH-Umschlag: ohne ihn angezeigt; Zeilen unter "Beim Lesen" z#ahlen in der Datei.'));
+    end;
     if (FDocument <> nil) and FDocument.Info.SpecFound and (FDocument.Info.Source = eso_Xml) then
       RoundTrip(FDocument.Info.Spec.Target);
     RenderInvoice;

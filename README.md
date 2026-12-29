@@ -28,7 +28,7 @@ ZUGFeRD / Factur-X, Peppol BIS Billing, UBL and CII.
     EN 16931, XRechnung and Peppol (an extensible positive list).
 - Validation without Java: documents are checked against the official KoSIT configurations
   (XML schema and Schematron) natively, with the same verdict as the KoSIT validator (one
-  documented Peppol exception, see the validation guide); the
+  documented Peppol exception, see the validation guide; an invoice in a Peppol SBDH envelope is taken out first); the
   KoSIT report and the KoSIT XRechnung visualization are made with the XSLT engine of LandrixXML,
   and invoices are shown as HTML or Markdown.
 - No dependency on MSXML or other XML libraries: XML is handled by
@@ -110,7 +110,7 @@ its level in a comment before its `unit` line (`API: stable` or `API: internal`)
 - **Internal** (may change in any release): `LandrixEInvoiceMapCII`, `LandrixEInvoiceMapUBL`,
   `LandrixEInvoiceCheck`, `LandrixEInvoiceCheckPeppol`, `LandrixEInvoiceIdentifiers`,
   `LandrixEInvoiceCodeNames`, `LandrixEInvoiceRenderLabels`, `LandrixEInvoiceRender`,
-  `LandrixEInvoiceRenderWalk`, `LandrixEInvoiceRules`, `LandrixEInvoiceCalc`, `LandrixEInvoiceSubLines`, `LandrixEInvoicePdfObjects`, `LandrixEInvoicePdfSyntax`, `LandrixEInvoicePdfARules`, `LandrixEInvoicePdfCheck`, `LandrixEInvoicePdfContent`, `LandrixEInvoicePdfFontProgram`, `LandrixEInvoicePdfTrueType`, `LandrixEInvoicePdfCff`, `LandrixEInvoicePdfType1`, `LandrixEInvoicePdfCMap`, `LandrixEInvoicePdfFontGlyphs`, `LandrixEInvoicePdfGlyphList`, `LandrixEInvoicePdfXmp`, `LandrixEInvoiceLexical`, `LandrixEInvoiceExact`, `LandrixEInvoiceFiles`,
+  `LandrixEInvoiceRenderWalk`, `LandrixEInvoiceRules`, `LandrixEInvoiceCalc`, `LandrixEInvoiceSubLines`, `LandrixEInvoiceEnvelope`, `LandrixEInvoicePdfObjects`, `LandrixEInvoicePdfSyntax`, `LandrixEInvoicePdfARules`, `LandrixEInvoicePdfCheck`, `LandrixEInvoicePdfContent`, `LandrixEInvoicePdfFontProgram`, `LandrixEInvoicePdfTrueType`, `LandrixEInvoicePdfCff`, `LandrixEInvoicePdfType1`, `LandrixEInvoicePdfCMap`, `LandrixEInvoicePdfFontGlyphs`, `LandrixEInvoicePdfGlyphList`, `LandrixEInvoicePdfXmp`, `LandrixEInvoiceLexical`, `LandrixEInvoiceExact`, `LandrixEInvoiceFiles`,
   `LandrixEInvoiceCIIProfiles`, `LandrixEInvoiceCIICodeRules`, `LandrixEInvoiceCIICardinalityRules`, and the
   readers and writers `LandrixEInvoiceCIIReader`, `LandrixEInvoiceCIIWriter`,
   `LandrixEInvoiceUBLReader`, `LandrixEInvoiceUBLWriter`. What they offer for reading, writing,

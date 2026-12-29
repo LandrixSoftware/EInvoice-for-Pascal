@@ -478,6 +478,7 @@ uses
   SysUtils,
   LandrixXmlReader,
   LandrixXmlWriter,
+  LandrixEInvoiceEnvelope,
   LandrixEInvoiceLexical,
   LandrixEInvoiceFiles,
   LandrixEInvoiceCalc,
@@ -881,36 +882,6 @@ begin
   Result := ELandrixEInvoiceFormatError.CreateAt('Not well-formed XML: ' + E.Message, E.Line, E.Column, E.Offset);
 end;
 
-const
-  EnvelopeNs = 'http://www.unece.org/cefact/namespaces/StandardBusinessDocumentHeader';
-
-{ True if AReader stands on the start tag of ALocalName of the envelope
-  namespace (Standard Business Document, the envelope of the Peppol network).
-  DE: True, wenn AReader auf dem Start-Tag von ALocalName aus dem Namensraum
-  des Umschlags steht (Standard Business Document, der Umschlag des
-  Peppol-Netzes). }
-function IsEnvelopeElement(AReader: TLandrixXmlReader; const ALocalName: TLandrixXmlUtf8): Boolean;
-begin
-  Result := (AReader.LocalNameUtf8 = ALocalName) and (AReader.NamespaceUriUtf8 = EnvelopeNs);
-end;
-
-{ From the root of the envelope to the start tag of the document in it; the
-  header (sender, receiver, process) is skipped and not checked.
-  DE: Von der Wurzel des Umschlags zum Start-Tag des Dokuments darin; der
-  Kopf (Absender, Empfaenger, Prozess) wird uebersprungen und nicht
-  geprueft. }
-procedure EnterEnvelope(AReader: TLandrixXmlReader);
-begin
-  while AReader.Read do
-    if AReader.TokenType = xttStartElement then
-    begin
-      if not IsEnvelopeElement(AReader, 'StandardBusinessDocumentHeader') then
-        Exit;
-      AReader.Skip;
-    end;
-  raise ELandrixEInvoiceFormatError.CreateAt('The envelope (StandardBusinessDocument) holds no document', 0, 0, -1);
-end;
-
 { Reads the XML in AReader into ADocument. Only reading is translated into
   ELandrixEInvoiceFormatError; the mapping raises unchanged.
   DE: Liest das XML in AReader in ADocument. Nur das Lesen wird in
@@ -929,10 +900,12 @@ begin
     while AReader.TokenType <> xttStartElement do
       if not AReader.Read then
         raise ELandrixEInvoiceFormatError.CreateAt('No root element', 0, 0, -1);
-    if IsEnvelopeElement(AReader, 'StandardBusinessDocument') then
+    if LandrixEInvoiceIsEnvelope(AReader) then
     begin
       Envelope := AReader.ElementPathW;
-      EnterEnvelope(AReader);
+      if not LandrixEInvoiceEnterEnvelope(AReader) then
+        raise ELandrixEInvoiceFormatError.CreateAt('The envelope (StandardBusinessDocument) holds no document',
+          0, 0, -1);
     end;
     Root := LandrixEInvoiceUtf8ToString(AReader.LocalNameUtf8);
     if Root = 'Invoice' then

@@ -11,7 +11,8 @@ Die Bibliothek prüft eine Rechnung auf zwei Arten, ohne Java:
 
 Die Dokumentvalidierung kommt zum selben Urteil wie der KoSIT-Validator (Java); die Tests des
 Repositorys vergleichen sie mit dessen Berichten. Sie braucht die unten beschriebenen
-Konfigurations- und Regeldateien; diese gehören nicht zur Bibliothek.
+Konfigurations- und Regeldateien; diese gehören nicht zur Bibliothek. Bei einer Rechnung in einem SBDH-Umschlag gilt
+das Urteil der Rechnung darin, nicht der Datei.
 
 Eine bekannte Ausnahme: Die Peppol-Regeldateien (`CEN-EN16931-UBL.sch` mit den EN-16931-Regeln 1.3.17
 und `PEPPOL-EN16931-UBL.sch`) sind die von Peppol BIS Billing 3.1.0 (OpenPEPPOL, Dezember 2026,
@@ -172,6 +173,10 @@ end.
   abgebrochener Schematron-Schritt hat den Rest seiner Regeln nicht geprüft, daher wird das Dokument nie
   angenommen, und der KoSIT-Bericht verweigert ein solches Ergebnis. Der KoSIT-Validator listet alles; echte
   Rechnungen bleiben weit unter diesen Zahlen.
+- Eine Rechnung in einem `StandardBusinessDocument` (SBDH, dem Umschlag des Peppol-Netzes) wird herausgenommen und
+  geprüft wie die Rechnung allein; der Kopf wird nicht geprüft. Die Zeilen der Befunde zählen in `InvoiceXml`, der
+  Rechnung ohne den Umschlag. Das macht `TLandrixEInvoiceDocumentValidator`; ein allein benutzter
+  `TLandrixEInvoiceValidator` beurteilt die Datei, wie sie ist.
 - Eine fehlende Regeldatei oder ein Schema, das nicht lädt, löst `ELandrixEInvoiceError` aus: ein
   Problem der Einrichtung, nicht des Dokuments. Eine Konfiguration, die diese Bibliothek nicht
   ausführen kann (anderes `acceptMatch`, Szenario ohne match-Ausdruck oder mit mehreren

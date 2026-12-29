@@ -1353,6 +1353,98 @@ begin
   CheckValidationReport(R, AName);
 end;
 
+{ An SBDH envelope: the invoice in it is validated like the invoice alone,
+  down to the lines of the findings. }
+procedure TestDocumentEnvelope;
+const
+  Ns = 'http://www.unece.org/cefact/namespaces/StandardBusinessDocumentHeader';
+  Header = '<sh:StandardBusinessDocumentHeader>' + #10 + '<sh:HeaderVersion>1.0</sh:HeaderVersion>' + #10 +
+    '</sh:StandardBusinessDocumentHeader>' + #10;
+var
+  V: TLandrixEInvoiceValidator;
+  DV: TLandrixEInvoiceDocumentValidator;
+  Plain, Wrapped: TLandrixEInvoiceDocumentValidation;
+  Xml, Inner: AnsiString;
+  I, P: Integer;
+
+  function XmlOf(R: TLandrixEInvoiceDocumentValidation): AnsiString;
+  begin
+    SetString(Result, PAnsiChar(R.InvoiceXml.Memory), Integer(R.InvoiceXml.Size));
+  end;
+
+begin
+  V := LoadTestConfiguration('scenarios.xml');
+  DV := NewDocumentValidator(V);
+  Plain := TLandrixEInvoiceDocumentValidation.Create;
+  Wrapped := TLandrixEInvoiceDocumentValidation.Create;
+  try
+    { an XRechnung that breaks BR-DE-15, without its XML declaration }
+    Xml := InvoiceBytes(TLandrixEInvoiceTargets.XRechnung('3.0', esy_UBL), False);
+    P := Pos(AnsiString('?>'), Xml);
+    Delete(Xml, 1, P + 1);
+    while (Xml <> '') and (Xml[1] <> '<') do
+      Delete(Xml, 1, 1);
+    while Xml[Length(Xml)] <> '>' do
+      Delete(Xml, Length(Xml), 1);
+    ValidateBytes(DV, Xml, Plain);
+    CheckEquals(Ord(ValidateBytes(DV, '<?xml version="1.0" encoding="UTF-8"?>' + #10 +
+      '<sh:StandardBusinessDocument xmlns:sh="' + Ns + '">' + #10 + Header + Xml + #10 +
+      '</sh:StandardBusinessDocument>', Wrapped)), Ord(Plain.Verdict), 'verdict');
+    Check(XmlOf(Wrapped) = Xml, 'the invoice as it stands in the envelope');
+    Check(Wrapped.InvoiceSha256 = Plain.InvoiceSha256, 'hash of the invoice');
+    Check(Wrapped.DocumentSha256 <> Plain.DocumentSha256, 'hash of the file');
+    CheckEqualsStr(string(Plain.ScenarioName), string(Wrapped.ScenarioName), 'scenario');
+    Check(Pos('model:BR-DE-15', Findings(Wrapped)) > 0, 'rule check: ' + Findings(Wrapped));
+    CheckEqualsStr(Findings(Plain), Findings(Wrapped), 'findings');
+    for I := 0 to Plain.FindingCount - 1 do
+    begin
+      Check(Plain[I].Location = Wrapped[I].Location, 'location of ' + string(Plain[I].RuleID));
+      CheckEquals(Plain[I].Line, Wrapped[I].Line, 'line of ' + string(Plain[I].RuleID));
+    end;
+    CheckValidationReport(Wrapped, 'envelope');
+
+    { documents of the test configuration: the scenario matches the root in
+      the envelope }
+    DV.ValidateFile(DataDir + 'doc-a-5.xml', Plain);
+    Inner := XmlOf(Plain);
+    P := Pos(AnsiString('?>'), Inner);
+    if P > 0 then
+      Delete(Inner, 1, P + 1);
+    CheckEquals(Ord(ev_Accepted), Ord(ValidateBytes(DV, '<sh:StandardBusinessDocument xmlns:sh="' + Ns + '">' +
+      Header + Inner + '</sh:StandardBusinessDocument>', Wrapped)), 'accepted: ' + Findings(Wrapped));
+    CheckEqualsStr(string(Plain.ScenarioName), string(Wrapped.ScenarioName), 'scenario of the test configuration');
+
+    { a schema error on line 2 of the document: the same line and column in
+      the envelope }
+    Xml := '<doc xmlns="urn:landrix:test:validator" kind="a">' + #10 + '  <v>abc</v></doc>';
+    ValidateBytes(DV, Xml, Plain);
+    ValidateBytes(DV, '<sh:StandardBusinessDocument xmlns:sh="' + Ns + '">' + #10 + Header + Xml +
+      '</sh:StandardBusinessDocument>', Wrapped);
+    CheckEqualsStr(Findings(Plain), Findings(Wrapped), 'schema error');
+    CheckEquals(2, Plain[0].Line, 'schema error: line');
+    CheckEquals(2, Wrapped[0].Line, 'schema error in the envelope: line');
+    CheckEquals(Plain[0].Column, Wrapped[0].Column, 'schema error in the envelope: column');
+
+    { prefixes only the envelope declares move to the invoice }
+    ValidateBytes(DV, '<StandardBusinessDocument xmlns="' + Ns + '" xmlns:u="urn:u" xmlns:c="urn:c&amp;d">' +
+      '<StandardBusinessDocumentHeader/><u:Invoice xmlns:c="urn:own" a="1"><c:ID/></u:Invoice>' +
+      '</StandardBusinessDocument>', Wrapped);
+    Check(XmlOf(Wrapped) = '<u:Invoice xmlns:u="urn:u" xmlns:c="urn:own" a="1"><c:ID/></u:Invoice>',
+      'namespaces of the envelope');
+
+    { an envelope that is not well-formed is judged itself }
+    Inner := '<sh:StandardBusinessDocument xmlns:sh="' + Ns + '">' + Header + Xml;
+    CheckEquals(Ord(ev_Rejected), Ord(ValidateBytes(DV, Inner, Wrapped)), 'not well-formed');
+    CheckEquals(Ord(efs_Wellformedness), Ord(Wrapped[0].Step), 'not well-formed: step');
+    Check(XmlOf(Wrapped) = Inner, 'not well-formed: the file');
+  finally
+    Wrapped.Free;
+    Plain.Free;
+    DV.Free;
+    V.Free;
+  end;
+end;
+
 { The configuration chosen per document among registered ones: the one
   with exactly one matching scenario, by precedence among several (also
   against the order of registration), no candidate as KoSIT without a
@@ -2562,6 +2654,7 @@ begin
   RegisterTest('Validator.SchematronLimit', TestSchematronLimit);
   RegisterTest('Validator.KositSuite', TestKositSuite);
   RegisterTest('Validation.Xml', TestDocumentXml);
+  RegisterTest('Validation.Envelope', TestDocumentEnvelope);
   RegisterTest('Validation.Pdf', TestDocumentPdf);
   RegisterTest('Validation.PdfCorpus', TestDocumentPdfCorpus);
   RegisterTest('Validation.KositSuite', TestDocumentKositSuite);

@@ -433,14 +433,17 @@ type
       Bewertung), fuer den KoSIT-Bericht; nil ohne Lauf. Gehoert dem
       Ergebnis; nur lesen. }
     property Kosit: TLandrixEInvoiceValidationResult read FKosit;
-    { The XML that was checked: the document itself, for a PDF the
-      embedded invoice (Pdf.Invoice); nil when there is none (no stream,
+    { The XML that was checked, in which the lines of the findings count
+      (those of the XMP metadata, LX-PDF-11, count in the XMP packet): the
+      document itself, for a PDF the embedded invoice (Pdf.Invoice), for
+      an SBDH envelope the invoice in it; nil when there is none (no stream,
       more than 2 GB, a PDF without invoice). Owned by the result; read
       only.
-      DE: Das gepruefte XML: das Dokument selbst, bei einem PDF die
-      eingebettete Rechnung (Pdf.Invoice); nil, wenn es keines gibt (kein
-      Stream, mehr als 2 GB, ein PDF ohne Rechnung). Gehoert dem Ergebnis;
-      nur lesen. }
+      DE: Das gepruefte XML, in dem die Zeilen der Befunde zaehlen (die der
+      XMP-Metadaten, LX-PDF-11, zaehlen im XMP-Paket): das Dokument selbst, bei einem PDF die eingebettete Rechnung (Pdf.Invoice),
+      bei einem SBDH-Umschlag die Rechnung darin; nil, wenn es keines gibt
+      (kein Stream, mehr als 2 GB, ein PDF ohne Rechnung). Gehoert dem
+      Ergebnis; nur lesen. }
     property InvoiceXml: TMemoryStream read GetInvoiceXml;
     { The SHA-256 (64 lowercase hex digits) of the bytes that were
       validated: the stream from its position to its end, the whole PDF
@@ -452,10 +455,11 @@ type
       LandrixEInvoicePdfMaxFileSize (ungelesen abgelehnt, nicht gepuffert). }
     property DocumentSha256: TLandrixEInvoiceString read FDocumentSha256;
     { The SHA-256 of InvoiceXml as it is (for a PDF the decoded embedded
-      file, for XML the same as DocumentSha256); '' when InvoiceXml is nil.
+      file, for XML the same as DocumentSha256 unless the document is an
+      SBDH envelope); '' when InvoiceXml is nil.
       DE: Der SHA-256 von InvoiceXml, wie es ist (bei einem PDF die
-      dekodierte eingebettete Datei, bei XML derselbe wie DocumentSha256);
-      '' wenn InvoiceXml nil ist. }
+      dekodierte eingebettete Datei, bei XML derselbe wie DocumentSha256,
+      ausser das Dokument ist ein SBDH-Umschlag); '' wenn InvoiceXml nil ist. }
     function InvoiceSha256: TLandrixEInvoiceString;
     { The number of findings of severity ASeverity with VAT relevance
       ARelevance. A predicted finding of the rule check is not counted when
@@ -568,7 +572,8 @@ type
     { Validates the document in AStream, read from its position to the end
       (a hybrid PDF if %PDF- is within its first 1024 bytes and it does not
       start like XML, XML otherwise), fills AResult
-      and returns AResult.Verdict (see Verdict). For XML: with
+      and returns AResult.Verdict (see Verdict). An invoice in an SBDH
+      envelope is taken out and validated alone. For XML: with
       Options.Configuration, or with configurations registered with
       AddConfiguration (chosen per document), the verdict is the KoSIT
       assessment; with neither KoSIT stays evr_NotRun and the verdict is
@@ -587,7 +592,9 @@ type
       DE: Prueft das Dokument in AStream, gelesen ab seiner Position bis
       zum Ende (ein hybrides PDF, wenn %PDF- in seinen ersten 1024 Bytes
       steht und es nicht wie XML beginnt, sonst XML),
-      fuellt AResult und liefert AResult.Verdict (siehe Verdict). Bei XML:
+      fuellt AResult und liefert AResult.Verdict (siehe Verdict). Eine
+      Rechnung in einem SBDH-Umschlag wird herausgenommen und allein
+      geprueft. Bei XML:
       mit Options.Configuration oder mit per AddConfiguration
       registrierten Konfigurationen (Wahl je Dokument) ist das Urteil die
       Bewertung von KoSIT; ohne beides bleibt KoSIT evr_NotRun und das
@@ -622,6 +629,7 @@ uses
   LandrixXmlSha256,
   LandrixEInvoiceSpecs,
   LandrixEInvoiceCheck,
+  LandrixEInvoiceEnvelope,
   LandrixEInvoicePdf,
   LandrixEInvoiceVatRelevance;
 
@@ -1010,7 +1018,7 @@ end;
 function TLandrixEInvoiceDocumentValidator.ValidateStream(AStream: TStream;
   AResult: TLandrixEInvoiceDocumentValidation): TLandrixEInvoiceVerdict;
 var
-  Data, Head, Own: TMemoryStream;
+  Data, Head, Own, Inner: TMemoryStream;
   Count, Start: Int64;
   WellFormed, IsPdf: Boolean;
   KositEnd: Integer;
@@ -1089,6 +1097,13 @@ begin
         ValidatePdf(Data, AResult)
       else
       begin
+        { the invoice in an SBDH envelope, like the one embedded in a PDF }
+        Inner := LandrixEInvoiceUnwrapEnvelope(Data);
+        if Inner <> nil then
+        begin
+          Data.Free;
+          Data := Inner;
+        end;
         { XML: the KoSIT run decides; without it there is no verdict }
         RunChosen(Data, AResult, WellFormed);
         KositEnd := AResult.FindingCount;

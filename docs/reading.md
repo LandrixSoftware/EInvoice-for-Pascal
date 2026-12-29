@@ -70,9 +70,7 @@ An invoice wrapped in a `StandardBusinessDocument` (the envelope of the Peppol n
 alone, UBL and CII. `Info.RootName` and the paths in `Diagnostics` are those of the invoice; line and column count in
 the file. The header (sender, receiver, process) is skipped, not checked and not reported.
 
-The document validation ([Validating](validation.md)) reads the invoice in the envelope too, for its rule check and
-hints, but the KoSIT part judges the file as it is and finds no scenario for an envelope. For a verdict on the invoice,
-pass it without the envelope.
+The document validation takes the invoice out of the envelope as well ([Validating](validation.md)).
 
 ## Errors
 

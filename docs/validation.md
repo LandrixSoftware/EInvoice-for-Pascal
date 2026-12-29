@@ -11,7 +11,8 @@ The library checks an invoice in two ways, without Java:
 
 Document validation gives the same verdict as the KoSIT validator (Java), checked against its
 reports in the repository's tests. It needs the configuration files and rule files described
-below; they are not part of the library.
+below; they are not part of the library. For an invoice in an SBDH envelope the verdict is that of the invoice in it, not
+of the file.
 
 One known exception: the Peppol rule files (`CEN-EN16931-UBL.sch` with the EN 16931 rules 1.3.17 and
 `PEPPOL-EN16931-UBL.sch`) are those of Peppol BIS Billing 3.1.0 (OpenPEPPOL, December 2026,
@@ -168,6 +169,10 @@ end.
   document). Beyond the limit the result gets an error message saying so; a cut Schematron step has not checked the
   rest of its rules, so the document is never accepted, and the KoSIT report refuses such a result. The KoSIT
   validator lists everything; real invoices stay far below these numbers.
+- An invoice in a `StandardBusinessDocument` (SBDH, the envelope of the Peppol network) is taken out and validated like
+  the invoice alone; the header is not checked. The lines of the findings count in `InvoiceXml`, the invoice without
+  the envelope. This is done by `TLandrixEInvoiceDocumentValidator`; a `TLandrixEInvoiceValidator` used on its own
+  judges the file as it is.
 - A missing rule file or a schema that does not load raises `ELandrixEInvoiceError`: a problem of
   the setup, not of the document. A configuration this library cannot run (another
   `acceptMatch`, a scenario without a match expression or with several XML schema resources) is
