@@ -84,6 +84,6 @@
   ],
   "landrixxml": {
     "submodule": "external/landrix-xml",
-    "url": "https://raw.githubusercontent.com/landrix/LandrixXML-for-Pascal/v0.7.0/"
+    "url": "https://raw.githubusercontent.com/landrix/LandrixXML-for-Pascal/v0.8.0/"
   }
 }

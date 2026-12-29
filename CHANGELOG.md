@@ -23,6 +23,13 @@ Supported invoice standards are documented per release.
   of the CII syntax model where `TLandrixInvoice` has none, and the properties without a counterpart. The guide
   `docs/compat-zugferd.md` links to it in place of the announcement.
 
+### Changed
+
+- LandrixXML 0.8.0 (`a05ec00`, was 0.7.0): fallback and automatic namespace declarations for documents that lack
+  them, the XPath namespace axis and namespace nodes, `lang` on `xsl:sort`, and fixes in the XSLT processor. The
+  library uses none of the new options and no API it uses changed. When the submodule is missing,
+  `addons/kosit/install-kosit.ps1` fetches the rule files from tag `v0.8.0` (unchanged files, same SHA-256).
+
 ## Releases
 
 - [0.9.0-beta.6](docs/changelog/0.9.0-beta.6.md) - 2026-12-28
