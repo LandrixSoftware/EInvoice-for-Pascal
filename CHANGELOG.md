@@ -9,6 +9,13 @@ Supported invoice standards are documented per release.
 
 ## [Unreleased]
 
+### Added
+
+- `TLandrixEInvoice.LoadFrom...` reads an invoice wrapped in a `StandardBusinessDocument` (SBDH), the envelope of the
+  Peppol network, UBL and CII. The header is skipped; root name and diagnostic paths are those of the invoice. Before,
+  such a file raised `ELandrixEInvoiceFormatError`. The document validation reads the invoice in the envelope for its
+  rule check and hints; its KoSIT part still judges the file as it is and finds no scenario.
+
 ## Releases
 
 - [0.9.0-beta.6](docs/changelog/0.9.0-beta.6.md) - 2026-12-28

@@ -117,9 +117,11 @@ type
     { XML, or a PDF with the invoice embedded. DE: XML oder ein PDF mit
       eingebetteter Rechnung. }
     Source: TLandrixEInvoiceSource;
-    { Local name of the root element: Invoice, CreditNote or
-      CrossIndustryInvoice. DE: Lokaler Name des Wurzelelements: Invoice,
-      CreditNote oder CrossIndustryInvoice. }
+    { Local name of the root element of the invoice: Invoice, CreditNote or
+      CrossIndustryInvoice, also when it was read from an SBDH envelope.
+      DE: Lokaler Name des Wurzelelements der Rechnung: Invoice, CreditNote
+      oder CrossIndustryInvoice, auch wenn sie aus einem SBDH-Umschlag
+      gelesen wurde. }
     RootName: TLandrixEInvoiceString;
     { The syntax of the root element, UBL or CII. DE: Die Syntax des
       Wurzelelements, UBL oder CII. }
@@ -879,6 +881,36 @@ begin
   Result := ELandrixEInvoiceFormatError.CreateAt('Not well-formed XML: ' + E.Message, E.Line, E.Column, E.Offset);
 end;
 
+const
+  EnvelopeNs = 'http://www.unece.org/cefact/namespaces/StandardBusinessDocumentHeader';
+
+{ True if AReader stands on the start tag of ALocalName of the envelope
+  namespace (Standard Business Document, the envelope of the Peppol network).
+  DE: True, wenn AReader auf dem Start-Tag von ALocalName aus dem Namensraum
+  des Umschlags steht (Standard Business Document, der Umschlag des
+  Peppol-Netzes). }
+function IsEnvelopeElement(AReader: TLandrixXmlReader; const ALocalName: TLandrixXmlUtf8): Boolean;
+begin
+  Result := (AReader.LocalNameUtf8 = ALocalName) and (AReader.NamespaceUriUtf8 = EnvelopeNs);
+end;
+
+{ From the root of the envelope to the start tag of the document in it; the
+  header (sender, receiver, process) is skipped and not checked.
+  DE: Von der Wurzel des Umschlags zum Start-Tag des Dokuments darin; der
+  Kopf (Absender, Empfaenger, Prozess) wird uebersprungen und nicht
+  geprueft. }
+procedure EnterEnvelope(AReader: TLandrixXmlReader);
+begin
+  while AReader.Read do
+    if AReader.TokenType = xttStartElement then
+    begin
+      if not IsEnvelopeElement(AReader, 'StandardBusinessDocumentHeader') then
+        Exit;
+      AReader.Skip;
+    end;
+  raise ELandrixEInvoiceFormatError.CreateAt('The envelope (StandardBusinessDocument) holds no document', 0, 0, -1);
+end;
+
 { Reads the XML in AReader into ADocument. Only reading is translated into
   ELandrixEInvoiceFormatError; the mapping raises unchanged.
   DE: Liest das XML in AReader in ADocument. Nur das Lesen wird in
@@ -887,14 +919,21 @@ end;
 procedure ReadXml(AReader: TLandrixXmlReader; ADocument: TLandrixEInvoiceDocument;
   AOptions: TLandrixEInvoiceOptions);
 var
-  Root, Path: TLandrixEInvoiceString;
+  Root, Path, Envelope: TLandrixEInvoiceString;
   D: TLandrixEInvoiceDiagnostics;
+  I: TLandrixEInvoiceListIndex;
 begin
   D := ADocument.FDiagnostics;
+  Envelope := '';
   try
     while AReader.TokenType <> xttStartElement do
       if not AReader.Read then
         raise ELandrixEInvoiceFormatError.CreateAt('No root element', 0, 0, -1);
+    if IsEnvelopeElement(AReader, 'StandardBusinessDocument') then
+    begin
+      Envelope := AReader.ElementPathW;
+      EnterEnvelope(AReader);
+    end;
     Root := LandrixEInvoiceUtf8ToString(AReader.LocalNameUtf8);
     if Root = 'Invoice' then
       ADocument.FUBLInvoice := LandrixEInvoiceReadUBLInvoice(AReader, D)
@@ -917,6 +956,14 @@ begin
     on E: ELandrixEInvoiceError do
       raise ELandrixEInvoiceFormatError.CreateAt(E.Message, 0, 0, -1);
   end;
+  { paths start at the invoice, with or without an envelope; line and column
+    are those of the file
+    DE: Pfade beginnen bei der Rechnung, mit und ohne Umschlag; Zeile und
+    Spalte sind die der Datei }
+  if Envelope <> '' then
+    for I := 0 to D.Count - 1 do
+      if Copy(D[I].Path, 1, Length(Envelope) + 1) = Envelope + '/' then
+        D[I].Path := Copy(D[I].Path, Length(Envelope) + 1, MaxInt);
   if ADocument.FUBLInvoice <> nil then
   begin
     ADocument.FInfo.Syntax := esy_UBL;

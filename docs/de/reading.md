@@ -66,6 +66,16 @@ False. Reines EN 16931 (`urn:cen.eu:en16931:2017`) wird in UBL als reines EN 169
 erkannt und in CII als Factur-X EN 16931, dessen Kennung es ist. Die ZUGFeRD-Kennungen `urn:zugferd.de:2p0:...`, die Factur-X
 annimmt, werden erkannt.
 
+## Peppol-Umschlag (SBDH)
+
+Eine Rechnung in einem `StandardBusinessDocument` (dem Umschlag des Peppol-Netzes) wird gelesen wie die Rechnung
+allein, UBL und CII. `Info.RootName` und die Pfade in `Diagnostics` sind die der Rechnung; Zeile und Spalte zählen in
+der Datei. Der Kopf (Absender, Empfänger, Prozess) wird übersprungen, nicht geprüft und nicht gemeldet.
+
+Auch die Dokumentvalidierung ([Validieren](validation.md)) liest für Regelprüfung und Hinweise die Rechnung im
+Umschlag, der KoSIT-Teil beurteilt aber die Datei, wie sie ist, und findet für einen Umschlag kein Szenario. Für ein
+Urteil über die Rechnung diese ohne den Umschlag übergeben.
+
 ## Fehler
 
 Eine Ausnahme gibt es nur, wenn kein Dokument entsteht:

@@ -39,6 +39,7 @@ uses
   LandrixEInvoice,
   LandrixEInvoiceTestFramework,
   LandrixEInvoiceTestCheck,
+  LandrixEInvoiceTestInvoiceCompare,
   LandrixEInvoiceTestPdf,
   LandrixEInvoiceExampleScenarios,
   LandrixEInvoiceTestGolden;
@@ -841,6 +842,78 @@ begin
   end;
 end;
 
+{ AXml without its declaration in the envelope of the Peppol network. }
+function InEnvelope(const AXml: TLandrixXmlUtf8): TLandrixXmlUtf8;
+var
+  P: Integer;
+begin
+  P := Pos(TLandrixXmlUtf8('?>'), AXml);
+  if P > 0 then
+    Inc(P, 2)
+  else
+    P := 1;
+  Result := '<sh:StandardBusinessDocument ' +
+    'xmlns:sh="http://www.unece.org/cefact/namespaces/StandardBusinessDocumentHeader">' +
+    '<sh:StandardBusinessDocumentHeader><sh:HeaderVersion>1.0</sh:HeaderVersion>' +
+    '<sh:Sender><sh:Identifier Authority="iso6523-actorid-upis">0088:1</sh:Identifier></sh:Sender>' +
+    '</sh:StandardBusinessDocumentHeader>' + Copy(AXml, P, Length(AXml)) + '</sh:StandardBusinessDocument>';
+end;
+
+procedure CheckEnvelope(const AXml: TLandrixXmlUtf8; const AWhat: string);
+var
+  Plain, Wrapped: TLandrixEInvoiceDocument;
+  Diffs: TStringList;
+  I: TLandrixEInvoiceListIndex;
+begin
+  Wrapped := nil;
+  Plain := TLandrixEInvoice.LoadFromUtf8(AXml, [eio_CheckOnRead]);
+  try
+    Wrapped := TLandrixEInvoice.LoadFromUtf8(InEnvelope(AXml), [eio_CheckOnRead]);
+    CheckEqualsInvoiceStr(Plain.Info.RootName, Wrapped.Info.RootName, AWhat + ': root name');
+    CheckEqualsInvoiceStr(Plain.Info.CustomizationID, Wrapped.Info.CustomizationID, AWhat + ': BT-24');
+    Check(Plain.Info.SpecFound = Wrapped.Info.SpecFound, AWhat + ': specification');
+    Diffs := TStringList.Create;
+    try
+      CompareInvoices(Plain.Invoice, Wrapped.Invoice, Diffs);
+      CheckEquals(0, Diffs.Count, AWhat + ': invoice ' + Diffs.Text);
+    finally
+      Diffs.Free;
+    end;
+    Check(Plain.Diagnostics.Count = Wrapped.Diagnostics.Count, AWhat + ': diagnostics');
+    for I := 0 to Plain.Diagnostics.Count - 1 do
+      CheckEqualsInvoiceStr(Plain.Diagnostics[I].Path, Wrapped.Diagnostics[I].Path, AWhat + ': path');
+  finally
+    Wrapped.Free;
+    Plain.Free;
+  end;
+end;
+
+{ An invoice in a Standard Business Document envelope is read as without it. }
+procedure TestEnvelope;
+const
+  Cbc = 'xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"';
+var
+  Invoice: TLandrixInvoice;
+begin
+  Invoice := TLandrixInvoice.Create;
+  try
+    FillComplete(Invoice);
+    CheckEnvelope(TLandrixEInvoice.SaveToUtf8(Invoice, XRUBL), 'UBL');
+    CheckEnvelope(TLandrixEInvoice.SaveToUtf8(Invoice, XRCII), 'CII');
+  finally
+    Invoice.Free;
+  end;
+  { diagnostics of the reader (unknown element) and of the mapping }
+  CheckEnvelope('<CreditNote xmlns="urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2" ' + Cbc +
+    '><cbc:ID>C-1</cbc:ID><cbc:Unknown>x</cbc:Unknown></CreditNote>', 'credit note');
+  CheckFormatError(InEnvelope(''), 'envelope without a document');
+  CheckFormatError(InEnvelope('<ApplicationResponse ' +
+    'xmlns="urn:oasis:names:specification:ubl:schema:xsd:ApplicationResponse-2"/>'), 'no invoice in the envelope');
+  CheckFormatError('<StandardBusinessDocument xmlns="urn:wrong"><Invoice ' +
+    'xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"/></StandardBusinessDocument>',
+    'envelope in another namespace');
+end;
+
 procedure Register;
 begin
   RegisterTest('Facade.Scenarios', TestScenarios);
@@ -848,6 +921,7 @@ begin
   RegisterTest('Facade.Targets', TestTargets);
   RegisterTest('Facade.Strict', TestStrict);
   RegisterTest('Facade.Read', TestRead);
+  RegisterTest('Facade.Envelope', TestEnvelope);
   RegisterTest('Facade.Text', TestText);
   RegisterTest('Facade.SyntaxModel', TestSyntaxModel);
   RegisterTest('Facade.ModelsAndFiles', TestModelsAndFiles);

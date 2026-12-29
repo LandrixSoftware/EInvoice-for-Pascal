@@ -64,6 +64,16 @@ then. An unknown identifier (e.g. XRechnung 2.x) is read anyway, with a warning,
 EN 16931 (`est_EN16931`) and in CII as Factur-X EN 16931, whose identifier it is. The ZUGFeRD identifiers `urn:zugferd.de:2p0:...`
 that Factur-X accepts are recognised.
 
+## Peppol envelope (SBDH)
+
+An invoice wrapped in a `StandardBusinessDocument` (the envelope of the Peppol network) is read like the invoice
+alone, UBL and CII. `Info.RootName` and the paths in `Diagnostics` are those of the invoice; line and column count in
+the file. The header (sender, receiver, process) is skipped, not checked and not reported.
+
+The document validation ([Validating](validation.md)) reads the invoice in the envelope too, for its rule check and
+hints, but the KoSIT part judges the file as it is and finds no scenario for an envelope. For a verdict on the invoice,
+pass it without the envelope.
+
 ## Errors
 
 An exception is raised only when there is no document:
