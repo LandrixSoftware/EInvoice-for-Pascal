@@ -4,8 +4,8 @@
 
 Für `TZUGFeRDInvoiceDescriptor` gibt es keine Kompatibilitätsschicht: Der Umstieg von
 ZUGFeRD-for-Delphi heißt, den Code neu zu schreiben, der Rechnungen füllt und liest. Diese Seite
-zeigt, wo die Dinge jetzt liegen; eine Tabelle Feld für Feld (Eigenschaft des Descriptors zu
-Business Term und Feld) folgt. Bis dahin zeigen [Schreiben](writing.md) und
+zeigt, wo die Dinge jetzt liegen; [Feld für Feld](compat-zugferd-fields.md) nennt jede Eigenschaft des
+Descriptors mit Business Term und Feld. [Schreiben](writing.md) und
 [examples/WriteXRechnung](../../examples/WriteXRechnung/WriteXRechnung.dpr), wie eine Rechnung
 gefüllt wird. ZUGFeRD-for-Delphi bleibt unter der Apache License 2.0 verfügbar; diese Bibliothek
 steht unter GPL-3.0-or-later oder der Landrix Software Commercial License

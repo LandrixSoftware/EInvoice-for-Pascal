@@ -3,9 +3,9 @@
 [Deutsch](de/compat-zugferd.md)
 
 There is no compatibility layer for `TZUGFeRDInvoiceDescriptor`: moving from ZUGFeRD-for-Delphi
-means rewriting the code that fills and reads invoices. This page shows where things are now; a
-field-by-field table (descriptor property to business term and field) will follow. Until then,
-[Writing](writing.md) and [examples/WriteXRechnung](../examples/WriteXRechnung/WriteXRechnung.dpr)
+means rewriting the code that fills and reads invoices. This page shows where things are now;
+[field by field](compat-zugferd-fields.md) lists every descriptor property with its business term
+and field. [Writing](writing.md) and [examples/WriteXRechnung](../examples/WriteXRechnung/WriteXRechnung.dpr)
 show how an invoice is filled. ZUGFeRD-for-Delphi stays available under the Apache License 2.0;
 this library is licensed under the GPL-3.0-or-later or the Landrix Software Commercial License
 ([README](../README.md#license)).
