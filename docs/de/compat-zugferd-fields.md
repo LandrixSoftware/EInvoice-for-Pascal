@@ -147,7 +147,7 @@ Konventionen:
 | `Desc.BuyerElectronicAddress.Address` | BT-49 | `Invoice.AccountingCustomerParty.ElectronicAddressSellerBuyer` |
 | `Desc.BuyerElectronicAddress.ElectronicAddressSchemeID` | BT-49-1 | `Invoice.AccountingCustomerParty.ElectronicAddressSellerBuyerSchemeID` |
 | `Desc.SetBuyerElectronicAddress(address, schemeID)` | BT-49, BT-49-1 | die beiden Felder oben |
-| `Desc.AddBuyerTaxRegistration(no, VA)` | BT-48 | `Invoice.AccountingCustomerParty.VATCompanyID` |
+| `Desc.AddBuyerTaxRegistration(no, VA)`, `Desc.BuyerTaxRegistration[i]` (VA) | BT-48 | `Invoice.AccountingCustomerParty.VATCompanyID` |
 | `Desc.AddBuyerTaxRegistration(no, FC)` | - | nicht vorhanden: Der Descriptor schreibt für den Käufer nur VA (`Invoice.AccountingCustomerParty.VATCompanyNumber` gibt es, aber Factur-X erlaubt nur VA, und es wird dort weggelassen) |
 
 ## Weitere Beteiligte
@@ -168,7 +168,7 @@ Konventionen:
 | `Desc.SellerTaxRepresentative.City` | BT-66 | `Invoice.TaxRepresentativeParty.Address.City` |
 | `Desc.SellerTaxRepresentative.CountrySubdivisionName` | BT-68 | `Invoice.TaxRepresentativeParty.Address.CountrySubentity` |
 | `Desc.SellerTaxRepresentative.Country` | BT-69 | `Invoice.TaxRepresentativeParty.Address.CountryCode` |
-| `Desc.AddSellerTaxRepresentativeTaxRegistration(no, VA)` | BT-63 | `Invoice.TaxRepresentativeParty.VATCompanyID` |
+| `Desc.AddSellerTaxRepresentativeTaxRegistration(no, VA)`, `Desc.SellerTaxRepresentativeTaxRegistration[i]` (VA) | BT-63 | `Invoice.TaxRepresentativeParty.VATCompanyID` |
 
 Der Descriptor hat keinen Ansprechpartner für den Steuervertreter; `Invoice.TaxRepresentativeParty.Contact*`
 (BT-X-120..124) hat dort kein Gegenstück.
@@ -200,7 +200,7 @@ kein Gegenstück.
 | `Desc.Invoicee.SpecifiedLegalOrganization.ID` | BT-X-227, BT-X-227-0 | `Invoice.InvoiceeParty.CompanyID`, `.CompanyIDSchemeID` |
 | `Desc.Invoicee.SpecifiedLegalOrganization.TradingBusinessName` | BT-X-228 | nur im CII-Modell: `HS.InvoiceeTradeParty.SpecifiedLegalOrganization.TradingBusinessName` |
 | `Desc.Invoicee` Adressfelder | BT-X-234..BT-X-240 | `Invoice.InvoiceeParty.Address.*` |
-| `Desc.AddInvoiceeTaxRegistration(no, VA)` | BT-X-242 | `Invoice.InvoiceeParty.VATCompanyID` |
+| `Desc.AddInvoiceeTaxRegistration(no, VA)`, `Desc.InvoiceeTaxRegistration[i]` (VA) | BT-X-242 | `Invoice.InvoiceeParty.VATCompanyID` |
 
 Der Descriptor hat keinen Ansprechpartner für den Rechnungsempfänger;
 `Invoice.InvoiceeParty.Contact*` (BT-X-229..233) hat dort kein Gegenstück.
@@ -235,7 +235,7 @@ Der Descriptor hat keinen Ansprechpartner für den Rechnungsempfänger;
 | `Desc.ShipToContact.PhoneNo` | BT-X-157 | `Invoice.DeliveryInformation.ContactTelephone` (EXTENDED) |
 | `Desc.ShipToContact.FaxNo` | BT-X-158 | nur im CII-Modell: `HD.ShipToTradeParty.DefinedTradeContact[k].FaxUniversalCommunication.CompleteNumber` |
 | `Desc.ShipToContact.EmailAddress` | BT-X-159 | `Invoice.DeliveryInformation.ContactElectronicMail` (EXTENDED) |
-| `Desc.AddShipToTaxRegistration(no, VA)` | BT-X-161 | nur im CII-Modell: `HD.ShipToTradeParty.SpecifiedTaxRegistration[k].ID` |
+| `Desc.AddShipToTaxRegistration(no, VA)`, `Desc.ShipToTaxRegistration[i]` (VA) | BT-X-161 | nur im CII-Modell: `HD.ShipToTradeParty.SpecifiedTaxRegistration[k].ID` |
 | `Desc.ActualDeliveryDate` | BT-72 | `Invoice.DeliveryInformation.ActualDeliveryDate` |
 | `Desc.ApplicableTradeDeliveryTermsCode` | BT-X-145 | nur im CII-Modell: `HA.ApplicableTradeDeliveryTerms.DeliveryTypeCode` |
 | `Desc.TransportMode` | BT-X-152 | nur im CII-Modell: `HD.RelatedSupplyChainConsignment.SpecifiedLogisticsTransportMovement[k].ModeCode` |
@@ -404,7 +404,7 @@ Der Typcode bestimmt den Term: 50 (Ausschreibung oder Los) BT-17, 130 (abgerechn
 
 | ZUGFeRD-for-Delphi | BT | EInvoice for Pascal |
 |---|---|---|
-| `Desc.AddTradeLineItem(name, netUnitPrice, description, unitCode, unitQuantity, grossUnitPrice, billedQuantity, lineTotalAmount, taxType, categoryCode, taxPercent, comment, id, sellerAssignedID, buyerAssignedID, deliveryNoteID, deliveryNoteDate, buyerOrderLineID, buyerOrderID, buyerOrderDate, billingPeriodStart, billingPeriodEnd)` | BG-25 | `Invoice.InvoiceLines.AddInvoiceLine`, dann die Felder in den Zeilen darunter (`unitQuantity` ist `NetQuantity`, die Basismenge; `comment` die Positionsbemerkung; die Positionskennung wird nicht erzeugt: `ID` setzen) |
+| `Desc.AddTradeLineItem(name, netUnitPrice, description, unitCode, unitQuantity, grossUnitPrice, billedQuantity, lineTotalAmount, taxType, categoryCode, taxPercent, comment, id, sellerAssignedID, buyerAssignedID, deliveryNoteID, deliveryNoteDate, buyerOrderLineID, buyerOrderID, buyerOrderDate, billingPeriodStart, billingPeriodEnd)`, `Desc._AddTradeLineItem(lineID, name, ...)` | BG-25 | `Invoice.InvoiceLines.AddInvoiceLine`, dann die Felder in den Zeilen darunter (`unitQuantity` ist `NetQuantity`, die Basismenge; `comment` die Positionsbemerkung; die Positionskennung wird nicht erzeugt: `ID` setzen, das `lineID` von `_AddTradeLineItem`) |
 | `Desc.AddTradeLineCommentItem([lineID,] comment, name, sellerAssignedId)` | BG-25, BT-127 | keine eigene Art von Kommentarposition: `Invoice.InvoiceLines.AddInvoiceLine` mit `ID`, `Note`, `Name`, `SellersItemIdentification`, Menge 0 und der Steuerkategorie (der Descriptor verwendet O und Einheit C62) |
 | `Desc.TradeLineItems[i]` | BG-25 | `Invoice.InvoiceLines[i]` |
 | `Item.AssociatedDocument.LineID` | BT-126 | `Invoice.InvoiceLines[i].ID` |

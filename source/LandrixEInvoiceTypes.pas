@@ -77,7 +77,7 @@ uses
 const
   { Library version (Semantic Versioning).
     DE: Version der Bibliothek (Semantic Versioning). }
-  LandrixEInvoiceVersion = '0.9.0-beta.6';
+  LandrixEInvoiceVersion = '0.9.0-beta.7';
 
 type
   { Text of the invoice model: UTF-16 on every compiler (UnicodeString on FPC,
