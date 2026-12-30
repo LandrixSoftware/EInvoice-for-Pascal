@@ -1,0 +1,22 @@
+[IF Defined(FPC) or Defined(LANDRIXEINVOICE_UNICODE)] TXRechnungPdfBytes = TBytes
+[not (IF Defined(FPC) or Defined(LANDRIXEINVOICE_UNICODE))] TXRechnungPdfBytes = array of Byte
+TXRechnungPdfAttachmentKind = TLandrixEInvoicePdfAttachmentKind
+TXRechnungPdfAttachment = TLandrixEInvoicePdfAttachment
+TXRechnungPdfAttachmentList = TLandrixEInvoicePdfAttachmentList
+TXRechnungPdfExtractInfo = TLandrixEInvoicePdfExtractInfo
+const pakUnspecified = epa_Unspecified
+const pakInvoice = epa_Invoice
+const pakOtherXml = epa_OtherXml
+const pakOther = epa_Other
+const XRechnungPdfMaxStreamSize = LandrixEInvoicePdfMaxStreamSize
+const XRechnungPdfMaxDepth = LandrixEInvoicePdfMaxDepth
+const XRechnungPdfMaxTotalSize = LandrixEInvoicePdfMaxTotalSize
+const XRechnungPdfMaxAttachments = LandrixEInvoicePdfMaxAttachments
+TXRechnungPdfExtractor = class(TObject)
+TXRechnungPdfExtractor.class function ExtractInvoiceFromFile(const _PdfFilename: TXRechnungString; out _Xml: TXRechnungPdfBytes; out _AttachmentName: TXRechnungString; out _Info: TXRechnungPdfExtractInfo): Boolean
+TXRechnungPdfExtractor.class function ExtractInvoiceFromStream(_Stream: TStream; out _Xml: TXRechnungPdfBytes; out _AttachmentName: TXRechnungString; out _Info: TXRechnungPdfExtractInfo): Boolean
+TXRechnungPdfExtractor.class function ExtractAllFromFile(const _PdfFilename: TXRechnungString; _List: TXRechnungPdfAttachmentList; out _Info: TXRechnungPdfExtractInfo): Boolean
+TXRechnungPdfExtractor.class function ExtractAllFromStream(_Stream: TStream; _List: TXRechnungPdfAttachmentList; out _Info: TXRechnungPdfExtractInfo): Boolean
+TXRechnungPdfExtractor.class function FindInvoiceIndex(_List: TXRechnungPdfAttachmentList): Integer
+TXRechnungPdfExtractor.class function IsPdfFile(const _PdfFilename: TXRechnungString): Boolean
+TXRechnungPdfExtractor.class function IsPdfStream(_Stream: TStream): Boolean

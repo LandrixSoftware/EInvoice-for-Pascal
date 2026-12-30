@@ -1,0 +1,95 @@
+const LandrixEInvoiceVersion
+[IFDEF FPC] TLandrixEInvoiceString = UnicodeString
+[not (IFDEF FPC)] [IFDEF LANDRIXEINVOICE_UNICODE] TLandrixEInvoiceString = string
+[not (IFDEF FPC)] [not (IFDEF LANDRIXEINVOICE_UNICODE)] TLandrixEInvoiceString = WideString
+TLandrixEInvoiceChar = WideChar
+[IFDEF FPC] TLandrixEInvoiceListIndex = Integer
+[not (IFDEF FPC)] [IF CompilerVersion >= 36.0] TLandrixEInvoiceListIndex = NativeInt
+[not (IFDEF FPC)] [not (IF CompilerVersion >= 36.0)] TLandrixEInvoiceListIndex = Integer
+TLandrixEInvoiceUtf8 = TLandrixXmlUtf8
+ELandrixEInvoiceError = class(Exception)
+TLandrixEInvoiceStringList = class(TObject)
+TLandrixEInvoiceStringList.procedure Add(const AValue: TLandrixEInvoiceString)
+TLandrixEInvoiceStringList.procedure Delete(Index: TLandrixEInvoiceListIndex)
+TLandrixEInvoiceStringList.procedure Clear
+TLandrixEInvoiceStringList.property Count: TLandrixEInvoiceListIndex read
+TLandrixEInvoiceStringList.property Items[Index: TLandrixEInvoiceListIndex]: TLandrixEInvoiceString read write; default
+TLandrixEInvoiceStandard = enumeration
+TLandrixEInvoiceStandard.est_None
+TLandrixEInvoiceStandard.est_XRechnung
+TLandrixEInvoiceStandard.est_FacturX
+TLandrixEInvoiceStandard.est_PeppolBIS
+TLandrixEInvoiceStandard.est_EN16931
+TLandrixEInvoiceSyntax = enumeration
+TLandrixEInvoiceSyntax.esy_None
+TLandrixEInvoiceSyntax.esy_UBL
+TLandrixEInvoiceSyntax.esy_CII
+TLandrixEInvoiceProfile = enumeration
+TLandrixEInvoiceProfile.epr_None
+TLandrixEInvoiceProfile.epr_Minimum
+TLandrixEInvoiceProfile.epr_BasicWL
+TLandrixEInvoiceProfile.epr_Basic
+TLandrixEInvoiceProfile.epr_EN16931
+TLandrixEInvoiceProfile.epr_Extended
+TLandrixEInvoiceProfile.epr_XRechnung
+TLandrixEInvoiceTarget = record
+TLandrixEInvoiceTarget.Standard: TLandrixEInvoiceStandard
+TLandrixEInvoiceTarget.Syntax: TLandrixEInvoiceSyntax
+TLandrixEInvoiceTarget.Profile: TLandrixEInvoiceProfile
+TLandrixEInvoiceTarget.Version: TLandrixEInvoiceString
+TLandrixEInvoiceAmount = object
+TLandrixEInvoiceAmount.procedure SetValue(AValue: Currency)
+TLandrixEInvoiceAmount.procedure Clear
+TLandrixEInvoiceAmount.function HasValue: Boolean
+TLandrixEInvoiceAmount.function Value: Currency
+TLandrixEInvoiceAmount.function ValueOr(ADefault: Currency): Currency
+TLandrixEInvoiceAmount.function Equals(const AOther: TLandrixEInvoiceAmount): Boolean
+TLandrixEInvoiceDate = object
+TLandrixEInvoiceDate.procedure SetValue(AValue: TDateTime)
+TLandrixEInvoiceDate.procedure Clear
+TLandrixEInvoiceDate.function HasValue: Boolean
+TLandrixEInvoiceDate.function Value: TDateTime
+TLandrixEInvoiceDate.function ValueOr(ADefault: TDateTime): TDateTime
+TLandrixEInvoiceDate.function Equals(const AOther: TLandrixEInvoiceDate): Boolean
+TLandrixEInvoiceQuantity = object
+TLandrixEInvoiceQuantity.procedure SetValue(AValue: Double)
+TLandrixEInvoiceQuantity.procedure Clear
+TLandrixEInvoiceQuantity.function HasValue: Boolean
+TLandrixEInvoiceQuantity.function Value: Double
+TLandrixEInvoiceQuantity.function ValueOr(ADefault: Double): Double
+TLandrixEInvoiceQuantity.function Equals(const AOther: TLandrixEInvoiceQuantity): Boolean
+TLandrixEInvoicePercent = object
+TLandrixEInvoicePercent.procedure SetValue(AValue: Double)
+TLandrixEInvoicePercent.procedure Clear
+TLandrixEInvoicePercent.function HasValue: Boolean
+TLandrixEInvoicePercent.function Value: Double
+TLandrixEInvoicePercent.function ValueOr(ADefault: Double): Double
+TLandrixEInvoicePercent.function Equals(const AOther: TLandrixEInvoicePercent): Boolean
+TLandrixEInvoiceInteger = object
+TLandrixEInvoiceInteger.procedure SetValue(AValue: Integer)
+TLandrixEInvoiceInteger.procedure Clear
+TLandrixEInvoiceInteger.function HasValue: Boolean
+TLandrixEInvoiceInteger.function Value: Integer
+TLandrixEInvoiceInteger.function ValueOr(ADefault: Integer): Integer
+TLandrixEInvoiceInteger.function Equals(const AOther: TLandrixEInvoiceInteger): Boolean
+TLandrixEInvoiceBoolean = object
+TLandrixEInvoiceBoolean.procedure SetValue(AValue: Boolean)
+TLandrixEInvoiceBoolean.procedure Clear
+TLandrixEInvoiceBoolean.function HasValue: Boolean
+TLandrixEInvoiceBoolean.function Value: Boolean
+TLandrixEInvoiceBoolean.function ValueOr(ADefault: Boolean): Boolean
+TLandrixEInvoiceBoolean.function Equals(const AOther: TLandrixEInvoiceBoolean): Boolean
+function LandrixEInvoiceStringToUtf8(const S: TLandrixEInvoiceString): TLandrixEInvoiceUtf8
+function LandrixEInvoiceUtf8ToString(const S: TLandrixEInvoiceUtf8): TLandrixEInvoiceString
+function LandrixEInvoiceAmount(AValue: Currency): TLandrixEInvoiceAmount
+function LandrixEInvoiceNoAmount: TLandrixEInvoiceAmount
+function LandrixEInvoiceDate(AValue: TDateTime): TLandrixEInvoiceDate
+function LandrixEInvoiceNoDate: TLandrixEInvoiceDate
+function LandrixEInvoiceQuantity(AValue: Double): TLandrixEInvoiceQuantity
+function LandrixEInvoiceNoQuantity: TLandrixEInvoiceQuantity
+function LandrixEInvoicePercent(AValue: Double): TLandrixEInvoicePercent
+function LandrixEInvoiceNoPercent: TLandrixEInvoicePercent
+function LandrixEInvoiceInteger(AValue: Integer): TLandrixEInvoiceInteger
+function LandrixEInvoiceNoInteger: TLandrixEInvoiceInteger
+function LandrixEInvoiceBoolean(AValue: Boolean): TLandrixEInvoiceBoolean
+function LandrixEInvoiceNoBoolean: TLandrixEInvoiceBoolean

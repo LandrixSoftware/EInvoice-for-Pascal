@@ -128,17 +128,39 @@ its level in a comment before its `unit` line (`API: stable` or `API: internal`)
 - **Internal** (may change in any release): `LandrixEInvoiceMapCII`, `LandrixEInvoiceMapUBL`,
   `LandrixEInvoiceCheck`, `LandrixEInvoiceCheckPeppol`, `LandrixEInvoiceIdentifiers`,
   `LandrixEInvoiceCodeNames`, `LandrixEInvoiceRenderLabels`, `LandrixEInvoiceRender`,
-  `LandrixEInvoiceRenderWalk`, `LandrixEInvoiceRules`, `LandrixEInvoiceCalc`, `LandrixEInvoiceSubLines`, `LandrixEInvoiceEnvelope`, `LandrixEInvoicePdfObjects`, `LandrixEInvoicePdfSyntax`, `LandrixEInvoicePdfARules`, `LandrixEInvoicePdfCheck`, `LandrixEInvoicePdfContent`, `LandrixEInvoicePdfFontProgram`, `LandrixEInvoicePdfTrueType`, `LandrixEInvoicePdfCff`, `LandrixEInvoicePdfType1`, `LandrixEInvoicePdfCMap`, `LandrixEInvoicePdfFontGlyphs`, `LandrixEInvoicePdfGlyphList`, `LandrixEInvoicePdfXmp`, `LandrixEInvoiceLexical`, `LandrixEInvoiceExact`, `LandrixEInvoiceFiles`,
+  `LandrixEInvoiceRenderWalk`, `LandrixEInvoiceRules`, `LandrixEInvoiceCalc`, `LandrixEInvoiceSubLines`, `LandrixEInvoiceEnvelope`, `LandrixEInvoicePdfObjects`, `LandrixEInvoicePdfSyntax`, `LandrixEInvoicePdfARules`, `LandrixEInvoicePdfCheck`, `LandrixEInvoicePdfContent`, `LandrixEInvoicePdfFontProgram`, `LandrixEInvoicePdfTrueType`, `LandrixEInvoicePdfCff`, `LandrixEInvoicePdfType1`, `LandrixEInvoicePdfCMap`, `LandrixEInvoicePdfFontGlyphs`, `LandrixEInvoicePdfGlyphList`, `LandrixEInvoicePdfXmp`, `LandrixEInvoiceLexical`, `LandrixEInvoiceExact`, `LandrixEInvoiceFiles`, `LandrixEInvoiceVatRelevance`,
   `LandrixEInvoiceCIIProfiles`, `LandrixEInvoiceCIICodeRules`, `LandrixEInvoiceCIICardinalityRules`, and the
   readers and writers `LandrixEInvoiceCIIReader`, `LandrixEInvoiceCIIWriter`,
   `LandrixEInvoiceUBLReader`, `LandrixEInvoiceUBLWriter`. What they offer for reading, writing,
   checking and calculating is reachable through the facade.
 
-What counts as compatible from 1.0 on (stable units): a minor release may add units, classes, methods
-(also new overloads), properties, record fields and new values of open lists such as the diagnostic
-kinds and the code lists, so write a `case` on such an enumeration with an `else` and do not rely on
-the ordinal values of their members. Removing or renaming something, changing the signature of an
-existing method or changing the meaning of a value needs a major release.
+What counts as compatible from 1.0 on (stable units): code written for one release compiles with every
+later release of the same major version and keeps its meaning. Removing or renaming something,
+changing a signature in another way than named below or changing the meaning of a value needs a major release. A minor
+release may:
+
+- **add** units, classes, methods (also new overloads and new last parameters with a default),
+  properties, fields and enumeration values. Enumerations grow with the standards: code lists, diagnostic kinds, options, standards,
+  syntaxes, profiles, sources and rule sets. Write a `case` on them with an `else` and do not store ordinal
+  values. Closed are `TLandrixEInvoiceDiagnosticSeverity` and `TLandrixInvoicePaymentTermsType`. A code that a
+  later code list drops keeps its member. In the XRechnung-for-Delphi adapter the ordinal values of
+  `TXRechnungVersion` and the `cc...` constants stay as they are;
+- **replace specification versions**: the library supports the current versions of the standards. A new XRechnung,
+  Factur-X or Peppol version may replace the entry of the old one in the specification directory, together with its
+  rule set (`ers_...`); the release notes say so. Pin the library release if you must keep writing an older version;
+- **follow the schema in the syntax models** (`LandrixEInvoiceCII`, `LandrixEInvoiceUBL`): how they are built stays
+  (values with attributes, lists, sub objects created on first access, `Clear`, `IsEmpty`), single members may
+  come, go or change with the schema of the standard; the changelog names them. `TLandrixInvoice` is covered fully;
+- **check more**: new or stricter rules may report or refuse an invoice that passed before.
+
+Not covered are message texts, diagnostic paths and their number, the written XML byte for byte, the limits
+`LandrixEInvoicePdfMax...`, and the memory layout: recompile your application with a new release. Rule identifiers
+`LX-...` stay stable; all others follow their rule set. The classes of the model are not made to be derived from.
+The conversion functions of `LandrixEInvoiceTypes`, `SetDataFromBase64` and the `To...` mappings of the facade raise
+`ELandrixXmlError` of LandrixXML for a value they cannot convert; this class belongs to the promise as well.
+
+`python tools/api/api-snapshot.py --check` compares the interface of the stable units (without the two syntax models) with the recorded one in
+`tools/api/baseline/`.
 
 ## Getting the sources
 

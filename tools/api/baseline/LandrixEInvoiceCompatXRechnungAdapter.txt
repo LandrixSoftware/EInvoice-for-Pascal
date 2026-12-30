@@ -1,0 +1,48 @@
+[IFDEF FPC] TXRechnungString = UnicodeString
+[not (IFDEF FPC)] TXRechnungString = string
+TXRechnungVersion = enumeration
+TXRechnungVersion.XRechnungVersion_Unknown = 0
+TXRechnungVersion.XRechnungVersion_30x_UBL = 1
+TXRechnungVersion.XRechnungVersion_30x_UNCEFACT = 2
+TXRechnungVersion.ZUGFeRDEN16931Version_250 = 3
+TXRechnungVersion.ZUGFeRDExtendedVersion_250 = 4
+TXRechnungVersion.PeppolBillingVersion_30 = 5
+TXRechnungVersion.ZUGFeRDExtendedVersion_1_NotSupported = 6
+TXRechnungVersion.XRechnungVersion_2x_ReadingOnly = 7
+TXRechnungVersion.ZUGFeRDEN16931Version_260 = 8
+TXRechnungVersion.ZUGFeRDExtendedVersion_260 = 9
+const ccOK = 0
+const ccNoPaymentsCount = 1
+const ccInvoiceTypeNotSupported = 2
+const ccTooManyPrecedingInvoices = 3
+const ccTooManySEPADirectDebit = 4
+const ccTooManyCreditCard = 5
+const ccNoBT31BT30 = 6
+const ccNoBT31BT32 = 7
+const ccPrepaidPaymentNotSupported = 8
+const ccNoEMUnderPeppol = 9
+const ccLineDeliveryOnlyExtended = 10
+const ccSubInvoiceLinesNotSupported = 11
+const ccSubInvoiceLineAmountMismatch = 12
+const ZUGFERD_INVOICE_PDF_FILENAME_FACTURX = 'factur-x.xml'
+const ZUGFERD_INVOICE_PDF_FILENAME_XRECHNUNG = 'xrechnung.xml'
+const ZUGFERD_INVOICE_PDF_XMP_INFO = '<rdf:Description xmlns:fx="urn:factur-x:pdfa:CrossIndustryDocument:invoice:1p0#" rdf:about="">' + #10 + '<fx:DocumentType>INVOICE</fx:DocumentType>' + #10 + '<fx:DocumentFileName>factur-x.xml</fx:DocumentFileName>' + #10 + '<fx:Version>1.0</fx:Version>' + #10 + '<fx:ConformanceLevel>EXTENDED</fx:ConformanceLevel></rdf:Description>'
+const ZUGFERD_INVOICE_PDF_SCHEMA = LandrixEInvoicePdfXmpSchema
+TXRechnungValidationHelper = class(TObject)
+TXRechnungValidationHelper.class function GetXRechnungVersion(const _Filename: TXRechnungString; _ProcessPdfFiles: Boolean = False): TXRechnungVersion
+TXRechnungValidationHelper.class function GetXRechnungVersion(_Stream: TStream; _ProcessPdfFiles: Boolean = False): TXRechnungVersion
+TXRechnungValidationHelper.class function GetXRechnungVersionFromString(const _XML: TXRechnungString): TXRechnungVersion
+TXRechnungInvoiceAdapter = class(TObject)
+TXRechnungInvoiceAdapter.class function ConsistencyCheck(_Invoice: TLandrixInvoice; _Version: TXRechnungVersion): Boolean
+TXRechnungInvoiceAdapter.class function ConsistencyCheck(_Invoice: TLandrixInvoice; _Version: TXRechnungVersion; out _ErrorCode: Integer): Boolean
+TXRechnungInvoiceAdapter.class function ZUGFeRDPdfXmpInfo(_Version: TXRechnungVersion): TXRechnungString
+TXRechnungInvoiceAdapter.class function ZUGFeRDPdfFilename(_Version: TXRechnungVersion): TXRechnungString
+TXRechnungInvoiceAdapter.class procedure CorrectDueDateIfNotDefined(_Invoice: TLandrixInvoice)
+TXRechnungInvoiceAdapter.class procedure SaveToStream(_Invoice: TLandrixInvoice; _Version: TXRechnungVersion; _Stream: TStream; _Diagnostics: TLandrixEInvoiceDiagnostics = nil)
+TXRechnungInvoiceAdapter.class procedure SaveToFile(_Invoice: TLandrixInvoice; _Version: TXRechnungVersion; const _Filename: TXRechnungString; _Diagnostics: TLandrixEInvoiceDiagnostics = nil)
+TXRechnungInvoiceAdapter.class procedure SaveToXMLStr(_Invoice: TLandrixInvoice; _Version: TXRechnungVersion; out _XML: TXRechnungString; _Diagnostics: TLandrixEInvoiceDiagnostics = nil)
+TXRechnungInvoiceAdapter.class function LoadFromStream(_Invoice: TLandrixInvoice; _Stream: TStream; out _Error: TXRechnungString; _ProcessPdfFiles: Boolean = False; _Diagnostics: TLandrixEInvoiceDiagnostics = nil): Boolean
+TXRechnungInvoiceAdapter.class function LoadFromFile(_Invoice: TLandrixInvoice; const _Filename: TXRechnungString; out _Error: TXRechnungString; _ProcessPdfFiles: Boolean = False; _Diagnostics: TLandrixEInvoiceDiagnostics = nil): Boolean
+TXRechnungInvoiceAdapter.class function LoadFromXMLStr(_Invoice: TLandrixInvoice; const _XML: TXRechnungString; out _Error: TXRechnungString; _Diagnostics: TLandrixEInvoiceDiagnostics = nil): Boolean
+TXRechnungInvoiceAdapter.class function LoadFromPdfStream(_Invoice: TLandrixInvoice; _Stream: TStream; out _Error: TXRechnungString; out _AttachmentName: TXRechnungString; _Diagnostics: TLandrixEInvoiceDiagnostics = nil): Boolean
+TXRechnungInvoiceAdapter.class function LoadFromPdfFile(_Invoice: TLandrixInvoice; const _Filename: TXRechnungString; out _Error: TXRechnungString; out _AttachmentName: TXRechnungString; _Diagnostics: TLandrixEInvoiceDiagnostics = nil): Boolean

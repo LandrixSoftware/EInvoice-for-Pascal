@@ -1,0 +1,75 @@
+TLandrixEInvoiceOption = enumeration
+TLandrixEInvoiceOption.eio_Strict
+TLandrixEInvoiceOption.eio_NoRuleCheck
+TLandrixEInvoiceOption.eio_WriteDespiteErrors
+TLandrixEInvoiceOption.eio_CheckOnRead
+TLandrixEInvoiceOption.eio_InvoiceOnly
+TLandrixEInvoiceOption.eio_NoPdf
+TLandrixEInvoiceOptions = set of TLandrixEInvoiceOption
+TLandrixEInvoiceSource = enumeration
+TLandrixEInvoiceSource.eso_Xml
+TLandrixEInvoiceSource.eso_Pdf
+TLandrixEInvoiceDocumentInfo = record
+TLandrixEInvoiceDocumentInfo.Source: TLandrixEInvoiceSource
+TLandrixEInvoiceDocumentInfo.RootName: TLandrixEInvoiceString
+TLandrixEInvoiceDocumentInfo.Syntax: TLandrixEInvoiceSyntax
+TLandrixEInvoiceDocumentInfo.CustomizationID: TLandrixEInvoiceString
+TLandrixEInvoiceDocumentInfo.ProfileID: TLandrixEInvoiceString
+TLandrixEInvoiceDocumentInfo.SpecFound: Boolean
+TLandrixEInvoiceDocumentInfo.Spec: TLandrixEInvoiceSpec
+TLandrixEInvoiceDocumentInfo.UsesExtension: Boolean
+TLandrixEInvoiceDocumentInfo.PdfAttachmentName: TLandrixEInvoiceString
+TLandrixEInvoiceDocumentInfo.Pdf: TLandrixEInvoicePdfExtractInfo
+TLandrixEInvoiceDocument = class(TObject)
+TLandrixEInvoiceDocument.constructor Create
+TLandrixEInvoiceDocument.destructor Destroy; override
+TLandrixEInvoiceDocument.function DetachInvoice: TLandrixInvoice
+TLandrixEInvoiceDocument.procedure FreeSyntaxModel
+TLandrixEInvoiceDocument.property Invoice: TLandrixInvoice read
+TLandrixEInvoiceDocument.property CII: TLandrixCIIInvoice read
+TLandrixEInvoiceDocument.property UBLInvoice: TLandrixUBLInvoice read
+TLandrixEInvoiceDocument.property UBLCreditNote: TLandrixUBLCreditNote read
+TLandrixEInvoiceDocument.property Diagnostics: TLandrixEInvoiceDiagnostics read
+TLandrixEInvoiceDocument.property Info: TLandrixEInvoiceDocumentInfo read
+ELandrixEInvoiceTargetError = class(ELandrixEInvoiceError)
+ELandrixEInvoiceFormatError = class(ELandrixEInvoiceError)
+ELandrixEInvoiceFormatError.constructor CreateAt(const AMessage: string; ALine, AColumn: Integer; AOffset: Int64)
+ELandrixEInvoiceFormatError.property Line: Integer read
+ELandrixEInvoiceFormatError.property Column: Integer read
+ELandrixEInvoiceFormatError.property Offset: Int64 read
+ELandrixEInvoicePdfError = class(ELandrixEInvoiceError)
+ELandrixEInvoiceWriteError = class(ELandrixEInvoiceError)
+ELandrixEInvoiceWriteError.constructor CreateWithDiagnostics(const AMessage: string; ADiagnostics: TLandrixEInvoiceDiagnostics)
+ELandrixEInvoiceWriteError.destructor Destroy; override
+ELandrixEInvoiceWriteError.property Diagnostics: TLandrixEInvoiceDiagnostics read
+TLandrixEInvoice = class(TObject)
+TLandrixEInvoice.class procedure SaveToFile(AInvoice: TLandrixInvoice; const AFileName: TLandrixEInvoiceString; const ATarget: TLandrixEInvoiceTarget; AOptions: TLandrixEInvoiceOptions = []; ADiagnostics: TLandrixEInvoiceDiagnostics = nil)
+TLandrixEInvoice.class procedure SaveToStream(AInvoice: TLandrixInvoice; AStream: TStream; const ATarget: TLandrixEInvoiceTarget; AOptions: TLandrixEInvoiceOptions = []; ADiagnostics: TLandrixEInvoiceDiagnostics = nil)
+TLandrixEInvoice.class function SaveToUtf8(AInvoice: TLandrixInvoice; const ATarget: TLandrixEInvoiceTarget; AOptions: TLandrixEInvoiceOptions = []; ADiagnostics: TLandrixEInvoiceDiagnostics = nil): TLandrixEInvoiceUtf8
+TLandrixEInvoice.class function SaveToText(AInvoice: TLandrixInvoice; const ATarget: TLandrixEInvoiceTarget; AOptions: TLandrixEInvoiceOptions = []; ADiagnostics: TLandrixEInvoiceDiagnostics = nil): TLandrixEInvoiceString
+TLandrixEInvoice.class procedure SaveToFile(ACII: TLandrixCIIInvoice; const AFileName: TLandrixEInvoiceString; const ATarget: TLandrixEInvoiceTarget; AOptions: TLandrixEInvoiceOptions = []; ADiagnostics: TLandrixEInvoiceDiagnostics = nil)
+TLandrixEInvoice.class procedure SaveToFile(AUBL: TLandrixUBLInvoice; const AFileName: TLandrixEInvoiceString; const ATarget: TLandrixEInvoiceTarget; AOptions: TLandrixEInvoiceOptions = []; ADiagnostics: TLandrixEInvoiceDiagnostics = nil)
+TLandrixEInvoice.class procedure SaveToFile(AUBL: TLandrixUBLCreditNote; const AFileName: TLandrixEInvoiceString; const ATarget: TLandrixEInvoiceTarget; AOptions: TLandrixEInvoiceOptions = []; ADiagnostics: TLandrixEInvoiceDiagnostics = nil)
+TLandrixEInvoice.class procedure SaveToStream(ACII: TLandrixCIIInvoice; AStream: TStream; const ATarget: TLandrixEInvoiceTarget; AOptions: TLandrixEInvoiceOptions = []; ADiagnostics: TLandrixEInvoiceDiagnostics = nil)
+TLandrixEInvoice.class procedure SaveToStream(AUBL: TLandrixUBLInvoice; AStream: TStream; const ATarget: TLandrixEInvoiceTarget; AOptions: TLandrixEInvoiceOptions = []; ADiagnostics: TLandrixEInvoiceDiagnostics = nil)
+TLandrixEInvoice.class procedure SaveToStream(AUBL: TLandrixUBLCreditNote; AStream: TStream; const ATarget: TLandrixEInvoiceTarget; AOptions: TLandrixEInvoiceOptions = []; ADiagnostics: TLandrixEInvoiceDiagnostics = nil)
+TLandrixEInvoice.class function SaveToUtf8(ACII: TLandrixCIIInvoice; const ATarget: TLandrixEInvoiceTarget; AOptions: TLandrixEInvoiceOptions = []; ADiagnostics: TLandrixEInvoiceDiagnostics = nil): TLandrixEInvoiceUtf8
+TLandrixEInvoice.class function SaveToUtf8(AUBL: TLandrixUBLInvoice; const ATarget: TLandrixEInvoiceTarget; AOptions: TLandrixEInvoiceOptions = []; ADiagnostics: TLandrixEInvoiceDiagnostics = nil): TLandrixEInvoiceUtf8
+TLandrixEInvoice.class function SaveToUtf8(AUBL: TLandrixUBLCreditNote; const ATarget: TLandrixEInvoiceTarget; AOptions: TLandrixEInvoiceOptions = []; ADiagnostics: TLandrixEInvoiceDiagnostics = nil): TLandrixEInvoiceUtf8
+TLandrixEInvoice.class function SaveToText(ACII: TLandrixCIIInvoice; const ATarget: TLandrixEInvoiceTarget; AOptions: TLandrixEInvoiceOptions = []; ADiagnostics: TLandrixEInvoiceDiagnostics = nil): TLandrixEInvoiceString
+TLandrixEInvoice.class function SaveToText(AUBL: TLandrixUBLInvoice; const ATarget: TLandrixEInvoiceTarget; AOptions: TLandrixEInvoiceOptions = []; ADiagnostics: TLandrixEInvoiceDiagnostics = nil): TLandrixEInvoiceString
+TLandrixEInvoice.class function SaveToText(AUBL: TLandrixUBLCreditNote; const ATarget: TLandrixEInvoiceTarget; AOptions: TLandrixEInvoiceOptions = []; ADiagnostics: TLandrixEInvoiceDiagnostics = nil): TLandrixEInvoiceString
+TLandrixEInvoice.class function ToCII(AInvoice: TLandrixInvoice; const ATarget: TLandrixEInvoiceTarget; ADiagnostics: TLandrixEInvoiceDiagnostics = nil): TLandrixCIIInvoice
+TLandrixEInvoice.class function ToUBLInvoice(AInvoice: TLandrixInvoice; const ATarget: TLandrixEInvoiceTarget; ADiagnostics: TLandrixEInvoiceDiagnostics = nil): TLandrixUBLInvoice
+TLandrixEInvoice.class function ToUBLCreditNote(AInvoice: TLandrixInvoice; const ATarget: TLandrixEInvoiceTarget; ADiagnostics: TLandrixEInvoiceDiagnostics = nil): TLandrixUBLCreditNote
+TLandrixEInvoice.class function CalculateLineAmounts(AInvoice: TLandrixInvoice; ADiagnostics: TLandrixEInvoiceDiagnostics = nil): Integer
+TLandrixEInvoice.class function CalculateTotals(AInvoice: TLandrixInvoice; ADiagnostics: TLandrixEInvoiceDiagnostics = nil): Integer
+TLandrixEInvoice.class function CalculateTotals(AInvoice: TLandrixInvoice; const ATarget: TLandrixEInvoiceTarget; ADiagnostics: TLandrixEInvoiceDiagnostics = nil): Integer
+TLandrixEInvoice.class function Check(AInvoice: TLandrixInvoice; const ATarget: TLandrixEInvoiceTarget; AOptions: TLandrixEInvoiceOptions = []; ADiagnostics: TLandrixEInvoiceDiagnostics = nil): Integer
+TLandrixEInvoice.class function Check(ACII: TLandrixCIIInvoice; const ATarget: TLandrixEInvoiceTarget; AOptions: TLandrixEInvoiceOptions = []; ADiagnostics: TLandrixEInvoiceDiagnostics = nil): Integer
+TLandrixEInvoice.class function Check(AUBL: TLandrixUBLInvoice; const ATarget: TLandrixEInvoiceTarget; AOptions: TLandrixEInvoiceOptions = []; ADiagnostics: TLandrixEInvoiceDiagnostics = nil): Integer
+TLandrixEInvoice.class function Check(AUBL: TLandrixUBLCreditNote; const ATarget: TLandrixEInvoiceTarget; AOptions: TLandrixEInvoiceOptions = []; ADiagnostics: TLandrixEInvoiceDiagnostics = nil): Integer
+TLandrixEInvoice.class function LoadFromFile(const AFileName: TLandrixEInvoiceString; AOptions: TLandrixEInvoiceOptions = []): TLandrixEInvoiceDocument
+TLandrixEInvoice.class function LoadFromStream(AStream: TStream; AOptions: TLandrixEInvoiceOptions = []): TLandrixEInvoiceDocument
+TLandrixEInvoice.class function LoadFromUtf8(const AXml: TLandrixEInvoiceUtf8; AOptions: TLandrixEInvoiceOptions = []): TLandrixEInvoiceDocument
+TLandrixEInvoice.class function LoadFromText(const AXml: TLandrixEInvoiceString; AOptions: TLandrixEInvoiceOptions = []): TLandrixEInvoiceDocument

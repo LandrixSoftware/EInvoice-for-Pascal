@@ -1,0 +1,33 @@
+TLandrixEInvoiceRuleSet = enumeration
+TLandrixEInvoiceRuleSet.ers_None
+TLandrixEInvoiceRuleSet.ers_CEN1316
+TLandrixEInvoiceRuleSet.ers_CEN1317
+TLandrixEInvoiceRuleSet.ers_FacturX110
+TLandrixEInvoiceSpec = record
+TLandrixEInvoiceSpec.Target: TLandrixEInvoiceTarget
+TLandrixEInvoiceSpec.ExactVersion: TLandrixEInvoiceString
+TLandrixEInvoiceSpec.CustomizationID: TLandrixEInvoiceString
+TLandrixEInvoiceSpec.ExtensionCustomizationID: TLandrixEInvoiceString
+TLandrixEInvoiceSpec.ProfileID: TLandrixEInvoiceString
+TLandrixEInvoiceSpec.SyntaxVersion: TLandrixEInvoiceString
+TLandrixEInvoiceSpec.NormVersion: TLandrixEInvoiceString
+TLandrixEInvoiceSpec.AttachmentFileName: TLandrixEInvoiceString
+TLandrixEInvoiceSpec.ZUGFeRDVersion: TLandrixEInvoiceString
+TLandrixEInvoiceSpec.CodeLists: TLandrixEInvoiceString
+TLandrixEInvoiceSpec.RuleSet: TLandrixEInvoiceRuleSet
+TLandrixEInvoiceSpec.CanRead: Boolean
+TLandrixEInvoiceSpec.CanWrite: Boolean
+TLandrixEInvoiceTargets = class(TObject)
+TLandrixEInvoiceTargets.class function XRechnung(const AVersion: TLandrixEInvoiceString; ASyntax: TLandrixEInvoiceSyntax): TLandrixEInvoiceTarget
+TLandrixEInvoiceTargets.class function FacturX(const AVersion: TLandrixEInvoiceString; AProfile: TLandrixEInvoiceProfile): TLandrixEInvoiceTarget
+TLandrixEInvoiceTargets.class function ZUGFeRD(const AVersion: TLandrixEInvoiceString; AProfile: TLandrixEInvoiceProfile): TLandrixEInvoiceTarget
+TLandrixEInvoiceTargets.class function PeppolBIS(const AVersion: TLandrixEInvoiceString): TLandrixEInvoiceTarget
+TLandrixEInvoiceTargets.class function EN16931(const AVersion: TLandrixEInvoiceString): TLandrixEInvoiceTarget
+function LandrixEInvoiceSameTarget(const A, B: TLandrixEInvoiceTarget): Boolean
+function LandrixEInvoiceTargetToStr(const ATarget: TLandrixEInvoiceTarget): TLandrixEInvoiceString
+function LandrixEInvoiceFindSpec(const ATarget: TLandrixEInvoiceTarget; out ASpec: TLandrixEInvoiceSpec): Boolean
+function LandrixEInvoiceDetectSpec(const ARootLocalName, ACustomizationID: TLandrixEInvoiceString; out ASpec: TLandrixEInvoiceSpec; out AUsesExtension: Boolean): Boolean
+const LandrixEInvoicePdfXmpSchema = '<rdf:li rdf:parseType="Resource">' + #10 + '<pdfaSchema:schema>Factur-X PDFA Extension Schema</pdfaSchema:schema>' + #10 + '<pdfaSchema:namespaceURI>urn:factur-x:pdfa:CrossIndustryDocument:invoice:1p0#</pdfaSchema:namespaceURI>' + #10 + '<pdfaSchema:prefix>fx</pdfaSchema:prefix>' + #10 + '<pdfaSchema:property>' + #10 + '<rdf:Seq>' + #10 + '<rdf:li rdf:parseType="Resource">' + #10 + '<pdfaProperty:name>DocumentFileName</pdfaProperty:name>' + #10 + '<pdfaProperty:valueType>Text</pdfaProperty:valueType>' + #10 + '<pdfaProperty:category>external</pdfaProperty:category>' + #10 + '<pdfaProperty:description>name of the embedded XML invoice file</pdfaProperty:description>' + #10 + '</rdf:li>' + #10 + '<rdf:li rdf:parseType="Resource">' + #10 + '<pdfaProperty:name>DocumentType</pdfaProperty:name>' + #10 + '<pdfaProperty:valueType>Text</pdfaProperty:valueType>' + #10 + '<pdfaProperty:category>external</pdfaProperty:category>' + #10 + '<pdfaProperty:description>INVOICE</pdfaProperty:description>' + #10 + '</rdf:li>' + #10 + '<rdf:li rdf:parseType="Resource">' + #10 + '<pdfaProperty:name>Version</pdfaProperty:name>' + #10 + '<pdfaProperty:valueType>Text</pdfaProperty:valueType>' + #10 + '<pdfaProperty:category>external</pdfaProperty:category>' + #10 + '<pdfaProperty:description>The actual version of the ZUGFeRD data</pdfaProperty:description>' + #10 + '</rdf:li>' + #10 + '<rdf:li rdf:parseType="Resource">' + #10 + '<pdfaProperty:name>ConformanceLevel</pdfaProperty:name>' + #10 + '<pdfaProperty:valueType>Text</pdfaProperty:valueType>' + #10 + '<pdfaProperty:category>external</pdfaProperty:category>' + #10 + '<pdfaProperty:description>The conformance level of the ZUGFeRD data</pdfaProperty:description>' + #10 + '</rdf:li>' + #10 + '</rdf:Seq>' + #10 + '</pdfaSchema:property>' + #10 + '</rdf:li>'
+function LandrixEInvoicePdfXmpDescription(const ATarget: TLandrixEInvoiceTarget): TLandrixEInvoiceString
+function LandrixEInvoiceSpecCount: Integer
+function LandrixEInvoiceSpec(AIndex: Integer): TLandrixEInvoiceSpec

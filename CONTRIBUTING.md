@@ -29,7 +29,8 @@ Please:
 4. Add or update tests for functional changes.
 5. Make sure existing tests still pass.
 6. Run `python tools/check-forbidden.py` and fix every reported violation, `python tools/codelists/gen-codelists.py --check` (generated code lists up to date) and `python tools/fonts/gen-glyphlist.py --check` (glyph name tables up to date).
-7. Clearly describe what was changed and why.
+7. Run `python tools/api/api-snapshot.py --check` when you change the interface of a stable unit. `--update` records additions; it refuses removed or changed declarations. Most of them need a major release; the README (What counts as compatible) names those a minor release may contain, such as a new last parameter with a default or a replaced rule set. Agree on them in an issue, then add `--breaking`.
+8. Clearly describe what was changed and why.
 
 Changes affecting generated invoice XML should, where applicable, be tested against the official or commonly used validation tools for the respective invoice format (for example the KoSIT validator for XRechnung).
 

@@ -27,5 +27,8 @@ tools/codelists/src/** -text
 # The Adobe Glyph List stays byte-exact (checksums in tools/fonts/manifest.json).
 tools/fonts/src/** -text
 
+# The recorded public interface (tools/api/api-snapshot.py) is compared as text.
+tools/api/baseline/** text eol=lf
+
 # The report schema is a published contract: LF everywhere.
 schemas/** text eol=lf

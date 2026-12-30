@@ -1,0 +1,44 @@
+TLandrixEInvoicePdfAttachmentKind = enumeration
+TLandrixEInvoicePdfAttachmentKind.epa_Unspecified
+TLandrixEInvoicePdfAttachmentKind.epa_Invoice
+TLandrixEInvoicePdfAttachmentKind.epa_OtherXml
+TLandrixEInvoicePdfAttachmentKind.epa_Other
+TLandrixEInvoicePdfAttachment = class(TObject)
+TLandrixEInvoicePdfAttachment.constructor Create
+TLandrixEInvoicePdfAttachment.destructor Destroy; override
+TLandrixEInvoicePdfAttachment.property FileName: TLandrixEInvoiceString read write
+TLandrixEInvoicePdfAttachment.property Relationship: TLandrixEInvoiceString read write
+TLandrixEInvoicePdfAttachment.property MimeType: TLandrixEInvoiceString read write
+TLandrixEInvoicePdfAttachment.property Description: TLandrixEInvoiceString read write
+TLandrixEInvoicePdfAttachment.property Data: TMemoryStream read
+TLandrixEInvoicePdfAttachment.property Size: Integer read
+TLandrixEInvoicePdfAttachment.property Kind: TLandrixEInvoicePdfAttachmentKind read write
+TLandrixEInvoicePdfAttachment.property RootElement: TLandrixEInvoiceString read write
+TLandrixEInvoicePdfAttachmentList = class(TObject)
+TLandrixEInvoicePdfAttachmentList.constructor Create
+TLandrixEInvoicePdfAttachmentList.destructor Destroy; override
+TLandrixEInvoicePdfAttachmentList.procedure Clear
+TLandrixEInvoicePdfAttachmentList.function Add(AItem: TLandrixEInvoicePdfAttachment): TLandrixEInvoiceListIndex
+TLandrixEInvoicePdfAttachmentList.property Count: TLandrixEInvoiceListIndex read
+TLandrixEInvoicePdfAttachmentList.property Items[AIndex: TLandrixEInvoiceListIndex]: TLandrixEInvoicePdfAttachment read; default
+TLandrixEInvoicePdfExtractInfo = record
+TLandrixEInvoicePdfExtractInfo.UsedReconstruction: Boolean
+TLandrixEInvoicePdfExtractInfo.XrefSections: Integer
+TLandrixEInvoicePdfExtractInfo.Encrypted: Boolean
+TLandrixEInvoicePdfExtractInfo.PdfVersion: TLandrixEInvoiceString
+TLandrixEInvoicePdfExtractInfo.Error: TLandrixEInvoiceString
+TLandrixEInvoicePdfExtractInfo.SkippedAttachments: Integer
+TLandrixEInvoicePdfExtractInfo.Warning: TLandrixEInvoiceString
+TLandrixEInvoicePdfExtractor = class(TObject)
+TLandrixEInvoicePdfExtractor.class function ExtractInvoiceFromFile(const AFileName: TLandrixEInvoiceString; AXml: TStream; out AAttachmentName: TLandrixEInvoiceString; out AInfo: TLandrixEInvoicePdfExtractInfo): Boolean
+TLandrixEInvoicePdfExtractor.class function ExtractInvoiceFromStream(AStream, AXml: TStream; out AAttachmentName: TLandrixEInvoiceString; out AInfo: TLandrixEInvoicePdfExtractInfo): Boolean
+TLandrixEInvoicePdfExtractor.class function ExtractAllFromFile(const AFileName: TLandrixEInvoiceString; AList: TLandrixEInvoicePdfAttachmentList; out AInfo: TLandrixEInvoicePdfExtractInfo): Boolean
+TLandrixEInvoicePdfExtractor.class function ExtractAllFromStream(AStream: TStream; AList: TLandrixEInvoicePdfAttachmentList; out AInfo: TLandrixEInvoicePdfExtractInfo): Boolean
+TLandrixEInvoicePdfExtractor.class function FindInvoiceIndex(AList: TLandrixEInvoicePdfAttachmentList): TLandrixEInvoiceListIndex
+TLandrixEInvoicePdfExtractor.class function IsPdfFile(const AFileName: TLandrixEInvoiceString): Boolean
+TLandrixEInvoicePdfExtractor.class function IsPdfStream(AStream: TStream): Boolean
+const LandrixEInvoicePdfMaxStreamSize
+const LandrixEInvoicePdfMaxTotalSize
+const LandrixEInvoicePdfMaxAttachments
+const LandrixEInvoicePdfMaxDepth
+const LandrixEInvoicePdfMaxFileSize
