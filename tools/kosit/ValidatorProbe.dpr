@@ -35,7 +35,7 @@ program ValidatorProbe;
     processing-error <text>
     accepted | rejected
   With -matches (for the files after it) only the number of matching
-  scenarios (TLandrixEInvoiceValidator.CountMatches, -1: not well-formed):
+  scenarios (TLandrixEInvoiceKositValidator.CountMatches, -1: not well-formed):
     ## <file name>
     matches <n>
   step is wf, xsd or sch<n>; a file that raises prints "exception <class>
@@ -91,7 +91,7 @@ var
   ReportDir: string = '';
   Reporter: TLandrixEInvoiceKositReporter = nil;
 
-procedure ProbeMatches(V: TLandrixEInvoiceValidator; const AFileName: string);
+procedure ProbeMatches(V: TLandrixEInvoiceKositValidator; const AFileName: string);
 var
   F: TFileStream;
 begin
@@ -109,9 +109,9 @@ begin
   end;
 end;
 
-procedure Probe(V: TLandrixEInvoiceValidator; const AFileName: string);
+procedure Probe(V: TLandrixEInvoiceKositValidator; const AFileName: string);
 var
-  R: TLandrixEInvoiceValidationResult;
+  R: TLandrixEInvoiceKositValidationResult;
   M: TLandrixEInvoiceValidationMessage;
   I: Integer;
   Step: string;
@@ -126,7 +126,7 @@ begin
     Exit;
   end;
   WriteLn('## ' + ExtractFileName(AFileName));
-  R := TLandrixEInvoiceValidationResult.Create;
+  R := TLandrixEInvoiceKositValidationResult.Create;
   try
     try
       V.Validate(AFileName, R);
@@ -195,7 +195,7 @@ begin
   end;
 end;
 
-procedure ProbeAll(V: TLandrixEInvoiceValidator; const APath: string);
+procedure ProbeAll(V: TLandrixEInvoiceKositValidator; const APath: string);
 var
   SR: TSearchRec;
   Names: TStringList;
@@ -227,7 +227,7 @@ begin
 end;
 
 var
-  V: TLandrixEInvoiceValidator;
+  V: TLandrixEInvoiceKositValidator;
   RuleDir, Arg: string;
   I, Paths: Integer;
 begin
@@ -238,7 +238,7 @@ begin
     ExitCode := 2;
     Exit;
   end;
-  V := TLandrixEInvoiceValidator.Create;
+  V := TLandrixEInvoiceKositValidator.Create;
   try
     try
       V.LoadConfiguration(ParamStr(1));

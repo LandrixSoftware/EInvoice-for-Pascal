@@ -348,7 +348,7 @@ type
     FCandidateKinds: set of TLandrixEInvoiceConfigurationKind;
     FInfo: TLandrixEInvoiceDocumentInfo;
     FPdf: TLandrixEInvoicePdfCheckResult;
-    FKosit: TLandrixEInvoiceValidationResult;
+    FKosit: TLandrixEInvoiceKositValidationResult;
     FXml: TMemoryStream;
     FDocumentSha256: TLandrixEInvoiceString;
     function GetStatus(APart: TLandrixEInvoiceValidationPart): TLandrixEInvoicePartStatus;
@@ -432,7 +432,7 @@ type
       DE: Das Ergebnis des KoSIT-Laufs (Szenario, Schritte, Meldungen,
       Bewertung), fuer den KoSIT-Bericht; nil ohne Lauf. Gehoert dem
       Ergebnis; nur lesen. }
-    property Kosit: TLandrixEInvoiceValidationResult read FKosit;
+    property Kosit: TLandrixEInvoiceKositValidationResult read FKosit;
     { The XML that was checked, in which the lines of the findings count
       (those of the XMP metadata, LX-PDF-11, count in the XMP packet): the
       document itself, for a PDF the embedded invoice (Pdf.Invoice), for
@@ -487,13 +487,13 @@ type
     DE: Die Optionen einer Pruefung. }
   TLandrixEInvoiceValidationOptions = class(TObject)
   private
-    FConfiguration: TLandrixEInvoiceValidator;
+    FConfiguration: TLandrixEInvoiceKositValidator;
     FModelCheck: Boolean;
     FAdvisory: TLandrixEInvoiceAdvisoryFamilies;
     FConfigurations: TObjectList;
     FKinds: array of TLandrixEInvoiceConfigurationKind;
     function GetConfigurationCount: Integer;
-    function GetRegistered(AIndex: Integer): TLandrixEInvoiceValidator;
+    function GetRegistered(AIndex: Integer): TLandrixEInvoiceKositValidator;
   public
     constructor Create;
     destructor Destroy; override;
@@ -508,7 +508,7 @@ type
       Szenario laeuft; bei mehreren entscheidet der Vorrang der Art (siehe
       ecc_Precedence). Eine zweimal registrierte Konfiguration zaehlt
       zweimal. }
-    procedure AddConfiguration(AConfiguration: TLandrixEInvoiceValidator; AKind: TLandrixEInvoiceConfigurationKind);
+    procedure AddConfiguration(AConfiguration: TLandrixEInvoiceKositValidator; AKind: TLandrixEInvoiceConfigurationKind);
     { Removes every registered configuration (they are not freed).
       DE: Entfernt jede registrierte Konfiguration (sie werden nicht
       freigegeben). }
@@ -520,7 +520,7 @@ type
       e.g. to show their names.
       DE: Die registrierten Konfigurationen (ab 0, in der Reihenfolge der
       Registrierung), z. B. um ihre Namen zu zeigen. }
-    property Configurations[AIndex: Integer]: TLandrixEInvoiceValidator read GetRegistered;
+    property Configurations[AIndex: Integer]: TLandrixEInvoiceKositValidator read GetRegistered;
     { The KoSIT configuration to run, loaded and owned by the caller; it
       wins over the registered ones. nil (the default) and none registered:
       no KoSIT run, the verdict is ev_Incomplete (for a PDF ev_Rejected if
@@ -529,7 +529,7 @@ type
       und besessen; sie hat Vorrang vor den registrierten. nil (Vorgabe)
       und keine registriert: kein KoSIT-Lauf, das Urteil ist ev_Incomplete
       (bei einem PDF ev_Rejected, wenn Ebene 2 oder 3 fehlschlug). }
-    property Configuration: TLandrixEInvoiceValidator read FConfiguration write FConfiguration;
+    property Configuration: TLandrixEInvoiceKositValidator read FConfiguration write FConfiguration;
     { Run the own rule check (default True).
       DE: Die eigene Regelpruefung ausfuehren (Vorgabe True). }
     property ModelCheck: Boolean read FModelCheck write FModelCheck;
@@ -549,10 +549,10 @@ type
     FOptions: TLandrixEInvoiceValidationOptions;
     FOwned: TObjectList;
     function LoadModule(const AFolder: string; AKeepSvrl: Boolean): TLandrixEInvoiceConfigurationKind;
-    procedure RunKosit(AConfiguration: TLandrixEInvoiceValidator; AData: TStream;
+    procedure RunKosit(AConfiguration: TLandrixEInvoiceKositValidator; AData: TStream;
       AResult: TLandrixEInvoiceDocumentValidation; out AWellFormed: Boolean);
     function ChooseConfiguration(AData: TStream; AResult: TLandrixEInvoiceDocumentValidation;
-      out AWellFormed: Boolean): TLandrixEInvoiceValidator;
+      out AWellFormed: Boolean): TLandrixEInvoiceKositValidator;
     function RunChosen(AData: TStream; AResult: TLandrixEInvoiceDocumentValidation;
       out AWellFormed: Boolean): Boolean;
     procedure CheckKind(AResult: TLandrixEInvoiceDocumentValidation; AKositEnd: Integer);
@@ -587,7 +587,7 @@ type
       a missing scenarios.xml, XML schema or rule file. The files
       themselves are read on first use; one that cannot be loaded raises then.
       AKeepSvrl: keep the SVRL for the KoSIT report
-      (TLandrixEInvoiceValidator.KeepSvrl).
+      (TLandrixEInvoiceKositValidator.KeepSvrl).
       DE: Ein Pruefer, bei dem jede KoSIT-Konfiguration aus AFolder
       registriert ist, dem Ordner, den addons/kosit/install-kosit.ps1
       fuellt. Das Skript beschreibt jede Konfiguration in einer Datei
@@ -601,7 +601,7 @@ type
       fehlendes XML-Schema oder eine fehlende Regeldatei. Die Dateien selbst
       werden beim ersten Gebrauch gelesen; laesst sich eine nicht laden,
       kommt der Fehler dann. AKeepSvrl: das SVRL fuer den KoSIT-Bericht behalten
-      (TLandrixEInvoiceValidator.KeepSvrl). }
+      (TLandrixEInvoiceKositValidator.KeepSvrl). }
     constructor CreateFromKositFolder(const AFolder: string; AKeepSvrl: Boolean = False);
     destructor Destroy; override;
     { Validates the document in AStream, read from its position to the end
@@ -622,7 +622,7 @@ type
       or of the rule check (other than EOutOfMemory) becomes a finding and
       leaves that part evr_Incomplete, or evr_Failed for a document the
       facade cannot read; the verdict stays. A problem of the setup (see
-      TLandrixEInvoiceValidator.Validate) raises ELandrixEInvoiceError; an
+      TLandrixEInvoiceKositValidator.Validate) raises ELandrixEInvoiceError; an
       exception of AStream itself (e.g. EReadError) is passed on.
       DE: Prueft das Dokument in AStream, gelesen ab seiner Position bis
       zum Ende (ein hybrides PDF, wenn %PDF- in seinen ersten 1024 Bytes
@@ -644,7 +644,7 @@ type
       Regelpruefung (ausser EOutOfMemory) wird zum Befund und laesst den
       Teil evr_Incomplete, oder evr_Failed fuer ein Dokument, das die
       Fassade nicht lesen kann; das Urteil bleibt. Ein Problem der
-      Einrichtung (siehe TLandrixEInvoiceValidator.Validate) loest
+      Einrichtung (siehe TLandrixEInvoiceKositValidator.Validate) loest
       ELandrixEInvoiceError aus; eine Ausnahme von AStream selbst (z. B.
       EReadError) wird weitergereicht. }
     function ValidateStream(AStream: TStream; AResult: TLandrixEInvoiceDocumentValidation): TLandrixEInvoiceVerdict;
@@ -960,7 +960,7 @@ begin
   inherited Destroy;
 end;
 
-procedure TLandrixEInvoiceValidationOptions.AddConfiguration(AConfiguration: TLandrixEInvoiceValidator;
+procedure TLandrixEInvoiceValidationOptions.AddConfiguration(AConfiguration: TLandrixEInvoiceKositValidator;
   AKind: TLandrixEInvoiceConfigurationKind);
 begin
   if AConfiguration = nil then
@@ -981,9 +981,9 @@ begin
   Result := Integer(FConfigurations.Count);
 end;
 
-function TLandrixEInvoiceValidationOptions.GetRegistered(AIndex: Integer): TLandrixEInvoiceValidator;
+function TLandrixEInvoiceValidationOptions.GetRegistered(AIndex: Integer): TLandrixEInvoiceKositValidator;
 begin
-  Result := TLandrixEInvoiceValidator(FConfigurations[AIndex]);
+  Result := TLandrixEInvoiceKositValidator(FConfigurations[AIndex]);
 end;
 
 { --- TLandrixEInvoiceDocumentValidator ----------------------------------- }
@@ -1019,14 +1019,14 @@ function TLandrixEInvoiceDocumentValidator.LoadModule(const AFolder: string;
 var
   Doc: TLandrixXmlDocument;
   Node: TLandrixXmlNode;
-  V: TLandrixEInvoiceValidator;
+  V: TLandrixEInvoiceKositValidator;
   K: TLandrixEInvoiceConfigurationKind;
   Token: TLandrixXmlUtf8;
   FileName, Step: string;
   Known: Boolean;
   I, J: Integer;
 begin
-  V := TLandrixEInvoiceValidator.Create;
+  V := TLandrixEInvoiceKositValidator.Create;
   FOwned.Add(V);
   Result := eck_Other;
   Doc := TLandrixXmlDocument.Create;
@@ -1136,7 +1136,7 @@ begin
     for J := Low(Order) to High(Order) do
       for I := 0 to Names.Count - 1 do
         if Kinds[I] = Order[J] then
-          FOptions.AddConfiguration(TLandrixEInvoiceValidator(FOwned[I]), Kinds[I]);
+          FOptions.AddConfiguration(TLandrixEInvoiceKositValidator(FOwned[I]), Kinds[I]);
   finally
     Names.Free;
   end;
@@ -1242,7 +1242,7 @@ begin
       end
       else if FOptions.ConfigurationCount > 0 then
       begin
-        RunKosit(TLandrixEInvoiceValidator(FOptions.FConfigurations[0]), AStream, AResult, WellFormed);
+        RunKosit(TLandrixEInvoiceKositValidator(FOptions.FConfigurations[0]), AStream, AResult, WellFormed);
         AResult.FConfigurationName := '';
       end
       else
@@ -1320,15 +1320,15 @@ end;
   reports it), adds its findings, sets the KoSIT status and the verdict to
   its assessment. AWellFormed: False if KoSIT found the document not
   well-formed. }
-procedure TLandrixEInvoiceDocumentValidator.RunKosit(AConfiguration: TLandrixEInvoiceValidator; AData: TStream;
+procedure TLandrixEInvoiceDocumentValidator.RunKosit(AConfiguration: TLandrixEInvoiceKositValidator; AData: TStream;
   AResult: TLandrixEInvoiceDocumentValidation; out AWellFormed: Boolean);
 var
-  K: TLandrixEInvoiceValidationResult;
+  K: TLandrixEInvoiceKositValidationResult;
   M: TLandrixEInvoiceValidationMessage;
   F: TLandrixEInvoiceFinding;
   I: Integer;
 begin
-  K := TLandrixEInvoiceValidationResult.Create;
+  K := TLandrixEInvoiceKositValidationResult.Create;
   try
     AConfiguration.ValidateStream(AData, K);
     AResult.FScenarioName := K.ScenarioName;
@@ -1415,7 +1415,7 @@ const
   eine (ecc_None, oder ecc_NoMatch, wenn keine passt). AWellFormed False:
   das Dokument ist nicht wohlgeformt (keine Wahl, ecc_None). }
 function TLandrixEInvoiceDocumentValidator.ChooseConfiguration(AData: TStream;
-  AResult: TLandrixEInvoiceDocumentValidation; out AWellFormed: Boolean): TLandrixEInvoiceValidator;
+  AResult: TLandrixEInvoiceDocumentValidation; out AWellFormed: Boolean): TLandrixEInvoiceKositValidator;
 var
   I, N, Best: Integer;
   Start: Int64;
@@ -1434,7 +1434,7 @@ begin
   for I := 0 to FOptions.ConfigurationCount - 1 do
   begin
     AData.Position := Start;
-    N := TLandrixEInvoiceValidator(FOptions.FConfigurations[I]).CountMatches(AData);
+    N := TLandrixEInvoiceKositValidator(FOptions.FConfigurations[I]).CountMatches(AData);
     if N < 0 then
     begin
       AWellFormed := False;
@@ -1460,7 +1460,7 @@ begin
     AResult.FConfigurationChoice := ecc_NoMatch;
     Exit;
   end;
-  Result := TLandrixEInvoiceValidator(FOptions.FConfigurations[Best]);
+  Result := TLandrixEInvoiceKositValidator(FOptions.FConfigurations[Best]);
   AResult.FConfigurationKind := FOptions.FKinds[Best];
   if AResult.FCandidateCount = 1 then
     AResult.FConfigurationChoice := ecc_OnlyMatch
@@ -1482,13 +1482,13 @@ end;
 function TLandrixEInvoiceDocumentValidator.RunChosen(AData: TStream; AResult: TLandrixEInvoiceDocumentValidation;
   out AWellFormed: Boolean): Boolean;
 var
-  Configuration: TLandrixEInvoiceValidator;
+  Configuration: TLandrixEInvoiceKositValidator;
 begin
   Result := True;
   Configuration := ChooseConfiguration(AData, AResult, AWellFormed);
   if not AWellFormed then
   begin
-    RunKosit(TLandrixEInvoiceValidator(FOptions.FConfigurations[0]), AData, AResult, AWellFormed);
+    RunKosit(TLandrixEInvoiceKositValidator(FOptions.FConfigurations[0]), AData, AResult, AWellFormed);
     AResult.FConfigurationName := '';
   end
   else if Configuration <> nil then

@@ -28,7 +28,7 @@
   ZUGFeRD, EN 16931); a Peppol BIS scenario has none, and the validator then rejects
   any failed assert, also a warning, while the report may recommend to
   accept.
-  The validation must keep the SVRL (TLandrixEInvoiceValidator.KeepSvrl).
+  The validation must keep the SVRL (TLandrixEInvoiceKositValidator.KeepSvrl).
   DE: Der KoSIT-Bericht (rep:report) einer Pruefung, erzeugt wie im
   KoSIT-Validator: der Berichtseingang (LandrixEInvoiceKositReportInput)
   wird mit dem Bericht-Stylesheet der Konfiguration transformiert
@@ -45,7 +45,7 @@
   (XRechnung, ZUGFeRD, EN 16931); ein Szenario von Peppol BIS hat keines, der
   Validator lehnt dann jedes fehlgeschlagene assert ab, auch eine Warnung,
   waehrend der Bericht die Annahme empfehlen kann.
-  Die Pruefung muss das SVRL behalten (TLandrixEInvoiceValidator.KeepSvrl). }
+  Die Pruefung muss das SVRL behalten (TLandrixEInvoiceKositValidator.KeepSvrl). }
 
 { API: internal. Preview, documented in docs/validation.md: may change in
   a minor release, also after 1.0; the changelog lists every such change.
@@ -114,7 +114,7 @@ type
     function GetEngineName: TLandrixEInvoiceString;
     procedure SetEngineName(const AValue: TLandrixEInvoiceString);
     function StylesheetOf(const AFileName: string): TObject;
-    function DoCreateReport(AResult: TLandrixEInvoiceValidationResult;
+    function DoCreateReport(AResult: TLandrixEInvoiceKositValidationResult;
       ADocument: TStream): TLandrixEInvoiceKositReport;
   public
     constructor Create;
@@ -129,7 +129,7 @@ type
       gibt den Bericht frei. Loest ELandrixEInvoiceError aus, wenn das
       Ergebnis kein Bericht-Stylesheet nennt, ein Schematron-Schritt kein
       SVRL hat oder das Stylesheet nicht laedt oder scheitert. }
-    function CreateReport(AResult: TLandrixEInvoiceValidationResult;
+    function CreateReport(AResult: TLandrixEInvoiceKositValidationResult;
       ADocument: TStream): TLandrixEInvoiceKositReport; overload;
     { The same for the KoSIT run of a document validation (its Kosit and
       InvoiceXml); raises ELandrixEInvoiceError without a KoSIT run.
@@ -348,7 +348,7 @@ end;
 
 { What the KoSIT validator passes as input-document for a document that is
   not well-formed: in:error-message with the error; nil without one. }
-function ErrorMessageTree(AResult: TLandrixEInvoiceValidationResult): TLandrixXmlXPathTree;
+function ErrorMessageTree(AResult: TLandrixEInvoiceKositValidationResult): TLandrixXmlXPathTree;
 var
   I: Integer;
   W: TLandrixXmlWriter;
@@ -402,7 +402,7 @@ begin
   end;
 end;
 
-function TLandrixEInvoiceKositReporter.DoCreateReport(AResult: TLandrixEInvoiceValidationResult;
+function TLandrixEInvoiceKositReporter.DoCreateReport(AResult: TLandrixEInvoiceKositValidationResult;
   ADocument: TStream): TLandrixEInvoiceKositReport;
 var
   Input: TMemoryStream;
@@ -482,7 +482,7 @@ begin
   end;
 end;
 
-function TLandrixEInvoiceKositReporter.CreateReport(AResult: TLandrixEInvoiceValidationResult;
+function TLandrixEInvoiceKositReporter.CreateReport(AResult: TLandrixEInvoiceKositValidationResult;
   ADocument: TStream): TLandrixEInvoiceKositReport;
 begin
   Result := DoCreateReport(AResult, ADocument);

@@ -112,7 +112,7 @@ end.
   the SVRL (`KeepSvrl`), which the KoSIT report needs. `Options.Configurations` lists what was registered.
 - Plain `Create` gives a validator without configurations: only the library's own checks run, without a verdict for an
   XML document.
-- One configuration on its own (`TLandrixEInvoiceValidator`, see [below](#your-own-folder-layout)):
+- One configuration on its own (`TLandrixEInvoiceKositValidator`, see [below](#your-own-folder-layout)):
   `LoadConfiguration` reads `scenarios.xml` and resolves the XML schemas against its folder.
   `RuleFiles` maps the file name of an XSLT step (without folder) to a rule file; a value ending
   in `.sch` is compiled from ISO Schematron when it is loaded (the Factur-X `.sch` files need
@@ -122,14 +122,14 @@ end.
   takes a few seconds, the next ones milliseconds. Keep the validators for the lifetime of your
   application.
 - Threads: the validators are not thread-safe. Because schemas and rules are loaded on first use,
-  two threads that validate with the same `TLandrixEInvoiceValidator` (directly or through a
+  two threads that validate with the same `TLandrixEInvoiceKositValidator` (directly or through a
   document validator it is registered with) may load and store the same file at the same time.
   Give each thread its own validators and its own `TLandrixEInvoiceDocumentValidator`, or let
   one thread at a time validate (for example behind a lock). Each document in progress needs its
   own result object and its own stream; a result is cleared when the next validation into it
   starts. Parallel validation has not been tested yet.
 - A step keeps at most 10,000 XML Schema errors and 10,000 Schematron findings (the latter can be changed:
-  `TLandrixEInvoiceValidator.MaxSchematronResults`, 0 = no limit), so that a crafted document cannot make the list
+  `TLandrixEInvoiceKositValidator.MaxSchematronResults`, 0 = no limit), so that a crafted document cannot make the list
   of findings grow without bound; the text kept is bounded too: messages and their paths or locations together at
   most 64 KB times the limit, the first finding always kept (with `KeepSvrl` the SVRL still grows with the
   document). Beyond the limit the result gets an error message saying so; a cut Schematron step has not checked the
@@ -137,7 +137,7 @@ end.
   validator lists everything; real invoices stay far below these numbers.
 - An invoice in a `StandardBusinessDocument` (SBDH, the envelope of the Peppol network) is taken out and validated like
   the invoice alone; the header is not checked. The lines of the findings count in `InvoiceXml`, the invoice without
-  the envelope. This is done by `TLandrixEInvoiceDocumentValidator`; a `TLandrixEInvoiceValidator` used on its own
+  the envelope. This is done by `TLandrixEInvoiceDocumentValidator`; a `TLandrixEInvoiceKositValidator` used on its own
   judges the file as it is.
 - A missing rule file or a schema that does not load raises `ELandrixEInvoiceError`: a problem of
   the setup, not of the document. A configuration this library cannot run (another
@@ -166,9 +166,9 @@ configuration yourself, map its XSLT steps to rule files and register it with it
 
 ```pascal
 var
-  XRechnung: TLandrixEInvoiceValidator;
+  XRechnung: TLandrixEInvoiceKositValidator;
 ...
-  XRechnung := TLandrixEInvoiceValidator.Create;
+  XRechnung := TLandrixEInvoiceKositValidator.Create;
   XRechnung.LoadConfiguration('C:/MyApp/xrechnung/scenarios.xml');
   XRechnung.RuleFiles.Values['EN16931-UBL-validation.xsl'] := 'C:/MyApp/rules/en16931-ubl.xml';
   XRechnung.RuleFiles.Values['EN16931-CII-validation.xsl'] := 'C:/MyApp/rules/en16931-cii.xml';
@@ -361,7 +361,7 @@ end;
   with `acceptMatch` the verdict of `Validate` follows the assessment of KoSIT's default report
   stylesheet (`customLevel`, then errors); with a report stylesheet of your own, `Report.Accepted`
   is the one that counts there.
-- `TLandrixEInvoiceValidator.Validate` gives the lower-level result; `CreateReport(Result,
+- `TLandrixEInvoiceKositValidator.Validate` gives the lower-level result; `CreateReport(Result,
   DocumentStream)` takes it with the document.
 
 ## Showing the invoice

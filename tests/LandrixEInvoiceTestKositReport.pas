@@ -57,9 +57,9 @@ begin
   Result := RepositoryRoot + 'tests' + PathDelim + 'data' + PathDelim + 'validator' + PathDelim;
 end;
 
-function NewValidator(AKeepSvrl: Boolean): TLandrixEInvoiceValidator;
+function NewValidator(AKeepSvrl: Boolean): TLandrixEInvoiceKositValidator;
 begin
-  Result := TLandrixEInvoiceValidator.Create;
+  Result := TLandrixEInvoiceKositValidator.Create;
   try
     Result.LoadConfiguration(DataDir + 'scenarios.xml');
     Result.RuleFiles.Values['test.xsl'] := DataDir + 'test.sch';
@@ -85,11 +85,11 @@ end;
 
 procedure TestResult;
 var
-  V: TLandrixEInvoiceValidator;
-  R: TLandrixEInvoiceValidationResult;
+  V: TLandrixEInvoiceKositValidator;
+  R: TLandrixEInvoiceKositValidationResult;
 begin
   V := NewValidator(False);
-  R := TLandrixEInvoiceValidationResult.Create;
+  R := TLandrixEInvoiceKositValidationResult.Create;
   try
     CheckEqualsStr(ExpandFileName(DataDir + 'report.xsl'), V.NoScenarioReportFile, 'noScenarioReport');
     CheckEqualsStr(ExpandFileName(DataDir + 'report.xsl'), V.Scenarios[0].ReportFile, 'createReport');
@@ -128,8 +128,8 @@ end;
 
 procedure TestReportInput;
 var
-  V: TLandrixEInvoiceValidator;
-  R: TLandrixEInvoiceValidationResult;
+  V: TLandrixEInvoiceKositValidator;
+  R: TLandrixEInvoiceKositValidationResult;
   W: TLandrixEInvoiceKositReportInputWriter;
   S: TMemoryStream;
   Xml: TLandrixXmlUtf8;
@@ -137,7 +137,7 @@ var
   L: TStringList;
 begin
   V := NewValidator(True);
-  R := TLandrixEInvoiceValidationResult.Create;
+  R := TLandrixEInvoiceKositValidationResult.Create;
   W := TLandrixEInvoiceKositReportInputWriter.Create;
   S := TMemoryStream.Create;
   try
@@ -198,15 +198,15 @@ begin
 end;
 
 { The report of a file with the test stylesheet; AHtml: the page. }
-function ReportOf(V: TLandrixEInvoiceValidator; Reporter: TLandrixEInvoiceKositReporter; const AName: string;
+function ReportOf(V: TLandrixEInvoiceKositValidator; Reporter: TLandrixEInvoiceKositReporter; const AName: string;
   out AHtml: TLandrixXmlUtf8): Boolean;
 var
-  R: TLandrixEInvoiceValidationResult;
+  R: TLandrixEInvoiceKositValidationResult;
   Doc: TFileStream;
   Report: TLandrixEInvoiceKositReport;
   S: TMemoryStream;
 begin
-  R := TLandrixEInvoiceValidationResult.Create;
+  R := TLandrixEInvoiceKositValidationResult.Create;
   try
     V.Validate(DataDir + AName, R);
     Doc := TFileStream.Create(DataDir + AName, fmOpenRead or fmShareDenyWrite);
@@ -235,9 +235,9 @@ end;
 
 procedure TestReport;
 var
-  V, V2: TLandrixEInvoiceValidator;
+  V, V2: TLandrixEInvoiceKositValidator;
   Reporter: TLandrixEInvoiceKositReporter;
-  R: TLandrixEInvoiceValidationResult;
+  R: TLandrixEInvoiceKositValidationResult;
   Html: TLandrixXmlUtf8;
 begin
   V := NewValidator(True);
@@ -262,7 +262,7 @@ begin
       V2.RuleFiles.Values['test.xsl'] := DataDir + 'many.sch';
       Check(ReportOf(V2, Reporter, 'doc-a-5.xml', Html), 'many results accepted');
       V2.MaxSchematronResults := 1;
-      R := TLandrixEInvoiceValidationResult.Create;
+      R := TLandrixEInvoiceKositValidationResult.Create;
       try
         V2.Validate(DataDir + 'doc-a-5.xml', R);
         try
@@ -281,7 +281,7 @@ begin
     try
       V2.RuleFiles.Values['test.xsl'] := DataDir + 'dynamic.sch';
       V2.MaxSchematronResults := 1;
-      R := TLandrixEInvoiceValidationResult.Create;
+      R := TLandrixEInvoiceKositValidationResult.Create;
       try
         V2.Validate(DataDir + 'doc-a-5.xml', R);
         try
@@ -298,7 +298,7 @@ begin
     end;
     { without KeepSvrl: refused }
     V.KeepSvrl := False;
-    R := TLandrixEInvoiceValidationResult.Create;
+    R := TLandrixEInvoiceKositValidationResult.Create;
     try
       V.Validate(DataDir + 'doc-a-5.xml', R);
       try
@@ -318,7 +318,7 @@ end;
 
 procedure TestReportValidation;
 var
-  V: TLandrixEInvoiceValidator;
+  V: TLandrixEInvoiceKositValidator;
   DV: TLandrixEInvoiceDocumentValidator;
   DocResult: TLandrixEInvoiceDocumentValidation;
   Reporter: TLandrixEInvoiceKositReporter;

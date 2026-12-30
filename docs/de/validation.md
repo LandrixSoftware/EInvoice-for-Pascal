@@ -115,7 +115,7 @@ end.
   KoSIT-Prüfbericht braucht. `Options.Configurations` listet, was registriert wurde.
 - Das einfache `Create` liefert einen Validator ohne Konfigurationen: Es laufen nur die eigenen Prüfungen der
   Bibliothek, ohne Urteil für ein XML-Dokument.
-- Eine einzelne Konfiguration (`TLandrixEInvoiceValidator`, siehe [unten](#eigene-ordnerstruktur)):
+- Eine einzelne Konfiguration (`TLandrixEInvoiceKositValidator`, siehe [unten](#eigene-ordnerstruktur)):
   `LoadConfiguration` liest `scenarios.xml` und löst die XML-Schemas gegen dessen Ordner auf.
   `RuleFiles` ordnet den Dateinamen eines XSLT-Schritts (ohne Ordner) einer Regeldatei zu; ein
   Wert auf `.sch` wird beim Laden aus ISO-Schematron übersetzt (die Factur-X-`.sch` brauchen ihre
@@ -125,7 +125,7 @@ end.
   Konfiguration dauert einige Sekunden, die weiteren Millisekunden. Die Validatoren für die
   Laufzeit der Anwendung behalten.
 - Threads: Die Validatoren sind nicht threadsicher. Weil Schemas und Regeln beim ersten Gebrauch
-  geladen werden, können zwei Threads, die mit demselben `TLandrixEInvoiceValidator` prüfen
+  geladen werden, können zwei Threads, die mit demselben `TLandrixEInvoiceKositValidator` prüfen
   (direkt oder über einen Dokument-Validator, bei dem er registriert ist), dieselbe Datei
   gleichzeitig laden und ablegen. Jedem Thread eigene Validatoren und einen eigenen
   `TLandrixEInvoiceDocumentValidator` geben oder immer nur einen Thread prüfen lassen (etwa hinter
@@ -133,7 +133,7 @@ end.
   Stream; ein Ergebnis wird geleert, wenn die nächste Validierung hinein beginnt. Paralleles Prüfen
   ist noch nicht getestet.
 - Ein Schritt behält höchstens 10.000 XML-Schema-Fehler und 10.000 Schematron-Befunde (die zweite Grenze ist
-  einstellbar: `TLandrixEInvoiceValidator.MaxSchematronResults`, 0 = ohne Grenze), damit ein präpariertes Dokument
+  einstellbar: `TLandrixEInvoiceKositValidator.MaxSchematronResults`, 0 = ohne Grenze), damit ein präpariertes Dokument
   die Befundliste nicht unbegrenzt wachsen lassen kann; auch der behaltene Text ist begrenzt: Meldungen und ihre
   Pfade bzw. Orte zusammen höchstens 64 KB mal die Grenze, der erste Befund bleibt immer (mit `KeepSvrl` wächst das
   SVRL weiter mit dem Dokument). Jenseits der Grenze bekommt das Ergebnis eine Fehlermeldung dazu; ein
@@ -143,7 +143,7 @@ end.
 - Eine Rechnung in einem `StandardBusinessDocument` (SBDH, dem Umschlag des Peppol-Netzes) wird herausgenommen und
   geprüft wie die Rechnung allein; der Kopf wird nicht geprüft. Die Zeilen der Befunde zählen in `InvoiceXml`, der
   Rechnung ohne den Umschlag. Das macht `TLandrixEInvoiceDocumentValidator`; ein allein benutzter
-  `TLandrixEInvoiceValidator` beurteilt die Datei, wie sie ist.
+  `TLandrixEInvoiceKositValidator` beurteilt die Datei, wie sie ist.
 - Eine fehlende Regeldatei oder ein Schema, das nicht lädt, löst `ELandrixEInvoiceError` aus: ein
   Problem der Einrichtung, nicht des Dokuments. Eine Konfiguration, die diese Bibliothek nicht
   ausführen kann (anderes `acceptMatch`, Szenario ohne match-Ausdruck oder mit mehreren
@@ -173,9 +173,9 @@ registrieren:
 
 ```pascal
 var
-  XRechnung: TLandrixEInvoiceValidator;
+  XRechnung: TLandrixEInvoiceKositValidator;
 ...
-  XRechnung := TLandrixEInvoiceValidator.Create;
+  XRechnung := TLandrixEInvoiceKositValidator.Create;
   XRechnung.LoadConfiguration('C:/MyApp/xrechnung/scenarios.xml');
   XRechnung.RuleFiles.Values['EN16931-UBL-validation.xsl'] := 'C:/MyApp/rules/en16931-ubl.xml';
   XRechnung.RuleFiles.Values['EN16931-CII-validation.xsl'] := 'C:/MyApp/rules/en16931-cii.xml';
@@ -378,7 +378,7 @@ end;
   Szenario mit `acceptMatch` folgt das Urteil von `Validate` der Bewertung des
   Standard-Bericht-Stylesheets von KoSIT (`customLevel`, dann Fehler); mit einem eigenen
   Bericht-Stylesheet zählt dort `Report.Accepted`.
-- `TLandrixEInvoiceValidator.Validate` liefert das Ergebnis der unteren Ebene; `CreateReport(Result,
+- `TLandrixEInvoiceKositValidator.Validate` liefert das Ergebnis der unteren Ebene; `CreateReport(Result,
   DocumentStream)` nimmt es mit dem Dokument.
 
 ## Die Rechnung anzeigen

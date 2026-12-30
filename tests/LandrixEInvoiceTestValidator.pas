@@ -84,9 +84,9 @@ begin
   Result := RepositoryRoot + 'tests' + PathDelim + 'data' + PathDelim + 'validator' + PathDelim;
 end;
 
-function NewValidator: TLandrixEInvoiceValidator;
+function NewValidator: TLandrixEInvoiceKositValidator;
 begin
-  Result := TLandrixEInvoiceValidator.Create;
+  Result := TLandrixEInvoiceKositValidator.Create;
   try
     Result.LoadConfiguration(DataDir + 'scenarios.xml');
     Result.RuleFiles.Values['test.xsl'] := DataDir + 'test.sch';
@@ -97,7 +97,7 @@ begin
 end;
 
 { the codes with their effective level, e.g. 'T-02:warning' }
-function Codes(R: TLandrixEInvoiceValidationResult): string;
+function Codes(R: TLandrixEInvoiceKositValidationResult): string;
 var
   I: Integer;
 begin
@@ -110,12 +110,12 @@ begin
   end;
 end;
 
-procedure CheckDoc(V: TLandrixEInvoiceValidator; const AName, AScenario: string; AMatches: Integer;
+procedure CheckDoc(V: TLandrixEInvoiceKositValidator; const AName, AScenario: string; AMatches: Integer;
   AAccepted: Boolean; const ACodes: string);
 var
-  R: TLandrixEInvoiceValidationResult;
+  R: TLandrixEInvoiceKositValidationResult;
 begin
-  R := TLandrixEInvoiceValidationResult.Create;
+  R := TLandrixEInvoiceKositValidationResult.Create;
   try
     CheckEquals(Ord(AAccepted), Ord(V.Validate(DataDir + AName, R)), AName + ': verdict');
     CheckEquals(Ord(AAccepted), Ord(R.Accepted), AName + ': Accepted');
@@ -129,8 +129,8 @@ end;
 
 procedure TestScenarios;
 var
-  V: TLandrixEInvoiceValidator;
-  R: TLandrixEInvoiceValidationResult;
+  V: TLandrixEInvoiceKositValidator;
+  R: TLandrixEInvoiceKositValidationResult;
 begin
   V := NewValidator;
   try
@@ -148,7 +148,7 @@ begin
     CheckDoc(V, 'doc-b-5.xml', '', 2, False, '');
     CheckDoc(V, 'doc-x-5.xml', '', 0, False, '');
     CheckDoc(V, 'doc-broken.xml', '', 0, False, 'generic-error:error');
-    R := TLandrixEInvoiceValidationResult.Create;
+    R := TLandrixEInvoiceKositValidationResult.Create;
     try
       V.Validate(DataDir + 'doc-a-150.xml', R);
       CheckEquals(1, R.MessageCount, 'one message');
@@ -176,9 +176,9 @@ end;
 
 procedure TestWithoutAcceptMatch;
 var
-  V: TLandrixEInvoiceValidator;
+  V: TLandrixEInvoiceKositValidator;
 begin
-  V := TLandrixEInvoiceValidator.Create;
+  V := TLandrixEInvoiceKositValidator.Create;
   try
     V.LoadConfiguration(DataDir + 'scenarios-no-accept.xml');
     V.RuleFiles.Values['test.xsl'] := DataDir + 'test.sch';
@@ -198,10 +198,10 @@ end;
 
 procedure TestConfiguration;
 var
-  V: TLandrixEInvoiceValidator;
-  R: TLandrixEInvoiceValidationResult;
+  V: TLandrixEInvoiceKositValidator;
+  R: TLandrixEInvoiceKositValidationResult;
 begin
-  V := TLandrixEInvoiceValidator.Create;
+  V := TLandrixEInvoiceKositValidator.Create;
   try
     try
       V.LoadConfiguration(DataDir + 'scenarios-other-accept.xml');
@@ -211,7 +211,7 @@ begin
     end;
     CheckEquals(0, V.ScenarioCount, 'no scenario after a refused configuration');
     V.LoadConfiguration(DataDir + 'scenarios.xml');
-    R := TLandrixEInvoiceValidationResult.Create;
+    R := TLandrixEInvoiceKositValidationResult.Create;
     try
       try
         V.Validate(DataDir + 'doc-a-5.xml', R);
@@ -250,7 +250,7 @@ begin
 end;
 
 { the lines tools/kosit/ValidatorProbe.dpr prints for one file }
-procedure AddResultLines(Lines: TStrings; const AName: string; R: TLandrixEInvoiceValidationResult);
+procedure AddResultLines(Lines: TStrings; const AName: string; R: TLandrixEInvoiceKositValidationResult);
 var
   I: Integer;
   M: TLandrixEInvoiceValidationMessage;
@@ -302,7 +302,7 @@ begin
 end;
 
 { the message texts, one line each, for comparisons beyond AddResultLines }
-procedure AddTexts(Lines: TStrings; R: TLandrixEInvoiceValidationResult);
+procedure AddTexts(Lines: TStrings; R: TLandrixEInvoiceKositValidationResult);
 var
   I: Integer;
 begin
@@ -312,8 +312,8 @@ end;
 
 { ValidateStream on the file AFileName behind the bytes 'junk', read from the
   position after them }
-function ValidateFromStream(V: TLandrixEInvoiceValidator; const AFileName: string;
-  R: TLandrixEInvoiceValidationResult): Boolean;
+function ValidateFromStream(V: TLandrixEInvoiceKositValidator; const AFileName: string;
+  R: TLandrixEInvoiceKositValidationResult): Boolean;
 var
   S: TMemoryStream;
   F: TFileStream;
@@ -341,14 +341,14 @@ const
   Docs: array[0..10] of string = ('doc-a-0.xml', 'doc-a-13.xml', 'doc-a-150.xml', 'doc-a-42.xml', 'doc-a-5.xml',
     'doc-a-7.xml', 'doc-a-abc.xml', 'doc-b-5.xml', 'doc-broken.xml', 'doc-f-5.xml', 'doc-x-5.xml');
 var
-  V: TLandrixEInvoiceValidator;
-  R: TLandrixEInvoiceValidationResult;
+  V: TLandrixEInvoiceKositValidator;
+  R: TLandrixEInvoiceKositValidationResult;
   FromFile, FromStream: TStringList;
   S: TMemoryStream;
   I: Integer;
 begin
   V := NewValidator;
-  R := TLandrixEInvoiceValidationResult.Create;
+  R := TLandrixEInvoiceKositValidationResult.Create;
   FromFile := TStringList.Create;
   FromStream := TStringList.Create;
   try
@@ -431,7 +431,7 @@ end;
 
 { the XRechnung configuration with the rule files of tests/data/local/kosit;
   nil if either is missing }
-function NewKositValidator: TLandrixEInvoiceValidator;
+function NewKositValidator: TLandrixEInvoiceKositValidator;
 var
   I: Integer;
 begin
@@ -439,7 +439,7 @@ begin
   if not FileExists(KositConfig) or
      not FileExists(KositLocal + 'rules' + PathDelim + 'rules' + PathDelim + KositRuleMap[0, 1]) then
     Exit;
-  Result := TLandrixEInvoiceValidator.Create;
+  Result := TLandrixEInvoiceKositValidator.Create;
   try
     Result.LoadConfiguration(KositConfig);
     for I := Low(KositRuleMap) to High(KositRuleMap) do
@@ -454,8 +454,8 @@ end;
 procedure TestKositSuite;
 var
   Local, Expected: string;
-  V: TLandrixEInvoiceValidator;
-  R: TLandrixEInvoiceValidationResult;
+  V: TLandrixEInvoiceKositValidator;
+  R: TLandrixEInvoiceKositValidationResult;
   Names, Actual, Reference, FromStream, FileFull: TStringList;
   I, Accepted: Integer;
 begin
@@ -469,7 +469,7 @@ begin
     Skip('no KoSIT test suite or configuration (tools/testdata/sync-local.py, addons/java-tools)');
     Exit;
   end;
-  R := TLandrixEInvoiceValidationResult.Create;
+  R := TLandrixEInvoiceKositValidationResult.Create;
   Names := ManifestNames(Local + 'instances' + PathDelim + 'MANIFEST.txt');
   Actual := TStringList.Create;
   Reference := TStringList.Create;
@@ -516,7 +516,7 @@ end;
 { the Peppol BIS configuration with the rules of Peppol BIS Billing 3.1.0:
   CEN-EN16931-UBL.sch (EN 16931 rules 1.3.17) and PEPPOL-EN16931-UBL.sch,
   compiled when loaded; nil if a file is missing }
-function NewPeppolValidator: TLandrixEInvoiceValidator;
+function NewPeppolValidator: TLandrixEInvoiceKositValidator;
 var
   En16931, Peppol: string;
 begin
@@ -525,7 +525,7 @@ begin
   Peppol := KositLocal + 'peppol' + PathDelim + 'PEPPOL-EN16931-UBL.sch';
   if not FileExists(PeppolConfig) or not FileExists(En16931) or not FileExists(Peppol) then
     Exit;
-  Result := TLandrixEInvoiceValidator.Create;
+  Result := TLandrixEInvoiceKositValidator.Create;
   try
     Result.LoadConfiguration(PeppolConfig);
     Result.RuleFiles.Values['CEN-EN16931-UBL.xslt'] := En16931;
@@ -537,7 +537,7 @@ begin
 end;
 
 { the codes of the messages with effective level error }
-function ErrorCodes(R: TLandrixEInvoiceValidationResult): string;
+function ErrorCodes(R: TLandrixEInvoiceKositValidationResult): string;
 var
   I: Integer;
 begin
@@ -556,18 +556,18 @@ end;
 { the outputs of this run matching APatterns in cross/, cases/ and sweep/
   next to the program must be accepted, those named in AKnown
   (folder/name) rejected; V is freed }
-procedure CheckOutputs(V: TLandrixEInvoiceValidator; const APatterns, AKnown: array of string;
+procedure CheckOutputs(V: TLandrixEInvoiceKositValidator; const APatterns, AKnown: array of string;
   const AWhat: string);
 const
   Folders: array[0..2] of string = ('cross', 'cases', 'sweep');
 var
-  R: TLandrixEInvoiceValidationResult;
+  R: TLandrixEInvoiceKositValidationResult;
   SR: TSearchRec;
   Dir, Name: string;
   I, J, K, Files: Integer;
   Known: Boolean;
 begin
-  R := TLandrixEInvoiceValidationResult.Create;
+  R := TLandrixEInvoiceKositValidationResult.Create;
   try
     Files := 0;
     for I := Low(Folders) to High(Folders) do
@@ -602,7 +602,7 @@ end;
 
 procedure TestOutputs;
 var
-  V: TLandrixEInvoiceValidator;
+  V: TLandrixEInvoiceKositValidator;
 begin
   V := NewKositValidator;
   if V = nil then
@@ -614,7 +614,7 @@ end;
 
 { the EN 16931 configuration with its own Schematron source; nil if the
   configuration or the source is missing }
-function NewEN16931Validator: TLandrixEInvoiceValidator;
+function NewEN16931Validator: TLandrixEInvoiceKositValidator;
 var
   Dir, Sch: string;
 begin
@@ -625,7 +625,7 @@ begin
     'EN16931-UBL-validation-preprocessed.sch';
   if not FileExists(Dir + 'scenarios.xml') or not FileExists(Sch) then
     Exit;
-  Result := TLandrixEInvoiceValidator.Create;
+  Result := TLandrixEInvoiceKositValidator.Create;
   try
     Result.LoadConfiguration(Dir + 'scenarios.xml');
     Result.RuleFiles.Values['EN16931-UBL-validation.xslt'] := Sch;
@@ -637,7 +637,7 @@ end;
 
 procedure TestEN16931Outputs;
 var
-  V: TLandrixEInvoiceValidator;
+  V: TLandrixEInvoiceKositValidator;
 begin
   V := NewEN16931Validator;
   if V = nil then
@@ -659,7 +659,7 @@ const
 
 { the ZUGFeRD configuration with its own Schematron sources; nil if the
   configuration or a source is missing (e.g. another version installed) }
-function NewZugferdValidator: TLandrixEInvoiceValidator;
+function NewZugferdValidator: TLandrixEInvoiceKositValidator;
 var
   Dir, Schema: string;
   I: Integer;
@@ -673,7 +673,7 @@ begin
   for I := Low(ZugferdRuleMap) to High(ZugferdRuleMap) do
     if not FileExists(Schema + StringReplace(ZugferdRuleMap[I, 1], '/', PathDelim, [rfReplaceAll])) then
       Exit;
-  Result := TLandrixEInvoiceValidator.Create;
+  Result := TLandrixEInvoiceKositValidator.Create;
   try
     Result.LoadConfiguration(Dir + 'scenarios.xml');
     for I := Low(ZugferdRuleMap) to High(ZugferdRuleMap) do
@@ -687,7 +687,7 @@ end;
 
 procedure TestZugferdOutputs;
 var
-  V: TLandrixEInvoiceValidator;
+  V: TLandrixEInvoiceKositValidator;
 begin
   V := NewZugferdValidator;
   if V = nil then
@@ -699,7 +699,7 @@ end;
 
 procedure TestPeppolOutputs;
 var
-  V: TLandrixEInvoiceValidator;
+  V: TLandrixEInvoiceKositValidator;
 begin
   V := NewPeppolValidator;
   if V = nil then
@@ -711,7 +711,7 @@ end;
 
 { --- LandrixEInvoiceValidation ------------------------------------------- }
 
-function NewDocumentValidator(V: TLandrixEInvoiceValidator): TLandrixEInvoiceDocumentValidator;
+function NewDocumentValidator(V: TLandrixEInvoiceKositValidator): TLandrixEInvoiceDocumentValidator;
 begin
   Result := TLandrixEInvoiceDocumentValidator.Create;
   Result.Options.Configuration := V;
@@ -888,13 +888,13 @@ end;
 { MaxSchematronResults: a cut step is reported and never accepted. }
 procedure TestSchematronLimit;
 var
-  V: TLandrixEInvoiceValidator;
-  R: TLandrixEInvoiceValidationResult;
+  V: TLandrixEInvoiceKositValidator;
+  R: TLandrixEInvoiceKositValidationResult;
   DV: TLandrixEInvoiceDocumentValidator;
   DR: TLandrixEInvoiceDocumentValidation;
 begin
-  V := TLandrixEInvoiceValidator.Create;
-  R := TLandrixEInvoiceValidationResult.Create;
+  V := TLandrixEInvoiceKositValidator.Create;
+  R := TLandrixEInvoiceKositValidationResult.Create;
   try
     V.LoadConfiguration(DataDir + 'scenarios.xml');
     V.RuleFiles.Values['test.xsl'] := DataDir + 'many.sch';
@@ -929,8 +929,8 @@ begin
     R.Free;
     V.Free;
   end;
-  V := TLandrixEInvoiceValidator.Create;
-  R := TLandrixEInvoiceValidationResult.Create;
+  V := TLandrixEInvoiceKositValidator.Create;
+  R := TLandrixEInvoiceKositValidationResult.Create;
   try
     V.LoadConfiguration(DataDir + 'scenarios-no-accept.xml');
     V.RuleFiles.Values['test.xsl'] := DataDir + 'many.sch';
@@ -942,8 +942,8 @@ begin
   end;
   { a dynamic error right after the last kept result: a processing error
     that says why }
-  V := TLandrixEInvoiceValidator.Create;
-  R := TLandrixEInvoiceValidationResult.Create;
+  V := TLandrixEInvoiceKositValidator.Create;
+  R := TLandrixEInvoiceKositValidationResult.Create;
   try
     V.LoadConfiguration(DataDir + 'scenarios.xml');
     V.RuleFiles.Values['test.xsl'] := DataDir + 'dynamic.sch';
@@ -963,7 +963,7 @@ end;
 { The verdict is KoSIT's; reading and the own rule check add findings. }
 procedure TestDocumentXml;
 var
-  V: TLandrixEInvoiceValidator;
+  V: TLandrixEInvoiceKositValidator;
   DV: TLandrixEInvoiceDocumentValidator;
   R: TLandrixEInvoiceDocumentValidation;
   S, F: TMemoryStream;
@@ -1093,7 +1093,7 @@ begin
     V.Free;
   end;
   { a scenario without a name is chosen like any other: no finding for it }
-  V := TLandrixEInvoiceValidator.Create;
+  V := TLandrixEInvoiceKositValidator.Create;
   DV := NewDocumentValidator(V);
   R := TLandrixEInvoiceDocumentValidation.Create;
   try
@@ -1174,7 +1174,7 @@ end;
 { A hybrid PDF: levels 2 and 3 decide with KoSIT; their findings come first. }
 procedure TestDocumentPdf;
 var
-  V: TLandrixEInvoiceValidator;
+  V: TLandrixEInvoiceKositValidator;
   DV: TLandrixEInvoiceDocumentValidator;
   R: TLandrixEInvoiceDocumentValidation;
   Doc: AnsiString;
@@ -1303,7 +1303,7 @@ end;
 { A hybrid PDF with the KoSIT XRechnung configuration: accepted. }
 procedure TestDocumentPdfKosit;
 var
-  V: TLandrixEInvoiceValidator;
+  V: TLandrixEInvoiceKositValidator;
   DV: TLandrixEInvoiceDocumentValidator;
   R: TLandrixEInvoiceDocumentValidation;
 begin
@@ -1331,9 +1331,9 @@ begin
 end;
 
 { A configuration of the test data with RuleFiles for test.xsl. }
-function LoadTestConfiguration(const AFile: string): TLandrixEInvoiceValidator;
+function LoadTestConfiguration(const AFile: string): TLandrixEInvoiceKositValidator;
 begin
-  Result := TLandrixEInvoiceValidator.Create;
+  Result := TLandrixEInvoiceKositValidator.Create;
   try
     Result.LoadConfiguration(DataDir + AFile);
     Result.RuleFiles.Values['test.xsl'] := DataDir + 'test.sch';
@@ -1361,7 +1361,7 @@ const
   Header = '<sh:StandardBusinessDocumentHeader>' + #10 + '<sh:HeaderVersion>1.0</sh:HeaderVersion>' + #10 +
     '</sh:StandardBusinessDocumentHeader>' + #10;
 var
-  V: TLandrixEInvoiceValidator;
+  V: TLandrixEInvoiceKositValidator;
   DV: TLandrixEInvoiceDocumentValidator;
   Plain, Wrapped: TLandrixEInvoiceDocumentValidation;
   Xml, Inner: AnsiString;
@@ -1456,7 +1456,7 @@ end;
   document. }
 procedure TestConfigurationChoice;
 var
-  V, U, AnyCfg: TLandrixEInvoiceValidator;
+  V, U, AnyCfg: TLandrixEInvoiceKositValidator;
   DV: TLandrixEInvoiceDocumentValidator;
   R: TLandrixEInvoiceDocumentValidation;
   S: TMemoryStream;
@@ -1791,9 +1791,9 @@ end;
 procedure TestDocumentKositSuite;
 var
   Local: string;
-  V: TLandrixEInvoiceValidator;
+  V: TLandrixEInvoiceKositValidator;
   DV: TLandrixEInvoiceDocumentValidator;
-  K: TLandrixEInvoiceValidationResult;
+  K: TLandrixEInvoiceKositValidationResult;
   R: TLandrixEInvoiceDocumentValidation;
   Msg: TLandrixEInvoiceValidationMessage;
   Names: TStringList;
@@ -1809,7 +1809,7 @@ begin
     Exit;
   end;
   DV := NewDocumentValidator(V);
-  K := TLandrixEInvoiceValidationResult.Create;
+  K := TLandrixEInvoiceKositValidationResult.Create;
   R := TLandrixEInvoiceDocumentValidation.Create;
   Names := ManifestNames(Local + 'instances' + PathDelim + 'MANIFEST.txt');
   try
@@ -1892,7 +1892,7 @@ end;
   the schema. }
 procedure TestDocumentReport;
 var
-  V: TLandrixEInvoiceValidator;
+  V: TLandrixEInvoiceKositValidator;
   DV: TLandrixEInvoiceDocumentValidator;
   R: TLandrixEInvoiceDocumentValidation;
   W: TLandrixEInvoiceValidationReportWriter;
@@ -2401,7 +2401,7 @@ procedure TestVatRelevance;
   end;
 
 var
-  V: TLandrixEInvoiceValidator;
+  V: TLandrixEInvoiceKositValidator;
   DV: TLandrixEInvoiceDocumentValidator;
   R: TLandrixEInvoiceDocumentValidation;
   I: Integer;
@@ -2535,7 +2535,7 @@ var
   DV, Off: TLandrixEInvoiceDocumentValidator;
   Stop: TStoppingValidator;
   R: TLandrixEInvoiceDocumentValidation;
-  Cfg: TLandrixEInvoiceValidator;
+  Cfg: TLandrixEInvoiceKositValidator;
   Docs: array[0..2] of AnsiString;
   Expected: array[0..2] of TLandrixEInvoiceVerdict;
   Verdict: TLandrixEInvoiceVerdict;

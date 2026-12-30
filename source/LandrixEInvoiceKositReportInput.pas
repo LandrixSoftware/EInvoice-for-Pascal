@@ -67,18 +67,18 @@ type
     { Writes the report input of AResult as UTF-8 XML. Raises
       ELandrixEInvoiceError when a Schematron step that ran has no SVRL
       (the result was made without KeepSvrl), a step stopped at its limit
-      (TLandrixEInvoiceValidationResult.Cut: the check is incomplete) or the
+      (TLandrixEInvoiceKositValidationResult.Cut: the check is incomplete) or the
       result has no steps (it was not filled by a validation).
       DE: Schreibt den Berichtseingang zu AResult als UTF-8-XML. Loest
       ELandrixEInvoiceError aus, wenn ein Schematron-Schritt, der lief,
       kein SVRL hat (das Ergebnis entstand ohne KeepSvrl), ein Schritt an
-      seiner Grenze abbrach (TLandrixEInvoiceValidationResult.Cut: die
+      seiner Grenze abbrach (TLandrixEInvoiceKositValidationResult.Cut: die
       Pruefung ist unvollstaendig) oder das
       Ergebnis keine Schritte hat (es wurde nicht von einer Pruefung
       gefuellt). }
-    procedure WriteToStream(AResult: TLandrixEInvoiceValidationResult; AStream: TStream);
+    procedure WriteToStream(AResult: TLandrixEInvoiceKositValidationResult; AStream: TStream);
     { The same into a file. DE: Dasselbe in eine Datei. }
-    procedure SaveToFile(AResult: TLandrixEInvoiceValidationResult; const AFileName: string);
+    procedure SaveToFile(AResult: TLandrixEInvoiceKositValidationResult; const AFileName: string);
     { in:engine/in:name; default "EInvoice-for-Pascal" and the version.
       DE: in:engine/in:name; Vorgabe "EInvoice-for-Pascal" und die
       Version. }
@@ -137,7 +137,7 @@ begin
   W.EndElement;
 end;
 
-procedure TLandrixEInvoiceKositReportInputWriter.WriteToStream(AResult: TLandrixEInvoiceValidationResult;
+procedure TLandrixEInvoiceKositReportInputWriter.WriteToStream(AResult: TLandrixEInvoiceKositValidationResult;
   AStream: TStream);
 var
   W: TLandrixXmlWriter;
@@ -250,7 +250,7 @@ begin
   end;
 end;
 
-procedure TLandrixEInvoiceKositReportInputWriter.SaveToFile(AResult: TLandrixEInvoiceValidationResult;
+procedure TLandrixEInvoiceKositReportInputWriter.SaveToFile(AResult: TLandrixEInvoiceKositValidationResult;
   const AFileName: string);
 var
   M: TMemoryStream;

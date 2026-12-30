@@ -97,7 +97,7 @@ type
     Schematron step that failed has no messages; see ProcessingError. A
     step stopped at its limit keeps its messages and adds one with Cut
     (generic-error); a dynamic error after the Schematron limit is a
-    ProcessingError instead. TLandrixEInvoiceValidationResult.Cut tells
+    ProcessingError instead. TLandrixEInvoiceKositValidationResult.Cut tells
     both.
     DE: Eine Meldung: ein Fehler der Wohlgeformtheit oder des XML-Schemas
     (Code cvc-... wie Xerces, sonst generic-error) oder ein fehlgeschlagenes
@@ -106,7 +106,7 @@ type
     Meldungen; siehe ProcessingError. Ein Schritt, der an seiner Grenze
     abbrach, behaelt seine Meldungen und bekommt eine mit Cut dazu
     (generic-error); ein dynamischer Fehler nach der Schematron-Grenze ist
-    stattdessen ein ProcessingError. TLandrixEInvoiceValidationResult.Cut
+    stattdessen ein ProcessingError. TLandrixEInvoiceKositValidationResult.Cut
     zeigt beides. }
   TLandrixEInvoiceValidationMessage = class(TObject)
   private
@@ -209,7 +209,7 @@ type
 
   { The result of one validation.
     DE: Das Ergebnis einer Pruefung. }
-  TLandrixEInvoiceValidationResult = class(TObject)
+  TLandrixEInvoiceKositValidationResult = class(TObject)
   private
     FMessages: TObjectList;
     FScenarioName: TLandrixEInvoiceString;
@@ -366,7 +366,7 @@ type
     auszufuehren. Konfiguration laden, RuleFiles fuellen, dann beliebig
     viele Dokumente pruefen; Schemata und Regeldateien werden einmal
     geladen, beim ersten Gebrauch. }
-  TLandrixEInvoiceValidator = class(TObject)
+  TLandrixEInvoiceKositValidator = class(TObject)
   private
     FName: TLandrixEInvoiceString;
     FScenarios: TObjectList;
@@ -383,7 +383,7 @@ type
     function RulesOf(const AXsltFile: string): TObject;
     procedure ClearCaches;
     function DoValidate(const AFileName: string; AData: TMemoryStream;
-      AResult: TLandrixEInvoiceValidationResult): Boolean;
+      AResult: TLandrixEInvoiceKositValidationResult): Boolean;
   public
     constructor Create;
     destructor Destroy; override;
@@ -401,7 +401,7 @@ type
       Eine fehlende Regeldatei oder ein XML-Schema, das nicht laedt, loest
       ELandrixEInvoiceError aus (ein Problem der Einrichtung, nicht des
       Dokuments). }
-    function Validate(const AFileName: string; AResult: TLandrixEInvoiceValidationResult): Boolean;
+    function Validate(const AFileName: string; AResult: TLandrixEInvoiceKositValidationResult): Boolean;
     { The same for the document in AStream, read from its position to the
       end (e.g. an invoice extracted from a PDF); the data is read once
       into memory. The document has no URI (document-uri() and base-uri()
@@ -413,7 +413,7 @@ type
       (document-uri() und base-uri() sind leer; die KoSIT-Konfigurationen
       nutzen sie nicht). Nichts mehr da, kein Stream oder mehr als 2 GB:
       ein Wohlgeformtheitsfehler. }
-    function ValidateStream(AStream: TStream; AResult: TLandrixEInvoiceValidationResult): Boolean;
+    function ValidateStream(AStream: TStream; AResult: TLandrixEInvoiceKositValidationResult): Boolean;
     { The number of scenarios whose match expression holds for the document
       in AStream, read from its position to the end (an expression that
       raises does not match); -1 if the document is not well-formed (also
@@ -842,23 +842,23 @@ begin
     Result := evl_Error;
 end;
 
-{ --- TLandrixEInvoiceValidationResult ------------------------------------ }
+{ --- TLandrixEInvoiceKositValidationResult ------------------------------------ }
 
-constructor TLandrixEInvoiceValidationResult.Create;
+constructor TLandrixEInvoiceKositValidationResult.Create;
 begin
   inherited Create;
   FMessages := TObjectList.Create(True);
   FSteps := TObjectList.Create(True);
 end;
 
-destructor TLandrixEInvoiceValidationResult.Destroy;
+destructor TLandrixEInvoiceKositValidationResult.Destroy;
 begin
   FSteps.Free;
   FMessages.Free;
   inherited Destroy;
 end;
 
-procedure TLandrixEInvoiceValidationResult.Clear;
+procedure TLandrixEInvoiceKositValidationResult.Clear;
 begin
   FMessages.Clear;
   FScenarioName := '';
@@ -876,17 +876,17 @@ begin
   FReportFile := '';
 end;
 
-function TLandrixEInvoiceValidationResult.GetStepCount: Integer;
+function TLandrixEInvoiceKositValidationResult.GetStepCount: Integer;
 begin
   Result := Integer(FSteps.Count);
 end;
 
-function TLandrixEInvoiceValidationResult.GetStep(AIndex: Integer): TLandrixEInvoiceValidationStepResult;
+function TLandrixEInvoiceKositValidationResult.GetStep(AIndex: Integer): TLandrixEInvoiceValidationStepResult;
 begin
   Result := TLandrixEInvoiceValidationStepResult(FSteps[AIndex]);
 end;
 
-function TLandrixEInvoiceValidationResult.AddStep(AStep: TLandrixEInvoiceValidationStep;
+function TLandrixEInvoiceKositValidationResult.AddStep(AStep: TLandrixEInvoiceValidationStep;
   const AResourceXml: TLandrixXmlUtf8): TLandrixEInvoiceValidationStepResult;
 begin
   Result := TLandrixEInvoiceValidationStepResult.Create;
@@ -895,17 +895,17 @@ begin
   Result.FResourceXml := AResourceXml;
 end;
 
-function TLandrixEInvoiceValidationResult.GetMessageCount: Integer;
+function TLandrixEInvoiceKositValidationResult.GetMessageCount: Integer;
 begin
   Result := Integer(FMessages.Count);
 end;
 
-function TLandrixEInvoiceValidationResult.GetMessage(AIndex: Integer): TLandrixEInvoiceValidationMessage;
+function TLandrixEInvoiceKositValidationResult.GetMessage(AIndex: Integer): TLandrixEInvoiceValidationMessage;
 begin
   Result := TLandrixEInvoiceValidationMessage(FMessages[AIndex]);
 end;
 
-function TLandrixEInvoiceValidationResult.Add(AStep: TLandrixEInvoiceValidationStep; AStepIndex: Integer;
+function TLandrixEInvoiceKositValidationResult.Add(AStep: TLandrixEInvoiceValidationStep; AStepIndex: Integer;
   const ACode: TLandrixEInvoiceString; ALevel: TLandrixEInvoiceValidationLevel): TLandrixEInvoiceValidationMessage;
 begin
   Result := TLandrixEInvoiceValidationMessage.Create;
@@ -964,9 +964,9 @@ begin
     end;
 end;
 
-{ --- TLandrixEInvoiceValidator ------------------------------------------- }
+{ --- TLandrixEInvoiceKositValidator ------------------------------------------- }
 
-constructor TLandrixEInvoiceValidator.Create;
+constructor TLandrixEInvoiceKositValidator.Create;
 begin
   inherited Create;
   FScenarios := TObjectList.Create(True);
@@ -984,7 +984,7 @@ begin
   FRules.CaseSensitive := True;
 end;
 
-destructor TLandrixEInvoiceValidator.Destroy;
+destructor TLandrixEInvoiceKositValidator.Destroy;
 begin
   ClearCaches;
   FSchemas.Free;
@@ -994,7 +994,7 @@ begin
   inherited Destroy;
 end;
 
-procedure TLandrixEInvoiceValidator.ClearCaches;
+procedure TLandrixEInvoiceKositValidator.ClearCaches;
 var
   I: Integer;
 begin
@@ -1006,17 +1006,17 @@ begin
   FRules.Clear;
 end;
 
-function TLandrixEInvoiceValidator.GetScenarioCount: Integer;
+function TLandrixEInvoiceKositValidator.GetScenarioCount: Integer;
 begin
   Result := Integer(FScenarios.Count);
 end;
 
-function TLandrixEInvoiceValidator.GetScenario(AIndex: Integer): TLandrixEInvoiceValidationScenario;
+function TLandrixEInvoiceKositValidator.GetScenario(AIndex: Integer): TLandrixEInvoiceValidationScenario;
 begin
   Result := TLandrixEInvoiceValidationScenario(FScenarios[AIndex]);
 end;
 
-procedure TLandrixEInvoiceValidator.LoadConfiguration(const AFileName: string);
+procedure TLandrixEInvoiceKositValidator.LoadConfiguration(const AFileName: string);
 var
   Doc: TLandrixXmlDocument;
   Node, Child: TLandrixXmlNode;
@@ -1128,7 +1128,7 @@ end;
 
 { The s:scenario elements as written (for the KoSIT report input), and
   the s:resource of the XML schema and of each Schematron step. }
-procedure TLandrixEInvoiceValidator.ReadScenarioXml(const AFileName: string);
+procedure TLandrixEInvoiceKositValidator.ReadScenarioXml(const AFileName: string);
 var
   Reader, Inner: TLandrixXmlReader;
   Scenario: TLandrixEInvoiceValidationScenario;
@@ -1179,7 +1179,7 @@ begin
     ConfigError('scenarios not read again from ' + AFileName);
 end;
 
-function TLandrixEInvoiceValidator.SchemaOf(const AFileName: string): TObject;
+function TLandrixEInvoiceKositValidator.SchemaOf(const AFileName: string): TObject;
 var
   I: Integer;
 begin
@@ -1196,7 +1196,7 @@ begin
   Result := FSchemas.Objects[I];
 end;
 
-function TLandrixEInvoiceValidator.RulesOf(const AXsltFile: string): TObject;
+function TLandrixEInvoiceKositValidator.RulesOf(const AXsltFile: string): TObject;
 var
   I: Integer;
   RuleFile: string;
@@ -1226,8 +1226,8 @@ begin
   Result := FRules.Objects[I];
 end;
 
-function TLandrixEInvoiceValidator.Validate(const AFileName: string;
-  AResult: TLandrixEInvoiceValidationResult): Boolean;
+function TLandrixEInvoiceKositValidator.Validate(const AFileName: string;
+  AResult: TLandrixEInvoiceKositValidationResult): Boolean;
 var
   F: TFileStream;
   Data: TMemoryStream;
@@ -1263,8 +1263,8 @@ begin
   end;
 end;
 
-function TLandrixEInvoiceValidator.ValidateStream(AStream: TStream;
-  AResult: TLandrixEInvoiceValidationResult): Boolean;
+function TLandrixEInvoiceKositValidator.ValidateStream(AStream: TStream;
+  AResult: TLandrixEInvoiceKositValidationResult): Boolean;
 var
   Data: TMemoryStream;
   Count: Int64;
@@ -1303,7 +1303,7 @@ end;
   DE: Die Szenarien von AValidator, deren match auf ATree gilt, wie KoSIT
   sie auswertet (ein Ausdruck, der eine Ausnahme ausloest, passt nicht);
   AScenario ist das letzte davon. }
-function MatchScenarios(AValidator: TLandrixEInvoiceValidator; ATree: TLandrixXmlXPathTree;
+function MatchScenarios(AValidator: TLandrixEInvoiceKositValidator; ATree: TLandrixXmlXPathTree;
   out AScenario: TLandrixEInvoiceValidationScenario): Integer;
 var
   Evaluator: TLandrixXmlXPathEvaluator;
@@ -1333,7 +1333,7 @@ begin
   end;
 end;
 
-function TLandrixEInvoiceValidator.CountMatches(AStream: TStream): Integer;
+function TLandrixEInvoiceKositValidator.CountMatches(AStream: TStream): Integer;
 var
   Data: TMemoryStream;
   Count: Int64;
@@ -1375,8 +1375,8 @@ end;
 { The run on the file AFileName, or on AData when it is not nil (both
   passes, scenario and Schematron on the tree and the XML schema, read the
   same bytes). }
-function TLandrixEInvoiceValidator.DoValidate(const AFileName: string; AData: TMemoryStream;
-  AResult: TLandrixEInvoiceValidationResult): Boolean;
+function TLandrixEInvoiceKositValidator.DoValidate(const AFileName: string; AData: TMemoryStream;
+  AResult: TLandrixEInvoiceKositValidationResult): Boolean;
 var
   Reader: TLandrixXmlReader;
   Tree: TLandrixXmlXPathTree;
