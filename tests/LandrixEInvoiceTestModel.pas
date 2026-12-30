@@ -30,6 +30,7 @@ uses
   Classes,
   LandrixXmlBase,
   LandrixEInvoiceTypes,
+  LandrixEInvoiceFiles,
   LandrixEInvoiceCodes,
   LandrixEInvoiceCodeNames,
   LandrixEInvoiceRenderLabels,
@@ -108,6 +109,8 @@ begin
     CheckCodeCommon('UnitCode', Ord(V), LandrixEInvoiceUnitCodeToStr(V), Found, Ord(W));
   end;
   CheckEqualsInvoiceStr('H87', LandrixEInvoiceUnitCodeToStr(iuc_piece), 'piece');
+  CheckEqualsInvoiceStr('LS', LandrixEInvoiceUnitCodeToStr(iuc_flat_rate), 'flat rate');
+  CheckEqualsInvoiceStr('', LandrixEInvoicePaymentMeansCodeToStr(ipmc_None), 'no payment means');
   CheckEqualsInvoiceStr('H18', LandrixEInvoiceUnitCodeToStr(iuc_hectare), 'hectare');
   Check(LandrixEInvoiceUnitCodeFromStr('har', W) and (W = iuc_hectare), 'HAR read as hectare');
 end;
@@ -407,6 +410,7 @@ begin
   try
     Notes.AddNote.Content := 'a';
     Notes.AddNote.Content := 'b';
+    CheckEqualsInvoiceStr('a'#13#10'b', Notes.NoteContentsAsText, 'NoteContentsAsText');
     CheckEqualsInvoiceStr('a'#13#10'b', Notes.NodeContentsAsText, 'NodeContentsAsText');
     Notes.ReplaceContentWith('c');
     CheckEquals(1, Integer(Notes.Count), 'ReplaceContentWith leaves one note');
@@ -614,9 +618,10 @@ begin
   List := TLandrixInvoiceAttachmentList.Create;
   try
     Att := TLandrixInvoiceAttachment(Pointer(1)); { must be reset }
-    Check(not List.TryAddAttachmentByExtension(RepositoryRoot + 'does-not-exist.pdf', Att), 'missing file');
+    Check(not List.TryAddAttachmentByExtension(TLandrixEInvoiceString(RepositoryRoot + 'does-not-exist.pdf'), Att), 'missing file');
     Check(Att = nil, 'missing file: nil');
-    Check(List.TryAddAttachmentByExtension(RepositoryRoot + 'tests' + PathDelim + 'LandrixEInvoiceTests.dpr', Att) = False,
+    Check(List.TryAddAttachmentByExtension(TLandrixEInvoiceString(RepositoryRoot + 'tests' + PathDelim +
+      'LandrixEInvoiceTests.dpr'), Att) = False,
       'unsupported extension');
     Check(Att = nil, 'unsupported extension: nil');
     CheckEquals(0, Integer(List.Count), 'nothing added');
@@ -636,14 +641,14 @@ begin
   FileName := RepositoryRoot + 'tests' + PathDelim + 'data' + PathDelim + 'attachment.xml';
   List := TLandrixInvoiceAttachmentList.Create;
   try
-    Check(List.TryAddAttachmentByExtension(FileName, Att), 'supported file added');
+    Check(List.TryAddAttachmentByExtension(TLandrixEInvoiceString(FileName), Att), 'supported file added');
     CheckEquals(1, Integer(List.Count), 'one attachment');
     Check(Att = List[0], 'returned attachment is in the list');
     Check(Att.AttachmentType = iat_application_xml, 'type from the extension');
     CheckEquals(0, Integer(Att.Data.Size), 'data not loaded by TryAdd');
-    Att.EmbedDataFromFile(FileName);
+    Att.EmbedDataFromFile(TLandrixEInvoiceString(FileName));
     CheckEqualsBytes('<a/>', StreamBytes(Att.Data), 'EmbedDataFromFile');
-    Att.EmbedDataFromFile(FileName + '.missing');
+    Att.EmbedDataFromFile(TLandrixEInvoiceString(FileName + '.missing'));
     CheckEqualsBytes('<a/>', StreamBytes(Att.Data), 'missing file leaves Data unchanged');
     Stream := TFileStream.Create(FileName, fmOpenRead or fmShareDenyNone);
     try
@@ -1022,6 +1027,49 @@ begin
   CheckZero(Inv.PayableAmount, Msg + '.PayableAmount');
 end;
 
+{ File names outside the ANSI code page, and a file another program has open
+  for writing. }
+procedure TestAttachmentFileNames;
+var
+  List: TLandrixInvoiceAttachmentList;
+  Att: TLandrixInvoiceAttachment;
+  Dir: string;
+  Name: TLandrixEInvoiceString;
+  Bytes: AnsiString;
+  Stream: TStream;
+begin
+  Dir := ExtractFilePath(ParamStr(0));
+  Bytes := '<b/>';
+  Name := TLandrixEInvoiceString(Dir) + 'model-' + WideChar($00FC) + WideChar($65E5) + '.xml';
+  Stream := LandrixEInvoiceOpenFile(Name, efm_Create);
+  try
+    Stream.WriteBuffer(PAnsiChar(Bytes)^, Length(Bytes));
+  finally
+    Stream.Free;
+  end;
+  List := TLandrixInvoiceAttachmentList.Create;
+  try
+    Check(List.TryAddAttachmentByExtension(Name, Att), 'Unicode name found');
+    Check(Att.AttachmentType = iat_application_xml, 'type of the Unicode name');
+    Att.EmbedDataFromFile(Name);
+    CheckEqualsBytes(Bytes, StreamBytes(Att.Data), 'file with a Unicode name');
+
+    Att.Data.Clear;
+    Stream := TFileStream.Create(Dir + 'model-shared.xml', fmCreate);
+    Stream.Free;
+    Stream := TFileStream.Create(Dir + 'model-shared.xml', fmOpenReadWrite or fmShareDenyNone);
+    try
+      Stream.WriteBuffer(PAnsiChar(Bytes)^, Length(Bytes));
+      Att.EmbedDataFromFile(TLandrixEInvoiceString(Dir + 'model-shared.xml'));
+      CheckEqualsBytes(Bytes, StreamBytes(Att.Data), 'file open for writing elsewhere');
+    finally
+      Stream.Free;
+    end;
+  finally
+    List.Free;
+  end;
+end;
+
 procedure TestInvoiceClear;
 var
   Inv: TLandrixInvoice;
@@ -1291,6 +1339,7 @@ begin
   RegisterTest('Model.EmbedText', TestEmbedText);
   RegisterTest('Model.TryAddAttachmentByExtension', TestTryAddAttachmentByExtension);
   RegisterTest('Model.AttachmentFromFile', TestAttachmentFromFile);
+  RegisterTest('Model.AttachmentFileNames', TestAttachmentFileNames);
   RegisterTest('Model.InvoiceClear', TestInvoiceClear);
   RegisterTest('Model.FurtherPartyIsEmpty', TestFurtherPartyIsEmpty);
   RegisterTest('Model.LineClear', TestLineClear);

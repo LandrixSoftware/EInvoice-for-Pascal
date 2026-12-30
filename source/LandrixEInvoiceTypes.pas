@@ -116,6 +116,14 @@ type
   {$IFEND}
 {$ENDIF}
 
+  { UTF-8 text in memory, e.g. the bytes of an XML document: the type of
+    LandrixXML under a name of this library. UTF8String on Delphi 2009+ and
+    FPC, AnsiString before.
+    DE: UTF-8-Text im Speicher, z. B. die Bytes eines XML-Dokuments: der Typ
+    von LandrixXML unter einem Namen dieser Bibliothek. UTF8String unter
+    Delphi 2009+ und FPC, davor AnsiString. }
+  TLandrixEInvoiceUtf8 = TLandrixXmlUtf8;
+
   { Base class of the library's own exceptions (conversion errors from
     LandrixXml keep their class ELandrixXmlError).
     DE: Basisklasse der eigenen Ausnahmen der Bibliothek (Umwandlungsfehler
@@ -484,13 +492,13 @@ type
   for an unpaired UTF-16 surrogate.
   DE: Wandelt Rechnungstext in UTF-8 um. Loest ELandrixXmlError
   (xecInvalidUnicode) bei einem ungepaarten UTF-16-Surrogat aus. }
-function LandrixEInvoiceStringToUtf8(const S: TLandrixEInvoiceString): TLandrixXmlUtf8;
+function LandrixEInvoiceStringToUtf8(const S: TLandrixEInvoiceString): TLandrixEInvoiceUtf8;
 
 { Converts UTF-8 to invoice text. Raises ELandrixXmlError (xecInvalidUnicode)
   for malformed UTF-8.
   DE: Wandelt UTF-8 in Rechnungstext um. Loest ELandrixXmlError
   (xecInvalidUnicode) bei fehlerhaftem UTF-8 aus. }
-function LandrixEInvoiceUtf8ToString(const S: TLandrixXmlUtf8): TLandrixEInvoiceString;
+function LandrixEInvoiceUtf8ToString(const S: TLandrixEInvoiceUtf8): TLandrixEInvoiceString;
 
 { Factories for optional values: LandrixEInvoiceAmount(0) is an explicit
   zero, LandrixEInvoiceNoAmount is "not set".
@@ -860,12 +868,12 @@ end;
 { TLandrixEInvoiceString is TLandrixXmlWide on every compiler, so the wide
   conversion is lossless and never passes through a code page. }
 
-function LandrixEInvoiceStringToUtf8(const S: TLandrixEInvoiceString): TLandrixXmlUtf8;
+function LandrixEInvoiceStringToUtf8(const S: TLandrixEInvoiceString): TLandrixEInvoiceUtf8;
 begin
   Result := LandrixXmlWideToUtf8(S);
 end;
 
-function LandrixEInvoiceUtf8ToString(const S: TLandrixXmlUtf8): TLandrixEInvoiceString;
+function LandrixEInvoiceUtf8ToString(const S: TLandrixEInvoiceUtf8): TLandrixEInvoiceString;
 begin
   Result := LandrixXmlUtf8ToWide(S);
 end;

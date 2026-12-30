@@ -92,7 +92,7 @@ def split_statements(body):
 
 def terms_of(raw_body, field):
     """BT/BG identifiers from the English part of the comment before a field."""
-    m = re.search(r"\{([^}]*)\}\s*\n\s*(?:\w+\s*,\s*)*" + re.escape(field) + r"\s*[:,]", raw_body)
+    m = re.search(r"\{([^}]*)\}\s*\n\s*(?:property\s+)?(?:\w+\s*,\s*)*" + re.escape(field) + r"\s*[:,]", raw_body)
     if not m:
         return ""
     english = m.group(1).split("DE:")[0]
@@ -130,13 +130,18 @@ def parse(text):
         if base not in (None, "TObject"):
             fail("class %s with unexpected base %s" % (name, base))
         fields = []
+        # private fields hold the read-only properties of owned objects
+        body = re.sub(r"(?ms)^\s*private\s*$.*?(?=^\s*(?:public|protected|published)\s*$)", "", body)
         body = re.sub(r"^\s*(strict\s+)?(public|private|protected|published)\s*$", "", body, flags=re.M)
         for st in split_statements(body):
             word = st.split()[0].lower()
             if word == "class" and not re.match(r"^class\s+(procedure|function)\b", st, re.I):
                 fail("class-level declaration not supported in %s: %r" % (name, st))
             if word == "property":
-                fail("property in model class %s not supported (no field to compare): %r" % (name, st))
+                pm = re.match(r"^property\s+(\w+)\s*:\s*(\w+)\s+read\s+F(\w+)$", st)
+                if not pm or pm.group(1) != pm.group(3):
+                    fail("property in model class %s not supported (no field to compare): %r" % (name, st))
+                st = "%s: %s" % (pm.group(1), pm.group(2))
             if word in ("constructor", "destructor", "procedure", "function", "class"):
                 continue
             if word in DIRECTIVES:

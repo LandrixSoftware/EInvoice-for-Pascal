@@ -7,6 +7,11 @@ few the source cuts off or decorates), German from names-de.json
 (hand-written) and, for countries and currencies, from Unicode CLDR
 (src/cldr-49).
 
+A member of members/*.json may have a second name ("also"), a constant
+for a misspelled first name. A code that a new release of a source drops
+keeps its member: move it to "extra_codes" of the list in the manifest.
+tools/api/api-snapshot.py --check fails when a member is gone.
+
 The sources are committed byte-exact; their SHA-256 checksums are in the
 manifest and are verified before anything is generated. Nothing is
 downloaded. The output is deterministic (members sorted by code, ASCII,
@@ -123,12 +128,15 @@ def load(manifest):
     for lst in manifest["lists"]:
         aliases = {}
         docs = {}
+        second = []
         if lst.get("members"):
             data = json.load(io.open(os.path.join(HERE, lst["members"]), encoding="utf-8"))
             for m in data["members"]:
                 if m["code"] in aliases:
                     fail("%s: duplicate code %r in members" % (lst["type"], m["code"]))
                 aliases[m["code"]] = m["id"]
+                if m.get("also"):
+                    second.append((m["also"], m["id"]))
                 if m.get("doc"):
                     check_doc("%s member %s" % (lst["type"], m["id"]), m["doc"])
                     docs[m["code"]] = m["doc"]
@@ -173,15 +181,16 @@ def load(manifest):
                 "name": names[code],
                 "doc": docs.get(code, []),
             })
-        for m in members:
-            key = m["id"].lower()
-            if not re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", m["id"]):
-                fail("invalid identifier %r" % m["id"])
+        for name in [m["id"] for m in members] + [s for s, _ in second]:
+            key = name.lower()
+            if not re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", name):
+                fail("invalid identifier %r" % name)
             if key in seen_ids or key.startswith(FOREIGN_PREFIXES):
-                fail("identifier %r is not unique" % m["id"])
+                fail("identifier %r is not unique" % name)
             seen_ids[key] = lst["type"]
         lst = dict(lst)
         lst["member_list"] = members
+        lst["second_names"] = second
         lst["raw_names"] = raw_names
         lst["source_named"] = source_named
         lst["read_aliases"] = lst.get("read_aliases", {})
@@ -215,8 +224,9 @@ HEADER = """{
   - The first member means "not set"; its code is ''.
   - The members are the complete list of the source. Members that existed
     before keep their names; the others are named after their code. The
-    member names are part of the public API and stay stable. The ordinal
-    values are not stable between versions: never store them.
+    member names are part of the public API and stay stable; a code that a
+    later release of the source drops keeps its member. The ordinal values
+    are not stable between versions: never store them.
   - ...ToStr returns the code of a member. ...FromStr finds the member for a
     code (ASCII case-insensitive) and returns False, with the "not set"
     member, for an empty or unknown code.
@@ -238,7 +248,8 @@ HEADER = """{
   - Das erste Element bedeutet "nicht gesetzt"; sein Code ist ''.
   - Die Werte sind die vollstaendige Liste der Quelle. Bereits vorhandene
     Werte behalten ihre Namen; die anderen heissen nach ihrem Code. Die
-    Namen gehoeren zur oeffentlichen API und bleiben stabil. Die
+    Namen gehoeren zur oeffentlichen API und bleiben stabil; ein Code, den
+    eine spaetere Ausgabe der Quelle streicht, behaelt seinen Wert. Die
     Ordinalwerte sind zwischen Versionen nicht stabil: nie speichern.
   - ...ToStr liefert den Code eines Werts. ...FromStr sucht den Wert zu einem
     Code (ASCII, ohne Unterscheidung von Gross- und Kleinschreibung) und
@@ -295,6 +306,15 @@ def generate(manifest, lists):
         w("  );")
         w("")
 
+    w("const")
+    for lst in lists:
+        for name, target in lst["second_names"]:
+            w("  { Second name of %s, whose name is misspelled or" % target)
+            w("    misleading; both stay. DE: Zweiter Name von")
+            w("    %s, dessen Name falsch geschrieben oder" % target)
+            w("    irrefuehrend ist; beide bleiben. }")
+            w("  %s = %s;" % (name, target))
+    w("")
     w("{ Conversion between members and codes, see the rules at the top of the")
     w("  unit.")
     w("  DE: Umwandlung zwischen Werten und Codes, siehe die Regeln am Anfang der")

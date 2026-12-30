@@ -78,10 +78,17 @@ type
       Betrag, ein ungueltiges Datum); das Feld bleibt "nicht gesetzt". Auch
       wenn ein Wert gerundet werden musste. }
     edk_ConversionFailed,
-    { Mapping: a well-formed code that the code list does not know; it is
-      kept in the ...Other field next to the enumeration.
-      DE: Abbildung: ein formal gueltiger Code, den die Codeliste nicht
-      kennt; er bleibt im Feld ...Other neben der Aufzaehlung erhalten. }
+    { Mapping: a code that the code list does not know; reading keeps it in
+      the ...Other field next to the enumeration (the VAT point date code,
+      BT-8, in its own text field). Also: an enumeration and its ...Other
+      field are set to different codes (the enumeration is written), and a
+      specification identifier (BT-24) the library does not know.
+      DE: Abbildung: ein Code, den die Codeliste nicht kennt; das Lesen
+      behaelt ihn im Feld ...Other neben der Aufzaehlung (den Code fuer das
+      Steuerdatum, BT-8, in seinem Textfeld). Auch: eine Aufzaehlung und ihr
+      Feld ...Other sind auf verschiedene Codes gesetzt (geschrieben wird
+      die Aufzaehlung), und eine Spezifikationskennung (BT-24), die die
+      Bibliothek nicht kennt. }
     edk_UnknownCode,
     { Mapping: content of the syntax model that the invoice model has no
       place for; it remains available in the syntax model only.
@@ -89,9 +96,16 @@ type
       keinen Platz hat; er bleibt nur im Syntaxmodell erhalten. }
     edk_NotMapped,
     { Mapping: content of the invoice model that the target specification
-      does not allow; it was left out.
+      does not allow; it was left out. Content it only discourages is
+      written; the message says which of the two happened. In a CII syntax
+      model passed for writing, content outside the Factur-X profile is an
+      error and stays in the model.
       DE: Abbildung: Inhalt des Rechnungsmodells, den die
-      Zielspezifikation nicht erlaubt; er wurde weggelassen. }
+      Zielspezifikation nicht erlaubt; er wurde weggelassen. Inhalt, von
+      dem sie nur abraet, wird geschrieben; die Meldung sagt, was davon
+      zutrifft. In einem CII-Syntaxmodell, das zum Schreiben uebergeben
+      wird, ist Inhalt ausserhalb des Factur-X-Profils ein Fehler und
+      bleibt im Modell. }
     edk_NotAllowed,
     { Check: the invoice violates a business rule of the target (RuleID
       names it, e.g. BR-DE-15; LX-... for rules of this library).
@@ -118,9 +132,13 @@ type
   );
 
   { One diagnostic. Line, Column and Offset are 0 when there is no position
-    (e.g. when writing).
+    (e.g. when writing); Line tells whether there is one, as Offset 0 is also
+    the start of a document. The exception ELandrixEInvoiceFormatError uses
+    Offset -1 for that.
     DE: Eine Meldung. Line, Column und Offset sind 0, wenn es keine Position
-    gibt (z. B. beim Schreiben). }
+    gibt (z. B. beim Schreiben); ob es eine gibt, sagt Line, denn Offset 0
+    ist auch der Anfang eines Dokuments. Die Ausnahme
+    ELandrixEInvoiceFormatError verwendet dafuer Offset -1. }
   TLandrixEInvoiceDiagnostic = class(TObject)
   public
     { What happened (see TLandrixEInvoiceDiagnosticKind).
@@ -158,12 +176,14 @@ type
     Message: TLandrixEInvoiceString;
     { Identifier of the violated rule (edk_RuleViolation, e.g. BR-DE-15 or
       LX-CC-04; also an edk_MissingElement of the CII writer when a
-      Factur-X cardinality assert requires the element, e.g.
-      FX-SCH-A-000019); '' otherwise. Rule identifiers are stable.
+      cardinality rule of Factur-X or of the EN 16931 CII rules requires
+      the element, e.g. FX-SCH-A-000019 or CII-SR-014); '' otherwise. The LX-... identifiers of this
+      library are stable; the others follow the rule set they come from.
       DE: Kennung der verletzten Regel (edk_RuleViolation, z. B. BR-DE-15
-      oder LX-CC-04; auch ein edk_MissingElement des CII-Writers, wenn ein
-      Factur-X-Kardinalitaets-Assert das Element verlangt, z. B.
-      FX-SCH-A-000019); sonst ''. Regelkennungen sind stabil. }
+      oder LX-CC-04; auch ein edk_MissingElement des CII-Writers, wenn eine
+      Kardinalitaetsregel von Factur-X oder der CII-Regeln der EN 16931
+      das Element verlangt, z. B. FX-SCH-A-000019 oder CII-SR-014); sonst ''. Die Kennungen LX-... dieser Bibliothek
+      sind stabil; die anderen folgen dem Regelwerk, aus dem sie stammen. }
     RuleID: TLandrixEInvoiceString;
     { Rule check and calculation of the invoice model: the business terms
       the entry is about, e.g. 'BT-106, BT-131'; '' otherwise.
@@ -239,16 +259,15 @@ type
 { Default severity of a kind: eds_Error for edk_MissingElement,
   edk_ConversionFailed and edk_RuleViolation (invalid output, lost value;
   a rule check sets the severity of its rule), eds_Info for
-  edk_UnknownCode, eds_Warning otherwise. Content a target does not allow
-  (edk_NotAllowed) is a warning: it is left out and the output stays
-  valid, so one invoice can be written to several targets.
+  edk_UnknownCode, eds_Warning otherwise. Content of an invoice a target
+  does not allow (edk_NotAllowed) is a warning: it is left out, so one
+  invoice can be written to several targets.
   DE: Standard-Schwere einer Art: eds_Error fuer edk_MissingElement,
   edk_ConversionFailed und edk_RuleViolation (ungueltige Ausgabe, verlorener
   Wert; eine Regelpruefung setzt die Schwere ihrer Regel), eds_Info fuer
-  edk_UnknownCode, sonst eds_Warning. Inhalt, den ein Ziel nicht erlaubt
-  (edk_NotAllowed), ist eine Warnung: er wird weggelassen und die Ausgabe
-  bleibt gueltig, so laesst sich eine Rechnung in mehrere Ziele
-  schreiben. }
+  edk_UnknownCode, sonst eds_Warning. Inhalt einer Rechnung, den ein Ziel
+  nicht erlaubt (edk_NotAllowed), ist eine Warnung: er wird weggelassen, so
+  laesst sich eine Rechnung in mehrere Ziele schreiben. }
 function LandrixEInvoiceDiagnosticDefaultSeverity(
   AKind: TLandrixEInvoiceDiagnosticKind): TLandrixEInvoiceDiagnosticSeverity;
 

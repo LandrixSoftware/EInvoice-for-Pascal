@@ -50,18 +50,20 @@ uses
 
 type
   { How LandrixEInvoiceOpenFile opens a file: efm_Read reads an existing file
-    (others may read it at the same time), efm_Create creates the file or
+    (others may read it at the same time), efm_ReadShared also one another
+    program has open for writing, efm_Create creates the file or
     empties an existing one and writes it.
     DE: Wie LandrixEInvoiceOpenFile eine Datei oeffnet: efm_Read liest eine
-    vorhandene Datei (andere duerfen gleichzeitig lesen), efm_Create legt die
+    vorhandene Datei (andere duerfen gleichzeitig lesen), efm_ReadShared auch
+    eine, die ein anderes Programm zum Schreiben offen hat, efm_Create legt die
     Datei an oder leert eine vorhandene und schreibt sie. }
-  TLandrixEInvoiceFileMode = (efm_Read, efm_Create);
+  TLandrixEInvoiceFileMode = (efm_Read, efm_ReadShared, efm_Create);
 
 { Opens AFileName as a stream; the caller frees it, which closes the file.
-  Raises EFOpenError (efm_Read) or EFCreateError (efm_Create) from Classes
+  Raises EFOpenError (reading) or EFCreateError (efm_Create) from Classes
   when the file cannot be opened.
   DE: Oeffnet AFileName als Stream; der Aufrufer gibt ihn frei, das schliesst
-  die Datei. Loest EFOpenError (efm_Read) oder EFCreateError (efm_Create)
+  die Datei. Loest EFOpenError (lesend) oder EFCreateError (efm_Create)
   aus Classes aus, wenn die Datei nicht geoeffnet werden kann. }
 function LandrixEInvoiceOpenFile(const AFileName: TLandrixEInvoiceString;
   AMode: TLandrixEInvoiceFileMode): TStream;
@@ -86,6 +88,7 @@ const
   GENERIC_READ = LongWord($80000000);
   GENERIC_WRITE = LongWord($40000000);
   FILE_SHARE_READ = 1;
+  FILE_SHARE_WRITE = 2;
   OPEN_EXISTING = 3;
   CREATE_ALWAYS = 2;
   FILE_ATTRIBUTE_NORMAL = $80;
@@ -129,6 +132,9 @@ begin
   if AMode = efm_Read then
     Result := CreateFileW(PWideChar(AFileName), GENERIC_READ, FILE_SHARE_READ, nil, OPEN_EXISTING,
       FILE_ATTRIBUTE_NORMAL, 0)
+  else if AMode = efm_ReadShared then
+    Result := CreateFileW(PWideChar(AFileName), GENERIC_READ, FILE_SHARE_READ or FILE_SHARE_WRITE, nil, OPEN_EXISTING,
+      FILE_ATTRIBUTE_NORMAL, 0)
   else
     Result := CreateFileW(PWideChar(AFileName), GENERIC_READ or GENERIC_WRITE, 0, nil, CREATE_ALWAYS,
       FILE_ATTRIBUTE_NORMAL, 0);
@@ -137,11 +143,15 @@ begin
     {$IFDEF MSWINDOWS}
   if AMode = efm_Read then
     Result := FileOpen(UnicodeString(AFileName), fmOpenRead or fmShareDenyWrite)
+  else if AMode = efm_ReadShared then
+    Result := FileOpen(UnicodeString(AFileName), fmOpenRead or fmShareDenyNone)
   else
     Result := FileCreate(UnicodeString(AFileName));
     {$ELSE}
   if AMode = efm_Read then
     Result := FileOpen(NativeName(AFileName), fmOpenRead or fmShareDenyWrite)
+  else if AMode = efm_ReadShared then
+    Result := FileOpen(NativeName(AFileName), fmOpenRead or fmShareDenyNone)
   else
     Result := FileCreate(NativeName(AFileName));
     {$ENDIF}
@@ -156,6 +166,8 @@ function LandrixEInvoiceOpenFile(const AFileName: TLandrixEInvoiceString;
 begin
   if AMode = efm_Read then
     Result := TFileStream.Create(AFileName, fmOpenRead or fmShareDenyWrite)
+  else if AMode = efm_ReadShared then
+    Result := TFileStream.Create(AFileName, fmOpenRead or fmShareDenyNone)
   else
     Result := TFileStream.Create(AFileName, fmCreate);
 end;
@@ -166,7 +178,7 @@ begin
   H := OpenHandle(AFileName, AMode);
   if H = THandle(-1) then
   begin
-    if AMode = efm_Read then
+    if AMode <> efm_Create then
       raise EFOpenError.CreateFmt('Cannot open file "%s"', [string(AFileName)])
     else
       raise EFCreateError.CreateFmt('Cannot create file "%s"', [string(AFileName)]);

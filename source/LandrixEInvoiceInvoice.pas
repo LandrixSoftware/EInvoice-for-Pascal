@@ -18,10 +18,12 @@
   and list classes derived from TObjectList that own their items.
 
   Conventions taken over from XRechnung-for-Delphi:
-  - A Currency field 0 and a date field 0 mean "not set" (dates are valid
-    when > 100). New optional fields use the optional value types of
-    LandrixEInvoiceTypes.
-  - Text is TLandrixEInvoiceString, file names are string.
+  - A Currency field 0 and a date field 0 mean "not set" (a date
+    counts when > 0, a period date, BT-73, BT-74, BT-134 and BT-135, when
+    > 100). New optional fields use the optional value types of
+    LandrixEInvoiceTypes. An amount the target requires is written also
+    when it is 0, e.g. the amount due (BT-115).
+  - Text is TLandrixEInvoiceString, file names too.
   - Code list members come from LandrixEInvoiceCodes.
 
   DE: Das fachliche Rechnungsmodell nach EN 16931 (Geschaeftsbegriffe BT-...,
@@ -32,9 +34,12 @@
 
   Aus XRechnung-for-Delphi uebernommene Konventionen:
   - Ein Currency-Feld 0 und ein Datumsfeld 0 bedeuten "nicht gesetzt"
-    (Datumswerte gelten ab > 100). Neue optionale Felder verwenden die
-    optionalen Werttypen aus LandrixEInvoiceTypes.
-  - Text ist TLandrixEInvoiceString, Dateinamen sind string.
+    (ein Datum gilt ab > 0, ein Zeitraumdatum, BT-73, BT-74, BT-134 und
+    BT-135, ab > 100). Neue optionale Felder verwenden die
+    optionalen Werttypen aus LandrixEInvoiceTypes. Ein Betrag, den das Ziel
+    verlangt, wird auch als 0 geschrieben, z. B. der faellige Betrag
+    (BT-115).
+  - Text ist TLandrixEInvoiceString, auch Dateinamen.
   - Codelistenwerte stammen aus LandrixEInvoiceCodes. }
 
 { API: stable. Covered by semantic versioning from release 1.0 on.
@@ -126,6 +131,8 @@ type
     rechnungsbegruendende Unterlagen ab dem 01.01.2025 nicht mehr verwendet,
     sondern in die Rechnung eingebettet werden. }
   TLandrixInvoiceAttachment = class(TObject)
+  private
+    FData: TMemoryStream;
   public
     { BT-122 document reference. DE: BT-122 Kennung des Dokuments. }
     ID: TLandrixEInvoiceString;
@@ -157,7 +164,8 @@ type
     AttachmentTypeOther: TLandrixEInvoiceString;
     { BT-125 embedded data (owned). DE: BT-125 eingebettete Daten (gehoert
       dem Objekt). }
-    Data: TMemoryStream;
+    property Data: TMemoryStream read FData;
+  public
     { BT-124 external reference (URL). DE: BT-124 externer Verweis (URL). }
     ExternalReference: TLandrixEInvoiceString;
     { BT-18-1 scheme of the invoiced object identifier (TypeCode 130 only,
@@ -178,7 +186,7 @@ type
     { Replaces Data with the content of the file; does nothing if the file
       does not exist. DE: Ersetzt Data durch den Inhalt der Datei; tut nichts,
       wenn die Datei nicht existiert. }
-    procedure EmbedDataFromFile(const AFileName: string);
+    procedure EmbedDataFromFile(const AFileName: TLandrixEInvoiceString);
     { Replaces Data with the text encoded as UTF-8 without BOM. The TStrings
       variant takes AValue.Text, so its line break is that of the platform
       (or of TStrings.LineBreak), after the last line too unless
@@ -244,7 +252,7 @@ type
       ergibt. Liefert False und AAttachment = nil, wenn die Datei nicht
       existiert oder die Endung nicht unterstuetzt wird; die Daten werden
       nicht geladen. }
-    function TryAddAttachmentByExtension(const AFileName: string;
+    function TryAddAttachmentByExtension(const AFileName: TLandrixEInvoiceString;
       out AAttachment: TLandrixInvoiceAttachment): Boolean;
   end;
 
@@ -483,6 +491,11 @@ type
 
   { Invoice line (BG-25). DE: Rechnungsposition (BG-25). }
   TLandrixInvoiceLine = class(TObject)
+  private
+    FAllowanceCharges: TLandrixInvoiceAllowanceCharges;
+    FItemClassifications: TLandrixInvoiceLineItemClassifications;
+    FItemAttributes: TLandrixInvoiceLineItemAttributes;
+    FSubInvoiceLines: TLandrixInvoiceLines;
   public
     { BT-126 line identifier. DE: BT-126 Positionsnummer. }
     ID: TLandrixEInvoiceString;
@@ -569,11 +582,12 @@ type
       Factur-X EXTENDED). }
     TaxExemptionReasonCode: TLandrixEInvoiceString;
     { BT-148 item gross price (BG-29). Prices are Double, not Currency:
-      EN 16931 limits their decimals not (e.g. 0.061232374 per kWh); exact
-      up to 15 significant digits.
+      EN 16931 does not limit their decimals (e.g. 0.061232374 per kWh).
+      Written with up to 10 decimals and 15 significant digits.
       DE: BT-148 Brutto-Einzelpreis (BG-29). Preise sind Double, nicht
       Currency: EN 16931 begrenzt ihre Nachkommastellen nicht (z. B.
-      0.061232374 je kWh); exakt bis 15 signifikante Stellen. }
+      0.061232374 je kWh). Geschrieben mit bis zu 10 Nachkommastellen und
+      15 signifikanten Stellen. }
     GrossPriceAmount: Double;
     { BT-147 price discount on the gross price, giving the net price. Only
       one discount, because UBL allows only one (CII allows several).
@@ -600,7 +614,8 @@ type
     { BG-27 allowances (BT-136..BT-140) and BG-28 charges (BT-141..BT-145)
       of the line (owned). DE: BG-27 Nachlaesse (BT-136..BT-140) und BG-28
       Zuschlaege (BT-141..BT-145) der Position (gehoeren dem Objekt). }
-    AllowanceCharges: TLandrixInvoiceAllowanceCharges;
+    property AllowanceCharges: TLandrixInvoiceAllowanceCharges read FAllowanceCharges;
+  public
     { BT-134 line period start (BG-26). DE: BT-134 Beginn des
       Leistungszeitraums der Position (BG-26). }
     InvoiceLinePeriodStartDate: TDateTime;
@@ -609,13 +624,15 @@ type
     InvoiceLinePeriodEndDate: TDateTime;
     { BT-158 item classifications (0..n, owned). DE: BT-158
       Artikelklassifizierungen (0..n, gehoeren dem Objekt). }
-    ItemClassifications: TLandrixInvoiceLineItemClassifications;
+    property ItemClassifications: TLandrixInvoiceLineItemClassifications read FItemClassifications;
+  public
     { BT-159 item country of origin, e.g. DE. DE: BT-159
       Artikelherkunftsland, z. B. DE. }
     OriginTradeCountry: TLandrixEInvoiceString;
     { BG-32 item attributes (BT-160, BT-161, owned). DE: BG-32
       Artikeleigenschaften (BT-160, BT-161, gehoeren dem Objekt). }
-    ItemAttributes: TLandrixInvoiceLineItemAttributes;
+    property ItemAttributes: TLandrixInvoiceLineItemAttributes read FItemAttributes;
+  public
 
     { Delivery details per line, e.g. for collective invoices over several
       delivery notes. ZUGFeRD/Factur-X EXTENDED only
@@ -673,7 +690,8 @@ type
         UBL-Gutschrift werden sie flach
         geschrieben: die Positionen einer Gruppe statt der Gruppe
         (LandrixEInvoiceSubLines). }
-    SubInvoiceLines: TLandrixInvoiceLines;
+    property SubInvoiceLines: TLandrixInvoiceLines read FSubInvoiceLines;
+  public
     { BT-X-8, EXTENDED only. With ilsrc_None writers derive the value from
       the structure: GROUP with sub-lines, DETAIL as a sub-line, otherwise
       none. Readers take the value from the file.
@@ -702,9 +720,14 @@ type
       zurueck; eigene Unterobjekte werden geleert, nicht ersetzt. }
     procedure Clear;
     { Makes this object a deep copy of ASource (owned objects and lists are
-      copied, not shared).
+      copied, not shared). SubInvoiceLines is a new list afterwards
+      (unless ASource is the object itself): a reference to the old one or
+      to a line in it is no longer valid.
       DE: Macht dieses Objekt zu einer tiefen Kopie von ASource (eigene
-      Unterobjekte und Listen werden kopiert, nicht geteilt). }
+      Unterobjekte und Listen werden kopiert, nicht geteilt).
+      SubInvoiceLines ist danach eine neue Liste (ausser wenn ASource das
+      Objekt selbst ist): ein Verweis auf die alte
+      oder auf eine Position darin gilt nicht mehr. }
     procedure Assign(ASource: TLandrixInvoiceLine);
   end;
 
@@ -848,6 +871,8 @@ type
   { Seller (BG-4) or buyer (BG-7). DE: Verkaeufer (BG-4) oder Kaeufer
     (BG-7). }
   TLandrixInvoiceAccountingParty = class(TObject)
+  private
+    FAddress: TLandrixInvoiceAddress;
   public
     { BT-28/BT-45 trading name, if different. DE: BT-28/BT-45
       Handelsname, wenn abweichend. }
@@ -864,7 +889,8 @@ type
     CompanyIDSchemeID: TLandrixEInvoiceString;
 
     { Postal address (owned). DE: Postanschrift (gehoert dem Objekt). }
-    Address: TLandrixInvoiceAddress;
+    property Address: TLandrixInvoiceAddress read FAddress;
+  public
 
     { BT-29 seller identifier (creditor number) / BT-46 buyer identifier
       (debtor number); the current targets write it without schemeID. One
@@ -1006,6 +1032,8 @@ type
     Die Abbildung schreibt eine Partei, sobald ein Feld ausser einem Schema
     anderen Text als Leerraum enthaelt. }
   TLandrixInvoiceParty = class(TObject)
+  private
+    FAddress: TLandrixInvoiceAddress;
   public
     { BT-59 payee name, BT-62 tax representative name. DE: BT-59 Name des
       Zahlungsempfaengers, BT-62 Name des Steuervertreters. }
@@ -1029,7 +1057,8 @@ type
     VATCompanyID: TLandrixEInvoiceString;
     { BG-12 address of the tax representative (owned). DE: BG-12 Anschrift
       des Steuervertreters (gehoert dem Objekt). }
-    Address: TLandrixInvoiceAddress;
+    property Address: TLandrixInvoiceAddress read FAddress;
+  public
     { Contact (Factur-X EXTENDED): name, department, telephone, email.
       DE: Kontakt (Factur-X EXTENDED): Name, Abteilung, Telefon, E-Mail. }
     ContactName: TLandrixEInvoiceString;
@@ -1058,6 +1087,8 @@ type
 
   { Delivery information (BG-13). DE: Lieferinformationen (BG-13). }
   TLandrixInvoiceDeliveryInformation = class(TObject)
+  private
+    FAddress: TLandrixInvoiceAddress;
   public
     { BT-70 deliver to party name. DE: BT-70 Name des Warenempfaengers. }
     Name: TLandrixEInvoiceString;
@@ -1080,7 +1111,8 @@ type
     LocationIdentifierSchemeID: TLandrixEInvoiceString;
     { BG-15 deliver to address (owned). DE: BG-15 Lieferanschrift (gehoert
       dem Objekt). }
-    Address: TLandrixInvoiceAddress;
+    property Address: TLandrixInvoiceAddress read FAddress;
+  public
     { BT-72 actual delivery date. DE: BT-72 Lieferdatum. }
     ActualDeliveryDate: TDateTime;
     { BG-X-26 deliver to contact (Factur-X EXTENDED): name, telephone,
@@ -1208,6 +1240,10 @@ type
     function AddNote: TLandrixInvoiceNote;
     { All note texts joined with CR LF. DE: Alle Hinweistexte, verbunden
       mit CR LF. }
+    function NoteContentsAsText: TLandrixEInvoiceString;
+    { As NoteContentsAsText, under its misspelled name from
+      XRechnung-for-Delphi. DE: Wie NoteContentsAsText, unter dem falsch
+      geschriebenen Namen aus XRechnung-for-Delphi. }
     function NodeContentsAsText: TLandrixEInvoiceString;
     { Replaces all notes by one note with this text (none if it is empty).
       DE: Ersetzt alle Hinweise durch einen Hinweis mit diesem Text (keinen,
@@ -1233,10 +1269,17 @@ type
     PaymentMeansCodeOther: TLandrixEInvoiceString;
     { BT-82 payment means text. DE: BT-82 Zahlungsart als Text. }
     PaymentMeansInformation: TLandrixEInvoiceString;
-    { BT-84 payee IBAN (credit transfer 58), BT-91 debited account (direct
-      debit 59) or BT-87 card number. DE: BT-84 IBAN des Zahlungsempfaengers
-      (Ueberweisung 58), BT-91 belastetes Konto (Lastschrift 59) oder BT-87
-      Kartennummer. }
+    { The account, by PaymentMeansCode: BT-87 card number (48, 54, 55),
+      BT-91 debited account (direct debit 49, 59), otherwise BT-84 account
+      identifier of the payee, an IBAN or another one. CII writes BT-84 as
+      ram:IBANID when it has the form of an IBAN, else as
+      ram:ProprietaryID; which of the two a read invoice used is not kept.
+      DE: Das Konto, je nach PaymentMeansCode: BT-87 Kartennummer (48, 54,
+      55), BT-91 belastetes Konto (Lastschrift 49, 59), sonst BT-84
+      Kontokennung des Zahlungsempfaengers, eine IBAN oder eine andere. CII
+      schreibt BT-84 als ram:IBANID, wenn es die Form einer IBAN hat, sonst
+      als ram:ProprietaryID; welches der beiden eine gelesene Rechnung
+      verwendet, wird nicht behalten. }
     FinancialAccount: TLandrixEInvoiceString;
     { BT-85 account name or BT-88 card holder name. DE: BT-85 Kontoinhaber
       oder BT-88 Karteninhaber. }
@@ -1289,6 +1332,21 @@ type
 
   { The invoice. DE: Die Rechnung. }
   TLandrixInvoice = class(TObject)
+  private
+    FNotes: TLandrixInvoiceNotes;
+    FAccountingSupplierParty: TLandrixInvoiceAccountingParty;
+    FAccountingCustomerParty: TLandrixInvoiceAccountingParty;
+    FDeliveryInformation: TLandrixInvoiceDeliveryInformation;
+    FPayeeParty: TLandrixInvoiceParty;
+    FTaxRepresentativeParty: TLandrixInvoiceParty;
+    FInvoiceeParty: TLandrixInvoiceParty;
+    FPaymentTypes: TLandrixInvoicePaymentTypeList;
+    FInvoiceLines: TLandrixInvoiceLines;
+    FAttachments: TLandrixInvoiceAttachmentList;
+    FPrepaidPayments: TLandrixInvoicePrepaidPaymentList;
+    FAllowanceCharges: TLandrixInvoiceAllowanceCharges;
+    FPrecedingInvoiceReferences: TLandrixInvoicePrecedingInvoiceReferences;
+    FTaxAmountSubtotals: TLandrixInvoiceTaxAmounts;
   public
     { BT-23 business process type: identifies the business context so that
       the buyer can process the invoice appropriately. Empty (the value of a
@@ -1361,7 +1419,8 @@ type
     BuyerReference: TLandrixEInvoiceString;
     { BG-1 invoice notes (BT-21, BT-22, owned). DE: BG-1 Hinweise zur
       Rechnung (BT-21, BT-22, gehoeren dem Objekt). }
-    Notes: TLandrixInvoiceNotes;
+    property Notes: TLandrixInvoiceNotes read FNotes;
+  public
     { BT-14 sales order reference. DE: BT-14 Auftragsnummer des
       Verkaeufers. }
     SellerOrderReference: TLandrixEInvoiceString;
@@ -1404,36 +1463,43 @@ type
     BuyerAccountingReference: TLandrixEInvoiceString;
 
     { BG-4 seller (owned). DE: BG-4 Verkaeufer (gehoert dem Objekt). }
-    AccountingSupplierParty: TLandrixInvoiceAccountingParty;
+    property AccountingSupplierParty: TLandrixInvoiceAccountingParty read FAccountingSupplierParty;
     { BG-7 buyer (owned). DE: BG-7 Kaeufer (gehoert dem Objekt). }
-    AccountingCustomerParty: TLandrixInvoiceAccountingParty;
+    property AccountingCustomerParty: TLandrixInvoiceAccountingParty read FAccountingCustomerParty;
     { BG-13 delivery information (owned). DE: BG-13 Lieferinformationen
       (gehoert dem Objekt). }
-    DeliveryInformation: TLandrixInvoiceDeliveryInformation;
+    property DeliveryInformation: TLandrixInvoiceDeliveryInformation read FDeliveryInformation;
     { BG-10 payee, if different from the seller (owned): BT-59 name, BT-60
       identifier, BT-61 legal registration identifier.
       DE: BG-10 Zahlungsempfaenger, wenn abweichend vom Verkaeufer (gehoert
       dem Objekt): BT-59 Name, BT-60 Kennung, BT-61 Registernummer. }
-    PayeeParty: TLandrixInvoiceParty;
+    property PayeeParty: TLandrixInvoiceParty read FPayeeParty;
     { BG-11 seller tax representative (owned): BT-62 name, BT-63 VAT
       identifier, BG-12 address.
       DE: BG-11 Steuervertreter des Verkaeufers (gehoert dem Objekt): BT-62
       Name, BT-63 USt-IdNr., BG-12 Anschrift. }
-    TaxRepresentativeParty: TLandrixInvoiceParty;
+    property TaxRepresentativeParty: TLandrixInvoiceParty read FTaxRepresentativeParty;
     { BG-X-36 invoicee, if different from the buyer, Factur-X EXTENDED only
       (owned). DE: BG-X-36 Rechnungsempfaenger, wenn abweichend vom Kaeufer,
       nur Factur-X EXTENDED (gehoert dem Objekt). }
-    InvoiceeParty: TLandrixInvoiceParty;
+    property InvoiceeParty: TLandrixInvoiceParty read FInvoiceeParty;
+  public
 
     { BT-83 remittance information (payment reference). DE: BT-83
       Verwendungszweck der Ueberweisung oder Lastschrift. }
     PaymentID: TLandrixEInvoiceString;
     { BG-16 payment instructions (owned). DE: BG-16 Zahlungswege (gehoeren
       dem Objekt). }
-    PaymentTypes: TLandrixInvoicePaymentTypeList;
-    { BT-89 mandate reference for direct debit (59); only one per invoice.
-      DE: BT-89 Mandatsreferenz fuer die Lastschrift (59); nur eine je
-      Rechnung moeglich. }
+    property PaymentTypes: TLandrixInvoicePaymentTypeList read FPaymentTypes;
+  public
+    { BT-89 mandate reference for direct debit (49, 59). EN 16931 allows
+      one per invoice, so it belongs to the invoice, not to a
+      payment instruction. Reading keeps the first one and reports another,
+      different one as edk_NotMapped.
+      DE: BT-89 Mandatsreferenz fuer die Lastschrift (49, 59). EN 16931
+      erlaubt eine je Rechnung, daher gehoert sie zur Rechnung
+      und nicht zu einer Zahlungsanweisung. Das Lesen behaelt die erste und
+      meldet eine weitere, abweichende als edk_NotMapped. }
     PaymentMandateID: TLandrixEInvoiceString;
 
     { Payment terms (BT-20): one net term and up to three cash discount
@@ -1482,23 +1548,24 @@ type
 
     { BG-25 invoice lines (owned). DE: BG-25 Rechnungspositionen (gehoeren
       dem Objekt). }
-    InvoiceLines: TLandrixInvoiceLines;
+    property InvoiceLines: TLandrixInvoiceLines read FInvoiceLines;
 
     { BG-24 attachments (owned). DE: BG-24 Anhaenge (gehoeren dem Objekt). }
-    Attachments: TLandrixInvoiceAttachmentList;
+    property Attachments: TLandrixInvoiceAttachmentList read FAttachments;
 
     { BG-DEX-09 third party payments, XRechnung UBL only (owned), see
       https://blog.seeburger.com/de/xrechnung-2-3-1-gueltig-ab-dem-01-08-2023/
       DE: BG-DEX-09 Zahlungen durch Dritte, nur XRechnung UBL (gehoeren dem
       Objekt). }
-    PrepaidPayments: TLandrixInvoicePrepaidPaymentList;
+    property PrepaidPayments: TLandrixInvoicePrepaidPaymentList read FPrepaidPayments;
     { BG-20 allowances and BG-21 charges on document level (owned).
       DE: BG-20 Nachlaesse und BG-21 Zuschlaege auf Dokumentebene (gehoeren
       dem Objekt). }
-    AllowanceCharges: TLandrixInvoiceAllowanceCharges;
+    property AllowanceCharges: TLandrixInvoiceAllowanceCharges read FAllowanceCharges;
     { BG-3 preceding invoice references (owned). DE: BG-3 Referenzen auf
       vorausgegangene Rechnungen (gehoeren dem Objekt). }
-    PrecedingInvoiceReferences: TLandrixInvoicePrecedingInvoiceReferences;
+    property PrecedingInvoiceReferences: TLandrixInvoicePrecedingInvoiceReferences read FPrecedingInvoiceReferences;
+  public
 
     { BT-110 invoice total VAT amount. DE: BT-110 Gesamtbetrag der
       Umsatzsteuer. }
@@ -1510,7 +1577,8 @@ type
     TaxAmountTotalInTaxCurrency: TLandrixEInvoiceAmount;
     { BG-23 VAT breakdown (owned). DE: BG-23 Umsatzsteueraufschluesselung
       (gehoert dem Objekt). }
-    TaxAmountSubtotals: TLandrixInvoiceTaxAmounts;
+    property TaxAmountSubtotals: TLandrixInvoiceTaxAmounts read FTaxAmountSubtotals;
+  public
 
     { BT-106 sum of invoice line net amounts. DE: BT-106 Summe der
       Nettobetraege der Positionen. }
@@ -1588,14 +1656,16 @@ function LandrixEInvoiceUnitCodeFromUnitOfMeasure(const AUnitOfMeasure: TLandrix
   DE: MIME-Typ eines Anhangs anhand der Dateiendung (pdf, png, jpg, jpeg,
   csv, xlsx, ods, xml; Gross- und Kleinschreibung zaehlt nicht);
   iat_application_None bei anderen Endungen. }
-function LandrixEInvoiceAttachmentTypeFromFilename(const AFileName: string): TLandrixInvoiceAttachmentType;
+function LandrixEInvoiceAttachmentTypeFromFilename(
+  const AFileName: TLandrixEInvoiceString): TLandrixInvoiceAttachmentType;
 
 implementation
 
-{$IFNDEF FPC}
 uses
-  Types; { Delphi 13: TList.TDirection, hint H2443 at inherited Extract }
+{$IFNDEF FPC}
+  Types, { Delphi 13: TList.TDirection, hint H2443 at inherited Extract }
 {$ENDIF}
+  LandrixEInvoiceFiles;
 
 { --- helpers ------------------------------------------------------------ }
 
@@ -1964,12 +2034,15 @@ begin
     end;
 end;
 
-function LandrixEInvoiceAttachmentTypeFromFilename(const AFileName: string): TLandrixInvoiceAttachmentType;
+function LandrixEInvoiceAttachmentTypeFromFilename(
+  const AFileName: TLandrixEInvoiceString): TLandrixInvoiceAttachmentType;
 var
   Ext: string;
 begin
   Result := iat_application_None;
-  Ext := LowerCase(ExtractFileExt(AFileName));
+  { the known extensions are ASCII; what the native string cannot hold is
+    none of them }
+  Ext := LowerCase(ExtractFileExt(string(AFileName)));
   if Ext = '.xlsx' then
     Result := iat_application_vnd_openxmlformats_officedocument_spreadsheetml_sheet
   else if Ext = '.ods' then
@@ -1993,15 +2066,15 @@ begin
   inherited Create;
   TypeCode := iatc_916;
   AttachmentType := AAttachmentType;
-  Data := TMemoryStream.Create;
+  FData := TMemoryStream.Create;
   ExternalReference := '';
   SchemeID := '';
 end;
 
 destructor TLandrixInvoiceAttachment.Destroy;
 begin
-  Data.Free;
-  Data := nil;
+  FData.Free;
+  FData := nil;
   inherited;
 end;
 
@@ -2018,13 +2091,13 @@ begin
   Data.LoadFromStream(AStream);
 end;
 
-procedure TLandrixInvoiceAttachment.EmbedDataFromFile(const AFileName: string);
+procedure TLandrixInvoiceAttachment.EmbedDataFromFile(const AFileName: TLandrixEInvoiceString);
 var
-  Stream: TFileStream;
+  Stream: TStream;
 begin
-  if not FileExists(AFileName) then
+  if not LandrixEInvoiceFileExists(AFileName) then
     Exit;
-  Stream := TFileStream.Create(AFileName, fmOpenRead or fmShareDenyNone);
+  Stream := LandrixEInvoiceOpenFile(AFileName, efm_ReadShared);
   try
     EmbedDataFromStream(Stream);
   finally
@@ -2122,14 +2195,14 @@ begin
   Add(Result);
 end;
 
-function TLandrixInvoiceAttachmentList.TryAddAttachmentByExtension(const AFileName: string;
+function TLandrixInvoiceAttachmentList.TryAddAttachmentByExtension(const AFileName: TLandrixEInvoiceString;
   out AAttachment: TLandrixInvoiceAttachment): Boolean;
 var
   FileType: TLandrixInvoiceAttachmentType;
 begin
   Result := False;
   AAttachment := nil;
-  if not FileExists(AFileName) then
+  if not LandrixEInvoiceFileExists(AFileName) then
     Exit;
   FileType := LandrixEInvoiceAttachmentTypeFromFilename(AFileName);
   if FileType = iat_application_None then
@@ -2299,10 +2372,10 @@ end;
 constructor TLandrixInvoiceLine.Create;
 begin
   inherited Create;
-  AllowanceCharges := TLandrixInvoiceAllowanceCharges.Create;
-  SubInvoiceLines := TLandrixInvoiceLines.Create;
-  ItemAttributes := TLandrixInvoiceLineItemAttributes.Create;
-  ItemClassifications := TLandrixInvoiceLineItemClassifications.Create;
+  FAllowanceCharges := TLandrixInvoiceAllowanceCharges.Create;
+  FSubInvoiceLines := TLandrixInvoiceLines.Create;
+  FItemAttributes := TLandrixInvoiceLineItemAttributes.Create;
+  FItemClassifications := TLandrixInvoiceLineItemClassifications.Create;
   Clear;
 end;
 
@@ -2355,14 +2428,14 @@ end;
 
 destructor TLandrixInvoiceLine.Destroy;
 begin
-  AllowanceCharges.Free;
-  AllowanceCharges := nil;
-  SubInvoiceLines.Free;
-  SubInvoiceLines := nil;
-  ItemAttributes.Free;
-  ItemAttributes := nil;
-  ItemClassifications.Free;
-  ItemClassifications := nil;
+  FAllowanceCharges.Free;
+  FAllowanceCharges := nil;
+  FSubInvoiceLines.Free;
+  FSubInvoiceLines := nil;
+  FItemAttributes.Free;
+  FItemAttributes := nil;
+  FItemClassifications.Free;
+  FItemClassifications := nil;
   inherited;
 end;
 
@@ -2518,14 +2591,14 @@ end;
 constructor TLandrixInvoiceAccountingParty.Create;
 begin
   inherited Create;
-  Address := TLandrixInvoiceAddress.Create;
+  FAddress := TLandrixInvoiceAddress.Create;
   Clear;
 end;
 
 destructor TLandrixInvoiceAccountingParty.Destroy;
 begin
-  Address.Free;
-  Address := nil;
+  FAddress.Free;
+  FAddress := nil;
   inherited;
 end;
 
@@ -2557,14 +2630,14 @@ end;
 constructor TLandrixInvoiceParty.Create;
 begin
   inherited Create;
-  Address := TLandrixInvoiceAddress.Create;
+  FAddress := TLandrixInvoiceAddress.Create;
   Clear;
 end;
 
 destructor TLandrixInvoiceParty.Destroy;
 begin
-  Address.Free;
-  Address := nil;
+  FAddress.Free;
+  FAddress := nil;
   inherited;
 end;
 
@@ -2598,14 +2671,14 @@ end;
 constructor TLandrixInvoiceDeliveryInformation.Create;
 begin
   inherited Create;
-  Address := TLandrixInvoiceAddress.Create;
+  FAddress := TLandrixInvoiceAddress.Create;
   Clear;
 end;
 
 destructor TLandrixInvoiceDeliveryInformation.Destroy;
 begin
-  Address.Free;
-  Address := nil;
+  FAddress.Free;
+  FAddress := nil;
   inherited;
 end;
 
@@ -2724,6 +2797,11 @@ begin
 end;
 
 function TLandrixInvoiceNotes.NodeContentsAsText: TLandrixEInvoiceString;
+begin
+  Result := NoteContentsAsText;
+end;
+
+function TLandrixInvoiceNotes.NoteContentsAsText: TLandrixEInvoiceString;
 var
   I: TLandrixEInvoiceListIndex;
 begin
@@ -2804,53 +2882,53 @@ end;
 constructor TLandrixInvoice.Create;
 begin
   inherited Create;
-  PaymentTypes := TLandrixInvoicePaymentTypeList.Create;
-  InvoiceLines := TLandrixInvoiceLines.Create;
-  Attachments := TLandrixInvoiceAttachmentList.Create;
-  PrepaidPayments := TLandrixInvoicePrepaidPaymentList.Create;
-  AllowanceCharges := TLandrixInvoiceAllowanceCharges.Create;
-  PrecedingInvoiceReferences := TLandrixInvoicePrecedingInvoiceReferences.Create;
-  TaxAmountSubtotals := TLandrixInvoiceTaxAmounts.Create;
-  Notes := TLandrixInvoiceNotes.Create;
-  AccountingSupplierParty := TLandrixInvoiceAccountingParty.Create;
-  AccountingCustomerParty := TLandrixInvoiceAccountingParty.Create;
-  DeliveryInformation := TLandrixInvoiceDeliveryInformation.Create;
-  PayeeParty := TLandrixInvoiceParty.Create;
-  TaxRepresentativeParty := TLandrixInvoiceParty.Create;
-  InvoiceeParty := TLandrixInvoiceParty.Create;
+  FPaymentTypes := TLandrixInvoicePaymentTypeList.Create;
+  FInvoiceLines := TLandrixInvoiceLines.Create;
+  FAttachments := TLandrixInvoiceAttachmentList.Create;
+  FPrepaidPayments := TLandrixInvoicePrepaidPaymentList.Create;
+  FAllowanceCharges := TLandrixInvoiceAllowanceCharges.Create;
+  FPrecedingInvoiceReferences := TLandrixInvoicePrecedingInvoiceReferences.Create;
+  FTaxAmountSubtotals := TLandrixInvoiceTaxAmounts.Create;
+  FNotes := TLandrixInvoiceNotes.Create;
+  FAccountingSupplierParty := TLandrixInvoiceAccountingParty.Create;
+  FAccountingCustomerParty := TLandrixInvoiceAccountingParty.Create;
+  FDeliveryInformation := TLandrixInvoiceDeliveryInformation.Create;
+  FPayeeParty := TLandrixInvoiceParty.Create;
+  FTaxRepresentativeParty := TLandrixInvoiceParty.Create;
+  FInvoiceeParty := TLandrixInvoiceParty.Create;
   Clear;
 end;
 
 destructor TLandrixInvoice.Destroy;
 begin
-  PaymentTypes.Free;
-  PaymentTypes := nil;
-  InvoiceLines.Free;
-  InvoiceLines := nil;
-  Attachments.Free;
-  Attachments := nil;
-  PrepaidPayments.Free;
-  PrepaidPayments := nil;
-  AllowanceCharges.Free;
-  AllowanceCharges := nil;
-  PrecedingInvoiceReferences.Free;
-  PrecedingInvoiceReferences := nil;
-  TaxAmountSubtotals.Free;
-  TaxAmountSubtotals := nil;
-  Notes.Free;
-  Notes := nil;
-  AccountingSupplierParty.Free;
-  AccountingSupplierParty := nil;
-  AccountingCustomerParty.Free;
-  AccountingCustomerParty := nil;
-  DeliveryInformation.Free;
-  DeliveryInformation := nil;
-  PayeeParty.Free;
-  PayeeParty := nil;
-  TaxRepresentativeParty.Free;
-  TaxRepresentativeParty := nil;
-  InvoiceeParty.Free;
-  InvoiceeParty := nil;
+  FPaymentTypes.Free;
+  FPaymentTypes := nil;
+  FInvoiceLines.Free;
+  FInvoiceLines := nil;
+  FAttachments.Free;
+  FAttachments := nil;
+  FPrepaidPayments.Free;
+  FPrepaidPayments := nil;
+  FAllowanceCharges.Free;
+  FAllowanceCharges := nil;
+  FPrecedingInvoiceReferences.Free;
+  FPrecedingInvoiceReferences := nil;
+  FTaxAmountSubtotals.Free;
+  FTaxAmountSubtotals := nil;
+  FNotes.Free;
+  FNotes := nil;
+  FAccountingSupplierParty.Free;
+  FAccountingSupplierParty := nil;
+  FAccountingCustomerParty.Free;
+  FAccountingCustomerParty := nil;
+  FDeliveryInformation.Free;
+  FDeliveryInformation := nil;
+  FPayeeParty.Free;
+  FPayeeParty := nil;
+  FTaxRepresentativeParty.Free;
+  FTaxRepresentativeParty := nil;
+  FInvoiceeParty.Free;
+  FInvoiceeParty := nil;
   inherited;
 end;
 
@@ -3075,7 +3153,7 @@ begin
     raise;
   end;
   Old := SubInvoiceLines;
-  SubInvoiceLines := Subs;
+  FSubInvoiceLines := Subs;
   Old.Free;
 end;
 

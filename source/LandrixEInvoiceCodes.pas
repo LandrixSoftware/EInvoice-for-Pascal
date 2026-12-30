@@ -24,8 +24,9 @@
   - The first member means "not set"; its code is ''.
   - The members are the complete list of the source. Members that existed
     before keep their names; the others are named after their code. The
-    member names are part of the public API and stay stable. The ordinal
-    values are not stable between versions: never store them.
+    member names are part of the public API and stay stable; a code that a
+    later release of the source drops keeps its member. The ordinal values
+    are not stable between versions: never store them.
   - ...ToStr returns the code of a member. ...FromStr finds the member for a
     code (ASCII case-insensitive) and returns False, with the "not set"
     member, for an empty or unknown code.
@@ -47,7 +48,8 @@
   - Das erste Element bedeutet "nicht gesetzt"; sein Code ist ''.
   - Die Werte sind die vollstaendige Liste der Quelle. Bereits vorhandene
     Werte behalten ihre Namen; die anderen heissen nach ihrem Code. Die
-    Namen gehoeren zur oeffentlichen API und bleiben stabil. Die
+    Namen gehoeren zur oeffentlichen API und bleiben stabil; ein Code, den
+    eine spaetere Ausgabe der Quelle streicht, behaelt seinen Wert. Die
     Ordinalwerte sind zwischen Versionen nicht stabil: nie speichern.
   - ...ToStr liefert den Code eines Werts. ...FromStr sucht den Wert zu einem
     Code (ASCII, ohne Unterscheidung von Gross- und Kleinschreibung) und
@@ -5114,6 +5116,18 @@ type
     iics_VX, // VX Vendor specification number
     iics_ZZZ // ZZZ Mutually defined
   );
+
+const
+  { Second name of ipmc_NotImplemented, whose name is misspelled or
+    misleading; both stay. DE: Zweiter Name von
+    ipmc_NotImplemented, dessen Name falsch geschrieben oder
+    irrefuehrend ist; beide bleiben. }
+  ipmc_None = ipmc_NotImplemented;
+  { Second name of iuc_flaterate, whose name is misspelled or
+    misleading; both stay. DE: Zweiter Name von
+    iuc_flaterate, dessen Name falsch geschrieben oder
+    irrefuehrend ist; beide bleiben. }
+  iuc_flat_rate = iuc_flaterate;
 
 { Conversion between members and codes, see the rules at the top of the
   unit.

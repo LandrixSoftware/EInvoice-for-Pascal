@@ -86,8 +86,13 @@ type
       Nebenversion, z. B. '3.0'). }
     Target: TLandrixEInvoiceTarget;
     { Exact release the entry was built and checked against, e.g. '3.0.2'.
+      It may have another minor version than the key: the key '3.0' of
+      Peppol BIS Billing is the version its identifier (BT-24) names, the
+      release is 3.1.0.
       DE: Genauer Stand, gegen den der Eintrag gebaut und geprueft wurde,
-      z. B. '3.0.2'. }
+      z. B. '3.0.2'. Seine Nebenversion kann vom Schluessel abweichen: der
+      Schluessel '3.0' von Peppol BIS Billing ist die Version, die seine
+      Kennung (BT-24) nennt, der Stand ist 3.1.0. }
     ExactVersion: TLandrixEInvoiceString;
     { BT-24 specification identifier: UBL cbc:CustomizationID, CII
       GuidelineSpecifiedDocumentContextParameter/ram:ID.
@@ -256,14 +261,16 @@ const
 { XMP description (rdf:Description, prefix fx) for a PDF/A-3 with the
   embedded invoice of ATarget: document type INVOICE, the attachment file
   name of the entry (factur-x.xml, for XRechnung CII xrechnung.xml),
-  version 1.0 and the conformance level (MINIMUM, BASIC WL, BASIC,
-  EN 16931, EXTENDED or XRECHNUNG). '' if the target has no entry or is not
+  version 1.0 (for XRechnung CII the XRechnung version, e.g. 3.0) and the
+  conformance level (MINIMUM, BASIC WL, BASIC, EN 16931, EXTENDED or
+  XRECHNUNG). '' if the target has no entry or is not
   embedded in a PDF (UBL). Lines end with LF.
   DE: XMP-Beschreibung (rdf:Description, Praefix fx) fuer ein PDF/A-3 mit
   der eingebetteten Rechnung von ATarget: Dokumentart INVOICE, der
   Anhangsname des Eintrags (factur-x.xml, bei XRechnung CII xrechnung.xml),
-  Version 1.0 und die Konformitaetsstufe (MINIMUM, BASIC WL, BASIC,
-  EN 16931, EXTENDED oder XRECHNUNG). '' wenn es keinen Eintrag gibt oder
+  Version 1.0 (bei XRechnung CII die XRechnung-Version, z. B. 3.0) und die
+  Konformitaetsstufe (MINIMUM, BASIC WL, BASIC, EN 16931, EXTENDED oder
+  XRECHNUNG). '' wenn es keinen Eintrag gibt oder
   das Ziel nicht in ein PDF eingebettet wird (UBL). Zeilen enden mit LF. }
 function LandrixEInvoicePdfXmpDescription(const ATarget: TLandrixEInvoiceTarget): TLandrixEInvoiceString;
 

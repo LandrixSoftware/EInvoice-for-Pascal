@@ -601,25 +601,25 @@ begin
       ID := 'attachment.pdf';
       DocumentDescription := 'Eine PDF';
       Filename := 'attachment.pdf';
-      EmbedDataFromFile(AAttachmentDir + 'attachment.pdf');
+      EmbedDataFromFile(TLandrixEInvoiceString(AAttachmentDir + 'attachment.pdf'));
     end;
     with AInvoice.Attachments.AddAttachment(iat_image_png) do
     begin
       ID := 'attachment.png';
       Filename := 'attachment.png';
-      EmbedDataFromFile(AAttachmentDir + 'attachment.png');
+      EmbedDataFromFile(TLandrixEInvoiceString(AAttachmentDir + 'attachment.png'));
     end;
     with AInvoice.Attachments.AddAttachment(iat_image_jpeg) do
     begin
       ID := 'attachment.jpg';
       Filename := 'attachment.jpg';
-      EmbedDataFromFile(AAttachmentDir + 'attachment.jpg');
+      EmbedDataFromFile(TLandrixEInvoiceString(AAttachmentDir + 'attachment.jpg'));
     end;
     with AInvoice.Attachments.AddAttachment(iat_text_csv) do
     begin
       ID := 'attachment.csv';
       Filename := 'attachment.csv';
-      EmbedDataFromFile(AAttachmentDir + 'attachment.csv');
+      EmbedDataFromFile(TLandrixEInvoiceString(AAttachmentDir + 'attachment.csv'));
     end;
   end;
 

@@ -79,9 +79,13 @@ type
       DE: Schreiben und Check pruefen die Geschaeftsregeln (BR-...,
       BR-DE-..., Peppol-Regeln) des Rechnungsmodells nicht. }
     eio_NoRuleCheck,
-    { Writing writes despite errors; ADiagnostics still receives them.
+    { Writing writes despite errors; ADiagnostics still receives them. A
+      value that cannot be serialised at all still raises
+      ELandrixEInvoiceWriteError. Check counts the errors as without it.
       DE: Schreiben schreibt trotz Fehlern; ADiagnostics erhaelt sie
-      trotzdem. }
+      trotzdem. Ein Wert, der sich gar nicht serialisieren laesst, loest
+      weiterhin ELandrixEInvoiceWriteError aus. Check zaehlt die Fehler wie
+      ohne diese Option. }
     eio_WriteDespiteErrors,
     { Reading checks the business rules of the detected specification;
       nothing is checked when BT-24 is unknown (Info.SpecFound False).
@@ -270,9 +274,16 @@ type
   { The facade. Every method is a class method. ADiagnostics (nil:
     discarded) receives the diagnostics of the operation; entries already
     in it stay.
+    Exceptions: a model or stream that is nil raises ELandrixEInvoiceError;
+    a file that cannot be opened raises EFOpenError (reading) or
+    EFCreateError (writing) of Classes, a stream its own exceptions.
     DE: Die Fassade. Alle Methoden sind Klassenmethoden. ADiagnostics (nil:
     verworfen) erhaelt die Meldungen des Vorgangs; vorhandene Eintraege
-    bleiben. }
+    bleiben.
+    Ausnahmen: ein Modell oder Stream nil loest ELandrixEInvoiceError aus;
+    eine Datei, die sich nicht oeffnen laesst, EFOpenError (Lesen) oder
+    EFCreateError (Schreiben) aus Classes, ein Stream seine eigenen
+    Ausnahmen. }
   TLandrixEInvoice = class(TObject)
   public
     { Writes AInvoice for ATarget (see the unit description).
@@ -287,7 +298,7 @@ type
       ADiagnostics: TLandrixEInvoiceDiagnostics = nil); overload;
     { As SaveToFile, as UTF-8 bytes. DE: Wie SaveToFile, als UTF-8-Bytes. }
     class function SaveToUtf8(AInvoice: TLandrixInvoice; const ATarget: TLandrixEInvoiceTarget;
-      AOptions: TLandrixEInvoiceOptions = []; ADiagnostics: TLandrixEInvoiceDiagnostics = nil): TLandrixXmlUtf8;
+      AOptions: TLandrixEInvoiceOptions = []; ADiagnostics: TLandrixEInvoiceDiagnostics = nil): TLandrixEInvoiceUtf8;
       overload;
     { As SaveToUtf8, as text. The text keeps the declaration
       encoding="UTF-8": store it as UTF-8 (LandrixEInvoiceStringToUtf8, or
@@ -305,11 +316,17 @@ type
 
     { Writes a syntax model for ATarget. Checked are the content the
       Factur-X profile does not contain, the content the schema and the
-      profile require, and that BT-24 of the model belongs to ATarget; the
-      business rules need the invoice model and are not checked here.
+      profile require, and that BT-24 of the model belongs to ATarget; for
+      CII also rules on the number of elements, for the Factur-X profiles
+      those on codes and, from BASIC on, on the base quantities of the
+      prices too (eio_NoRuleCheck leaves these out). The
+      other business rules need the invoice model and are not checked here.
       DE: Schreibt ein Syntaxmodell fuer ATarget. Geprueft werden Inhalt,
       den das Factur-X-Profil nicht enthaelt, der Inhalt, den Schema und
-      Profil verlangen, und dass BT-24 des Modells zu ATarget gehoert; die
+      Profil verlangen, und dass BT-24 des Modells zu ATarget gehoert; bei
+      CII auch Regeln zur Anzahl der Elemente, bei den Factur-X-Profilen
+      zudem die zu Codes und ab BASIC zu den Basismengen der Preise
+      (eio_NoRuleCheck laesst sie weg). Die uebrigen
       Geschaeftsregeln brauchen das Rechnungsmodell und werden hier nicht
       geprueft. }
     class procedure SaveToFile(ACII: TLandrixCIIInvoice; const AFileName: TLandrixEInvoiceString;
@@ -336,13 +353,13 @@ type
     { As SaveToFile for a syntax model, as UTF-8 bytes. DE: Wie SaveToFile
       fuer ein Syntaxmodell, als UTF-8-Bytes. }
     class function SaveToUtf8(ACII: TLandrixCIIInvoice; const ATarget: TLandrixEInvoiceTarget;
-      AOptions: TLandrixEInvoiceOptions = []; ADiagnostics: TLandrixEInvoiceDiagnostics = nil): TLandrixXmlUtf8;
+      AOptions: TLandrixEInvoiceOptions = []; ADiagnostics: TLandrixEInvoiceDiagnostics = nil): TLandrixEInvoiceUtf8;
       overload;
     class function SaveToUtf8(AUBL: TLandrixUBLInvoice; const ATarget: TLandrixEInvoiceTarget;
-      AOptions: TLandrixEInvoiceOptions = []; ADiagnostics: TLandrixEInvoiceDiagnostics = nil): TLandrixXmlUtf8;
+      AOptions: TLandrixEInvoiceOptions = []; ADiagnostics: TLandrixEInvoiceDiagnostics = nil): TLandrixEInvoiceUtf8;
       overload;
     class function SaveToUtf8(AUBL: TLandrixUBLCreditNote; const ATarget: TLandrixEInvoiceTarget;
-      AOptions: TLandrixEInvoiceOptions = []; ADiagnostics: TLandrixEInvoiceDiagnostics = nil): TLandrixXmlUtf8;
+      AOptions: TLandrixEInvoiceOptions = []; ADiagnostics: TLandrixEInvoiceDiagnostics = nil): TLandrixEInvoiceUtf8;
       overload;
     { As SaveToUtf8 for a syntax model, as text (see SaveToText for the
       invoice model). DE: Wie SaveToUtf8 fuer ein Syntaxmodell, als Text
@@ -358,14 +375,20 @@ type
       overload;
 
     { Maps AInvoice to the syntax model of ATarget for changes before
-      writing; nothing is refused here, SaveTo* checks. The caller frees the
-      result. In UBL a credit note (BT-3 = 381) is written as CreditNote
-      (ToUBLCreditNote), every other invoice as Invoice (ToUBLInvoice).
+      writing; the content is not checked here, SaveTo* checks. The caller
+      frees the result. Raises ELandrixEInvoiceTargetError as SaveTo* does,
+      and ELandrixXmlError for a number too large to be written. SaveTo*
+      writes an invoice with InvoiceTypeCode itc_CreditNote (BT-3 = 381) as
+      UBL CreditNote (ToUBLCreditNote), every other one as Invoice
+      (ToUBLInvoice); InvoiceTypeCodeOther is not looked at.
       DE: Bildet AInvoice auf das Syntaxmodell von ATarget ab, fuer
-      Aenderungen vor dem Schreiben; hier wird nichts verweigert, SaveTo*
-      prueft. Der Aufrufer gibt das Ergebnis frei. In UBL wird eine
-      Gutschrift (BT-3 = 381) als CreditNote geschrieben (ToUBLCreditNote),
-      jede andere Rechnung als Invoice (ToUBLInvoice). }
+      Aenderungen vor dem Schreiben; der Inhalt wird hier nicht geprueft,
+      SaveTo* prueft. Der Aufrufer gibt das Ergebnis frei. Loest wie SaveTo*
+      ELandrixEInvoiceTargetError aus und ELandrixXmlError bei einer Zahl,
+      die zum Schreiben zu gross ist. SaveTo* schreibt eine Rechnung mit
+      InvoiceTypeCode itc_CreditNote (BT-3 = 381) als UBL-CreditNote
+      (ToUBLCreditNote), jede andere als Invoice (ToUBLInvoice);
+      InvoiceTypeCodeOther wird nicht betrachtet. }
     class function ToCII(AInvoice: TLandrixInvoice; const ATarget: TLandrixEInvoiceTarget;
       ADiagnostics: TLandrixEInvoiceDiagnostics = nil): TLandrixCIIInvoice;
     { As ToCII, for a UBL Invoice. DE: Wie ToCII, fuer eine UBL-Invoice. }
@@ -416,19 +439,24 @@ type
       ADiagnostics: TLandrixEInvoiceDiagnostics = nil): Integer; overload;
     { CalculateTotals for the target the invoice will be written for: with
       Factur-X EXTENDED a breakdown per category, rate and exemption reason
-      (text and code; BR-FXEXT-xx-08b, see
-      LandrixEInvoiceCalculateTotalsByReason), otherwise as above.
+      (text and code; BR-FXEXT-xx-08b), otherwise as above. Only the
+      standard and the profile of ATarget count; it need not be in the
+      specification directory.
       DE: CalculateTotals fuer das Ziel, fuer das die Rechnung geschrieben
       wird: bei Factur-X EXTENDED eine Aufschluesselung je Kategorie, Satz
-      und Befreiungsgrund (Text und Code; BR-FXEXT-xx-08b, siehe
-      LandrixEInvoiceCalculateTotalsByReason), sonst wie oben. }
+      und Befreiungsgrund (Text und Code; BR-FXEXT-xx-08b), sonst wie oben.
+      Nur Standard und Profil von ATarget zaehlen; das Ziel muss nicht im
+      Spezifikationsverzeichnis stehen. }
     class function CalculateTotals(AInvoice: TLandrixInvoice; const ATarget: TLandrixEInvoiceTarget;
       ADiagnostics: TLandrixEInvoiceDiagnostics = nil): Integer; overload;
 
     { Runs the checks of SaveTo* without writing and returns the number of
-      errors SaveTo* would refuse on.
+      errors SaveTo* would refuse on. An unknown target raises
+      ELandrixEInvoiceTargetError as with SaveTo*.
       DE: Fuehrt die Pruefungen von SaveTo* aus, ohne zu schreiben, und
-      liefert die Anzahl der Fehler, bei denen SaveTo* verweigern wuerde. }
+      liefert die Anzahl der Fehler, bei denen SaveTo* verweigern wuerde.
+      Eine unbekannte Zielangabe loest wie bei SaveTo*
+      ELandrixEInvoiceTargetError aus. }
     class function Check(AInvoice: TLandrixInvoice; const ATarget: TLandrixEInvoiceTarget;
       AOptions: TLandrixEInvoiceOptions = []; ADiagnostics: TLandrixEInvoiceDiagnostics = nil): Integer; overload;
     class function Check(ACII: TLandrixCIIInvoice; const ATarget: TLandrixEInvoiceTarget;
@@ -454,7 +482,7 @@ type
       consulted (LoadFromStream follows it).
       DE: XML als UTF-8-Bytes, nie ein PDF; die Kodierungsangabe der
       Deklaration wird nicht beachtet (LoadFromStream folgt ihr). }
-    class function LoadFromUtf8(const AXml: TLandrixXmlUtf8;
+    class function LoadFromUtf8(const AXml: TLandrixEInvoiceUtf8;
       AOptions: TLandrixEInvoiceOptions = []): TLandrixEInvoiceDocument;
     { XML as decoded text, never a PDF; the encoding declaration is not
       consulted (LoadFromStream follows it). An unpaired surrogate raises
@@ -666,7 +694,7 @@ const
   Speicher (Check verwirft die Bytes). Ein Syntaxmodell behaelt seinen
   Inhalt; das Lesen von BT-24 kann seine leeren Kontextobjekte anlegen. }
 function Build(AKind: TModelKind; AModel: TObject; const ASpec: TLandrixEInvoiceSpec;
-  AOptions: TLandrixEInvoiceOptions; ADiagnostics: TLandrixEInvoiceDiagnostics): TLandrixXmlUtf8;
+  AOptions: TLandrixEInvoiceOptions; ADiagnostics: TLandrixEInvoiceDiagnostics): TLandrixEInvoiceUtf8;
 var
   W: TLandrixXmlWriter;
   Invoice: TLandrixInvoice;
@@ -780,7 +808,7 @@ end;
   (ELandrixXmlError, z. B. eine Zahl ab 1e23 ohne Regelpruefung, die sie
   meldet), ist ein Fehlerbefund statt einer Ausnahme: False, keine Bytes. }
 function TryBuild(AKind: TModelKind; AModel: TObject; const ASpec: TLandrixEInvoiceSpec;
-  AOptions: TLandrixEInvoiceOptions; ADiagnostics: TLandrixEInvoiceDiagnostics; out ABytes: TLandrixXmlUtf8): Boolean;
+  AOptions: TLandrixEInvoiceOptions; ADiagnostics: TLandrixEInvoiceDiagnostics; out ABytes: TLandrixEInvoiceUtf8): Boolean;
 begin
   ABytes := '';
   try
@@ -800,7 +828,7 @@ end;
   DE: Der ganze Schreibweg bis zu den Bytes: aufloesen, pruefen, bauen,
   verweigern. }
 function Produce(AKind: TModelKind; AModel: TObject; const ATarget: TLandrixEInvoiceTarget;
-  AOptions: TLandrixEInvoiceOptions; ADiagnostics: TLandrixEInvoiceDiagnostics): TLandrixXmlUtf8;
+  AOptions: TLandrixEInvoiceOptions; ADiagnostics: TLandrixEInvoiceDiagnostics): TLandrixEInvoiceUtf8;
 var
   Spec: TLandrixEInvoiceSpec;
   D, Own: TLandrixEInvoiceDiagnostics;
@@ -836,7 +864,7 @@ var
   Spec: TLandrixEInvoiceSpec;
   D, Own: TLandrixEInvoiceDiagnostics;
   Start: TLandrixEInvoiceListIndex;
-  Bytes: TLandrixXmlUtf8;
+  Bytes: TLandrixEInvoiceUtf8;
 begin
   if AModel = nil then
     raise ELandrixEInvoiceError.Create('TLandrixEInvoice: nothing to check (nil)');
@@ -857,13 +885,15 @@ begin
   end;
 end;
 
-procedure WriteBytes(AStream: TStream; const ABytes: TLandrixXmlUtf8);
+procedure WriteBytes(AStream: TStream; const ABytes: TLandrixEInvoiceUtf8);
 begin
+  if AStream = nil then
+    raise ELandrixEInvoiceError.Create('TLandrixEInvoice: no stream to write to (nil)');
   if ABytes <> '' then
     AStream.WriteBuffer(PAnsiChar(ABytes)^, Length(ABytes));
 end;
 
-procedure WriteFile(const AFileName: TLandrixEInvoiceString; const ABytes: TLandrixXmlUtf8);
+procedure WriteFile(const AFileName: TLandrixEInvoiceString; const ABytes: TLandrixEInvoiceUtf8);
 var
   S: TStream;
 begin
@@ -1027,7 +1057,7 @@ begin
 end;
 
 class function TLandrixEInvoice.SaveToUtf8(AInvoice: TLandrixInvoice; const ATarget: TLandrixEInvoiceTarget;
-  AOptions: TLandrixEInvoiceOptions; ADiagnostics: TLandrixEInvoiceDiagnostics): TLandrixXmlUtf8;
+  AOptions: TLandrixEInvoiceOptions; ADiagnostics: TLandrixEInvoiceDiagnostics): TLandrixEInvoiceUtf8;
 begin
   Result := Produce(mk_Invoice, AInvoice, ATarget, AOptions, ADiagnostics);
 end;
@@ -1081,19 +1111,19 @@ begin
 end;
 
 class function TLandrixEInvoice.SaveToUtf8(ACII: TLandrixCIIInvoice; const ATarget: TLandrixEInvoiceTarget;
-  AOptions: TLandrixEInvoiceOptions; ADiagnostics: TLandrixEInvoiceDiagnostics): TLandrixXmlUtf8;
+  AOptions: TLandrixEInvoiceOptions; ADiagnostics: TLandrixEInvoiceDiagnostics): TLandrixEInvoiceUtf8;
 begin
   Result := Produce(mk_CII, ACII, ATarget, AOptions, ADiagnostics);
 end;
 
 class function TLandrixEInvoice.SaveToUtf8(AUBL: TLandrixUBLInvoice; const ATarget: TLandrixEInvoiceTarget;
-  AOptions: TLandrixEInvoiceOptions; ADiagnostics: TLandrixEInvoiceDiagnostics): TLandrixXmlUtf8;
+  AOptions: TLandrixEInvoiceOptions; ADiagnostics: TLandrixEInvoiceDiagnostics): TLandrixEInvoiceUtf8;
 begin
   Result := Produce(mk_UBLInvoice, AUBL, ATarget, AOptions, ADiagnostics);
 end;
 
 class function TLandrixEInvoice.SaveToUtf8(AUBL: TLandrixUBLCreditNote; const ATarget: TLandrixEInvoiceTarget;
-  AOptions: TLandrixEInvoiceOptions; ADiagnostics: TLandrixEInvoiceDiagnostics): TLandrixXmlUtf8;
+  AOptions: TLandrixEInvoiceOptions; ADiagnostics: TLandrixEInvoiceDiagnostics): TLandrixEInvoiceUtf8;
 begin
   Result := Produce(mk_UBLCreditNote, AUBL, ATarget, AOptions, ADiagnostics);
 end;
@@ -1143,18 +1173,24 @@ end;
 class function TLandrixEInvoice.CalculateLineAmounts(AInvoice: TLandrixInvoice;
   ADiagnostics: TLandrixEInvoiceDiagnostics): Integer;
 begin
+  if AInvoice = nil then
+    raise ELandrixEInvoiceError.Create('TLandrixEInvoice: nothing to calculate (nil)');
   Result := LandrixEInvoiceCalculateLineAmounts(AInvoice, ADiagnostics);
 end;
 
 class function TLandrixEInvoice.CalculateTotals(AInvoice: TLandrixInvoice;
   ADiagnostics: TLandrixEInvoiceDiagnostics): Integer;
 begin
+  if AInvoice = nil then
+    raise ELandrixEInvoiceError.Create('TLandrixEInvoice: nothing to calculate (nil)');
   Result := LandrixEInvoiceCalculateTotals(AInvoice, ADiagnostics);
 end;
 
 class function TLandrixEInvoice.CalculateTotals(AInvoice: TLandrixInvoice; const ATarget: TLandrixEInvoiceTarget;
   ADiagnostics: TLandrixEInvoiceDiagnostics): Integer;
 begin
+  if AInvoice = nil then
+    raise ELandrixEInvoiceError.Create('TLandrixEInvoice: nothing to calculate (nil)');
   Result := LandrixEInvoiceCalculateTotalsByReason(AInvoice, ADiagnostics,
     (ATarget.Standard = est_FacturX) and (ATarget.Profile = epr_Extended));
 end;
@@ -1287,6 +1323,8 @@ class function TLandrixEInvoice.LoadFromStream(AStream: TStream;
 var
   Copied: TMemoryStream;
 begin
+  if AStream = nil then
+    raise ELandrixEInvoiceError.Create('TLandrixEInvoice: nothing to read (nil)');
   { a stream that cannot seek is read into memory for the PDF test }
   Copied := nil;
   if not (eio_NoPdf in AOptions) then
@@ -1298,7 +1336,7 @@ begin
   end;
 end;
 
-class function TLandrixEInvoice.LoadFromUtf8(const AXml: TLandrixXmlUtf8;
+class function TLandrixEInvoice.LoadFromUtf8(const AXml: TLandrixEInvoiceUtf8;
   AOptions: TLandrixEInvoiceOptions): TLandrixEInvoiceDocument;
 var
   R: TLandrixXmlReader;
@@ -1326,7 +1364,7 @@ end;
 class function TLandrixEInvoice.LoadFromText(const AXml: TLandrixEInvoiceString;
   AOptions: TLandrixEInvoiceOptions): TLandrixEInvoiceDocument;
 var
-  Bytes: TLandrixXmlUtf8;
+  Bytes: TLandrixEInvoiceUtf8;
 begin
   try
     Bytes := LandrixEInvoiceStringToUtf8(AXml);

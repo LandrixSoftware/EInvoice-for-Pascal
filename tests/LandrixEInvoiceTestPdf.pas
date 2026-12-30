@@ -46,6 +46,7 @@ uses
   SysUtils,
   Classes,
   LandrixXmlBase,
+  LandrixEInvoiceFiles,
   LandrixEInvoiceSpecs,
   LandrixEInvoicePdf,
   LandrixEInvoicePdfObjects,
@@ -664,10 +665,11 @@ var
   Pdf, Xml: AnsiString;
   O: TPdfOffsets;
   Name: TLandrixEInvoiceString;
-  Expected: TLandrixEInvoiceString;
+  Expected, FileName: TLandrixEInvoiceString;
   Info: TLandrixEInvoicePdfExtractInfo;
   List: TLandrixEInvoicePdfAttachmentList;
   M: TMemoryStream;
+  Target: TStream;
 begin
   O := NoOffsets;
   Check(not ExtractInvoice('hello', Xml, Name, Info), 'not a PDF');
@@ -684,6 +686,29 @@ begin
   end;
   Check(not TLandrixEInvoicePdfExtractor.ExtractInvoiceFromFile('no-such-file.pdf', nil, Name, Info),
     'missing file');
+
+  { a file name outside the ANSI code page }
+  Pdf := BuildInvoicePdf('<rsm:CrossIndustryInvoice ' +
+    'xmlns:rsm="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100"/>');
+  FileName := TLandrixEInvoiceString(ExtractFilePath(ParamStr(0))) + 'pdf-' + WideChar($00FC) + WideChar($65E5) + '.pdf';
+  Target := LandrixEInvoiceOpenFile(FileName, efm_Create);
+  try
+    Target.WriteBuffer(PAnsiChar(Pdf)^, Length(Pdf));
+  finally
+    Target.Free;
+  end;
+  Check(TLandrixEInvoicePdfExtractor.IsPdfFile(FileName), 'Unicode name: PDF');
+  M := TMemoryStream.Create;
+  List := TLandrixEInvoicePdfAttachmentList.Create;
+  try
+    Check(TLandrixEInvoicePdfExtractor.ExtractInvoiceFromFile(FileName, M, Name, Info) and (M.Size > 0),
+      'Unicode name: invoice ' + string(Info.Error));
+    Check(TLandrixEInvoicePdfExtractor.ExtractAllFromFile(FileName, List, Info) and (List.Count = 1),
+      'Unicode name: all files');
+  finally
+    List.Free;
+    M.Free;
+  end;
 
   { catalog without attachments }
   Pdf := PdfHeader;
@@ -1199,7 +1224,7 @@ begin
   Xml := TMemoryStream.Create;
   try
     Lines := SplitLines(LoadRaw(AExpectedBase + '.txt'));
-    Ok := TLandrixEInvoicePdfExtractor.ExtractAllFromFile(APdf, List, Info);
+    Ok := TLandrixEInvoicePdfExtractor.ExtractAllFromFile(TLandrixEInvoiceString(APdf), List, Info);
     Expect('all', BoolText(Ok));
     Expect('reconstruction', BoolText(Info.UsedReconstruction));
     Expect('xrefsections', IntToAnsi(Info.XrefSections));
@@ -1221,7 +1246,7 @@ begin
         Diff := 'attachment ' + IntToStr(I) + ': different bytes';
     end;
     Expect('invoiceindex', IntToAnsi(Integer(TLandrixEInvoicePdfExtractor.FindInvoiceIndex(List))));
-    Ok := TLandrixEInvoicePdfExtractor.ExtractInvoiceFromFile(APdf, Xml, Name, Info);
+    Ok := TLandrixEInvoicePdfExtractor.ExtractInvoiceFromFile(TLandrixEInvoiceString(APdf), Xml, Name, Info);
     Expect('invoice', BoolText(Ok));
     Expect('invoicename', NameUtf8(Name));
     if Ok and (Diff = '') and (StreamText(Xml) <> LoadRaw(AExpectedBase + '.xml')) then

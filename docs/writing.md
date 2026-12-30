@@ -7,7 +7,7 @@
 ```pascal
 TLandrixEInvoice.SaveToFile(Invoice, 'invoice.xml', Target);
 TLandrixEInvoice.SaveToStream(Invoice, Stream, Target);
-Bytes := TLandrixEInvoice.SaveToUtf8(Invoice, Target);   // TLandrixXmlUtf8
+Bytes := TLandrixEInvoice.SaveToUtf8(Invoice, Target);   // TLandrixEInvoiceUtf8
 Text := TLandrixEInvoice.SaveToText(Invoice, Target);    // TLandrixEInvoiceString
 ```
 
@@ -33,7 +33,7 @@ to `ADiagnostics` when you pass one.
 |---|---|
 | `eio_Strict` | Content the target does not allow (`edk_NotAllowed`) and discouraged content count as errors. |
 | `eio_NoRuleCheck` | Skip the business rules; the mapping and its messages still run. |
-| `eio_WriteDespiteErrors` | Write even with errors (escape hatch, e.g. to inspect the output). |
+| `eio_WriteDespiteErrors` | Write even with errors (escape hatch, e.g. to inspect the output). A value that cannot be serialised at all still raises `ELandrixEInvoiceWriteError`; `Check` counts the errors as without the option. |
 | `eio_InvoiceOnly` | Reading: free the syntax model after the mapping. |
 | `eio_CheckOnRead` | Reading: check the business rules of the detected specification. |
 | `eio_NoPdf` | Reading: never treat the input as PDF. |
@@ -47,8 +47,8 @@ document as UTF-16 text: store it as UTF-8 (`LandrixEInvoiceStringToUtf8`, or us
 
 ## UBL Invoice or CreditNote
 
-In UBL a credit note (BT-3 = 381) is written as `CreditNote`, every other invoice as
-`Invoice`. CII has one root for both.
+In UBL a credit note (`InvoiceTypeCode = itc_CreditNote`, BT-3 = 381) is written as `CreditNote`, every other
+invoice as `Invoice`; `InvoiceTypeCodeOther` is not looked at. CII has one root for both.
 
 ## Sub lines (line groups)
 
@@ -78,7 +78,9 @@ end;
 
 A syntax model is checked against the target too: content its Factur-X profile does not
 contain, content the schema and the profile require, and that its BT-24 belongs to the target.
-The business rules need the semantic model and are not checked for syntax models, nor by `ToCII`: call
+For CII, rules on the number of elements are checked too, for the Factur-X profiles also those on codes and, from
+BASIC on, on base quantities of prices. The other
+business rules need the semantic model and are not checked for syntax models, nor by `ToCII`: call
 `TLandrixEInvoice.Check(Invoice, Target)` before you map.
 [examples/WriteZUGFeRD](../examples/WriteZUGFeRD/WriteZUGFeRD.dpr) sets the package quantity of a line
 (BT-X-47), which only the syntax model holds.

@@ -7,7 +7,7 @@
 ```pascal
 TLandrixEInvoice.SaveToFile(Invoice, 'invoice.xml', Target);
 TLandrixEInvoice.SaveToStream(Invoice, Stream, Target);
-Bytes := TLandrixEInvoice.SaveToUtf8(Invoice, Target);   // TLandrixXmlUtf8
+Bytes := TLandrixEInvoice.SaveToUtf8(Invoice, Target);   // TLandrixEInvoiceUtf8
 Text := TLandrixEInvoice.SaveToText(Invoice, Target);    // TLandrixEInvoiceString
 ```
 
@@ -33,7 +33,7 @@ Vorgabe), landen in `ADiagnostics`, wenn Sie eine Liste übergeben.
 |---|---|
 | `eio_Strict` | Inhalt, den das Ziel nicht erlaubt (`edk_NotAllowed`), und Abgeratenes zählen als Fehler. |
 | `eio_NoRuleCheck` | Geschäftsregeln überspringen; die Abbildung und ihre Meldungen laufen trotzdem. |
-| `eio_WriteDespiteErrors` | Trotz Fehlern schreiben (Notausgang, z. B. um die Ausgabe anzusehen). |
+| `eio_WriteDespiteErrors` | Trotz Fehlern schreiben (Notausgang, z. B. um die Ausgabe anzusehen). Ein Wert, der sich gar nicht serialisieren lässt, löst weiterhin `ELandrixEInvoiceWriteError` aus; `Check` zählt die Fehler wie ohne die Option. |
 | `eio_InvoiceOnly` | Lesen: das Syntaxmodell nach der Abbildung freigeben. |
 | `eio_CheckOnRead` | Lesen: die Geschäftsregeln der erkannten Spezifikation prüfen. |
 | `eio_NoPdf` | Lesen: die Eingabe nie als PDF behandeln. |
@@ -47,8 +47,8 @@ Dokument als UTF-16-Text: als UTF-8 speichern (`LandrixEInvoiceStringToUtf8` ode
 
 ## UBL Invoice oder CreditNote
 
-In UBL wird eine Gutschrift (BT-3 = 381) als `CreditNote` geschrieben, jede andere Rechnung als
-`Invoice`. CII hat eine Wurzel für beide.
+In UBL wird eine Gutschrift (`InvoiceTypeCode = itc_CreditNote`, BT-3 = 381) als `CreditNote` geschrieben, jede
+andere Rechnung als `Invoice`; `InvoiceTypeCodeOther` wird nicht betrachtet. CII hat eine Wurzel für beide.
 
 ## Unterpositionen (Positionsgruppen)
 
@@ -78,7 +78,9 @@ end;
 ```
 
 Auch ein Syntaxmodell wird gegen das Ziel geprüft: Inhalt, den sein Factur-X-Profil nicht
-enthält, Inhalt, den Schema und Profil verlangen, und dass seine BT-24 zum Ziel gehört. Die
+enthält, Inhalt, den Schema und Profil verlangen, und dass seine BT-24 zum Ziel gehört. Bei CII
+werden auch Regeln zur Anzahl der Elemente geprüft, bei den Factur-X-Profilen zudem die zu Codes und ab BASIC zu
+Basismengen der Preise. Die übrigen
 Geschäftsregeln brauchen das semantische Modell und werden weder für Syntaxmodelle noch von `ToCII`
 geprüft: vor dem Abbilden `TLandrixEInvoice.Check(Invoice, Target)` aufrufen.
 [examples/WriteZUGFeRD](../../examples/WriteZUGFeRD/WriteZUGFeRD.dpr) setzt die Packstückzahl einer Position

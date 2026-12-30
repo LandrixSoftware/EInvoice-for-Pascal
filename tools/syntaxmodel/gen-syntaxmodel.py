@@ -380,9 +380,14 @@ def gen_model(m):
   Records; ein Record ist vorhanden, wenn eines seiner Felder nicht '' ist.
   Text '' bedeutet nicht vorhanden. }
 
-{ API: stable. Covered by semantic versioning from release 1.0 on.
+{ API: stable. Covered by semantic versioning from release 1.0 on: how the
+  model is built, as described above. Its single members follow the schema of
+  the standard and may change with it in a minor release; the changelog
+  names them.
   DE: API: stabil. Ab Version 1.0 durch die semantische Versionierung
-  abgedeckt. }
+  abgedeckt: der oben beschriebene Aufbau des Modells. Seine einzelnen Felder
+  folgen dem Schema des Standards und koennen sich mit ihm in einer
+  Nebenversion aendern; das Changelog nennt sie. }
 
 unit LandrixEInvoice%(syn)s;
 

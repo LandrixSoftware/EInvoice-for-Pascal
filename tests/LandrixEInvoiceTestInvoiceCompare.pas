@@ -1096,7 +1096,7 @@ begin
   if A.PaymentMeansInformation <> B.PaymentMeansInformation then
     Diff(ADiffs, APath + 'PaymentMeansInformation (BT-82)', '"' + string(A.PaymentMeansInformation) + '"', '"' + string(B.PaymentMeansInformation) + '"');
   if A.FinancialAccount <> B.FinancialAccount then
-    Diff(ADiffs, APath + 'FinancialAccount (BT-84/BT-91/BT-87)', '"' + string(A.FinancialAccount) + '"', '"' + string(B.FinancialAccount) + '"');
+    Diff(ADiffs, APath + 'FinancialAccount (BT-87/BT-91/BT-84)', '"' + string(A.FinancialAccount) + '"', '"' + string(B.FinancialAccount) + '"');
   if A.FinancialAccountName <> B.FinancialAccountName then
     Diff(ADiffs, APath + 'FinancialAccountName (BT-85/BT-88)', '"' + string(A.FinancialAccountName) + '"', '"' + string(B.FinancialAccountName) + '"');
   if A.FinancialInstitutionBranch <> B.FinancialInstitutionBranch then
@@ -1112,7 +1112,7 @@ begin
   if A.PaymentMeansInformation <> '' then
     ALines.Add(APath + 'PaymentMeansInformation (BT-82) = ' + '"' + string(A.PaymentMeansInformation) + '"');
   if A.FinancialAccount <> '' then
-    ALines.Add(APath + 'FinancialAccount (BT-84/BT-91/BT-87) = ' + '"' + string(A.FinancialAccount) + '"');
+    ALines.Add(APath + 'FinancialAccount (BT-87/BT-91/BT-84) = ' + '"' + string(A.FinancialAccount) + '"');
   if A.FinancialAccountName <> '' then
     ALines.Add(APath + 'FinancialAccountName (BT-85/BT-88) = ' + '"' + string(A.FinancialAccountName) + '"');
   if A.FinancialInstitutionBranch <> '' then
@@ -2319,7 +2319,7 @@ begin
       end;
     151:
       begin
-        APath := 'PaymentTypes[0].FinancialAccount (BT-84/BT-91/BT-87)';
+        APath := 'PaymentTypes[0].FinancialAccount (BT-87/BT-91/BT-84)';
         AInvoice.PaymentTypes[0].FinancialAccount := AInvoice.PaymentTypes[0].FinancialAccount + 'x';
       end;
     152:
@@ -4894,7 +4894,7 @@ begin
       end;
     154:
       begin
-        APath := 'PaymentTypes[0].FinancialAccount (BT-84/BT-91/BT-87)';
+        APath := 'PaymentTypes[0].FinancialAccount (BT-87/BT-91/BT-84)';
         AInvoice.PaymentTypes[0].FinancialAccount := AInvoice.PaymentTypes[0].FinancialAccount + 'x';
       end;
     155:
@@ -4924,7 +4924,7 @@ begin
       end;
     160:
       begin
-        APath := 'PaymentTypes[1].FinancialAccount (BT-84/BT-91/BT-87)';
+        APath := 'PaymentTypes[1].FinancialAccount (BT-87/BT-91/BT-84)';
         AInvoice.PaymentTypes[1].FinancialAccount := AInvoice.PaymentTypes[1].FinancialAccount + 'x';
       end;
     161:

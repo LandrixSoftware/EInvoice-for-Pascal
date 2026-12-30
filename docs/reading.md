@@ -48,11 +48,15 @@ A few cases of the syntaxes have no place in `TLandrixInvoice`. Reading reports 
 |---|---|
 | Several payment terms (Factur-X EXTENDED) | The payment term fields hold one net term and up to three cash discount levels, which may come from different terms. A further net term is reported, unless it holds only a due date and a text and the invoice has no due date yet: then it gives the due date (and its text, if the fields have none). A fourth discount level is reported. |
 | Card and account, or two accounts, in one payment means | The group the payment means code selects is read: the card for 48, 54 and 55, the debited account for 49 and 59, the payee account for the other codes. The others are reported. In CII a BIC (BT-86) next to a direct debit is kept; in UBL it is part of the reported payee account. |
+| A second, different direct debit mandate (BT-89) | EN 16931 allows one per invoice; the first one is read, another one is reported. |
 | A further seller or buyer identifier | One identifier and one global identifier each; further ones are reported. |
 
-One case is normalised without a report: a CII `ram:ID` with `schemeID` of the payee or the ship-to location is
-read as identifier with scheme and written back as `ram:GlobalID`. Value and scheme are kept, only the element
-changes.
+Two cases are normalised without a report; the value is kept, only the element changes:
+
+- A CII `ram:ID` with `schemeID` of the payee or the ship-to location is read as identifier with scheme and written
+  back as `ram:GlobalID`.
+- The payee account (BT-84) is one field, `FinancialAccount`, for `ram:IBANID` and `ram:ProprietaryID`. CII writes
+  `ram:IBANID` when the value has the form of an IBAN, else `ram:ProprietaryID`.
 
 ## Which specification
 

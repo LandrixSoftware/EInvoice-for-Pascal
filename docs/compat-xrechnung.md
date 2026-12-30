@@ -125,6 +125,10 @@ The model:
 - `EmbedDataFromText` writes UTF-8 without BOM (was UTF-16LE with BOM on Delphi 2009 and later,
   ANSI on Delphi 6); `EmbedDataFromFile` no longer retries on locked files; invalid Base64 raises
   `ELandrixXmlError`; `TryAddAttachmentByExtension` sets the attachment to nil on failure.
+  `EmbedDataFromFile` and `TryAddAttachmentByExtension` take the file name as `TLandrixEInvoiceString`, so
+  Unicode names work on every compiler.
+- Owned objects and lists (`InvoiceLines`, `AccountingSupplierParty`, `Attachment.Data` ...) are read-only properties:
+  change their content, or use `Assign`, instead of replacing the object.
 - `ClassName` returns the new names (`TLandrixInvoice`).
 - `InvoiceDueDate` (BT-9) counts for every date after 1899-12-30; the old writers left out the
   values 1 to 100 (early 1900). Leave it 0 for no due date.

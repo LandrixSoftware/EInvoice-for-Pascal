@@ -208,6 +208,43 @@ begin
   Check(False, AWhere + ': BR-CO-10 reported: ' + string(D.ToText));
 end;
 
+type
+  TNilCall = (nc_LoadStream, nc_SaveStream, nc_LineAmounts, nc_Totals, nc_TotalsFor, nc_Check, nc_ToCII);
+
+{ nil raises the exception of the library, never an access violation. }
+procedure TestNil;
+var
+  Call: TNilCall;
+  Invoice: TLandrixInvoice;
+  Raised: Boolean;
+begin
+  Invoice := TLandrixInvoice.Create;
+  try
+    for Call := Low(Call) to High(Call) do
+    begin
+      Raised := False;
+      try
+        case Call of
+          nc_LoadStream: TLandrixEInvoice.LoadFromStream(nil).Free;
+          nc_SaveStream: TLandrixEInvoice.SaveToStream(Invoice, nil, XRUBL, [eio_WriteDespiteErrors]);
+          nc_LineAmounts: TLandrixEInvoice.CalculateLineAmounts(nil);
+          nc_Totals: TLandrixEInvoice.CalculateTotals(nil);
+          nc_TotalsFor: TLandrixEInvoice.CalculateTotals(nil, XRUBL);
+          nc_Check: TLandrixEInvoice.Check(TLandrixInvoice(nil), XRUBL);
+        else
+          TLandrixEInvoice.ToCII(nil, XRUBL).Free;
+        end;
+      except
+        on E: ELandrixEInvoiceError do
+          Raised := Pos('nil', E.Message) > 0;
+      end;
+      Check(Raised, 'nil raises ELandrixEInvoiceError, call ' + IntToStr(Ord(Call)));
+    end;
+  finally
+    Invoice.Free;
+  end;
+end;
+
 { A rule error refuses the write: no file, the exception carries the
   diagnostics; the options let it through. }
 procedure TestRefuse;
@@ -918,6 +955,7 @@ procedure Register;
 begin
   RegisterTest('Facade.Scenarios', TestScenarios);
   RegisterTest('Facade.Refuse', TestRefuse);
+  RegisterTest('Facade.Nil', TestNil);
   RegisterTest('Facade.Targets', TestTargets);
   RegisterTest('Facade.Strict', TestStrict);
   RegisterTest('Facade.Read', TestRead);

@@ -18,6 +18,7 @@
     {
       "code": "LS",
       "id": "iuc_flaterate",
+      "also": "iuc_flat_rate",
       "doc": [
         "LS lump sum"
       ]

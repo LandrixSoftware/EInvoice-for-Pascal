@@ -390,7 +390,7 @@ end;
 
 class function TInvoiceAttachmentTypeHelper.GetTypeFromFilename(const _Filename: string): TLandrixInvoiceAttachmentType;
 begin
-  Result := LandrixEInvoiceAttachmentTypeFromFilename(_Filename);
+  Result := LandrixEInvoiceAttachmentTypeFromFilename(TLandrixEInvoiceString(_Filename));
 end;
 
 end.

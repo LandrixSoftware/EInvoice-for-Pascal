@@ -50,11 +50,15 @@ Einige Fälle der Syntaxen haben in `TLandrixInvoice` keinen Platz. Was dabei we
 |---|---|
 | Mehrere Zahlungsbedingungen (Factur-X EXTENDED) | Die Felder der Zahlungsbedingung halten eine Nettobedingung und bis zu drei Skontostufen, die aus verschiedenen Bedingungen stammen können. Eine weitere Nettobedingung wird gemeldet, außer sie enthält nur ein Fälligkeitsdatum und einen Text und der Rechnung fehlt noch das Fälligkeitsdatum: dann liefert sie dieses (und ihren Text, wenn die Felder keinen haben). Eine vierte Skontostufe wird gemeldet. |
 | Karte und Konto oder zwei Konten in einem Zahlungsmittel | Gelesen wird die Gruppe, die der Code des Zahlungsmittels auswählt: die Karte für 48, 54 und 55, das belastete Konto für 49 und 59, das Konto des Zahlungsempfängers für die übrigen Codes. Die anderen werden gemeldet. In CII bleibt ein BIC (BT-86) neben einer Lastschrift erhalten; in UBL gehört er zum gemeldeten Konto des Zahlungsempfängers. |
+| Ein zweites, abweichendes Lastschriftmandat (BT-89) | EN 16931 erlaubt eines je Rechnung; das erste wird gelesen, ein weiteres gemeldet. |
 | Eine weitere Kennung von Verkäufer oder Käufer | Je eine Kennung und eine globale Kennung; weitere werden gemeldet. |
 
-Ein Fall wird ohne Meldung vereinheitlicht: Ein CII-`ram:ID` mit `schemeID` beim Zahlungsempfänger oder beim Lieferort
-wird als Kennung mit Schema gelesen und als `ram:GlobalID` zurückgeschrieben. Wert und Schema bleiben, nur das Element
-ändert sich.
+Zwei Fälle werden ohne Meldung vereinheitlicht; der Wert bleibt, nur das Element ändert sich:
+
+- Ein CII-`ram:ID` mit `schemeID` beim Zahlungsempfänger oder beim Lieferort wird als Kennung mit Schema gelesen und
+  als `ram:GlobalID` zurückgeschrieben.
+- Das Konto des Zahlungsempfängers (BT-84) ist ein Feld, `FinancialAccount`, für `ram:IBANID` und `ram:ProprietaryID`.
+  CII schreibt `ram:IBANID`, wenn der Wert die Form einer IBAN hat, sonst `ram:ProprietaryID`.
 
 ## Welche Spezifikation
 

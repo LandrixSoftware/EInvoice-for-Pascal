@@ -223,7 +223,7 @@ type
       AInfo.Error, wenn das PDF nicht lesbar ist oder keine Rechnung
       enthaelt; AXml bleibt dann unveraendert. Die Stream-Variante liest
       AStream ab seiner Position bis zum Ende. }
-    class function ExtractInvoiceFromFile(const AFileName: string; AXml: TStream;
+    class function ExtractInvoiceFromFile(const AFileName: TLandrixEInvoiceString; AXml: TStream;
       out AAttachmentName: TLandrixEInvoiceString; out AInfo: TLandrixEInvoicePdfExtractInfo): Boolean;
     class function ExtractInvoiceFromStream(AStream, AXml: TStream;
       out AAttachmentName: TLandrixEInvoiceString; out AInfo: TLandrixEInvoicePdfExtractInfo): Boolean;
@@ -233,7 +233,7 @@ type
       DE: Haengt alle eingebetteten Dateien an AList an, in der Reihenfolge
       des Namensbaums, danach die nur in /AF des Katalogs genannten. True,
       wenn das PDF gelesen werden konnte, auch ohne Anhaenge. }
-    class function ExtractAllFromFile(const AFileName: string; AList: TLandrixEInvoicePdfAttachmentList;
+    class function ExtractAllFromFile(const AFileName: TLandrixEInvoiceString; AList: TLandrixEInvoicePdfAttachmentList;
       out AInfo: TLandrixEInvoicePdfExtractInfo): Boolean;
     class function ExtractAllFromStream(AStream: TStream; AList: TLandrixEInvoicePdfAttachmentList;
       out AInfo: TLandrixEInvoicePdfExtractInfo): Boolean;
@@ -256,7 +256,7 @@ type
       DE: True, wenn die Daten mit %PDF- beginnen. Nur der Anfang zaehlt:
       Eine XML-Rechnung, die irgendwo %PDF- enthaelt, ist kein PDF.
       IsPdfStream laesst die Position unveraendert. }
-    class function IsPdfFile(const AFileName: string): Boolean;
+    class function IsPdfFile(const AFileName: TLandrixEInvoiceString): Boolean;
     class function IsPdfStream(AStream: TStream): Boolean;
   end;
 
@@ -280,6 +280,7 @@ implementation
 
 uses
   SysUtils,
+  LandrixEInvoiceFiles,
   LandrixEInvoicePdfObjects;
 
 function ToText(const S: string): TLandrixEInvoiceString;
@@ -555,31 +556,31 @@ begin
 end;
 
 { Opens AFileName for reading; nil with AInfo.Error if that fails. }
-function OpenPdfFile(const AFileName: string; var AInfo: TLandrixEInvoicePdfExtractInfo): TFileStream;
+function OpenPdfFile(const AFileName: TLandrixEInvoiceString; var AInfo: TLandrixEInvoicePdfExtractInfo): TStream;
 begin
   Result := nil;
-  if not FileExists(AFileName) then
+  if not LandrixEInvoiceFileExists(AFileName) then
   begin
-    AInfo.Error := ToText('File not found: ' + AFileName);
+    AInfo.Error := 'File not found: ' + AFileName;
     Exit;
   end;
   try
-    Result := TFileStream.Create(AFileName, fmOpenRead or fmShareDenyWrite);
+    Result := LandrixEInvoiceOpenFile(AFileName, efm_Read);
   except
     on E: Exception do
       AInfo.Error := ToText('File not readable: ' + E.Message);
   end;
 end;
 
-class function TLandrixEInvoicePdfExtractor.IsPdfFile(const AFileName: string): Boolean;
+class function TLandrixEInvoicePdfExtractor.IsPdfFile(const AFileName: TLandrixEInvoiceString): Boolean;
 var
-  Stream: TFileStream;
+  Stream: TStream;
 begin
   Result := False;
-  if not FileExists(AFileName) then
+  if not LandrixEInvoiceFileExists(AFileName) then
     Exit;
   try
-    Stream := TFileStream.Create(AFileName, fmOpenRead or fmShareDenyWrite);
+    Stream := LandrixEInvoiceOpenFile(AFileName, efm_Read);
     try
       Result := HasPdfSignature(Stream);
     finally
@@ -672,10 +673,10 @@ begin
   end;
 end;
 
-class function TLandrixEInvoicePdfExtractor.ExtractAllFromFile(const AFileName: string;
+class function TLandrixEInvoicePdfExtractor.ExtractAllFromFile(const AFileName: TLandrixEInvoiceString;
   AList: TLandrixEInvoicePdfAttachmentList; out AInfo: TLandrixEInvoicePdfExtractInfo): Boolean;
 var
-  Stream: TFileStream;
+  Stream: TStream;
 begin
   Result := False;
   ClearInfo(AInfo);
@@ -748,10 +749,10 @@ begin
   end;
 end;
 
-class function TLandrixEInvoicePdfExtractor.ExtractInvoiceFromFile(const AFileName: string; AXml: TStream;
+class function TLandrixEInvoicePdfExtractor.ExtractInvoiceFromFile(const AFileName: TLandrixEInvoiceString; AXml: TStream;
   out AAttachmentName: TLandrixEInvoiceString; out AInfo: TLandrixEInvoicePdfExtractInfo): Boolean;
 var
-  Stream: TFileStream;
+  Stream: TStream;
 begin
   Result := False;
   AAttachmentName := '';
