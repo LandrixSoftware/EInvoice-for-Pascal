@@ -16,6 +16,12 @@ folder with an application that runs the check or shows the visualization. A mod
 again, also after files were deleted by hand. Windows PowerShell 5.1 cannot unpack the ZUGFeRD archive below a
 long `-Target` path (260 characters with its deepest file); PowerShell 7 can.
 
+Each configuration folder also gets a `landrix-einvoice-config.xml` (its kind and the rule file of each XSLT step,
+from `kosit.json`). `TLandrixEInvoiceDocumentValidator.CreateFromKositFolder` reads it, so a program needs one line
+and no change when the files are updated. The script writes it on every run into every configuration of the target
+folder that is up to date and warns about one of another release: for a folder of an older script, run the script once
+more for the modules it holds.
+
 | Module | Installs |
 |---|---|
 | `xrechnung` | `validator-configuration-xrechnung/` (KoSIT, XRechnung 3.0.2, 2026-08-31); `rules/en16931-ubl.xml`, `en16931-cii.xml`, `xrechnung-ubl.xml`, `xrechnung-cii.xml`, `NOTICE.md` |
@@ -29,5 +35,5 @@ ship the rules as XSLT, which the native check does not run); the script copies 
 `external/landrix-xml` or downloads them from the LandrixXML release. `rules/NOTICE.md` names their sources
 and licences. The Java tools of the repository's own test scripts are in [addons/java-tools](../java-tools/).
 
-New versions: change the URL and SHA-256 in `kosit.json`; a new set of rule files comes with a new LandrixXML
+New versions: change the URL and SHA-256 in `kosit.json`, and `ruleFiles` when the steps or files are named differently; a new set of rule files comes with a new LandrixXML
 release.

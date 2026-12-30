@@ -63,73 +63,33 @@ die Schematron-Quellen selbst mit, die Bibliothek übersetzt sie beim Laden.
 
 Ohne PowerShell: die fünf Archive und die beiden Peppol-Dateien von den URLs in `kosit.json` laden, jedes
 Archiv in seinen Ordner entpacken und die vier Regeldateien und `NOTICE.md` aus
-`external/landrix-xml/tests/data/schematron/` (Regeldateien unter `rules/`) nach `rules/` kopieren.
+`external/landrix-xml/tests/data/schematron/` (Regeldateien unter `rules/`) nach `rules/` kopieren. Für
+`CreateFromKositFolder` in jeden Konfigurationsordner eine `landrix-einvoice-config.xml` schreiben (`kind` und
+`ruleFiles` aus `kosit.json`; `file` ist relativ zu diesem Ordner):
+
+```xml
+<kositConfiguration format="1" kind="PeppolBIS">
+  <ruleFile step="CEN-EN16931-UBL.xslt" file="../rules/CEN-EN16931-UBL.sch"/>
+  <ruleFile step="PEPPOL-EN16931-UBL.xslt" file="../rules/PEPPOL-EN16931-UBL.sch"/>
+</kositConfiguration>
+```
 
 ## Validieren
 
 ```pascal
 uses
-  SysUtils, LandrixEInvoiceDiagnostics, LandrixEInvoiceValidator, LandrixEInvoiceValidation;
-
-{ die Konfigurationen XRechnung und Peppol BIS: XSLT-Schritt -> Regeldatei }
-procedure MapRules(V: TLandrixEInvoiceValidator; const ARules: string);
-begin
-  V.RuleFiles.Values['EN16931-UBL-validation.xsl'] := ARules + 'en16931-ubl.xml';
-  V.RuleFiles.Values['EN16931-CII-validation.xsl'] := ARules + 'en16931-cii.xml';
-  V.RuleFiles.Values['XRechnung-UBL-validation.xsl'] := ARules + 'xrechnung-ubl.xml';
-  V.RuleFiles.Values['XRechnung-CII-validation.xsl'] := ARules + 'xrechnung-cii.xml';
-  V.RuleFiles.Values['CEN-EN16931-UBL.xslt'] := ARules + 'CEN-EN16931-UBL.sch';
-  V.RuleFiles.Values['PEPPOL-EN16931-UBL.xslt'] := ARules + 'PEPPOL-EN16931-UBL.sch';
-end;
-
-{ die ZUGFeRD-Konfiguration: Schema/Factur-X-1.10_<Profil>.xslt -> die .sch dieses Profils }
-procedure MapZUGFeRD(V: TLandrixEInvoiceValidator; const AConfig: string);
-const
-  Profiles: array[0..4, 0..1] of string = (
-    ('MINIMUM', '0_Factur-X_1.10.0_MINIMUM/FACTUR-X_MINIMUM.sch'),
-    ('BASICWL', '1_Factur-X_1.10.0_BASICWL/FACTUR-X_BASIC-WL.sch'),
-    ('BASIC', '2_Factur-X_1.10.0_BASIC/FACTUR-X_BASIC.sch'),
-    ('EN16931', '3_Factur-X_1.10.0_EN16931/FACTUR-X_EN16931.sch'),
-    ('EXTENDED', '4_Factur-X_1.10.0_EXTENDED/FACTUR-X_EXTENDED.sch'));
-var
-  I: Integer;
-begin
-  for I := 0 to 4 do
-    V.RuleFiles.Values['Factur-X-1.10_' + Profiles[I, 0] + '.xslt'] :=
-      AConfig + 'Schema/factur-x-1.10/' + Profiles[I, 1];
-end;
+  SysUtils, LandrixEInvoiceDiagnostics, LandrixEInvoiceValidation;
 
 var
-  Kosit: string;
-  XRechnung, Peppol, ZUGFeRD, EN16931: TLandrixEInvoiceValidator;
   Validator: TLandrixEInvoiceDocumentValidator;
   Res: TLandrixEInvoiceDocumentValidation;
   I: Integer;
 begin
-  Kosit := 'C:/MyApp/kosit/';                  { der Ordner, den install-kosit.ps1 geschrieben hat }
-  XRechnung := TLandrixEInvoiceValidator.Create;
-  Peppol := TLandrixEInvoiceValidator.Create;
-  ZUGFeRD := TLandrixEInvoiceValidator.Create;
-  EN16931 := TLandrixEInvoiceValidator.Create;
-  Validator := TLandrixEInvoiceDocumentValidator.Create;
+  { jede Konfiguration, die install-kosit.ps1 in den Ordner geschrieben hat; es läuft
+    die, deren Szenarien zum Dokument passen }
+  Validator := TLandrixEInvoiceDocumentValidator.CreateFromKositFolder('C:/MyApp/kosit');
   Res := TLandrixEInvoiceDocumentValidation.Create;
   try
-    XRechnung.LoadConfiguration(Kosit + 'validator-configuration-xrechnung/scenarios.xml');
-    MapRules(XRechnung, Kosit + 'rules/');
-    Peppol.LoadConfiguration(Kosit + 'validator-configuration-bis/scenarios.xml');
-    MapRules(Peppol, Kosit + 'rules/');
-    ZUGFeRD.LoadConfiguration(Kosit + 'validator-configuration-zugferd/scenarios.xml');
-    MapZUGFeRD(ZUGFeRD, Kosit + 'validator-configuration-zugferd/');
-    EN16931.LoadConfiguration(Kosit + 'validator-configuration-en16931/scenarios.xml');
-    EN16931.RuleFiles.Values['EN16931-UBL-validation.xslt'] := Kosit +
-      'validator-configuration-en16931/resources/en16931/1.3.17/schematron/EN16931-UBL-validation-preprocessed.sch';
-
-    { es läuft die Konfiguration, deren Szenarien zum Dokument passen }
-    Validator.Options.AddConfiguration(XRechnung, eck_XRechnung);
-    Validator.Options.AddConfiguration(Peppol, eck_PeppolBIS);
-    Validator.Options.AddConfiguration(ZUGFeRD, eck_ZUGFeRD);
-    Validator.Options.AddConfiguration(EN16931, eck_EN16931);
-
     case Validator.ValidateFile('rechnung.xml', Res) of   { XML oder ZUGFeRD-/Factur-X-PDF }
       ev_Accepted: WriteLn('angenommen (', string(Res.ScenarioName), ')');
       ev_Rejected: WriteLn('abgelehnt');                   { auch: keine registrierte Konfiguration passt }
@@ -141,15 +101,22 @@ begin
   finally
     Res.Free;
     Validator.Free;
-    EN16931.Free;
-    ZUGFeRD.Free;
-    Peppol.Free;
-    XRechnung.Free;
   end;
 end.
 ```
 
-- `LoadConfiguration` liest `scenarios.xml` und löst die XML-Schemas gegen dessen Ordner auf.
+- `CreateFromKositFolder` registriert jede Konfiguration, die im Ordner liegt; sie gehören dem Validator. Ein nicht
+  installiertes Modul ist kein Fehler. Ein Problem der Installation löst sofort `ELandrixEInvoiceError` aus: keine
+  Konfiguration im Ordner, eine fehlende `scenarios.xml`, ein fehlendes XML-Schema oder eine fehlende Regeldatei oder
+  eine Konfiguration ohne `landrix-einvoice-config.xml`. Diese Datei schreibt das Skript in jede Konfiguration (ihre
+  Art und die Regeldatei zu jedem XSLT-Schritt); bei einem Ordner, den ein älteres Skript installiert hat, das Skript
+  für dessen Module erneut ausführen. Der Inhalt von Schemas und Regeln wird beim ersten Gebrauch gelesen: Lässt sich
+  eine Datei nicht laden, kommt der Fehler dann. Der zweite Parameter `True` behält das SVRL (`KeepSvrl`), das der
+  KoSIT-Prüfbericht braucht. `Options.Configurations` listet, was registriert wurde.
+- Das einfache `Create` liefert einen Validator ohne Konfigurationen: Es laufen nur die eigenen Prüfungen der
+  Bibliothek, ohne Urteil für ein XML-Dokument.
+- Eine einzelne Konfiguration (`TLandrixEInvoiceValidator`, siehe [unten](#eigene-ordnerstruktur)):
+  `LoadConfiguration` liest `scenarios.xml` und löst die XML-Schemas gegen dessen Ordner auf.
   `RuleFiles` ordnet den Dateinamen eines XSLT-Schritts (ohne Ordner) einer Regeldatei zu; ein
   Wert auf `.sch` wird beim Laden aus ISO-Schematron übersetzt (die Factur-X-`.sch` brauchen ihre
   `*_codedb.xml` daneben, wie die Konfiguration sie mitbringt). `RuleFiles` vor der ersten
@@ -181,8 +148,8 @@ end.
   Problem der Einrichtung, nicht des Dokuments. Eine Konfiguration, die diese Bibliothek nicht
   ausführen kann (anderes `acceptMatch`, Szenario ohne match-Ausdruck oder mit mehreren
   XML-Schema-Ressourcen), lehnt `LoadConfiguration` ab.
-- Die Validatoren gehören dem Aufrufer: nach dem Dokumentvalidator freigeben, nie solange sie
-  registriert sind.
+- Selbst mit `Options.AddConfiguration` registrierte Konfigurationen gehören dem Aufrufer: nach dem
+  Dokumentvalidator freigeben, nie solange sie registriert sind.
 - Wahl: Eine Konfiguration ist Kandidat, wenn genau eines ihrer Szenarien zum Dokument passt (bei
   zwei oder mehr fällt sie heraus); unter mehreren Kandidaten hat ZUGFeRD Vorrang vor Peppol BIS,
   Peppol BIS vor EN 16931, EN 16931 vor XRechnung (ein Factur-X-EN-16931-CII-Dokument passt zu
@@ -192,13 +159,33 @@ end.
   registriert ist.
   Ein Dokument, das keine registrierte Konfiguration nimmt, wird abgelehnt, wie der
   KoSIT-Validator ein Dokument ohne Szenario ablehnt (`Res.ConfigurationChoice = ecc_NoMatch`).
-  `Options.Configuration := XRechnung` erzwingt eine Konfiguration. `Res.ConfigurationChoice` und
+  `Options.Configuration` erzwingt eine Konfiguration. `Res.ConfigurationChoice` und
   `Res.CandidateCount` sagen, wie gewählt wurde.
-- Das Beispiel schreibt Pfade mit `/`, das auch Windows annimmt; unter Linux und macOS zählt die
-  Groß- und Kleinschreibung, so wie das Skript die Namen anlegt.
-- Nur die installierten Konfigurationen registrieren: `LoadConfiguration` löst bei fehlender
-  `scenarios.xml` eine Ausnahme aus.
+- Die Beispiele schreiben Pfade mit `/`, das auch Windows annimmt; unter Linux und auf einem
+  macOS-Volume mit Unterscheidung von Groß- und Kleinschreibung die Namen so schreiben, wie das Skript sie anlegt.
 - `ValidateStream` nimmt die Bytes aus einem Stream, etwa eine Rechnung aus einer Datenbank.
+
+### Eigene Ordnerstruktur
+
+`CreateFromKositFolder` braucht die Ordnerstruktur des Skripts. Bei einer anderen Struktur oder einer anderen
+Konfiguration jede Konfiguration selbst laden, ihre XSLT-Schritte Regeldateien zuordnen und sie mit ihrer Art
+registrieren:
+
+```pascal
+var
+  XRechnung: TLandrixEInvoiceValidator;
+...
+  XRechnung := TLandrixEInvoiceValidator.Create;
+  XRechnung.LoadConfiguration('C:/MyApp/xrechnung/scenarios.xml');
+  XRechnung.RuleFiles.Values['EN16931-UBL-validation.xsl'] := 'C:/MyApp/rules/en16931-ubl.xml';
+  XRechnung.RuleFiles.Values['EN16931-CII-validation.xsl'] := 'C:/MyApp/rules/en16931-cii.xml';
+  XRechnung.RuleFiles.Values['XRechnung-UBL-validation.xsl'] := 'C:/MyApp/rules/xrechnung-ubl.xml';
+  XRechnung.RuleFiles.Values['XRechnung-CII-validation.xsl'] := 'C:/MyApp/rules/xrechnung-cii.xml';
+  Validator.Options.AddConfiguration(XRechnung, eck_XRechnung);
+```
+
+Die Schritte und Regeldateien aller Module stehen in [addons/kosit/kosit.json](../../addons/kosit/kosit.json)
+(`ruleFiles`).
 
 ## Das Ergebnis
 
@@ -502,7 +489,7 @@ in das Rechnungsmodell lesen oder schreiben kann die Bibliothek nicht; bei Bedar
 | Funktion | Braucht zur Laufzeit |
 |---|---|
 | Lesen, Schreiben, Regelprüfung, Berechnung, PDF-Extraktion, PDF-Prüfung, Berichte, Darstellung | nichts: alles ist ins Programm übersetzt (Codelisten und Regeltabellen sind Pascal-Units); keine DLL, kein MSXML, kein Java, keine Datendateien |
-| Dokumentvalidierung mit KoSIT, KoSIT-Prüfbericht | den Ordner von `install-kosit.ps1` (nur die genutzten Module; die Marker `.installed` dürfen fehlen), unter einem Pfad, den das Programm an `LoadConfiguration` übergibt |
+| Dokumentvalidierung mit KoSIT, KoSIT-Prüfbericht | den Ordner von `install-kosit.ps1` (nur die genutzten Module; die Marker `.installed` dürfen fehlen), unter einem Pfad, den das Programm an `CreateFromKositFolder` übergibt |
 | KoSIT-Visualisierung | `xrechnung-visualization/` aus diesem Ordner (Modul `visualization`; das Programm nutzt `xsl/`) |
 | Polnische KSeF-Rechnungen | den Ordner `fa3/` von `addons/ksef/install-ksef.ps1` |
 

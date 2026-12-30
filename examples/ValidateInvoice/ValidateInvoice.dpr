@@ -52,7 +52,6 @@ uses
   LandrixEInvoiceTypes,
   LandrixEInvoiceDiagnostics,
   LandrixEInvoice,
-  LandrixEInvoiceValidator,
   LandrixEInvoiceValidation,
   LandrixEInvoiceValidationReport,
   LandrixEInvoiceValidationHtml,
@@ -60,20 +59,17 @@ uses
   LandrixEInvoiceRenderHtml,
   LandrixEInvoiceRenderMarkdown;
 
-const
-  ConfigXRechnung = 'validator-configuration-xrechnung';
-  ConfigPeppol = 'validator-configuration-bis';
-  ConfigZUGFeRD = 'validator-configuration-zugferd';
-  ConfigEN16931 = 'validator-configuration-en16931';
-  { the Schematron source of the XSLT step of the EN 16931 configuration }
-  EN16931Rules = 'resources/en16931/1.3.17/schematron/EN16931-UBL-validation-preprocessed.sch';
-
+{ True if AFolder holds an installed KoSIT configuration. }
 function HasConfigurations(const AFolder: string): Boolean;
+const
+  Names: array[0..3] of string = ('xrechnung', 'bis', 'zugferd', 'en16931');
+var
+  I: Integer;
 begin
-  Result := FileExists(AFolder + ConfigXRechnung + PathDelim + 'scenarios.xml') or
-    FileExists(AFolder + ConfigPeppol + PathDelim + 'scenarios.xml') or
-    FileExists(AFolder + ConfigZUGFeRD + PathDelim + 'scenarios.xml') or
-    FileExists(AFolder + ConfigEN16931 + PathDelim + 'scenarios.xml');
+  Result := False;
+  for I := Low(Names) to High(Names) do
+    if FileExists(AFolder + 'validator-configuration-' + Names[I] + PathDelim + 'scenarios.xml') then
+      Result := True;
 end;
 
 { The KoSIT folder: kosit next to the program, else addons/kosit in the
@@ -100,38 +96,6 @@ begin
   Result := '';
 end;
 
-{ The XRechnung and Peppol BIS configurations: the Schematron steps are XSLT
-  files, which the validation does not run; each is mapped to a rule file
-  (a .sch file is compiled when it is loaded). The XRechnung rule files
-  hold the same rules as the XSLT; the Peppol files are those of Peppol BIS
-  Billing 3.1.0, newer than KoSIT's configuration (see docs/validation.md). }
-procedure MapRules(V: TLandrixEInvoiceValidator; const ARules: string);
-begin
-  V.RuleFiles.Values['EN16931-UBL-validation.xsl'] := ARules + 'en16931-ubl.xml';
-  V.RuleFiles.Values['EN16931-CII-validation.xsl'] := ARules + 'en16931-cii.xml';
-  V.RuleFiles.Values['XRechnung-UBL-validation.xsl'] := ARules + 'xrechnung-ubl.xml';
-  V.RuleFiles.Values['XRechnung-CII-validation.xsl'] := ARules + 'xrechnung-cii.xml';
-  V.RuleFiles.Values['CEN-EN16931-UBL.xslt'] := ARules + 'CEN-EN16931-UBL.sch';
-  V.RuleFiles.Values['PEPPOL-EN16931-UBL.xslt'] := ARules + 'PEPPOL-EN16931-UBL.sch';
-end;
-
-{ The ZUGFeRD configuration ships the Schematron sources of every profile. }
-procedure MapZUGFeRD(V: TLandrixEInvoiceValidator; const AConfig: string);
-const
-  Profiles: array[0..4, 0..1] of string = (
-    ('MINIMUM', '0_Factur-X_1.10.0_MINIMUM/FACTUR-X_MINIMUM.sch'),
-    ('BASICWL', '1_Factur-X_1.10.0_BASICWL/FACTUR-X_BASIC-WL.sch'),
-    ('BASIC', '2_Factur-X_1.10.0_BASIC/FACTUR-X_BASIC.sch'),
-    ('EN16931', '3_Factur-X_1.10.0_EN16931/FACTUR-X_EN16931.sch'),
-    ('EXTENDED', '4_Factur-X_1.10.0_EXTENDED/FACTUR-X_EXTENDED.sch'));
-var
-  I: Integer;
-begin
-  for I := 0 to 4 do
-    V.RuleFiles.Values['Factur-X-1.10_' + Profiles[I, 0] + '.xslt'] :=
-      AConfig + 'Schema/factur-x-1.10/' + Profiles[I, 1];
-end;
-
 const
   VerdictNames: array[TLandrixEInvoiceVerdict] of string = ('accepted', 'rejected', 'incomplete');
   StatusNames: array[TLandrixEInvoicePartStatus] of string = ('not run', 'passed', 'failed', 'incomplete');
@@ -143,56 +107,18 @@ const
   scenarios match the document runs. }
 function Validate(const AFileName, AKosit: string; AResult: TLandrixEInvoiceDocumentValidation): TLandrixEInvoiceVerdict;
 var
-  XRechnung, Peppol, ZUGFeRD, EN16931: TLandrixEInvoiceValidator;
   Validator: TLandrixEInvoiceDocumentValidator;
 begin
-  XRechnung := TLandrixEInvoiceValidator.Create;
-  Peppol := TLandrixEInvoiceValidator.Create;
-  ZUGFeRD := TLandrixEInvoiceValidator.Create;
-  EN16931 := TLandrixEInvoiceValidator.Create;
-  Validator := TLandrixEInvoiceDocumentValidator.Create;
+  if AKosit <> '' then
+    Validator := TLandrixEInvoiceDocumentValidator.CreateFromKositFolder(AKosit)
+  else
+    Validator := TLandrixEInvoiceDocumentValidator.Create;
   try
-    { register only what is installed: LoadConfiguration raises for a
-      missing scenarios.xml }
-    if AKosit <> '' then
-    begin
-      if FileExists(AKosit + ConfigXRechnung + PathDelim + 'scenarios.xml') then
-      begin
-        XRechnung.LoadConfiguration(AKosit + ConfigXRechnung + PathDelim + 'scenarios.xml');
-        MapRules(XRechnung, AKosit + 'rules' + PathDelim);
-        Validator.Options.AddConfiguration(XRechnung, eck_XRechnung);
-      end;
-      if FileExists(AKosit + ConfigPeppol + PathDelim + 'scenarios.xml') then
-      begin
-        Peppol.LoadConfiguration(AKosit + ConfigPeppol + PathDelim + 'scenarios.xml');
-        MapRules(Peppol, AKosit + 'rules' + PathDelim);
-        Validator.Options.AddConfiguration(Peppol, eck_PeppolBIS);
-      end;
-      if FileExists(AKosit + ConfigZUGFeRD + PathDelim + 'scenarios.xml') then
-      begin
-        ZUGFeRD.LoadConfiguration(AKosit + ConfigZUGFeRD + PathDelim + 'scenarios.xml');
-        MapZUGFeRD(ZUGFeRD, AKosit + ConfigZUGFeRD + PathDelim);
-        Validator.Options.AddConfiguration(ZUGFeRD, eck_ZUGFeRD);
-      end;
-      if FileExists(AKosit + ConfigEN16931 + PathDelim + 'scenarios.xml') then
-      begin
-        EN16931.LoadConfiguration(AKosit + ConfigEN16931 + PathDelim + 'scenarios.xml');
-        EN16931.RuleFiles.Values['EN16931-UBL-validation.xslt'] := AKosit + ConfigEN16931 + PathDelim +
-          StringReplace(EN16931Rules, '/', PathDelim, [rfReplaceAll]);
-        Validator.Options.AddConfiguration(EN16931, eck_EN16931);
-      end;
-    end;
     { schemas and rules are loaded on first use: the first document takes a
-      few seconds; keep the validators for the next ones in a real program }
+      few seconds; keep the validator for the next ones in a real program }
     Result := Validator.ValidateFile(AFileName, AResult);
   finally
-    { the validators belong to the caller: free them after the document
-      validator they are registered with }
     Validator.Free;
-    EN16931.Free;
-    ZUGFeRD.Free;
-    Peppol.Free;
-    XRechnung.Free;
   end;
 end;
 

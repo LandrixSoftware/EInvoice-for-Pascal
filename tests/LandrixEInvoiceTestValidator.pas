@@ -2645,6 +2645,115 @@ begin
   end;
 end;
 
+{ CreateFromKositFolder: the configurations as their descriptions say; a
+  damaged installation raises and names what is wrong. }
+procedure TestKositFolder;
+var
+  Base: string;
+  DV: TLandrixEInvoiceDocumentValidator;
+  R: TLandrixEInvoiceDocumentValidation;
+
+  procedure Refused(const AFolder, APart: string);
+  var
+    Raised: Boolean;
+    V: TLandrixEInvoiceDocumentValidator;
+  begin
+    Raised := False;
+    V := nil;
+    try
+      V := TLandrixEInvoiceDocumentValidator.CreateFromKositFolder(AFolder);
+    except
+      on E: ELandrixEInvoiceError do
+      begin
+        Raised := True;
+        Check(Pos(APart, E.Message) > 0, AFolder + ': message: ' + E.Message);
+      end;
+    end;
+    V.Free;
+    Check(Raised, AFolder + ': raises');
+  end;
+
+begin
+  Base := RepositoryRoot + 'tests' + PathDelim + 'data' + PathDelim + 'kosit-folder' + PathDelim;
+  R := TLandrixEInvoiceDocumentValidation.Create;
+  try
+    { without a trailing delimiter }
+    DV := TLandrixEInvoiceDocumentValidator.CreateFromKositFolder(Base + 'good', True);
+    try
+      CheckEquals(2, DV.Options.ConfigurationCount, 'configurations');
+      CheckEqualsStr('Test configuration', string(DV.Options.Configurations[0].Name), 'XRechnung first');
+      Check(DV.Options.Configurations[0].KeepSvrl and DV.Options.Configurations[1].KeepSvrl, 'KeepSvrl');
+      DV.ValidateFile(DataDir + 'doc-a-5.xml', R);
+      CheckEquals(Ord(eck_ZUGFeRD), Ord(R.ConfigurationKind), 'kind of the description, by precedence');
+      CheckEquals(2, R.CandidateCount, 'both match');
+      DV.ValidateFile(DataDir + 'doc-x-5.xml', R);
+      CheckEquals(Ord(ecc_NoMatch), Ord(R.ConfigurationChoice), 'not supported');
+      Check(R.FindingCount > 0, 'not supported: a finding');
+      Check(Pos('No registered configuration supports this document', string(R[0].Text)) = 1,
+        'not supported: ' + string(R[0].Text));
+    finally
+      DV.Free;
+    end;
+    DV := TLandrixEInvoiceDocumentValidator.CreateFromKositFolder(Base + 'good');
+    try
+      Check(not DV.Options.Configurations[0].KeepSvrl, 'KeepSvrl off by default');
+    finally
+      DV.Free;
+    end;
+  finally
+    R.Free;
+  end;
+  Refused('', 'no folder given');
+  Refused(Base + 'absent', 'no configuration in');
+  Refused(Base + 'good' + PathDelim + 'other', 'no configuration in');
+  Refused(Base + 'no-description', 'no landrix-einvoice-config.xml in');
+  Refused(Base + 'one-damaged', 'no landrix-einvoice-config.xml in');
+  Refused(Base + 'not-well-formed', 'landrix-einvoice-config.xml: ');
+  Refused(Base + 'unknown-format', 'format 2');
+  Refused(Base + 'unknown-kind', 'unknown kind Unknown');
+  Refused(Base + 'step-not-mapped', 'names no rule file for test.xsl');
+  Refused(Base + 'missing-scenarios', 'scenarios.xml: ');
+  Refused(Base + 'missing-rules', 'absent.sch');
+  Refused(Base + 'missing-schema', 'absent.xsd');
+end;
+
+{ The folder addons/kosit/install-kosit.ps1 wrote, all modules. }
+procedure TestKositFolderInstalled;
+const
+  Modules: array[0..3] of string = ('bis', 'en16931', 'xrechnung', 'zugferd');
+var
+  Folder, Doc: string;
+  DV: TLandrixEInvoiceDocumentValidator;
+  R: TLandrixEInvoiceDocumentValidation;
+  I: Integer;
+begin
+  Folder := RepositoryRoot + 'addons' + PathDelim + 'kosit' + PathDelim;
+  Doc := KositLocal + 'instances' + PathDelim + 'standard_01.01a-INVOICE_ubl.xml';
+  for I := Low(Modules) to High(Modules) do
+    if not FileExists(Folder + 'validator-configuration-' + Modules[I] + PathDelim +
+       'landrix-einvoice-config.xml') then
+    begin
+      Skip('not every KoSIT module installed (addons/kosit/install-kosit.ps1)');
+      Exit;
+    end;
+  if not FileExists(Doc) then
+  begin
+    Skip('no KoSIT test suite (tools/testdata/sync-local.py)');
+    Exit;
+  end;
+  R := nil;
+  DV := TLandrixEInvoiceDocumentValidator.CreateFromKositFolder(Folder);
+  try
+    R := TLandrixEInvoiceDocumentValidation.Create;
+    CheckEquals(4, DV.Options.ConfigurationCount, 'configurations');
+    CheckEquals(Ord(ev_Accepted), Ord(DV.ValidateFile(Doc, R)), 'accepted: ' + Findings(R));
+    CheckEquals(Ord(eck_XRechnung), Ord(R.ConfigurationKind), 'XRechnung');
+  finally
+    DV.Free;
+    R.Free;
+  end;
+end;
+
 procedure Register;
 begin
   RegisterTest('Validator.Scenarios', TestScenarios);
@@ -2660,6 +2769,8 @@ begin
   RegisterTest('Validation.KositSuite', TestDocumentKositSuite);
   RegisterTest('Validation.PdfKosit', TestDocumentPdfKosit);
   RegisterTest('Validation.ConfigurationChoice', TestConfigurationChoice);
+  RegisterTest('Validation.KositFolder', TestKositFolder);
+  RegisterTest('Validation.KositFolderInstalled', TestKositFolderInstalled);
   RegisterTest('Validation.Report', TestDocumentReport);
   RegisterTest('Validation.ReportSanitize', TestDocumentReportSanitize);
   RegisterTest('Validation.ReportSchema', TestReportSchema);

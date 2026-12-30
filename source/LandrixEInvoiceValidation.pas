@@ -493,6 +493,7 @@ type
     FConfigurations: TObjectList;
     FKinds: array of TLandrixEInvoiceConfigurationKind;
     function GetConfigurationCount: Integer;
+    function GetRegistered(AIndex: Integer): TLandrixEInvoiceValidator;
   public
     constructor Create;
     destructor Destroy; override;
@@ -515,6 +516,11 @@ type
     { The number of registered configurations. DE: Die Zahl der
       registrierten Konfigurationen. }
     property ConfigurationCount: Integer read GetConfigurationCount;
+    { The registered configurations (0-based, in the order of registration),
+      e.g. to show their names.
+      DE: Die registrierten Konfigurationen (ab 0, in der Reihenfolge der
+      Registrierung), z. B. um ihre Namen zu zeigen. }
+    property Configurations[AIndex: Integer]: TLandrixEInvoiceValidator read GetRegistered;
     { The KoSIT configuration to run, loaded and owned by the caller; it
       wins over the registered ones. nil (the default) and none registered:
       no KoSIT run, the verdict is ev_Incomplete (for a PDF ev_Rejected if
@@ -541,6 +547,8 @@ type
   TLandrixEInvoiceDocumentValidator = class(TObject)
   private
     FOptions: TLandrixEInvoiceValidationOptions;
+    FOwned: TObjectList;
+    function LoadModule(const AFolder: string; AKeepSvrl: Boolean): TLandrixEInvoiceConfigurationKind;
     procedure RunKosit(AConfiguration: TLandrixEInvoiceValidator; AData: TStream;
       AResult: TLandrixEInvoiceDocumentValidation; out AWellFormed: Boolean);
     function ChooseConfiguration(AData: TStream; AResult: TLandrixEInvoiceDocumentValidation;
@@ -568,6 +576,33 @@ type
       ADiagnostics: TLandrixEInvoiceDiagnostics); virtual;
   public
     constructor Create;
+    { A validator with every KoSIT configuration of AFolder registered, the
+      folder addons/kosit/install-kosit.ps1 fills. The script describes each
+      configuration in a file landrix-einvoice-config.xml (kind, rule files),
+      so a program needs no change for a new release of the files. The
+      configurations belong to the validator. A module that is not installed
+      is no error; a problem of the installation raises
+      ELandrixEInvoiceError: no configuration in AFolder, a configuration
+      without that description (installed by an older script: run it again),
+      a missing scenarios.xml, XML schema or rule file. The files
+      themselves are read on first use; one that cannot be loaded raises then.
+      AKeepSvrl: keep the SVRL for the KoSIT report
+      (TLandrixEInvoiceValidator.KeepSvrl).
+      DE: Ein Pruefer, bei dem jede KoSIT-Konfiguration aus AFolder
+      registriert ist, dem Ordner, den addons/kosit/install-kosit.ps1
+      fuellt. Das Skript beschreibt jede Konfiguration in einer Datei
+      landrix-einvoice-config.xml (Art, Regeldateien), ein Programm braucht
+      daher fuer einen neuen Stand der Dateien keine Aenderung. Die
+      Konfigurationen gehoeren dem Pruefer. Ein nicht installiertes Modul
+      ist kein Fehler; ein Problem der Installation loest
+      ELandrixEInvoiceError aus: keine Konfiguration in AFolder, eine
+      Konfiguration ohne diese Beschreibung (von einem aelteren Skript
+      installiert: erneut ausfuehren), eine fehlende scenarios.xml, ein
+      fehlendes XML-Schema oder eine fehlende Regeldatei. Die Dateien selbst
+      werden beim ersten Gebrauch gelesen; laesst sich eine nicht laden,
+      kommt der Fehler dann. AKeepSvrl: das SVRL fuer den KoSIT-Bericht behalten
+      (TLandrixEInvoiceValidator.KeepSvrl). }
+    constructor CreateFromKositFolder(const AFolder: string; AKeepSvrl: Boolean = False);
     destructor Destroy; override;
     { Validates the document in AStream, read from its position to the end
       (a hybrid PDF if %PDF- is within its first 1024 bytes and it does not
@@ -626,6 +661,8 @@ type
 implementation
 
 uses
+  LandrixXmlBase,
+  LandrixXmlDom,
   LandrixXmlSha256,
   LandrixEInvoiceSpecs,
   LandrixEInvoiceCheck,
@@ -944,17 +981,171 @@ begin
   Result := Integer(FConfigurations.Count);
 end;
 
+function TLandrixEInvoiceValidationOptions.GetRegistered(AIndex: Integer): TLandrixEInvoiceValidator;
+begin
+  Result := TLandrixEInvoiceValidator(FConfigurations[AIndex]);
+end;
+
 { --- TLandrixEInvoiceDocumentValidator ----------------------------------- }
 
 constructor TLandrixEInvoiceDocumentValidator.Create;
 begin
   inherited Create;
   FOptions := TLandrixEInvoiceValidationOptions.Create;
+  { the configurations CreateFromKositFolder loads }
+  FOwned := TObjectList.Create(True);
+end;
+
+const
+  { written by addons/kosit/install-kosit.ps1 into each configuration }
+  ConfigFileName = 'landrix-einvoice-config.xml';
+  { the kinds as that file names them }
+  KindTokens: array[TLandrixEInvoiceConfigurationKind] of AnsiString = ('Other', 'XRechnung', 'ZUGFeRD',
+    'PeppolBIS', 'EN16931');
+
+procedure InstallError(const AMsg: string);
+begin
+  raise ELandrixEInvoiceError.Create('KoSIT folder: ' + AMsg);
+end;
+
+{ Loads the configuration in AFolder (with a trailing delimiter) into
+  FOwned as its description says, checks that its files are there and
+  returns its kind.
+  DE: Laedt die Konfiguration in AFolder (mit Trenner am Ende) nach FOwned,
+  wie ihre Beschreibung es angibt, prueft, ob ihre Dateien da sind, und
+  liefert ihre Art. }
+function TLandrixEInvoiceDocumentValidator.LoadModule(const AFolder: string;
+  AKeepSvrl: Boolean): TLandrixEInvoiceConfigurationKind;
+var
+  Doc: TLandrixXmlDocument;
+  Node: TLandrixXmlNode;
+  V: TLandrixEInvoiceValidator;
+  K: TLandrixEInvoiceConfigurationKind;
+  Token: TLandrixXmlUtf8;
+  FileName, Step: string;
+  Known: Boolean;
+  I, J: Integer;
+begin
+  V := TLandrixEInvoiceValidator.Create;
+  FOwned.Add(V);
+  Result := eck_Other;
+  Doc := TLandrixXmlDocument.Create;
+  try
+    try
+      Doc.LoadFromFile(AFolder + ConfigFileName);
+    except
+      on E: Exception do
+        InstallError(AFolder + ConfigFileName + ': ' + E.Message);
+    end;
+    if Doc.Root.LocalNameUtf8 <> 'kositConfiguration' then
+      InstallError(AFolder + ConfigFileName + ': no kositConfiguration element');
+    if Doc.Root.AttributeValueUtf8('', 'format') <> '1' then
+      InstallError(AFolder + ConfigFileName + ': written for another version of this library (format ' +
+        LandrixXmlUtf8ToString(Doc.Root.AttributeValueUtf8('', 'format')) + ', this version reads format 1)');
+    Token := Doc.Root.AttributeValueUtf8('', 'kind');
+    Known := False;
+    for K := Low(K) to High(K) do
+      if Token = TLandrixXmlUtf8(KindTokens[K]) then
+      begin
+        Result := K;
+        Known := True;
+      end;
+    if not Known then
+      InstallError(AFolder + ConfigFileName + ': unknown kind ' + LandrixXmlUtf8ToString(Token));
+    Node := Doc.Root.FirstChildElement;
+    while Node <> nil do
+    begin
+      if Node.LocalNameUtf8 = 'ruleFile' then
+        V.RuleFiles.Values[LandrixXmlUtf8ToString(Node.AttributeValueUtf8('', 'step'))] :=
+          ExpandFileName(AFolder + StringReplace(LandrixXmlUtf8ToString(Node.AttributeValueUtf8('', 'file')),
+          '/', PathDelim, [rfReplaceAll]));
+      Node := Node.NextSiblingElement;
+    end;
+  finally
+    Doc.Free;
+  end;
+  V.KeepSvrl := AKeepSvrl;
+  try
+    V.LoadConfiguration(AFolder + 'scenarios.xml');
+  except
+    on E: Exception do
+      InstallError(AFolder + 'scenarios.xml: ' + E.Message);
+  end;
+  { an incomplete installation is told now, not with the first document of
+    the scenario }
+  for I := 0 to V.ScenarioCount - 1 do
+  begin
+    if not FileExists(V.Scenarios[I].SchemaFile) then
+      InstallError('missing ' + V.Scenarios[I].SchemaFile);
+    for J := 0 to V.Scenarios[I].SchematronCount - 1 do
+    begin
+      Step := ExtractFileName(V.Scenarios[I].SchematronFiles[J]);
+      FileName := V.RuleFiles.Values[Step];
+      if FileName = '' then
+        InstallError(AFolder + ConfigFileName + ' names no rule file for ' + Step);
+      if not FileExists(FileName) then
+        InstallError('missing ' + FileName);
+    end;
+  end;
+end;
+
+constructor TLandrixEInvoiceDocumentValidator.CreateFromKositFolder(const AFolder: string; AKeepSvrl: Boolean);
+const
+  RunScript = ' (run addons/kosit/install-kosit.ps1)';
+  { XRechnung first: the first configuration reports a document that is not
+    well-formed; the choice per document does not depend on the order of
+    different kinds }
+  Order: array[0..4] of TLandrixEInvoiceConfigurationKind = (eck_XRechnung, eck_PeppolBIS, eck_ZUGFeRD,
+    eck_EN16931, eck_Other);
+var
+  Folder: string;
+  Names: TStringList;
+  Kinds: array of TLandrixEInvoiceConfigurationKind;
+  Search: TSearchRec;
+  I, J: Integer;
+begin
+  Create;
+  Kinds := nil;
+  if AFolder = '' then
+    InstallError('no folder given');
+  Folder := IncludeTrailingPathDelimiter(ExpandFileName(AFolder));
+  Names := TStringList.Create;
+  try
+    if FindFirst(Folder + '*', faDirectory, Search) = 0 then
+    try
+      repeat
+        if ((Search.Attr and faDirectory) <> 0) and (Search.Name <> '.') and (Search.Name <> '..') and
+           (FileExists(Folder + Search.Name + PathDelim + 'scenarios.xml') or
+            FileExists(Folder + Search.Name + PathDelim + ConfigFileName)) then
+          Names.Add(Search.Name);
+      until FindNext(Search) <> 0;
+    finally
+      SysUtils.FindClose(Search);
+    end;
+    if Names.Count = 0 then
+      InstallError('no configuration in ' + Folder + RunScript);
+    { the same order on every file system }
+    Names.Sort;
+    SetLength(Kinds, Names.Count);
+    for I := 0 to Names.Count - 1 do
+    begin
+      if not FileExists(Folder + Names[I] + PathDelim + ConfigFileName) then
+        InstallError('no ' + ConfigFileName + ' in ' + Folder + Names[I] + RunScript);
+      Kinds[I] := LoadModule(Folder + Names[I] + PathDelim, AKeepSvrl);
+    end;
+    for J := Low(Order) to High(Order) do
+      for I := 0 to Names.Count - 1 do
+        if Kinds[I] = Order[J] then
+          FOptions.AddConfiguration(TLandrixEInvoiceValidator(FOwned[I]), Kinds[I]);
+  finally
+    Names.Free;
+  end;
 end;
 
 destructor TLandrixEInvoiceDocumentValidator.Destroy;
 begin
   FOptions.Free;
+  FOwned.Free;
   inherited Destroy;
 end;
 
@@ -1306,7 +1497,7 @@ begin
   begin
     { as KoSIT without a scenario: rejected }
     AResult.AddFinding(evp_KoSIT, '', eds_Error, '', 0, 0,
-      'No registered configuration has exactly one scenario that matches the document');
+      'No registered configuration supports this document (none has exactly one scenario that matches it)');
     AResult.FStatus[evp_KoSIT] := evr_Failed;
     AResult.FVerdict := ev_Rejected;
   end

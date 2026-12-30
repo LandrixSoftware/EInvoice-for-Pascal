@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kositConfiguration format="1" kind="Unknown">
+  <ruleFile step="test.xsl" file="../../../validator/test.sch"/>
+</kositConfiguration>

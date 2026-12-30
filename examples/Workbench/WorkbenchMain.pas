@@ -47,7 +47,6 @@ uses
   {$ENDIF}
   SysUtils,
   Classes,
-  Contnrs,
   Controls,
   Forms,
   Dialogs,
@@ -134,8 +133,6 @@ type
     FChecked: Boolean;
     FValidator: TLandrixEInvoiceDocumentValidator;
     FValidation: TLandrixEInvoiceDocumentValidation;
-    { loaded KoSIT configurations (TLandrixEInvoiceValidator, owned) }
-    FKosit: TObjectList;
     { the KoSIT report and visualization (stylesheets compiled once) }
     FReporter: TLandrixEInvoiceKositReporter;
     FVisualizer: TLandrixEInvoiceKositVisualizer;
@@ -158,7 +155,6 @@ type
     procedure RoundTrip(const ATarget: TLandrixEInvoiceTarget);
     procedure RenderInvoice;
     procedure LoadKosit;
-    function LoadConfiguration(const AFolder: string; AKind: TLandrixEInvoiceConfigurationKind): Boolean;
   end;
 
 var
@@ -285,17 +281,6 @@ const
   StatusEN: array[TLandrixEInvoicePartStatus] of string = ('not run', 'passed', 'failed', 'incomplete');
   StatusDE: array[TLandrixEInvoicePartStatus] of string = (
     'nicht gelaufen', 'bestanden', 'nicht bestanden', 'unvollst#andig');
-
-  { XSLT of a KoSIT configuration -> rule file in the folder rules of the
-    KoSIT folder (the layout addons/kosit/install-kosit.ps1 writes; see
-    docs/validation.md) }
-  RuleMap: array[0..5, 0..1] of string = (
-    ('EN16931-UBL-validation.xsl', 'en16931-ubl.xml'),
-    ('EN16931-CII-validation.xsl', 'en16931-cii.xml'),
-    ('XRechnung-UBL-validation.xsl', 'xrechnung-ubl.xml'),
-    ('XRechnung-CII-validation.xsl', 'xrechnung-cii.xml'),
-    ('CEN-EN16931-UBL.xslt', 'CEN-EN16931-UBL.sch'),
-    ('PEPPOL-EN16931-UBL.xslt', 'PEPPOL-EN16931-UBL.sch'));
 
 { Text conversions: TLandrixEInvoiceString is UTF-16 everywhere, the
   controls take string (UTF-8 under the LCL, ANSI under Delphi 6-2007). }
@@ -442,11 +427,6 @@ begin
      FileExists(AFolder + 'validator-configuration-en16931' + PathDelim + 'scenarios.xml'));
 end;
 
-function Slashes(const S: string): string;
-begin
-  Result := StringReplace(S, '/', PathDelim, [rfReplaceAll]);
-end;
-
 { Peppol requires electronic addresses with a Peppol scheme (not EM); as
   RunAllScenarios does before every Peppol output. }
 procedure PeppolAddresses(AInvoice: TLandrixInvoice);
@@ -466,7 +446,6 @@ begin
   FData := TMemoryStream.Create;
   FValidator := TLandrixEInvoiceDocumentValidator.Create;
   FValidation := TLandrixEInvoiceDocumentValidation.Create;
-  FKosit := TObjectList.Create(True);
   FReporter := TLandrixEInvoiceKositReporter.Create;
   FVisualizer := TLandrixEInvoiceKositVisualizer.Create;
   for I := Low(TargetNames) to High(TargetNames) do
@@ -509,7 +488,6 @@ begin
   FValidation.Free;
   FReporter.Free;
   FVisualizer.Free;
-  FKosit.Free;
   FData.Free;
 end;
 
@@ -1322,124 +1300,41 @@ begin
   end;
 end;
 
-{ Loads the KoSIT configurations found below the configuration folder and
-  registers them for the choice per document (precedence ZUGFeRD, Peppol
-  BIS, EN 16931, XRechnung). }
+{ A validator with the KoSIT configurations of the folder; the
+  configuration is chosen per document (precedence ZUGFeRD, Peppol BIS,
+  EN 16931, XRechnung). Without a usable folder a validator without
+  configuration. }
 procedure TWorkbenchForm.LoadKosit;
 var
   Root: string;
-  Count: Integer;
+  V: TLandrixEInvoiceDocumentValidator;
+  I, Count: Integer;
 begin
-  FValidator.Options.ClearConfigurations;
-  FKosit.Clear;
   mmKosit.Clear;
   Root := Trim(edKositConfig.Text);
-  if Root = '' then
-    Exit;
-  Root := IncludeTrailingPathDelimiter(Root);
-  Count := 0;
-  if LoadConfiguration(Root + 'validator-configuration-xrechnung', eck_XRechnung) then
-    Inc(Count);
-  if LoadConfiguration(Root + 'validator-configuration-bis', eck_PeppolBIS) then
-    Inc(Count);
-  if LoadConfiguration(Root + 'validator-configuration-zugferd', eck_ZUGFeRD) then
-    Inc(Count);
-  if LoadConfiguration(Root + 'validator-configuration-en16931', eck_EN16931) then
-    Inc(Count);
-  mmKosit.Lines.Add(IntToStr(Count) + T(' configuration(s) loaded. The first check with a configuration ' +
-    'loads its XML schemas and rules and takes a few seconds.',
-    ' Konfiguration(en) geladen. Die erste Pr#ufung mit einer Konfiguration l#adt deren XML-Schemas und ' +
-    'Regeln und dauert einige Sekunden.'));
+  V := nil;
+  if Root <> '' then
+    try
+      { True: the KoSIT report needs the SVRL of the Schematron steps }
+      V := TLandrixEInvoiceDocumentValidator.CreateFromKositFolder(Root, True);
+    except
+      on E: Exception do
+        mmKosit.Lines.Add(E.Message);
+    end;
+  if V = nil then
+    V := TLandrixEInvoiceDocumentValidator.Create;
+  FValidator.Free;
+  FValidator := V;
+  Count := V.Options.ConfigurationCount;
+  for I := 0 to Count - 1 do
+    mmKosit.Lines.Add(T('Loaded: ', 'Geladen: ') + UI(V.Options.Configurations[I].Name) + ' (' +
+      IntToStr(V.Options.Configurations[I].ScenarioCount) + T(' scenarios)', ' Szenarien)'));
+  if Count > 0 then
+    mmKosit.Lines.Add(T('The first check with a configuration loads its XML schemas and rules and takes a few ' +
+      'seconds.', 'Die erste Pr#ufung mit einer Konfiguration l#adt deren XML-Schemas und Regeln und dauert ' +
+      'einige Sekunden.'));
   Log('KoSIT: ' + IntToStr(Count) + T(' configuration(s) loaded (tab KoSIT)',
     ' Konfiguration(en) geladen (Reiter KoSIT)'));
-end;
-
-function TWorkbenchForm.LoadConfiguration(const AFolder: string;
-  AKind: TLandrixEInvoiceConfigurationKind): Boolean;
-var
-  V: TLandrixEInvoiceValidator;
-  Folder, Rules, XsltName, Href, Xslt: string;
-  Wrapper: TStringList;
-  SR: TSearchRec;
-  I, J, P: Integer;
-begin
-  Result := False;
-  Folder := IncludeTrailingPathDelimiter(AFolder);
-  if not FileExists(Folder + 'scenarios.xml') then
-  begin
-    mmKosit.Lines.Add(T('Not installed: ', 'Nicht installiert: ') + Folder);
-    Exit;
-  end;
-  Rules := IncludeTrailingPathDelimiter(Trim(edKositConfig.Text)) + 'rules' + PathDelim;
-  V := TLandrixEInvoiceValidator.Create;
-  try
-    V.LoadConfiguration(Folder + 'scenarios.xml');
-    { the KoSIT report needs the SVRL of the Schematron steps }
-    V.KeepSvrl := True;
-    for I := Low(RuleMap) to High(RuleMap) do
-      V.RuleFiles.Values[RuleMap[I, 0]] := Rules + Slashes(RuleMap[I, 1]);
-    { the ZUGFeRD configuration ships its Schematron sources: each
-      Schema/Factur-X-*.xslt imports <profile>/_XSLT_*/<name>.xslt, whose
-      source is <profile>/<name>.sch (compiled when loaded) }
-    if FindFirst(Folder + 'Schema' + PathDelim + 'Factur-X-*.xslt', faAnyFile, SR) = 0 then
-    begin
-      Wrapper := TStringList.Create;
-      try
-        repeat
-          Wrapper.LoadFromFile(Folder + 'Schema' + PathDelim + SR.Name);
-          { the href of the xsl:import element }
-          Href := Wrapper.Text;
-          P := Pos('<xsl:import', Href);
-          if P > 0 then
-          begin
-            Href := Copy(Href, P, MaxInt);
-            P := Pos('href="', Href);
-          end;
-          if P > 0 then
-          begin
-            Href := Copy(Href, P + 6, MaxInt);
-            Href := Copy(Href, 1, Pos('"', Href) - 1);
-            Xslt := Folder + 'Schema' + PathDelim + Slashes(Href);
-            V.RuleFiles.Values[SR.Name] := ExtractFilePath(ExcludeTrailingPathDelimiter(ExtractFilePath(Xslt))) +
-              ChangeFileExt(ExtractFileName(Xslt), '.sch');
-          end;
-        until FindNext(SR) <> 0;
-      finally
-        Wrapper.Free;
-        FindClose(SR);
-      end;
-    end;
-    { the EN 16931 configuration ships the Schematron source of its XSLT step }
-    Xslt := Folder + Slashes('resources/en16931/1.3.17/schematron/EN16931-UBL-validation-preprocessed.sch');
-    if FileExists(Xslt) then
-      V.RuleFiles.Values['EN16931-UBL-validation.xslt'] := Xslt;
-    { every rule file a scenario needs must exist, else its check raises }
-    for I := 0 to V.ScenarioCount - 1 do
-      for J := 0 to V.Scenarios[I].SchematronCount - 1 do
-      begin
-        XsltName := ExtractFileName(V.Scenarios[I].SchematronFiles[J]);
-        if not FileExists(V.RuleFiles.Values[XsltName]) then
-        begin
-          mmKosit.Lines.Add(UI(V.Name) + T(': rule file for ', ': Regeldatei f#ur ') + XsltName +
-            T(' missing (', ' fehlt (') + V.RuleFiles.Values[XsltName] +
-            T('); configuration not used', '); Konfiguration nicht benutzt'));
-          V.Free;
-          Exit;
-        end;
-      end;
-  except
-    on E: Exception do
-    begin
-      mmKosit.Lines.Add(Folder + ': ' + E.Message);
-      V.Free;
-      Exit;
-    end;
-  end;
-  FKosit.Add(V);
-  FValidator.Options.AddConfiguration(V, AKind);
-  mmKosit.Lines.Add(T('Loaded: ', 'Geladen: ') + UI(V.Name) + ' (' + IntToStr(V.ScenarioCount) +
-    T(' scenarios)', ' Szenarien)'));
-  Result := True;
 end;
 
 end.

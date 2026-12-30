@@ -28,6 +28,8 @@
   validator-configuration-xrechnung/, validator-configuration-bis/,
   validator-configuration-zugferd/, validator-configuration-en16931/,
   xrechnung-visualization/ and rules/;
+  each configuration folder also gets landrix-einvoice-config.xml, which
+  tells the library its kind and rule files;
   ship that folder with an application that runs the check or shows the
   visualization (see docs/validation.md). The LandrixXML
   rule files are copied from the submodule external/landrix-xml when it is
@@ -87,6 +89,33 @@ function Get-Verified([string]$Url, [string]$File, [string]$Sha256) {
   }
 }
 
+# Describes the configuration for the library
+# (TLandrixEInvoiceDocumentValidator.CreateFromKositFolder): its kind and the
+# rule file of each Schematron step; written on every run for every
+# configuration in the target folder, also one of a module not asked for,
+# unless that one is of another release than kosit.json (its steps may differ).
+function Write-Description($Entry) {
+  if ($Entry.PSObject.Properties.Name -notcontains 'ruleFiles') { return }
+  $scenarios = Join-Path (Join-Path $Target $Entry.dir) 'scenarios.xml'
+  if (-not (Test-Path -LiteralPath $scenarios)) { return }
+  $marker = Join-Path (Join-Path $Target $Entry.dir) '.installed'
+  if (-not (Test-Path -LiteralPath $marker) -or ("$(Get-Content -Raw -LiteralPath $marker)".Trim() -ne $Entry.sha256)) {
+    Write-Warning "$($Entry.dir) is of another release; update it with -Modules $($Entry.module)"
+    return
+  }
+  $lines = @('<?xml version="1.0" encoding="UTF-8"?>',
+    '<!-- written by install-kosit.ps1, do not edit -->',
+    "<kositConfiguration format=`"1`" kind=`"$($Entry.kind)`">")
+  foreach ($rule in $Entry.ruleFiles.PSObject.Properties) {
+    $step = [Security.SecurityElement]::Escape($rule.Name)
+    $file = [Security.SecurityElement]::Escape($rule.Value)
+    $lines += "  <ruleFile step=`"$step`" file=`"$file`"/>"
+  }
+  $lines += '</kositConfiguration>'
+  $path = Join-Path (Join-Path $Target $Entry.dir) 'landrix-einvoice-config.xml'
+  [IO.File]::WriteAllText($path, ($lines -join "`n") + "`n", (New-Object Text.UTF8Encoding $false))
+}
+
 function Install-Configuration($Entry) {
   $dir = Join-Path $Target $Entry.dir
   $marker = Join-Path $dir '.installed'
@@ -132,6 +161,7 @@ function Install-Rule($Entry) {
 Write-Host "Installing into $Target"
 foreach ($entry in $Manifest.configurations) {
   if ($Modules -contains $entry.module) { Install-Configuration $entry }
+  Write-Description $entry
 }
 foreach ($entry in $Manifest.rules) {
   $needed = $false

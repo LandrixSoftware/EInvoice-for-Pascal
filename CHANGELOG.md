@@ -17,6 +17,12 @@ Supported invoice standards are documented per release.
 - `TLandrixEInvoiceDocumentValidator` takes the invoice out of such an envelope and validates it like the invoice alone:
   verdict, `InvoiceXml` and the lines of the findings are those of the invoice, `DocumentSha256` is that of the file.
   `TLandrixEInvoiceValidator`, the KoSIT part on its own, still judges the file as it is.
+- `TLandrixEInvoiceDocumentValidator.CreateFromKositFolder` (preview) registers every KoSIT configuration of the folder
+  `addons/kosit/install-kosit.ps1` wrote, in one call; mapping rule files by hand is no longer needed. A damaged
+  installation (missing schema or rule file) raises `ELandrixEInvoiceError`. The script now writes
+  `landrix-einvoice-config.xml` into each configuration; run it once more for a folder installed earlier, if you want to
+  use the constructor. `Options.Configurations` lists the registered configurations. The examples ValidateInvoice and
+  Workbench use it. Existing code with `Options.AddConfiguration` works as before.
 - Polish KSeF invoices of the structure FA(3): the preview unit `LandrixEInvoiceKsef` (`TLandrixEInvoiceKsefViewer`)
   validates them against the official XML schema and shows them as an HTML page (Polish) with the official stylesheet,
   without Java. `addons/ksef/install-ksef.ps1` downloads schema and stylesheet; example `ShowKsefInvoice`. FA(3) is not
@@ -31,6 +37,8 @@ Supported invoice standards are documented per release.
 
 ### Changed
 
+- The finding for a document no registered configuration takes says so plainly: "No registered configuration supports
+  this document (none has exactly one scenario that matches it)". Verdict and report format are unchanged.
 - LandrixXML 0.8.0 (`a05ec00`, was 0.7.0): fallback and automatic namespace declarations for documents that lack
   them, the XPath namespace axis and namespace nodes, `lang` on `xsl:sort`, and fixes in the XSLT processor. The
   library uses none of the new options and no API it uses changed. When the submodule is missing,
