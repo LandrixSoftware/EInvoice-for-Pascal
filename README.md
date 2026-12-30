@@ -31,6 +31,10 @@ ZUGFeRD / Factur-X, Peppol BIS Billing, UBL and CII.
   documented Peppol exception, see the validation guide; an invoice in a Peppol SBDH envelope is taken out first); the
   KoSIT report and the KoSIT XRechnung visualization are made with the XSLT engine of LandrixXML,
   and invoices are shown as HTML or Markdown.
+- Polish KSeF invoices, FA(3): checked against the official XML schema and shown as HTML with the official
+  stylesheet of the Polish Ministry of Finance, without Java ([how to](docs/validation.md#polish-ksef-invoices-fa3)).
+  They are not read into the invoice model and not written; see
+  [Further formats on request](#further-formats-on-request).
 - No dependency on MSXML or other XML libraries: XML is handled by
   [LandrixXML for Pascal](https://github.com/landrix/LandrixXML-for-Pascal),
   included as a Git submodule.
@@ -72,6 +76,20 @@ would write. Each family is compared with an official reference:
 In all about 380 rule identifiers, the 932 Factur-X code and cardinality asserts and 50 CII-SR rules. The check does not replace
 schema validation; see [Checking](docs/checking.md) for the details and the known limits.
 
+## Further formats on request
+
+These are not implemented and not planned for a date. If you need one of them, please open an
+[issue](https://github.com/LandrixSoftware/EInvoice-for-Pascal/issues) and say what for (receiving, writing,
+which country); that decides what comes next. Please attach no real invoices.
+
+- **Poland, KSeF FA(3)**, beyond checking and showing: reading into `TLandrixInvoice`; writing FA(3) and the
+  connection to the KSeF API.
+- **Formats based on EN 16931 or Peppol**, which fit the existing models: Croatia (CIUS-HR), Romania (RO e-Factura,
+  CIUS-RO), the national rules of France, Peppol BIS Self-Billing, Peppol PINT (outside the EU).
+- **National formats with an XML syntax of their own**, each needing its own reader or writer and mapping: Italy
+  (FatturaPA), Spain (Facturae), Austria (ebInterface), Czechia (ISDOC), Finland (Finvoice), Hungary (NAV Online
+  Számla).
+
 ## Documentation
 
 - [Getting started](docs/getting-started.md) ([Deutsch](docs/de/getting-started.md)): setup,
@@ -79,7 +97,7 @@ schema validation; see [Checking](docs/checking.md) for the details and the know
 - [Writing](docs/writing.md), [Reading](docs/reading.md), [Checking](docs/checking.md),
   [Rules of this library](docs/rules.md) (the own LX-... identifiers)
 - [Validating and showing invoices](docs/validation.md): the KoSIT files, validation, reports
-  (also the KoSIT report), HTML and Markdown, the KoSIT visualization, what to ship
+  (also the KoSIT report), HTML and Markdown, the KoSIT visualization, Polish KSeF invoices, what to ship
 - [Moving from XRechnung-for-Delphi](docs/compat-xrechnung.md),
   [moving from ZUGFeRD-for-Delphi](docs/compat-zugferd.md)
 - [Examples](examples/): console programs for Delphi (`.dpr`) and Lazarus (`.lpi`), including
@@ -106,7 +124,7 @@ its level in a comment before its `unit` line (`API: stable` or `API: internal`)
   such change. The XML validation report has its own format version. `LandrixEInvoiceValidator`, `LandrixEInvoiceValidation`,
   `LandrixEInvoiceValidationReport`, `LandrixEInvoiceValidationHtml`, `LandrixEInvoiceReportHtml`,
   `LandrixEInvoiceRenderHtml`, `LandrixEInvoiceRenderMarkdown`, `LandrixEInvoiceKositReportInput`,
-  `LandrixEInvoiceKositReport`, `LandrixEInvoiceKositVisualization`, `LandrixEInvoiceAdvisory`.
+  `LandrixEInvoiceKositReport`, `LandrixEInvoiceKositVisualization`, `LandrixEInvoiceKsef`, `LandrixEInvoiceAdvisory`.
 - **Internal** (may change in any release): `LandrixEInvoiceMapCII`, `LandrixEInvoiceMapUBL`,
   `LandrixEInvoiceCheck`, `LandrixEInvoiceCheckPeppol`, `LandrixEInvoiceIdentifiers`,
   `LandrixEInvoiceCodeNames`, `LandrixEInvoiceRenderLabels`, `LandrixEInvoiceRender`,

@@ -98,7 +98,8 @@ writing itself never changes amounts.
 Every example has a `.dpr` for Delphi and an `.lpi` for Lazarus. The console programs
 build on each other: run WriteXRechnung first, the examples that read an invoice take its output by default. WriteZUGFeRD writes
 `zugferd-en16931.xml` and `zugferd-extended.xml`; pass one of them to ReadInvoice or ValidateInvoice
-(`ValidateInvoice zugferd-extended.xml`). Workbench is a window
+(`ValidateInvoice zugferd-extended.xml`). ShowKsefInvoice stands alone and needs a file:
+`ShowKsefInvoice tests/data/ksef/fa3-valid.xml`. Workbench is a window
 (VCL and LCL) to try everything interactively.
 
 | Example | Shows |
@@ -110,6 +111,7 @@ build on each other: run WriteXRechnung first, the examples that read an invoice
 | [ConvertCIIToUBL](../examples/ConvertCIIToUBL/ConvertCIIToUBL.dpr) | Converting between the syntaxes |
 | [CompatXRechnung](../examples/CompatXRechnung/CompatXRechnung.dpr) | Code written for XRechnung-for-Delphi |
 | [ValidateInvoice](../examples/ValidateInvoice/ValidateInvoice.dpr) | Validating a document with the KoSIT configurations without Java, the validation report as XML and HTML, the invoice as HTML and Markdown (preview units) |
+| [ShowKsefInvoice](../examples/ShowKsefInvoice/ShowKsefInvoice.dpr) | Checking a Polish KSeF invoice, FA(3), against its schema and showing it as HTML (preview unit) |
 | [BusinessCases](../examples/BusinessCases/BusinessCases.dpr) | 30 business cases for every target they fit (137 files) |
 | [Workbench](../examples/Workbench/Workbench.dpr) | A window: create a business case or open XML or PDF, check it natively (own rules, KoSIT), read it back, show it as text and HTML |
 
@@ -124,7 +126,8 @@ incomplete. It uses the preview units described in [Validating](validation.md).
 ## What to ship
 
 Reading, writing, checking and showing invoices need nothing at run time: no DLL, no MSXML, no
-Java, no data files. Only the KoSIT check needs its configuration folder; see
+Java, no data files. Only the KoSIT check, the KoSIT visualization and
+the check and display of Polish KSeF invoices need their folders; see
 [What to ship](validation.md#what-to-ship), also for the licences.
 
 ## Further reading

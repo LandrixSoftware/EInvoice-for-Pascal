@@ -112,6 +112,11 @@ addons/kosit/*
 !addons/kosit/install-kosit.ps1
 !addons/kosit/kosit.json
 !addons/kosit/README.md
+# KSeF schema and stylesheet (addons/ksef/install-ksef.ps1)
+addons/ksef/*
+!addons/ksef/install-ksef.ps1
+!addons/ksef/ksef.json
+!addons/ksef/README.md
 
 # Local backlog (never commit)
 BACKLOG.md

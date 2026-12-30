@@ -1,0 +1,35 @@
+{
+  "folder": "fa3",
+  "files": [
+    {
+      "file": "schemat.xsd",
+      "url": "https://crd.gov.pl/wzor/2025/06/25/13775/schemat.xsd",
+      "sha256": "b646b6b525f51adf1bb2545f111fc8ca6e7aa6dd2f98948f1667d3695c06d958"
+    },
+    {
+      "file": "styl.xsl",
+      "url": "https://crd.gov.pl/wzor/2025/06/25/13775/styl.xsl",
+      "sha256": "a414d491fe368be1ca04c221c68d6ea3eefecfc2c196c874f81a629a27927791"
+    },
+    {
+      "file": "StrukturyDanych_v10-0E.xsd",
+      "url": "https://crd.gov.pl/xml/schematy/dziedzinowe/mf/2022/01/05/eD/DefinicjeTypy/StrukturyDanych_v10-0E.xsd",
+      "sha256": "1137ce6e3c11c2b9ef3f05e4e72d6dcd6b4fa94908ea558f2ba15de0259bb2aa"
+    },
+    {
+      "file": "ElementarneTypyDanych_v10-0E.xsd",
+      "url": "https://crd.gov.pl/xml/schematy/dziedzinowe/mf/2022/01/05/eD/DefinicjeTypy/ElementarneTypyDanych_v10-0E.xsd",
+      "sha256": "8a531cb181d3e298d11b28766655ae91fee2d7851440095932ffc82137ed2be1"
+    },
+    {
+      "file": "KodyKrajow_v10-0E.xsd",
+      "url": "https://crd.gov.pl/xml/schematy/dziedzinowe/mf/2022/01/05/eD/DefinicjeTypy/KodyKrajow_v10-0E.xsd",
+      "sha256": "1d41a1b3184188f2d20a51d3afde26204dda182ec5dacf018204dcc9870dc644"
+    },
+    {
+      "file": "WspolneSzablonyWizualizacji_v12-0E.xsl",
+      "url": "https://crd.gov.pl/xml/schematy/dziedzinowe/mf/2022/01/07/eD/DefinicjeSzablony/WspolneSzablonyWizualizacji_v12-0E.xsl",
+      "sha256": "c7e0424743ba4fe8cb615e9e9c4c570d9ce9c8ab9f724fc03f2fee3e9baf56a9"
+    }
+  ]
+}

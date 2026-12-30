@@ -26,7 +26,7 @@ Repositorys geprüft). Das gilt, bis KoSIT eine neuere Konfiguration veröffentl
 > der Markierung `API: internal` (`LandrixEInvoiceValidator`, `LandrixEInvoiceValidation`,
 > `LandrixEInvoiceValidationReport`, `LandrixEInvoiceValidationHtml`, `LandrixEInvoiceReportHtml`,
 > `LandrixEInvoiceRenderHtml`, `LandrixEInvoiceRenderMarkdown`, `LandrixEInvoiceKositReportInput`,
-> `LandrixEInvoiceKositReport`, `LandrixEInvoiceKositVisualization`, `LandrixEInvoiceAdvisory`). Sie funktionieren und sind getestet, bleiben
+> `LandrixEInvoiceKositReport`, `LandrixEInvoiceKositVisualization`, `LandrixEInvoiceKsef`, `LandrixEInvoiceAdvisory`). Sie funktionieren und sind getestet, bleiben
 > aber auch nach 1.0 eine Vorschau: Namen und Signaturen können sich in einer Nebenversion ändern, das Changelog nennt
 > jede solche Änderung. Das XML-Berichtsformat hat eine eigene Version (siehe [Das Ergebnis](#das-ergebnis)). [examples/ValidateInvoice](../../examples/ValidateInvoice/ValidateInvoice.dpr)
 > validiert ein Dokument, schreibt die Berichte und zeigt die Rechnung;
@@ -56,8 +56,8 @@ beim Herausgeber, prüft ihre SHA-256 (festgeschrieben in
 | `xrechnung-visualization/` | die KoSIT-XRechnung-Visualisierung, Stand 2026-12-03; benutzt wird ihr Ordner `xsl/` ([Die Rechnung anzeigen](#die-rechnung-anzeigen)) | `visualization` |
 
 Warum Regeldateien: Die KoSIT-Konfigurationen enthalten die Schematron als XSLT, das die
-Validierung nicht ausführt (die XSLT-Maschine dient nur dem KoSIT-Prüfbericht und der
-Visualisierung). Jeder XSLT-Schritt einer Konfiguration wird einer Regeldatei mit
+Validierung nicht ausführt (die XSLT-Maschine dient nur dem KoSIT-Prüfbericht, der
+KoSIT-Visualisierung und der Seite einer KSeF-Rechnung). Jeder XSLT-Schritt einer Konfiguration wird einer Regeldatei mit
 denselben Regeln zugeordnet (siehe unten); die ZUGFeRD- und die EN-16931-Konfiguration bringen
 die Schematron-Quellen selbst mit, die Bibliothek übersetzt sie beim Laden.
 
@@ -356,7 +356,7 @@ Der Berichtseingang (`LandrixEInvoiceKositReportInput`: Engine, Zeit, Hash des D
 gewählte Szenario, die Schritte, das SVRL jedes Schematron-Schritts) wird mit dem
 Bericht-Stylesheet der Konfiguration transformiert (`xrechnung-report.xsl` und andere), das auch
 eine HTML-Seite einbettet. Die XSLT-Maschine ist die von LandrixXML; ein Programm bindet sie nur ein,
-wenn es `LandrixEInvoiceKositReport` oder `LandrixEInvoiceKositVisualization` verwendet. Die
+wenn es `LandrixEInvoiceKositReport`, `LandrixEInvoiceKositVisualization` oder `LandrixEInvoiceKsef` verwendet. Die
 Konfigurationen müssen das SVRL behalten:
 
 ```pascal
@@ -456,6 +456,47 @@ bleibt die Seite unverändert. Zeigen Sie die Seite trotzdem in einem Browser od
 fremden Inhalt an: in einer Sandbox oder mit einer Content Security Policy, nicht im Origin der
 eigenen Anwendung. Die Darstellung oben schreibt überhaupt kein Skript.
 
+## Polnische KSeF-Rechnungen, FA(3)
+
+Rechnungen aus Polen kommen als FA(3), der Struktur des nationalen Systems KSeF (Wurzelelement `Faktura`). Das ist
+ein eigenes Format, weder UBL noch CII; `TLandrixEInvoice` und die Validierung oben nehmen es darum nicht an.
+`LandrixEInvoiceKsef` leistet zweierlei, ohne Java: Es prüft die Datei gegen das amtliche XML-Schema und zeigt
+sie mit dem amtlichen Stylesheet als HTML-Seite, beides vom polnischen Finanzministerium. Die Seite ist polnisch.
+`./addons/ksef/install-ksef.ps1` lädt die Dateien (per SHA-256 festgelegt) nach `addons/ksef/fa3/`, mit `-Target`
+anderswohin; die Bibliothek selbst öffnet keine Netzverbindung.
+
+```pascal
+uses LandrixEInvoiceDiagnostics, LandrixEInvoiceKsef;
+
+Viewer := TLandrixEInvoiceKsefViewer.Create;
+try
+  Viewer.Folder := 'ksef/fa3';
+  if TLandrixEInvoiceKsefViewer.IsKsefInvoice(InvoiceStream) then
+  begin
+    if not Viewer.Validate(InvoiceStream, Diagnostics) then
+      WriteLn(string(Diagnostics.ToText));
+    InvoiceStream.Position := 0;                      { Validate hat bis zum Ende gelesen }
+    Viewer.WriteHtml(InvoiceStream, PageStream);
+  end;
+finally
+  Viewer.Free;
+end;
+```
+
+- Die Meldungen tragen den Code des Schemafehlers (`cvc-...`) in `RuleID`, dazu Pfad, Zeile und Spalte. Eine gültige
+  Datei ist nicht zwingend eine angenommene Rechnung: Das Schema prüft die Schreibweise der Beträge, nicht ob sie aufgehen, und ob KSeF die Rechnung
+  angenommen hat, steht nicht in der Datei.
+- `WriteHtml` prüft nicht: Auch eine ungültige Rechnung wird gezeigt, soweit das Stylesheet es kann. Ein Text mit einem
+  in HTML nicht erlaubten Steuerzeichen (U+0080 bis U+009F) löst `ELandrixEInvoiceError` aus.
+- Die ältere Struktur FA(2) wird nicht unterstützt (`IsKsefInvoice` liefert False).
+- Das festgelegte Stylesheet schreibt kein Skript und höchstens einen festen Link (zur KSeF-Seite des Ministeriums); zeigen Sie
+  die Seite trotzdem als fremden Inhalt an.
+
+`tools/ksef/ksef-oracle.py` vergleicht Ergebnis und Fehlerzeilen mit xmllint und die Seite Byte für Byte mit Saxon.
+[examples/ShowKsefInvoice](../../examples/ShowKsefInvoice/ShowKsefInvoice.dpr) ist ein vollständiges Programm. FA(3)
+in das Rechnungsmodell lesen oder schreiben kann die Bibliothek nicht; bei Bedarf siehe
+[Further formats on request](../../README.md#further-formats-on-request).
+
 ## Was ausgeliefert werden muss
 
 | Funktion | Braucht zur Laufzeit |
@@ -463,6 +504,7 @@ eigenen Anwendung. Die Darstellung oben schreibt überhaupt kein Skript.
 | Lesen, Schreiben, Regelprüfung, Berechnung, PDF-Extraktion, PDF-Prüfung, Berichte, Darstellung | nichts: alles ist ins Programm übersetzt (Codelisten und Regeltabellen sind Pascal-Units); keine DLL, kein MSXML, kein Java, keine Datendateien |
 | Dokumentvalidierung mit KoSIT, KoSIT-Prüfbericht | den Ordner von `install-kosit.ps1` (nur die genutzten Module; die Marker `.installed` dürfen fehlen), unter einem Pfad, den das Programm an `LoadConfiguration` übergibt |
 | KoSIT-Visualisierung | `xrechnung-visualization/` aus diesem Ordner (Modul `visualization`; das Programm nutzt `xsl/`) |
+| Polnische KSeF-Rechnungen | den Ordner `fa3/` von `addons/ksef/install-ksef.ps1` |
 
 Unter Unix nehmen Programme wie üblich `cwstring` in die uses-Liste; die Bibliothek selbst braucht
 es nicht.
@@ -481,4 +523,6 @@ Lizenzen, die mit einer Anwendung ausgeliefert werden:
   EUPL-1.2), die Peppol-Schematron (OpenPEPPOL; die Datei
   trägt nur einen Vermerk des CEN, keine Lizenz: vor dem Weitergeben die Bedingungen von OpenPEPPOL
   prüfen), die
-  UBL-Schemas (OASIS) und die CII-Schemas (UN/CEFACT).
+  UBL-Schemas (OASIS) und die CII-Schemas (UN/CEFACT);
+- Schema und Stylesheet für KSeF (polnisches Finanzministerium): Die Dateien nennen keine Lizenz; vor dem Weitergeben die
+  Bedingungen des Herausgebers prüfen oder `install-ksef.ps1` sie bei der Installation laden lassen.

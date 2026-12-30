@@ -5,7 +5,7 @@ pins (rule sets, validator configurations, oracle tools, LandrixXML).
 The script changes nothing. It reads each pin from the file that holds it,
 asks GitHub for the newest release through the `gh` CLI (which must be
 installed and logged in) and compares the two. Sources without an API (FeRD,
-the EU registry of EN 16931 artefacts, BMF) are listed as reminders only.
+the EU registry of EN 16931 artefacts, KSeF, BMF) are listed as reminders only.
 
 Pins read:
   addons/kosit/kosit.json       KoSIT configurations, visualization, Peppol commit
@@ -46,6 +46,7 @@ MANUAL = [
     ("EU registry of EN 16931 artefacts (code lists)",
      "https://ec.europa.eu/digital-building-blocks/sites/display/DIGITAL/"
      "Registry+of+supporting+artefacts+to+implement+EN16931"),
+    ("KSeF FA schema (addons/ksef/ksef.json)", "https://github.com/CIRFMF/ksef-docs/tree/main/faktury/schemy/FA"),
     ("BMF letters on e-invoicing", "https://www.bundesfinanzministerium.de"),
 ]
 

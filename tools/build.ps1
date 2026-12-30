@@ -42,8 +42,8 @@
   x86: the Windows toolchains are built here and their examples run here;
   their test runners run on the x86 machine at the same time in a work
   tree kept there (D:\AI-Work\landrix-einvoice-data: every tracked file
-  and the git-ignored test data, tests/data/local and the KoSIT folders
-  under addons/), brought up to date before each run (only changed files go
+  and the git-ignored test data, tests/data/local, the KoSIT folders and
+  ksef/fa3 under addons/), brought up to date before each run (only changed files go
   over); the output folders the cross test and -Validate need come back
   (cross, profiles, cases, sweep*, reports, cardinality under build/<toolchain>/). One x86
   run at a time (lock folder x86.lock there). If the machine does not
@@ -173,7 +173,7 @@ $X86DataDirs = @('tests/data/local',
   'addons/java-tools/xrechnung-visualization',
   'addons/kosit/validator-configuration-bis', 'addons/kosit/validator-configuration-xrechnung',
   'addons/kosit/validator-configuration-zugferd', 'addons/kosit/validator-configuration-en16931',
-  'addons/kosit/xrechnung-visualization', 'addons/kosit/rules')
+  'addons/kosit/xrechnung-visualization', 'addons/kosit/rules', 'addons/ksef/fa3')
 # outputs of a test run the cross test, -Validate and a failed golden test need;
 # the rest stays there (a Delphi 6 runner writes file names tar cannot read)
 $X86Outputs = @('cross', 'profiles', 'cases', 'sweep', 'sweep-source', 'sweep-cross', 'sweep-invalid', 'sweep-source-invalid', 'reports', 'cardinality')
@@ -391,6 +391,7 @@ $Examples = @(
   @{ Name = 'ConvertCIIToUBL'; Args = @('xrechnung-cii.xml', 'converted-ubl.xml') },
   @{ Name = 'CompatXRechnung'; Args = @('xrechnung-ubl.xml') },
   @{ Name = 'ValidateInvoice'; Args = @('zugferd-extended.xml', '../../../addons/kosit') },
+  @{ Name = 'ShowKsefInvoice'; Args = @('../../../tests/data/ksef/fa3-valid.xml', '../../../addons/ksef/fa3') },
   @{ Name = 'BusinessCases';   Args = @('business-cases', '../../../examples/BusinessCases/attachments') },
   @{ Name = 'Workbench';       Gui = $true }
 )

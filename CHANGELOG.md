@@ -17,6 +17,12 @@ Supported invoice standards are documented per release.
 - `TLandrixEInvoiceDocumentValidator` takes the invoice out of such an envelope and validates it like the invoice alone:
   verdict, `InvoiceXml` and the lines of the findings are those of the invoice, `DocumentSha256` is that of the file.
   `TLandrixEInvoiceValidator`, the KoSIT part on its own, still judges the file as it is.
+- Polish KSeF invoices of the structure FA(3): the preview unit `LandrixEInvoiceKsef` (`TLandrixEInvoiceKsefViewer`)
+  validates them against the official XML schema and shows them as an HTML page (Polish) with the official stylesheet,
+  without Java. `addons/ksef/install-ksef.ps1` downloads schema and stylesheet; example `ShowKsefInvoice`. FA(3) is not
+  read into `TLandrixInvoice` and not written. See
+  [Validating and showing invoices](docs/validation.md#polish-ksef-invoices-fa3).
+- README: [formats that could be added on request](README.md#further-formats-on-request), by GitHub issue.
 - Documentation: [Moving from ZUGFeRD-for-Delphi, field by field](docs/compat-zugferd-fields.md) (German:
   `docs/de/compat-zugferd-fields.md`): every property and method of `TZUGFeRDInvoiceDescriptor` and
   `TZUGFeRDTradeLineItem` that sets invoice content, with the business term and the field of `TLandrixInvoice`, or

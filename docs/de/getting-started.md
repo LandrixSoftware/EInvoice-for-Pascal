@@ -99,7 +99,8 @@ Jedes Beispiel hat eine `.dpr` für Delphi und eine `.lpi` für Lazarus. Workben
 Fenster (VCL und LCL) zum Ausprobieren, die übrigen sind Konsolenprogramme. Sie bauen
 aufeinander auf: Zuerst WriteXRechnung ausführen, die Beispiele, die eine Rechnung lesen,
 nehmen ohne Argument dessen Ausgabe. WriteZUGFeRD schreibt `zugferd-en16931.xml` und `zugferd-extended.xml`; eine davon an
-ReadInvoice oder ValidateInvoice übergeben (`ValidateInvoice zugferd-extended.xml`).
+ReadInvoice oder ValidateInvoice übergeben (`ValidateInvoice zugferd-extended.xml`). ShowKsefInvoice steht für sich und braucht eine Datei:
+`ShowKsefInvoice tests/data/ksef/fa3-valid.xml`.
 
 | Beispiel | Zeigt |
 |---|---|
@@ -110,6 +111,7 @@ ReadInvoice oder ValidateInvoice übergeben (`ValidateInvoice zugferd-extended.x
 | [ConvertCIIToUBL](../../examples/ConvertCIIToUBL/ConvertCIIToUBL.dpr) | Zwischen den Syntaxen umwandeln |
 | [CompatXRechnung](../../examples/CompatXRechnung/CompatXRechnung.dpr) | Code, der für XRechnung-for-Delphi geschrieben wurde |
 | [ValidateInvoice](../../examples/ValidateInvoice/ValidateInvoice.dpr) | Ein Dokument mit den KoSIT-Konfigurationen ohne Java validieren, den Prüfbericht als XML und HTML, die Rechnung als HTML und Markdown (Vorschau-Units) |
+| [ShowKsefInvoice](../../examples/ShowKsefInvoice/ShowKsefInvoice.dpr) | Eine polnische KSeF-Rechnung, FA(3), gegen ihr Schema prüfen und als HTML zeigen (Vorschau-Unit) |
 | [BusinessCases](../../examples/BusinessCases/BusinessCases.dpr) | 30 Geschäftsfälle für jedes passende Ziel (137 Dateien) |
 | [Workbench](../../examples/Workbench/Workbench.dpr) | Ein Fenster: Geschäftsfall erzeugen oder XML bzw. PDF öffnen, nativ prüfen (eigene Regeln, KoSIT), zurücklesen, als Text und HTML zeigen |
 
@@ -125,7 +127,8 @@ ihn bleibt das Urteil unvollständig. Sie nutzt die Vorschau-Units aus
 ## Was ausgeliefert werden muss
 
 Lesen, Schreiben, Prüfen und Anzeigen brauchen zur Laufzeit nichts: keine DLL, kein MSXML, kein
-Java, keine Datendateien. Nur die KoSIT-Prüfung braucht ihren Konfigurationsordner; siehe
+Java, keine Datendateien. Nur die KoSIT-Prüfung, die KoSIT-Visualisierung sowie Prüfung
+und Anzeige polnischer KSeF-Rechnungen brauchen ihre Ordner; siehe
 [Was ausgeliefert werden muss](validation.md#was-ausgeliefert-werden-muss), auch zu den Lizenzen.
 
 ## Weiterlesen

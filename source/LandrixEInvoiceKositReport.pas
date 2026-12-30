@@ -21,8 +21,8 @@
   in:error-message with the well-formedness error). The
   stylesheet embeds an HTML page in the report; it is extracted as the KoSIT
   validator does with --extract-html (the first html:html element). The
-  XSLT engine is the one of LandrixXML; only this unit and
-  LandrixEInvoiceKositVisualization link it.
+  XSLT engine is the one of LandrixXML; only this unit,
+  LandrixEInvoiceKositVisualization and LandrixEInvoiceKsef link it.
   The report's assessment (Accepted) comes from the stylesheet. It is the
   validator's verdict for the configurations with acceptMatch (XRechnung,
   ZUGFeRD, EN 16931); a Peppol BIS scenario has none, and the validator then rejects
@@ -38,8 +38,8 @@
   in:error-message mit dem Wohlgeformtheitsfehler). Das Stylesheet bettet
   eine HTML-Seite in den Bericht ein; sie wird herausgeloest wie im
   KoSIT-Validator mit --extract-html (das erste Element html:html). Die
-  XSLT-Maschine ist die von LandrixXML; nur diese Unit und
-  LandrixEInvoiceKositVisualization binden sie ein.
+  XSLT-Maschine ist die von LandrixXML; nur diese Unit,
+  LandrixEInvoiceKositVisualization und LandrixEInvoiceKsef binden sie ein.
   Die Bewertung des Berichts (Accepted) kommt aus dem Stylesheet. Sie ist
   das Urteil des Validators bei den Konfigurationen mit acceptMatch
   (XRechnung, ZUGFeRD, EN 16931); ein Szenario von Peppol BIS hat keines, der

@@ -48,7 +48,8 @@ GUI_UNITS = {"interfaces", "lclintf", "windows", "shellapi", "forms", "controls"
 # it (tools, tests and examples may).
 SOURCE_DIR = os.path.normcase(os.path.join(ROOT, "source")) + os.sep
 XSLT_UNIT_PREFIX = "landrixxmlxslt"
-XSLT_USERS = {"landrixeinvoicekositreport.pas", "landrixeinvoicekositvisualization.pas"}
+XSLT_USERS = {"landrixeinvoicekositreport.pas", "landrixeinvoicekositvisualization.pas",
+              "landrixeinvoiceksef.pas"}
 
 FORBIDDEN_IDENTIFIERS = [
     "TStringBuilder", "TEncoding", "TFormatSettings", "PosEx", "CharInSet",
@@ -207,7 +208,7 @@ def check_uses(path, code, violations):
             elif (low.startswith(XSLT_UNIT_PREFIX) and
                   os.path.normcase(os.path.abspath(path)).startswith(SOURCE_DIR) and
                   os.path.basename(path).lower() not in XSLT_USERS):
-                violations.append(Violation(path, line, "XSLT unit outside the KoSIT report and visualization units: %s"
+                violations.append(Violation(path, line, "XSLT unit outside the KoSIT report, visualization and KSeF units: %s"
                                             % name))
 
 

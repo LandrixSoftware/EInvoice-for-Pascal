@@ -42,6 +42,7 @@ uses
   LandrixEInvoiceTestIdentifiers,
   LandrixEInvoiceTestValidator,
   LandrixEInvoiceTestKositReport,
+  LandrixEInvoiceTestKsef,
   LandrixEInvoiceTestCII,
   LandrixEInvoiceTestCIIProfiles,
   LandrixEInvoiceTestCIICodeRules,
@@ -86,6 +87,7 @@ begin
   LandrixEInvoiceTestIdentifiers.Register;
   LandrixEInvoiceTestValidator.Register;
   LandrixEInvoiceTestKositReport.Register;
+  LandrixEInvoiceTestKsef.Register;
   LandrixEInvoiceTestCII.Register;
   LandrixEInvoiceTestCIIProfiles.Register;
   LandrixEInvoiceTestCIICodeRules.Register;

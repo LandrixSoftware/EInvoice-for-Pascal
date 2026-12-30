@@ -141,3 +141,11 @@ XRechnung rule files compiled by LandrixXML (EUPL-1.2 and Apache License 2.0; se
 (https://github.com/itplr-kosit/xrechnung-visualization, Apache License 2.0), whose stylesheets
 `LandrixEInvoiceKositVisualization` runs. An application that ships these files ships
 them under the terms of their publishers; see [docs/validation.md](docs/validation.md#what-to-ship).
+
+## KSeF FA(3) schema and stylesheet (not part of this repository)
+
+`LandrixEInvoiceKsef` reads the XML schema and the HTML stylesheet of the Polish e-invoice structure FA(3) with the
+type definitions and templates they import, published by the Polish Ministry of Finance in the central repository of
+electronic document templates (https://crd.gov.pl/wzor/2025/06/25/13775/). `addons/ksef/install-ksef.ps1` downloads
+them; checksums are in `addons/ksef/ksef.json`. The files name no licence; they remain under the terms of their
+publisher. The invoices in `tests/data/ksef/` are invented for the tests of this library.
